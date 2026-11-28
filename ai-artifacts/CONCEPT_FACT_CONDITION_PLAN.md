@@ -624,12 +624,16 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
    作者 10:40 UTC：「run an Opus agent 查一下，AFP 中会有任何不停机的 simproc 吗？占比多少？可以使用 cslh19 上的 ALL-AFP」。
    一个只读的 Opus agent 约 10:52 UTC 起跑（读 `contrib/afp-2026-10-26/thys` 与发行版里 Main 的 simproc，逐个判它会不会不停）；
    报告将是 `ai-artifacts/afp_simproc_termination_survey_2026-11-28.md`。cslh19 上没有找到名字就叫 ALL-AFP 的 session。
-4. 查的来源再加三个：上下文的假设（`Assumption.all_prems_of`，locale 的假设只在这里）；
+4. 【作者 2026-11-28 14:14 UTC 让讲一遍；concept B2 14:16 UTC 讲了，等他定】concept B2 建议前两个加，做法与他 13:17 UTC 定的
+   "`P G H` 临时进查找表"相同：一次调用开始时把它们放进这次调用自己的查找表。locale 的假设每条每次调用都要化简一次，
+   要请 concept A1 实测；太贵就退到只按原样查。第三个（宿主前提处用户写的条件）先不加。
+   查的来源再加三个：上下文的假设（`Assumption.all_prems_of`，locale 的假设只在这里）；
    proof method 与 attribute 的子目标前提；判断宿主前提时用户写的各条条件（它会改变实例声明出的规则）。
 5. 不经过钩子的来源（化简器手里的前提、locale 的假设、上一项的另两个）要不要也有化简后的样子；
    有的话在哪里算（它们没有钩子，只能每次最外层调用现算，或记在一次调用之内的表里）。
 6. （定了，作者 2026-11-28 04:19 UTC：`auto_concept_extraction` 关着时陈述里的 fact 等 `concept_extract` 才进查找表，4.3。）
-7. 条件全被消掉的用户规则的步不计入 `concept_fact_user_limit`（第 6 节；concept B discussion 对他另一句话的读法）。
+7. （定了，作者 2026-11-28 14:14 UTC：「确认一条用户规则的条件全被消掉时，这一步不算进 concept_fact_user_limit」。）
+   条件全被消掉的用户规则的步不计入 `concept_fact_user_limit`（第 6 节；concept B discussion 对他另一句话的读法）。
    【concept A1 2026-11-28】代码已经是这样（一步留条件，当且仅当它有一个条件照走这一步时读出来不成立），有测试钉着
    （上限 1、前提 `cyclic H`、目标 `cgrp (dir G H)`：经 `dir_cyclic` 证出）。作者若要这样的步也计数，是一行的改动。13:03、13:51 UTC 请他确认，没有答。
 8. fact 可否给只出现在条件里的 schematic 变量取值（规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`）；不急。
