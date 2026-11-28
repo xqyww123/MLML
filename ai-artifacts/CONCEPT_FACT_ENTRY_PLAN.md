@@ -566,6 +566,18 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
     - 【要作者定；concept B1 已问他，裁判与 concept B1 都建议接受】一个要记下的效果：`mp` 拆开的蕴含式进了它那条链的记录，
       所以之后一个更大的蕴含式会用掉这条链"只许变大一次"的那一次。`∀i∈I. P i ⟶ R i` 比 `R t` 少拆得出一层【concept B1 实测，与裁判推的一致】。
       本节下面"每打开一层少一个常量，命题不变大，所以……检查……不受影响"那一句对 `mp`、`bspec` 自己的那一步是对的，漏了这一点。
+      **作者没有答接受与否，而是对整个停机的检查提出了疑问**【2026-11-28，直接对 concept B1，它 14:36 UTC 转来；什么都没有定】：
+      14:31:03「整个停机机制都是你自己设计的，你自己 run Opus agent team 去讨论。但我感觉你这机制不是很合理，你当初考虑到 mp 的问题了吗？」；
+      14:32:13「而且我感觉 "只许变大一次" 这个条件很奇怪，这真的是好条件吗？」。
+      concept B1 向他说的事实：那个检查是 2026-11-22 的，`mp`、`bspec` 是 2026-11-27 才成为 extraction rule 的；
+      本节下面"每打开一层少一个常量…不受影响"那一句只看了它们自己的那一步，漏了被拆开的蕴含式会作为关系 fact 记进链的记录；
+      "只许变大一次"、比什么、三组参数、"两个放在一边"是当时几轮小组的设计，concept B 在他的授权下采纳的（旧文件 4A.1 这样写着），只为停机评审过。
+      它起了三个只读的 Opus 小组，各自的结果它先对着代码核过再报给他：
+      检查与 `mp`、`bspec` 打开的联结词（`wf_af1b8f0b-929`，报告将是 `ai-artifacts/concept_check_and_connectives_report_2026-11-28.md`）；
+      "一条链上只许变大一次"是不是好条件（`wf_14320705-2a0`，报告 `ai-artifacts/concept_one_growth_condition_report_2026-11-28.md`）；
+      下一批的设计（带前提的 fact 只有一种拆法、条目在自己的前提之下化成形式、那些前提期间进查找表、concept 前提算不算；
+      `wf_e3001f2a-4b2`，报告 `ai-artifacts/concept_own_premises_design_report_2026-11-28.md`）。
+      "还剩三种多存的情形"另有两个调查者在查（brief `ai-artifacts/concept_stored_twice_question_brief_2026-11-28.md`）；那一项照它原先的问法收回了。
     - 与代码不再相符的文字，待维护：旧文件 4A.7"每条规则恰好一个前提"；4A.1"整条命题"（代码比的是结论）。
     - 没有人查过的：在刻意造的规则集里，这处改动会不会丢掉已提交的代码做得出的一条推导（经"已经拆过"那条路）。
       这是完备性的事，不是停机的事。
@@ -606,7 +618,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 对"一条链上这类规则至多用一步"（第一份报告的检查）：「我感觉代价有点大，对功能性是有影响的；但我不确定。我不是很想做决定，
   我建议你启动 Opus agent team 去迭代设计与讨论，寻找最佳最优雅的方案」【作者 11:07:11 UTC，直接对 concept B1】。
 
-**迭代设计小组推荐的设计**【没有定；concept B1 正在讲给作者】
+**迭代设计小组推荐的设计**【没有定。concept B1 2026-11-28 14:36 UTC：它把报告的三处决定收回了，先做原型，做完再作为决定报给作者】
 （报告 `ai-artifacts/concept_forward_rule_composition_design_2026-11-28.md`，Workflow `wf_7e4a3a46-08d`，三轮，约 14:08 UTC 结束；没有人跑过程序；
 第一份报告是 `ai-artifacts/concept_forward_rule_activation_discussion_2026-11-28.md`）：
 - 一句话：一条向前用的规则在它对得上的每一条 concept fact 上都用，不管那条 fact 是怎么来的；三处例外：
