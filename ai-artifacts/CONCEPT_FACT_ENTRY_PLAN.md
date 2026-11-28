@@ -402,6 +402,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    它是对的：条目本来就是"在这些前提之下结论成立"，在同一个前提之下把结论换一种写法，前提仍留在条目上。
    代码：现在 `Form.of_thm` 只固定变量、不假设前提；要改成像 `Concept_Type.selector_simplify` 那样把前提加进化简器的前提。归 concept B1，还没有做。
    3.2 起因的例子靠它与消条件两样合起来修好。
+   作者 13:13:53 UTC：「而且这不就是 simplifier 的默认行为吗？会把前提加入进 the simpset 里」。是的：把 `A ⟹ B` 整条交给化简器时它就这样做；
+   今天的代码没有走那条路，`Form.of_thm` 只把结论里的结构项单独拿出来做改写（`Conv.concl_conv` 里调 `Concept_Type.selector_conv`），
+   前提没有经过化简器。这一条就是让这一步的效果与化简器的默认行为一致。
 6. 3.2 末尾两种仍化不开的情形要不要管。
    对第一种 concept B 提过一个补法：条件字面上就是化简器假设着的前提时，在搜索里算已关掉（2026-11-27 03:17 UTC）。
    "不安全的规则加不加 1"的讨论小组把它定在"走这一步的时候"：这一步就不算带条件，
