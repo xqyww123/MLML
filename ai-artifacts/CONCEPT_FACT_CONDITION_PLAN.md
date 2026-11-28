@@ -627,6 +627,12 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 4. 【作者 2026-11-28 14:14 UTC 让讲一遍；concept B2 14:16 UTC 讲了，等他定】concept B2 建议前两个加，做法与他 13:17 UTC 定的
    "`P G H` 临时进查找表"相同：一次调用开始时把它们放进这次调用自己的查找表。locale 的假设每条每次调用都要化简一次，
    要请 concept A1 实测；太贵就退到只按原样查。第三个（宿主前提处用户写的条件）先不加。
+   【concept A1 的看法，2026-11-28 14:25 UTC】放在 concept B1 的上层文件的各个入口，不放在搜索的入口（搜索的入口也是里层搜索与惰性定理启动的搜索的入口）。
+   子目标的前提只在 `prove_subgoal`（`concept_fact.ML`）里有：它已经把它们交给 `destruct_assms`，再多调一次进表的函数即可，搜索经 `lookup_fact` 就查得到，搜索的文件不用改。
+   locale 的假设：不要每次最外层搜索都进一遍。按会话 concept fact cache 量的，45 次 tactic 运行里有 450 次最外层搜索；
+   20 条 locale 假设、每条 0.14 毫秒，每次搜索进一遍是每次 tactic 28 毫秒，每次 tactic 调用进一遍是 2.8 毫秒。
+   所以在"一次 tactic 调用"的范围打开的地方（`with_concept_cache` 或 `prove_subgoal`）进一次；没有这种范围时（裸的 simproc 调用）
+   退到不化简、只按原样放进表（一次插入，不做化简）。
    查的来源再加三个：上下文的假设（`Assumption.all_prems_of`，locale 的假设只在这里）；
    proof method 与 attribute 的子目标前提；判断宿主前提时用户写的各条条件（它会改变实例声明出的规则）。
 5. 不经过钩子的来源（化简器手里的前提、locale 的假设、上一项的另两个）要不要也有化简后的样子；
