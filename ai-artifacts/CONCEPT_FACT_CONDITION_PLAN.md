@@ -664,6 +664,11 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
      把事实查清、把几种做法摆出来，再回去问他。brief `ai-artifacts/concept_locale_assumptions_question_brief_2026-11-28.md`，
      报告将是 `ai-artifacts/concept_locale_assumptions_question_2026-11-28.md`。要比的做法里有一种：被假设下来的 locale 谓词像别的 fact 一样
      由 assumption destruction 用 extraction rule 拆开（`L G x A ⟹ grp G` 这类定理 locale 本来就有）。
+     **作者质疑这一项本身**【2026-11-28 14:42:04 UTC，直接对 concept B1，它转来】：「等一下，为什么我们要讨论 locale 的问题，
+     我们的 concept 系统不就是旨在完全替代 locale 吗？」。concept B2 随即把小组停了（只跑了两分钟），14:44 UTC 对他说：这一项应该撤掉，
+     普通 locale 的假设不做支持、不改 Pure；该确认的是 concept 自己的上下文里那条假设被拆了、进了查找表
+     （concept B1 读代码：它是有意按陈述里的 fact 放进去的，`concept_package.ML` 约第 827 行，所以经过钩子；当天没有实测，它在下一批里加测试）。
+     这一项的来历：concept B2 列"不经过钩子的来源"时把普通 locale 的假设列了进去，没有先问该不该做。等他说撤不撤。
    - **locale 里的其他 lemma**：concept B2 建议不进查找表（它们相对于 locale 里的证明是库里的定理，不是手上的 fact；
      标了 `[simp]` 的在消条件的那次化简里已经起作用；全进的话每搭一次上下文要过上百条，多数带前提进不了）。等他答。
    - 第三个来源（宿主前提处用户写的条件）先不加。
