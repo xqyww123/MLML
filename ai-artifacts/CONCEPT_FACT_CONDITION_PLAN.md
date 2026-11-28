@@ -816,6 +816,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     提交之后 concept 的私有树要与 `generic_mksimps` 合并、重建 Pure 与 HOL（约一刻钟，期间那棵树的 heap 用不了；它开始前会通知）。
     【concept A1 2026-11-28 13:44 UTC】已提交并推送：`generic_mksimps` 的私有树 `f38db34`、feature 仓库 `bc57cfc`
     （`Simplifier.assumed_prems` 与 `Simplifier.reset_simp_depth`）。它照作者的命令正在合并进 concept 的私有树并重建 Pure 与 HOL，约十分钟。
+    【13:50 UTC】heap 回来了：concept 的私有树在 `d72573e`（合并 `generic_mksimps` `f38db34`），已推送；Pure、HOL 与已提交的 `Concept` 在它上面构建通过。
     cslh19 上的那棵树还停在 `b7ad005`，要用这两个导出就得再快进、重建。
 - concept A1 的施工次序（它 2026-11-28 报）：先对这份实现做一次短的设计评审（Opus agent），同时做完作者要它在同几个文件里做的
   36 处不改行为的复用修改；然后写消条件、测试、变异检查、代码评审，带着量到的数报来。
