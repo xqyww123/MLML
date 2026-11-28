@@ -566,7 +566,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
     - 【要作者定；concept B1 已问他，裁判与 concept B1 都建议接受】一个要记下的效果：`mp` 拆开的蕴含式进了它那条链的记录，
       所以之后一个更大的蕴含式会用掉这条链"只许变大一次"的那一次。`∀i∈I. P i ⟶ R i` 比 `R t` 少拆得出一层【concept B1 实测，与裁判推的一致】。
       本节下面"每打开一层少一个常量，命题不变大，所以……检查……不受影响"那一句对 `mp`、`bspec` 自己的那一步是对的，漏了这一点。
-      **作者没有答接受与否，而是对整个停机的检查提出了疑问**【2026-11-28，直接对 concept B1，它 14:36 UTC 转来；什么都没有定】：
+      **作者没有答接受与否，而是对整个停机的检查提出了疑问**【2026-11-28，直接对 concept B1，它 14:35 UTC 之前转来；什么都没有定】：
       14:31:03「整个停机机制都是你自己设计的，你自己 run Opus agent team 去讨论。但我感觉你这机制不是很合理，你当初考虑到 mp 的问题了吗？」；
       14:32:13「而且我感觉 "只许变大一次" 这个条件很奇怪，这真的是好条件吗？」。
       concept B1 向他说的事实：那个检查是 2026-11-22 的，`mp`、`bspec` 是 2026-11-27 才成为 extraction rule 的；
@@ -618,7 +618,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 对"一条链上这类规则至多用一步"（第一份报告的检查）：「我感觉代价有点大，对功能性是有影响的；但我不确定。我不是很想做决定，
   我建议你启动 Opus agent team 去迭代设计与讨论，寻找最佳最优雅的方案」【作者 11:07:11 UTC，直接对 concept B1】。
 
-**迭代设计小组推荐的设计**【没有定。concept B1 2026-11-28 14:36 UTC：它把报告的三处决定收回了，先做原型，做完再作为决定报给作者】
+**迭代设计小组推荐的设计**【没有定。concept B1 2026-11-28 14:35 UTC 之前：它把报告的三处决定收回了，先做原型，做完再作为决定报给作者】
 （报告 `ai-artifacts/concept_forward_rule_composition_design_2026-11-28.md`，Workflow `wf_7e4a3a46-08d`，三轮，约 14:08 UTC 结束；没有人跑过程序；
 第一份报告是 `ai-artifacts/concept_forward_rule_activation_discussion_2026-11-28.md`）：
 - 一句话：一条向前用的规则在它对得上的每一条 concept fact 上都用，不管那条 fact 是怎么来的；三处例外：
@@ -638,7 +638,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   声明时补全与合并时的钩子；视图与 local theory 的层次是写明的缺口）；
   向前规则要不要自动同时成为 introduction rule（报告建议要）；文档里的那句话与两句 trace 文案。
 
-**证明里先有了 fact、之后才在同一个证明里声明向前规则：这种情形不存在**【concept B1 2026-11-28 14:23 UTC 读代码答；concept B2 14:16 UTC 向作者说过会核对】。
+**证明里先有了 fact、之后才在同一个证明里声明向前规则：这种情形不存在**【concept B1 2026-11-28 14:17 UTC 之前读代码答；concept B2 14:16 UTC 向作者说过会核对】。
 `[concept_extraction]` 只在 theory 里登记规则（规则是 theory 的数据 `Extractions`）；在证明里写它
 （`note r [concept_extraction]`、写在 `have` 或 `assume` 上）报错 "Cannot declare a concept_extraction rule inside a proof context"，
 今天对每条 extraction rule 都是这样。设计报告保留并依赖这一点（它第 8 节停机论证的前提之一：遍历期间没有东西被声明）。

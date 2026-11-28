@@ -232,10 +232,14 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   assumption destruction 从钩子交来的 fact 里拆出来的结果（例外：激活拆出来的 concept fact 不进；带前提的产物不进）；
   一条带前提的条目在自己的前提之下化简时，那些前提临时进那一次化简的上下文的查找表。两样都还没有做，排在现在这一版提交之后。
 - 带元层前提的 fact 不进表【作者 2026-11-28 13:12 UTC：「同意不进」】。
-- 已知的限制【代码评审的裁判要求记下；concept B1 实测；报给了作者，没有答】：标了 `[simp]` 的等式 fact 没有化简后的样子
-  （attribute 在钩子之前跑，它自己的规则把它化成 `True`）；不是等式的 fact 不受影响。不处理。
+- 已知的限制【作者 2026-11-28 14:40:04 UTC 直接对 concept B1，对"记进计划、不处理"：「接受」】：标了 `[simp]` 的等式 fact 没有化简后的样子
+  （attribute 在钩子之前跑，它自己的规则把它化成 `True`；`assume e [simp]: "a + c = b + c"` 给不出 `a = b`）；不是等式的 fact 不受影响。
 - 一条 fact 再次到钩子时，各部分都已在表里的什么都不做（之后新声明的 simp 规则不让旧 fact 长出新样子）。
-  对合取与全称量词，"已在表里"读作"它原样的每一部分都在表里"【裁判的读法，报给了作者，没有确认】。
+  对合取与全称量词，"已在表里"读作"它原样的每一部分都在表里"【作者同一条：「接受」】。代价：一条新的合取、各支都已在表里时，不再作为整体去化简。
+- **concept fact 一律不进查找表**【concept B1 的选择；作者同一条把这件事交给它：「这个随你便了，但我觉得统一 concept fact 进查找表其实也无所谓；
+  你看怎样更好就怎样来吧」】：钩子交来的 concept fact 不进，assumption destruction 拆出来的也不进；按每一部分判，`grp G ∧ x ∈ A` 的 `x ∈ A` 照进。
+  理由：一条没有例外的规矩（concept fact 在 intro table，别的在查找表）；条件从来不是 concept fact，所以查不到也不损失；每条 concept fact 省一次化简。
+  它与已提交的 `f08eeb9` 有一处不同（那里钩子交来的 concept fact 是进的），在下一批里改。
 - `auto_concept_extraction` 关着时（TAT 的情形），陈述里的 fact 先存着，不化简、不进表；
   调 `concept_extract` 时，拆（assumption destruction）与进表一起做【作者 2026-11-28 04:19 UTC：「赞同做法一」】。
   规矩只有一条：配置项关着时，陈述里的假设在 `concept_extract` 之前什么都不做。证明里出现的 fact 不受它影响，一律立刻进表。
@@ -649,6 +653,17 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
      用同一个进表函数进表；证明里的 `assume` 两个钩子都到，进表对已在表里的不重做。它取代下面"一次 tactic 调用开始时放一次"的做法。
      那一刻化简不化简：建议化简（只有一套做法），但先量 locale 的上下文被搭建多少次、总共多花多少；太贵就只原样进。要改 concept 对 Pure 的补丁。
      连带要核对的：钩子上还做 assumption destruction；locale 里的 concept 假设到了新钩子上要不要也拆，取决于今天它们怎样被处理（问了 concept B1）。
+     **上面这个建议依据的读法错了，14:41 UTC 向作者撤回**【concept B1 2026-11-28 约 14:39 UTC 的探针与读代码】：
+     locale 定义时，用户写的 `assumes` 被 `expression.ML` 的 `assumes_to_notes` 转成 `Notes ""`（由 locale 谓词推出的 fact），`defines` 同样；
+     搭上下文时经 `gen_assms` 被假设下来的只有 locale 谓词（`L G x A`）一条。【实测】`locale L = fixes G x A assumes g: "grp G" and a: "{x} ⊆ A"`，
+     在 `lemma (in L)` 与 `context L begin` 里的 lemma 的证明开头：搜索证不出 `mon G`，查找表 0 条，`Assumption.all_prems_of` 只有一条；
+     `note g` 之后钩子拿到 `grp G`、证得出 `mon G`；`have … using a` 里面表里有 `{x} ⊆ A` 与 `x ∈ A`。
+     同样两条假设写在无名 context 或陈述的 `assumes` 里，则当场被拆、进表。所以 `gen_assms` 里的钩子拿到的是 `L G x A`，达不到要的效果。
+     本文件第 4.2 节早先写的"locale 的假设只在 `Assumption.all_prems_of` 这一个来源里"也不对：那里只有 locale 谓词。
+     照作者同日加进 CLAUDE.md 的规矩，concept B2 14:42 UTC 起了一个只读的 Opus 小组（两个任务相同的调查者、一个裁判；Workflow `wf_3b6b014c-bcb`）
+     把事实查清、把几种做法摆出来，再回去问他。brief `ai-artifacts/concept_locale_assumptions_question_brief_2026-11-28.md`，
+     报告将是 `ai-artifacts/concept_locale_assumptions_question_2026-11-28.md`。要比的做法里有一种：被假设下来的 locale 谓词像别的 fact 一样
+     由 assumption destruction 用 extraction rule 拆开（`L G x A ⟹ grp G` 这类定理 locale 本来就有）。
    - **locale 里的其他 lemma**：concept B2 建议不进查找表（它们相对于 locale 里的证明是库里的定理，不是手上的 fact；
      标了 `[simp]` 的在消条件的那次化简里已经起作用；全进的话每搭一次上下文要过上百条，多数带前提进不了）。等他答。
    - 第三个来源（宿主前提处用户写的条件）先不加。
@@ -844,7 +859,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 - concept A1 对它的实现做的设计评审回来了（2026-11-28 约 11:27 UTC 报；全文 `ai-artifacts/concept_A_prototype/review_closing_design_result.json`）：
   结构与规格相符；照写的样子不能接受，因为有它自己要修的实现缺陷（按名字记 simproc 会丢 simproc、前提的合取支漏进一次调用之内的表的
   前提清单、trace 的信息没有带上、内核的形状、去掉 simproc 时的警告、`c'` 的 β-η、测试与变异）。碰到规格的几条写在 4.4 与第 10 节。
-- 【concept B1 2026-11-28 14:23 UTC】concept A1 的候选版本（`f08eeb9` 加它的三个文件）在 concept B1 的三套测试上通过（测试改成了新的签名）；
+- 【concept B1 2026-11-28 14:17 UTC 之前报】concept A1 的候选版本（`f08eeb9` 加它的三个文件）在 concept B1 的三套测试上通过（测试改成了新的签名）；
   有一处预期照消条件该有的样子变了（条件 `G = G` 现在被化简消掉）；新加的一个从头到尾的例子通过：
   一条规则的条件 `open_cond G` 被 `assume "open_cond G"` 经查找表消掉，`by concept_fact` 不留东西。它 14:21 UTC 告诉 concept A1 可以提交。
 - **concept A1 那一批的复审回来了**（2026-11-28 14:38 UTC 之前报，它的信头写的 14:50 是估的；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result2.json`）：
