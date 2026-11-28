@@ -633,7 +633,22 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
    作者 10:40 UTC：「run an Opus agent 查一下，AFP 中会有任何不停机的 simproc 吗？占比多少？可以使用 cslh19 上的 ALL-AFP」。
    一个只读的 Opus agent 约 10:52 UTC 起跑（读 `contrib/afp-2026-10-26/thys` 与发行版里 Main 的 simproc，逐个判它会不会不停）；
    报告将是 `ai-artifacts/afp_simproc_termination_survey_2026-11-28.md`。cslh19 上没有找到名字就叫 ALL-AFP 的 session。
-4. 【作者 2026-11-28 14:14 UTC 让讲一遍；concept B2 14:16 UTC 讲了，等他定】concept B2 建议前两个加，做法与他 13:17 UTC 定的
+4. **前两个来源加，已定**【作者 2026-11-28 14:35:57 UTC：「赞同都加，但为何不改钩子，在 assume 的时候加可以做到吗？可以接受化简是在那时做的，
+   甚至可以接受不对它化简；locale 中的其他 lemma 会被考虑吗？」；14:36:43 UTC：「子目标自己的前提肯定是要当场加的，并化简的」】。
+   - **子目标自己的前提**：在 `by concept_fact` 的入口（`prove_subgoal`）当场进查找表，并化简（用同一个进表函数）。已定。
+   - **locale 的假设**：加，已定；怎样加没有定。作者的想法是改钩子、在 assume 的时候加。
+     【concept B2 读 concept 私有树的 `src/Pure/Isar/proof_context.ML` 与 `element.ML`】locale 的 `assumes` 经 `Element.init (Assumes …)` →
+     `Proof_Context.add_assms` → `gen_assms` → `note_thmss`，与证明里的 `assume` 是同一个函数；
+     但钩子 `Indexed_Facts` 只在 `add_facts` 里 `index` 为真时调，而 `index = is_stmt ctxt`，locale 的上下文不在陈述模式里搭起来，所以没被调到。
+     locale 里的其他 lemma 是 `Notes` 元素，经 `Attrib.generic_notes` → `note_thmss`，同样不在陈述模式里。
+     concept B2 14:37 UTC 的建议（等他答）：在 `gen_assms` 里再挂一个钩子（只管被假设下来的 fact），locale 的假设在 locale 的上下文搭起来的那一刻
+     用同一个进表函数进表；证明里的 `assume` 两个钩子都到，进表对已在表里的不重做。它取代下面"一次 tactic 调用开始时放一次"的做法。
+     那一刻化简不化简：建议化简（只有一套做法），但先量 locale 的上下文被搭建多少次、总共多花多少；太贵就只原样进。要改 concept 对 Pure 的补丁。
+     连带要核对的：钩子上还做 assumption destruction；locale 里的 concept 假设到了新钩子上要不要也拆，取决于今天它们怎样被处理（问了 concept B1）。
+   - **locale 里的其他 lemma**：concept B2 建议不进查找表（它们相对于 locale 里的证明是库里的定理，不是手上的 fact；
+     标了 `[simp]` 的在消条件的那次化简里已经起作用；全进的话每搭一次上下文要过上百条，多数带前提进不了）。等他答。
+   - 第三个来源（宿主前提处用户写的条件）先不加。
+   下面是先前的经过。concept B2 先前建议前两个加，做法与他 13:17 UTC 定的
    "`P G H` 临时进查找表"相同：一次调用开始时把它们放进这次调用自己的查找表。locale 的假设每条每次调用都要化简一次，
    要请 concept A1 实测；太贵就退到只按原样查。第三个（宿主前提处用户写的条件）先不加。
    【concept A1 的看法，2026-11-28 14:25 UTC】放在 concept B1 的上层文件的各个入口，不放在搜索的入口（搜索的入口也是里层搜索与惰性定理启动的搜索的入口）。
