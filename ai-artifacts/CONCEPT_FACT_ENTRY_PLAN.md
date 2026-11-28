@@ -842,7 +842,8 @@ simp 的本地假设：
   - concept A1 的三个搜索测试 theory 在这一批上通过过（在最后一处小修改之前的文件上）；concept C 没有代码可跑。
   - concept B1 那边还没有写的：带条件的 `condition_proc`、给用户 simp 用的 `concept_fact` simproc、Sledgehammer trigger 的登记、
     带前提的报告剩下的测试。
-- 量到的一处设计上的事，concept B 建议先不管，等真有这种陈述再说【没有报作者定】：
+- 量到的一处设计上的事，concept B 建议先不管，等真有这种陈述再说
+  【已定：就这样留着。作者 2026-11-28 13:15:43 UTC 直接对 concept B1，对"留着不动"：「好」；它 13:18 UTC 转来】：
   陈述的假设上写了 `[concept_intro]` 时，attribute 当场就把它拆了，`auto_concept_extraction` 关着也一样
   （attribute 在钩子上的函数之前跑；它不先拆，自己放的那条条目就会把这条 fact 挡住、激活丢掉）。
   所以 TAT 对这样的陈述每次求值仍付这份工夫。要让配置项在这里也管用，得把这次声明连同存着的 fact 一起留给 `concept_extract`。
