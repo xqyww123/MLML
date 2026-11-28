@@ -611,8 +611,13 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   声明时补全与合并时的钩子；视图与 local theory 的层次是写明的缺口）；
   向前规则要不要自动同时成为 introduction rule（报告建议要）；文档里的那句话与两句 trace 文案。
 
-**concept B2 要核对的一处**：证明里先有了 fact、之后才在同一个证明里声明向前规则的情形，报告的"补全"说的是 theory 里存下的条目，
-没有讲这一种。14:16 UTC 向作者说了会核对。
+**证明里先有了 fact、之后才在同一个证明里声明向前规则：这种情形不存在**【concept B1 2026-11-28 14:23 UTC 读代码答；concept B2 14:16 UTC 向作者说过会核对】。
+`[concept_extraction]` 只在 theory 里登记规则（规则是 theory 的数据 `Extractions`）；在证明里写它
+（`note r [concept_extraction]`、写在 `have` 或 `assume` 上）报错 "Cannot declare a concept_extraction rule inside a proof context"，
+今天对每条 extraction rule 都是这样。设计报告保留并依赖这一点（它第 8 节停机论证的前提之一：遍历期间没有东西被声明）。
+所以一个证明里规则是固定的，证明里的每条 fact 都出现在它看得见的每条向前规则之后，上下文那一部分从不需要补全；
+声明一条向前规则时已有的"早先的 fact"只有 theory 里存下的条目，它们在声明时补全（合并之后由钩子补）。
+没有、也没有人提过的：只在一个证明里有效的向前规则。作者若要，那是新功能（规则要变成上下文的数据，停机论证的那条前提要重审，上下文那一部分要补全）。
 
 **连带的**：3.4 那套拒绝文案的第 4 句（`… cannot have a concept fact as its premise …`）在这个功能下不再成立，
 作者 09:25 UTC 把它的后半句搁置到这件事有结果，届时整句要改或去掉。

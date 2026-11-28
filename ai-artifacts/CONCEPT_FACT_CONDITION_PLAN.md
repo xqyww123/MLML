@@ -810,6 +810,9 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 - concept A1 对它的实现做的设计评审回来了（2026-11-28 约 11:27 UTC 报；全文 `ai-artifacts/concept_A_prototype/review_closing_design_result.json`）：
   结构与规格相符；照写的样子不能接受，因为有它自己要修的实现缺陷（按名字记 simproc 会丢 simproc、前提的合取支漏进一次调用之内的表的
   前提清单、trace 的信息没有带上、内核的形状、去掉 simproc 时的警告、`c'` 的 β-η、测试与变异）。碰到规格的几条写在 4.4 与第 10 节。
+- 【concept B1 2026-11-28 14:23 UTC】concept A1 的候选版本（`f08eeb9` 加它的三个文件）在 concept B1 的三套测试上通过（测试改成了新的签名）；
+  有一处预期照消条件该有的样子变了（条件 `G = G` 现在被化简消掉）；新加的一个从头到尾的例子通过：
+  一条规则的条件 `open_cond G` 被 `assume "open_cond G"` 经查找表消掉，`by concept_fact` 不留东西。它 14:21 UTC 告诉 concept A1 可以提交。
 - **concept A1 那一批的代码评审回来了**（2026-11-28 13:50 UTC 之前报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result.json`）：
   没有发现不可靠的地方（等式、它们的假设、传递、对消掉的条件做整理与 `goal_thm`、按每个搜索的记录、带 schematic 变量的条件）；
   要先改一轮才能接受。碰到本计划的三处：收方案时的"停"用在每一次收进上（第 3 节）；
