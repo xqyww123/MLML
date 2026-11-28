@@ -340,7 +340,7 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   **改了：一次消条件只记在它自己的 400 上，加上最外层搜索开始时已经开着的计数器；不记在外面那次 selector Simpset 调用的 150 上**
   【作者 2026-11-28 12:33 UTC 在 concept A1 的会话里，对它讲的三种做法里它建议的第二种：「赞同你的建议」；concept B2 在那份 transcript 里核对过】。
   超了只是这个条件留着。concept A1 照此做（代码里是一处）。下面是这一项的经过。
-  【concept A1 2026-11-28 约 13:55 UTC，代码评审指出的一个洞与它的补法；它这样告诉了作者】最外层的搜索若本身是 selector Simpset 的一次调用启动的
+  【concept A1 2026-11-28 13:50 UTC 之前报的（它的信头写的是约 13:55），代码评审指出的一个洞与它的补法；它这样告诉了作者】最外层的搜索若本身是 selector Simpset 的一次调用启动的
   （钩子上用 `selector_conv` 改写一条 fact；类型层在任何搜索之外改写），"最外层搜索开始时已经开着的计数器"里就有那次调用的 150，
   一个要 208 步的消条件会把那次调用结束掉，与作者批的另一半（不记在 selector Simpset 那次调用的 150 上）相违。
   补法：类型层在本包第一次有上限的调用开始时留住那之前的上下文（`Concept_Type.outside_selector_simp: Proof.context -> Proof.context option`）；
@@ -631,7 +631,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 6. （定了，作者 2026-11-28 04:19 UTC：`auto_concept_extraction` 关着时陈述里的 fact 等 `concept_extract` 才进查找表，4.3。）
 7. 条件全被消掉的用户规则的步不计入 `concept_fact_user_limit`（第 6 节；concept B discussion 对他另一句话的读法）。
    【concept A1 2026-11-28】代码已经是这样（一步留条件，当且仅当它有一个条件照走这一步时读出来不成立），有测试钉着
-   （上限 1、前提 `cyclic H`、目标 `cgrp (dir G H)`：经 `dir_cyclic` 证出）。作者若要这样的步也计数，是一行的改动。13:03、13:57 UTC 请他确认，没有答。
+   （上限 1、前提 `cyclic H`、目标 `cgrp (dir G H)`：经 `dir_cyclic` 证出）。作者若要这样的步也计数，是一行的改动。13:03、13:51 UTC 请他确认，没有答。
 8. fact 可否给只出现在条件里的 schematic 变量取值（规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`）；不急。
 9. （定了，作者 2026-11-28 04:04 UTC：改写前的原样也进查找表，4.3 第 3 步。）
 10. 上限做不做成配置项与它的名字；trace 里印"哪个条件被什么消掉"的文案。
@@ -797,7 +797,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 - concept A1 对它的实现做的设计评审回来了（2026-11-28 约 11:27 UTC 报；全文 `ai-artifacts/concept_A_prototype/review_closing_design_result.json`）：
   结构与规格相符；照写的样子不能接受，因为有它自己要修的实现缺陷（按名字记 simproc 会丢 simproc、前提的合取支漏进一次调用之内的表的
   前提清单、trace 的信息没有带上、内核的形状、去掉 simproc 时的警告、`c'` 的 β-η、测试与变异）。碰到规格的几条写在 4.4 与第 10 节。
-- **concept A1 那一批的代码评审回来了**（2026-11-28 约 13:55 UTC 报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result.json`）：
+- **concept A1 那一批的代码评审回来了**（2026-11-28 13:50 UTC 之前报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result.json`）：
   没有发现不可靠的地方（等式、它们的假设、传递、对消掉的条件做整理与 `goal_thm`、按每个搜索的记录、带 schematic 变量的条件）；
   要先改一轮才能接受。碰到本计划的三处：收方案时的"停"用在每一次收进上（第 3 节）；
   消条件不记在 selector Simpset 的任何一次调用上（4.4"嵌套"）；第 10 节第 7 项代码已经照做，还要作者的话。
