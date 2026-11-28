@@ -281,6 +281,14 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   simpset，每个各有自己的身份；类型层记下本包放进 simpset 的每一个 simproc，照这份记录全删）；`concept_condition`；
   还有本包处理 simp 前提的那个 mksimps handler（名字 `concept`；它不是 simproc，也不启动搜索，但在消条件里是白做的工夫）。
   准备这一份 simpset 的是一个函数，钩子上化简 fact 时（4.3）用同一个。
+  **将来还要删的一样**【会话 relation entailment 2026-11-28 14:50 UTC 转来；原则是作者定的，做法是那个会话的】：
+  会话 extended cong 的 simplifier 在 simpset 里有一个槽（有名字的条目：一个判蕴含的函数，一个证同余、传递、自反规则的条件的 solver）；
+  本包若往那个槽里放了条目，消条件就可能经它又启动一次搜索。作者 14:48:26 UTC：「道理上赞同，但实现上有多种方法，例如用一个
+  configuration option 等，具体如何实现我交给你了」。relation entailment 选的做法：`closing_simpset` 按名字删掉本包自己放进那个槽的条目，
+  与删本包的 simproc、handler 一样（由类型层记着），不用配置项；这样不变式由 simpset 的内容保证。
+  现在什么都没有登记进那个槽，等本包真的登记时再做，届时告诉 concept A1（它的文件）。
+  另：那个求解器是单独的引擎、不在 `contrib/concept` 里、不认识 concept【作者 14:47:23 UTC，对那个会话】；concept 专有的东西
+  （前提怎样证、结构项怎样化成标准形式）由本包加载时从外面接上。它以后会向这边要：一个在 concept 的搜索之外消一个条件的函数，和那个槽里的条件 solver。
 - **留下的那一份连同化简器手里的前提原样使用，"前提的清单"不清空**【作者 2026-11-28 11:00 UTC，对 concept B2 提的"清空"：
   「那对条件的证明就完全用不上 these conditions 了，你不觉得会严重影响求解能力吗？会影响功能啊！你为何会向我提这种糟糕的建议？」】。
   "前提的清单"是化简器记的、这次化简到现在假设下来的前提（`Simplifier.prems_of`）。读它的主要是线性算术的两个 simproc
