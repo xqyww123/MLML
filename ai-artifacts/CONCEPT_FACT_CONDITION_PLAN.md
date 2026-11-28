@@ -726,6 +726,15 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     所以代码把准备好的那一份连同它出自的 simpset 存在证明上下文里，上下文的 simpset 换了才重做。
   - 代码评审：Workflow `wf_b6057bc1-dda`，12:33 UTC 起跑（三个评审者、合并、每条意见一个辩护、裁判；Opus xhigh；只读）；
     报告将是 `ai-artifacts/concept_lookup_table_code_review_2026-11-28.md`。作者 11:26:42 UTC 直接对它令的：「查找表可以开始写了，写完后 run 代码评审」。
+  - **已提交并推送**【concept B1 2026-11-28 14:10 UTC 报】：`contrib/concept` `f08eeb9`
+    "concept_fact: the lookup table of the facts of a context"，在 concept A1 的 `e5d9ef6` 之上，只动 `concept_intro_table.ML`；
+    就是下面 13:38 UTC 描述的那一版。在 concept A1 13:50 UTC 重建的 heap（私有树 `d72573e`）上，它的三套测试通过，26 个变异都在指名的检查上失败。
+    【实测，最后一版，机器安静（负载约 2.4），它的三套测试，微秒；取代 12:35 与 13:38 那两组】
+    进表的 fact（165 条）：中位数 140，九成以内 328；撞到 400 步的两条约 6000。已在表里的（26 条）：中位数 5，九成以内 12。
+    没有部分可进的（123 条：带前提的、`True`）：中位数 3。连同 assumption destruction 的一次钩子调用（305 次）：中位数 150，九成以内 446。
+    下一步已在工作副本里做好并通过、没有提交、等评审：assumption destruction 从一条 fact 里拆出来的结果进查找表（只在钩子那一处）。
+    它把作者的例外从"激活拆出来的 concept fact"扩成了"拆出来的每一条 concept fact"（extraction rule 给出的也算），理由相同；
+    约 13:47 UTC 告诉了作者，他没有反对。
   - **代码评审回来了，改动已做，最后一版全部通过；只等另一个读仓库文件的设计小组结束再提交**【concept B1 2026-11-28 13:38 UTC 报】：
     - 评审 `wf_b6057bc1-dda`（12:33 至约 13:21 UTC），结论"改了之后通过"，报告 `ai-artifacts/concept_lookup_table_code_review_2026-11-28.md`；
       评审里没有人跑程序，它要的每个例子 concept B1 都跑了。

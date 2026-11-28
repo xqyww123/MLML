@@ -178,7 +178,8 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   - 它取代 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.2 节"导出什么"里带前提的那一半
     （"只导出结论自己那一两条表项的激活结果"，concept B 2026-11-23 定的）。
   - 为什么：一条规则进 theory 时把它的活做全、结果存全，之后任何地方再碰到一模一样的条目都挡，不丢东西（3.1）。
-  - concept B 的读法：带条件的实例声明时导出的也照此全存。作者没有单独确认过这个读法。
+  - 带条件的实例声明时导出的也照此全存【作者 2026-11-28 14:08:25 UTC 直接对 concept B1 确认：「第 5 条赞同你的意见」；
+    concept B1 的意见是确认这个读法：登记规则、导入、声明实例三处用同一个函数、同一条规矩，代码自 `8086e4c` 起就是这样】。
 - 对"全存"的两处收窄【已定，作者 2026-11-27 06:04 UTC：「赞同这两处小改」；
   出自讨论报告 `concept_concept_premise_activation_discussion_2026-11-27.md` 第 2.1 节】：
   - **登记时规则自己的变量照证明里那样读**：结构项（剥掉截断之后）的头是 `fact_context` 固定下来的规则自己的变量的节点，
