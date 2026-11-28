@@ -207,6 +207,24 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   这一项准确的说法：`Y ?S ⟹ D u` 这样的条目，前提的 concept 的激活列表里已经带着；intro table 靠比命题看不出来，因为激活列表是另一处存放。
   每条这样的命题只存一次。作者同一条里问：把要存的每个条目与前提的 concept 的激活列表比一比（并丢掉重言式），
   能不能不拆前提就去掉这三种。concept B1 在查，没有定。
+  **查的结果**【concept B1 2026-11-28 15:02 UTC 报；两个只读的 Opus agent 各自独立，答卷在 `ai-artifacts/concept_stored_twice_question_2026-11-28/`；
+  它们的例子 concept B1 都跑了，`hook/probe_kinds/Kinds_Probe.thy`，在 `5f7d979` 上】：
+  - "又存了一遍"这个说法不准：相同的命题存的时候会并掉；这些条目多数在表里别处并**没有**（第一种在激活列表里，搜索从不读它；
+    第二种是有意不进表的；第三种哪里都没有），而且每一组不同的前提各存一套。
+  - 第三种不只是重言式：实例 `nm` 带条件 `kc (mk t)`，登记 `kc (mk ?t) ⟹ grp (nm ?t)` 存下 9 个条目：规则本身、`kc (mk ?t) ⟹ kc (mk ?t)`、另外 7 个；
+    后 8 个正是 fact `kc (mk ta)` 单独在上下文里给出的全部。同一条规则多一个前提 `r1 ?t` 又多存 9 个。
+  - 第二种：登记 `concept (nw ?K) ⟹ grp (nc (nw ?K))` 存下 `concept (nw ?K) ⟹ grp (nw ?K)`，即 `nw` 的 `of_concept`，
+    而作者 2026-11-21 08:27 是把它留在表外的。
+  - 第一种不需要视图：`kc ?K ⟹ grp (nc (tag ?K))` 存下 `kc ?K ⟹ grp (tag ?K)`，它是 `kc` 的激活列表里的一项。
+  - 同一个目标带不带第三种条目搜索，结果相同。
+  - **两个 agent 各自建议、concept B1 也建议，正在报给作者**【没有定】：拆一条带前提的 fact 时，产物若是这条 fact 自己的某个 concept 前提
+    （或加强之后的它），这一步什么都不产出（不放、不激活、不往下拆）；进来的那条 fact 本身除外；各处一样；
+    与"登记这条路也带着前提走"一起做（它要读定理上的前提）。它去掉第二、三种连同它们下面的一切；
+    第一种（前提的 concept 的激活列表里的项）留作残余，等第一个真的库上量；"先拆前提"仍不采纳。
+- **代码里的一处缺口**【concept B1 同一条；早已定的事没有实现，不用问作者】：视图的规则在 `5f7d979` 上并不在 intro table 里
+  （`add_system_entries`、`add_instance_entries` 在 `contrib/concept` 里没有调用者）。上下文里有 fact `kv2 svv` 时 `concept_fact` 证不出 `kc (kv2.vw svv)`。
+  concept B1 问了 concept A1：是否由它在 `Concept_Package.Declared` 上的函数里登记每个视图的规则与 fact `concept (C.x ?c)`。
+  这样作者 2026-11-27 05:14 的那句（视图的 intro rule 进表时结论也被拆、激活）就由那一个登记函数对所有登记一并成立。
   前提推得出、但不在规则自己的变量上的东西仍被再存一遍。
   经过视图的（`Y ?S ⟹ comm_group (X.cen (Y.x ?S))` 把 `X` 的列表在 `Y.x ?S` 上再存一遍，它本来在 `Y` 的列表里）；
   里层实例的 `of_concept`（`group.sub` 的实例上下文里关于 `center` 的 lemma 存下 `group.sub.of_concept`）；
@@ -346,7 +364,8 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   例 `P ?a ⟹ lattice int.order`，现在进表）。那份文件归 concept A1，已告诉它。
   "结论的结构项剥掉截断之后头是 schematic 变量的不进表"是另一条，不变。
 
-现在的代码：带前提的不分两种，都只作为一条不安全的规则进表，不拆、不激活。
+（这一句已过时，是 2026-11-27 改之前的代码：带前提的不分两种，都只作为一条不安全的规则进表，不拆、不激活。
+自 `8086e4c` 起带前提的 fact 照 3.1 拆、激活。）
 
 ### 3.2 针对 `concept _` 的 simproc 允许条件【已定，作者 2026-11-27 03:20 UTC】
 
