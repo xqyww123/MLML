@@ -158,7 +158,7 @@ concept B discussion 在他 07:42 UTC 交来的那一件上定：06:04 UTC 的�
   concept A1 把它当作同一个决定用在每一次收进上，并这样告诉了作者（"除非你反对"）。
 - trace：`concept_fact_trace` 开着时，印结果里被消掉的条件各是什么消掉的，和化简到了步数上限的那几次；不印展开过程中的每一次尝试。
   读结果时被 selector Simpset 读成 `True` 的条件不送去消、也不印 trace，即使它走那一步时的消条件到过上限
-  （"到了上限"那一句只对结果里留下来的条件印）【concept A1 2026-11-28 14:50 UTC，复审里改的】。
+  （"到了上限"那一句只对结果里留下来的条件印）【concept A1 2026-11-28 14:38 UTC 之前报，复审里改的】。
 
 ## 4. 用什么消：先查，查不到就化简一次再查
 
@@ -355,7 +355,7 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   （钩子上用 `selector_conv` 改写一条 fact；类型层在任何搜索之外改写），"最外层搜索开始时已经开着的计数器"里就有那次调用的 150，
   一个要 208 步的消条件会把那次调用结束掉，与作者批的另一半（不记在 selector Simpset 那次调用的 150 上）相违。
   当时的补法（已被 14:33 UTC 的放宽取代，`outside_selector_simp` 不再存在）：类型层留住本包第一次有上限的调用之前的上下文，消条件用它的计数器。
-  **现在的代码**【concept A1 2026-11-28 14:50 UTC，复审之后】：`Concept_Type.closing_rewrite` 在自己的 400 步上限之下跑，
+  **现在的代码**【concept A1 2026-11-28 14:38 UTC 之前报，复审之后】：`Concept_Type.closing_rewrite` 在自己的 400 步上限之下跑，
   跑之前先把开着的计数器都放下，所以一次消条件（与 concept B1 钩子上对一条 fact 的化简）不记在任何别的东西上，也从不抛出"超了"。
   上下文的 simpset：`put_selector_simpset` 留住它换下的那一份，已经留着一份时不再留（`Concept_Type.replaced_simpset: Proof.context -> simpset option`）；
   类型层的缓存的证明里面，上下文的 simpset 是 theory 的。
@@ -847,7 +847,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 - 【concept B1 2026-11-28 14:23 UTC】concept A1 的候选版本（`f08eeb9` 加它的三个文件）在 concept B1 的三套测试上通过（测试改成了新的签名）；
   有一处预期照消条件该有的样子变了（条件 `G = G` 现在被化简消掉）；新加的一个从头到尾的例子通过：
   一条规则的条件 `open_cond G` 被 `assume "open_cond G"` 经查找表消掉，`by concept_fact` 不留东西。它 14:21 UTC 告诉 concept A1 可以提交。
-- **concept A1 那一批的复审回来了**（2026-11-28 14:50 UTC 报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result2.json`）：
+- **concept A1 那一批的复审回来了**（2026-11-28 14:38 UTC 之前报，它的信头写的 14:50 是估的；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result2.json`）：
   小改之后可以提交，不用再评一轮，没有新的事要作者定。它在最后的文件上重跑全部变异；concept B1 在最后的文件上重跑它改过的测试之后，它提交。
 - **concept A1 那一批的代码评审回来了**（2026-11-28 13:50 UTC 之前报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result.json`）：
   没有发现不可靠的地方（等式、它们的假设、传递、对消掉的条件做整理与 `goal_thm`、按每个搜索的记录、带 schematic 变量的条件）；
