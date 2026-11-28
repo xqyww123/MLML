@@ -740,6 +740,23 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     仿的是批过的 `the selector Simpset stopped: it reached its bound of 150 simplifier steps.\n  simplifying: t`。
     400 是常数，所以没有单数的形式；将来做成配置项的话，第六句要有 `… its bound of 1 simplifier step.`。
 
+17. **concept 的子句算不算手上的 fact；消条件时带 concept 条件的 simp 规则用不上**【没有定；在查，还没有报给作者】。
+    【concept B1 实测，2026-11-28 14:56 UTC，探针 `ai-artifacts/concept_B_prototype/hook/lookup4/probe_block/Block_Probe.thy`】
+    concept `mon` 有子句 `unit: one ∈ carrier`；规则 `at_mon [concept_intro]: x ∈ mon.carrier G ⟹ mon G ⟹ mon (at G x)`；
+    目标 `mon (at S (mon.one S))`，唯一的条件 `mon.one S ∈ mon.carrier S` 正是子句 `unit`。
+    在 `mon` 自己的上下文里（`context mon begin`）：上下文的假设只有一条 `mon S`，被拆了（钩子被调到）；查找表是空的；
+    `concept_fact` 留下那个条件作子目标，在块里、块里的证明里、带 `assumes "mon G"` 的普通证明里都一样。
+    `declare mon.unit [simp]` 之后仍留下：消条件的 simpset 里本包的东西都删了，simp 规则的条件 `mon S` 在那里证不出。
+    原因：一个 concept 的激活列表只收 concept fact；不是 concept fact 的子句不在任何"手上的 fact"里。
+    所以早先写的"concept 自己的上下文里那条假设被拆了、进了查找表"只有前一半成立。
+    更宽的一面：建在 concept 上的库里，多数 simp 规则带 concept 条件（`mon ?G ⟹ … = …`），在一次消条件里一条都用不上，
+    消条件的那次化简对算术与集合有力，对这个领域自己的规则是瞎的。
+    concept B1 看到的几种做法（它没有核实）：不管；一条 concept fact 被激活时，它与祖先的不带前提的子句实例化之后进查找表；
+    让消条件的化简不经搜索、只凭 intro table 里手上的 concept fact 证出 simp 规则的 concept 条件。
+    照作者的规矩，concept B2 14:59 UTC 起了一个只读的 Opus 小组（两个任务相同的设计者、一个裁判；Workflow `wf_638ddd4f-37a`）：
+    brief `ai-artifacts/concept_clauses_as_facts_question_brief_2026-11-28.md`，报告将是 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`。
+    报告回来、对着代码核过之后再报给他。
+
 已经定了、不再问的：都直接启用；原先中间的一档删掉；先查再化简再查；fact 的两种样子进本包自己的查找表、合取拆开、
 `True` 不进、先过 selector Simpset、立刻做；系统的 simpset、删掉本包的 simproc；步数只数起作用的、改计数器本身；
 条件被判为假时不丢这一步（concept B discussion 撤回的，第 8 节）；05:13 UTC 那句由 06:04 UTC 的取代。
