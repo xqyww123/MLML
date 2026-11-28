@@ -753,7 +753,7 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     消条件的那次化简对算术与集合有力，对这个领域自己的规则是瞎的。
     concept B1 看到的几种做法（它没有核实）：不管；一条 concept fact 被激活时，它与祖先的不带前提的子句实例化之后进查找表；
     让消条件的化简不经搜索、只凭 intro table 里手上的 concept fact 证出 simp 规则的 concept 条件。
-    照作者的规矩，concept B2 14:59 UTC 起了一个只读的 Opus 小组（两个任务相同的设计者、一个裁判；Workflow `wf_638ddd4f-37a`）：
+    照作者的规矩，concept B2 14:58 UTC 起了一个只读的 Opus 小组（两个任务相同的设计者、一个裁判；Workflow `wf_638ddd4f-37a`）：
     brief `ai-artifacts/concept_clauses_as_facts_question_brief_2026-11-28.md`，报告将是 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`。
     报告回来、对着代码核过之后再报给他。
 
