@@ -225,6 +225,10 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   （`add_system_entries`、`add_instance_entries` 在 `contrib/concept` 里没有调用者）。上下文里有 fact `kv2 svv` 时 `concept_fact` 证不出 `kc (kv2.vw svv)`。
   concept B1 问了 concept A1：是否由它在 `Concept_Package.Declared` 上的函数里登记每个视图的规则与 fact `concept (C.x ?c)`。
   这样作者 2026-11-27 05:14 的那句（视图的 intro rule 进表时结论也被拆、激活）就由那一个登记函数对所有登记一并成立。
+  【concept B1 2026-11-28 15:09 UTC，工作副本里写好了，没有提交】调用者是 intro table 在钩子 `Concept_Package.Declared` 上的那个函数
+  （concept A1 同意由这一侧调）：它做完激活列表之后，经 `add_system_entries` 登记每个视图的规则与 fact `concept (C.q ?S)`。
+  【它实测】theory 里有了 `concept (kv2.vw ?S)`、`kv2 ?S ⟹ kc (kv2.vw ?S)`，以及因为每次登记都拆结论而来的 `kc` 在视图上的列表项（都在 `kv2` 之下）；
+  有 fact `kv2 svv` 时 `concept_fact` 证得出 `kc (kv2.vw svv)`。12 条检查通过。
   前提推得出、但不在规则自己的变量上的东西仍被再存一遍。
   经过视图的（`Y ?S ⟹ comm_group (X.cen (Y.x ?S))` 把 `X` 的列表在 `Y.x ?S` 上再存一遍，它本来在 `Y` 的列表里）；
   里层实例的 `of_concept`（`group.sub` 的实例上下文里关于 `center` 的 lemma 存下 `group.sub.of_concept`）；
