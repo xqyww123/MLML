@@ -763,6 +763,23 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     照作者的规矩，concept B2 14:58 UTC 起了一个只读的 Opus 小组（两个任务相同的设计者、一个裁判；Workflow `wf_638ddd4f-37a`）：
     brief `ai-artifacts/concept_clauses_as_facts_question_brief_2026-11-28.md`，报告将是 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`。
     报告回来、对着代码核过之后再报给他。
+    **报告回来了**（约 15:30 UTC；`ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`；没有人跑程序；两个设计者各自独立得出同一个办法）。
+    concept B2 15:31 UTC 自己对着代码核了它依据的两条事实：`Concept_Type.closing_simpset` 删的是本包的 simproc 与 mksimps handler、
+    重置深度，不动 solver；HOL 的 unsafe solver 只用自反、`True` 与化简器手里的前提（`HOL/Tools/simpdata.ML` 第 146 至 149 行）。
+    所以消条件里一条 simp 规则的 concept 条件 `C t`，除非正好是化简器手里的前提，否则没有东西能证。
+    - **建议的办法**：给搜索的消条件用的 simpset 加一个化简器的 solver，它做的就是消条件自己的"查"：化简器手里的前提及其合取支、查找表，
+      以及对 concept fact：intro table 里一个不带前提、照原样匹配上的条目（同一个 concept，或经 concept 之间的蕴含表）。
+      "不经搜索"的确切含义：不跑 selector Simpset、不走靠截断转换的那一支、不调搜索、不递归、不实例化目标里的变量；只读表、单向匹配。
+      这样库里带 concept 条件的 `[simp]` 规则与标了 `[simp]` 的子句在消条件里就用得上；"消条件从不启动搜索"由这个函数是什么来保证。
+    - 子句没有标 `[simp]` 的：不消（由写 concept 的人标，HOL-Algebra 对 `one_closed`、`m_closed` 就是这样）；
+      "不带前提的子句实例进查找表"留作以后再议的补充（每条 concept fact 多 k 次化简）。
+    - 放弃的：没标 `[simp]` 的子句；要靠带 concept 前提的规则（视图、实例的规则）、selector Simpset 或截断转换才证得出的 concept 条件；
+      搜索的消条件 simpset 与钩子上的那一份因这个 solver 而不同，条件可能被化得比表里 fact 的样子更远（例在报告第 4 节末）。
+    - 要作者定的四处（报告第 5 节）：fact 可否在消条件里用来证改写规则的条件（它们仍然从不当改写规则，但这超出他 08:56 那句的字面）；
+      没标 `[simp]` 的子句；"不经搜索"到哪里为止；钩子上化简 fact 时要不要也带这个 solver。裁判对四处的建议依次是：可以（全套）；只靠 `[simp]`；
+      如上定义；先不带、做个探针再定。
+    - 没有量的：solver 在 `asm_lr_rewrite` 里确实被用来证带条件规则的条件（只读过）；代价；条件与 fact 的样子不一致的那种情形。报告第 6 节列了探针。
+    15:33 UTC 报给作者。
 
 已经定了、不再问的：都直接启用；原先中间的一档删掉；先查再化简再查；fact 的两种样子进本包自己的查找表、合取拆开、
 `True` 不进、先过 selector Simpset、立刻做；系统的 simpset、删掉本包的 simproc；步数只数起作用的、改计数器本身；
