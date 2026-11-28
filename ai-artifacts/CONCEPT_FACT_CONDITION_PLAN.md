@@ -3,7 +3,8 @@
 **本文件的地位**：会话 concept B discussion 主导的方案（作者 2026-11-27 05:45 UTC 令）。
 标着【作者】并带原话的句子是他定的；标着【concept A1】【concept B1】的是那两个会话给的约束与事实；
 标着【实测】的是 2026-11-27 在 cslh19 上跑出来的（第 9 节）；其余各条是这个会话的设计，没有单独经他批的列在第 10 节。
-消条件本身还没有代码；它要用的步数计数器正在由 concept A1 改（第 11 节）。
+代码【2026-11-28】：步数计数器（`generic_mksimps`）、查找表（`contrib/concept` `f08eeb9`，concept B1）、搜索一侧的消条件（`5f7d979`，concept A1）
+都已提交；还没有做的在第 11 节。
 
 本文件只写现行的方案和还没有定的问题；讨论的经过在讨论报告里。一个决定改了，就改这里的那一句。
 
@@ -882,6 +883,15 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 - 【concept B1 2026-11-28 14:17 UTC 之前报】concept A1 的候选版本（`f08eeb9` 加它的三个文件）在 concept B1 的三套测试上通过（测试改成了新的签名）；
   有一处预期照消条件该有的样子变了（条件 `G = G` 现在被化简消掉）；新加的一个从头到尾的例子通过：
   一条规则的条件 `open_cond G` 被 `assume "open_cond G"` 经查找表消掉，`by concept_fact` 不留东西。它 14:21 UTC 告诉 concept A1 可以提交。
+- **搜索一侧的消条件已提交并推送**【concept A1 2026-11-28 14:51 UTC 报】：`contrib/concept` `5f7d979`，在 concept B1 的 `f08eeb9`（查找表）之上。
+  内容：第三个参数（`No_Closing | Lookup_Only | Lookup_And_Simplification of simpset option`；里层的搜索跟最外层；
+  `concept_fact.ML` 的三处调用都传 `Lookup_And_Simplification NONE`）；在化简器的前提（连同合取支，照原样）与 concept B1 的表里查；
+  在消条件的 simpset 里化简一次、400 步（深度从 0 开始，只记在自己的上限上），带 schematic 变量的条件不化简；
+  走一步时消到第一个留着的条件为止，读结果时对给用户看的样子再消一遍；化简的记录按每个搜索记；
+  内核（一步留条件，当它有一个照写的样子不成立的条件；收方案经同一个函数，结果不留条件时停止再收；条件全消掉的用户规则的步不计数）；六句 trace。
+  测试：它的 `Closing_Test` 约五十个例子，每个推导都另证了一遍；concept B1 的三套测试（一处预期照理变了，三个经它的表的从头到尾的例子）；
+  34 个变异全部被抓到。评审：设计评审、代码评审、复审。
+  没有做的：子目标自己的前提进表（归 concept B1 的下一批）；`with_concept_cache`（会话 concept fact cache 的计划）。
 - **concept A1 那一批的复审回来了**（2026-11-28 14:38 UTC 之前报，它的信头写的 14:50 是估的；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result2.json`）：
   小改之后可以提交，不用再评一轮，没有新的事要作者定。它在最后的文件上重跑全部变异；concept B1 在最后的文件上重跑它改过的测试之后，它提交。
 - **concept A1 那一批的代码评审回来了**（2026-11-28 13:50 UTC 之前报；全文 `ai-artifacts/concept_A_prototype/review_closing_code_result.json`）：
