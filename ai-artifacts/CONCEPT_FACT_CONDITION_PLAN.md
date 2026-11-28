@@ -297,7 +297,7 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
 - 所以现行的定义：**一步 = 化简器对项做的一次改动**（一条规则的实例用上了，或一条同余规则、一个同余过程改动了项）。
   不算的：什么都没改的尝试、一次运行的开始、β 步。
 - 新数法管不住的两种运行【concept A1 读了化简器；作者选之前选项里写了"一直在试却没有一次起作用的不再受上限管"】：
-  1. 带条件的规则，条件证不出，层层往下试：每次失败不计步，链只被 `simp_depth_limit`（100）截断；
+  1. 带条件的规则，条件证不出，层层往下试：每次失败不计步，链只被 `simp_depth_limit`（默认 40；这里早先误写成 100）截断；
      每层有两条对得上的带条件的规则时，尝试的次数可随深度指数增长。
      selector Simpset 里只有 theory 用 `map_selector_simpset` 加进去的规则，和 selector simproc 给出的带条件 `concept t` 的截断等式是这种。
   2. 贵而失败的过程，每个对得上的位置调一次：次数有限（化简器只在一次改写之后才重访一个子项），但时间不受计数器管。
@@ -398,7 +398,18 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   它的 `NONE` 指启动这次 selector Simpset 调用的那个上下文的 simpset：`put_selector_simpset` 把它换下的那一份留在类型层的一个槽里
   （已经留着一份时不再留）；没有搜索包着的搜索把 `NONE` 定成留着的那一份，没有留着的就用自己上下文的（proof method、attribute、判断宿主前提）。
   准备这一份（删掉本包的 simproc 与 handler）的是 `concept_type.ML` 里的一个函数，concept B1 的钩子也调它。
-  已知的行为【concept A1】：一份 simpset 的值里带着化简器的深度与"超过深度"的标记；留下的那一份从它被留下的那个深度开始消条件，
+  **消条件从化简器的深度 0 开始**【concept A1 2026-11-28 13:17 UTC 定；作者 12:59:31 UTC 交给它自决：「你自决吧，但一定要深思，如有需要 run Opus agents」；
+  一个只读的 Opus 分析与它自己的判断一致】。`Concept_Type.closing_simpset` 把它准备的那一份的深度重置（并给它一个新的 tracing 上限标记），
+  经 `generic_mksimps` 里新导出的 `Simplifier.reset_simp_depth: Proof.context -> Proof.context`。一处管住每一次消条件：
+  搜索的（上下文的、被换下的、给定的 simpset）与 concept B1 钩子上的。依据：
+  （1）深度在每次 `rewrite_cterm` 时加一，只在一处查（`rewritec`，带条件的规则在它的 prover 跑之前）；超了这条规则被不出声地跳过；
+  simproc 与不带条件的规则从不受限。（2）`simp_depth_limit` 默认 40，有的 theory 把它调低（`HOL/Library/Tree.thy:327` 设成 1）：
+  那里从 auto 里面深度 1 处启动的消条件一条带条件的规则都不会试，而从 proof method 启动的会。
+  （3）selector Simpset 的调用本来就从深度 0 开始，现在两者一致。
+  （4）放弃的：深度上限原先能部分截断一个经过第三方 ML 代码的环（消条件 → 带条件的规则 → 外来的 solver 或 simproc 又调 `concept_fact` → 新的消条件…）；
+  本包自己形不成这种环（它的 simproc 与 handler 已从消条件的 simpset 里删掉），ML 层的用户可信。每次消条件仍受自己的 400 步与从自己起点算的 40 层管。
+  （5）默认设置下用户看不到差别。
+  下面是先前"不动"时的写法，已被上面取代：一份 simpset 的值里带着化简器的深度与"超过深度"的标记；留下的那一份从它被留下的那个深度开始消条件，
   并与那次化简共用那个标记。接近 `simp_depth_limit` 时，同一个目标在一次 simp 的不同深度上可能消得不一样；用户自己的 simp 在那里也是这样，所以不动
   （要从深度 0 开始得有一个重置，`Raw_Simplifier` 没有导出）。
   【concept A1 2026-11-28 13:15 UTC】会话 concept fact cache 更希望消条件从深度 0 开始；作者 12:59:31 UTC 在 concept A1 的会话里：
