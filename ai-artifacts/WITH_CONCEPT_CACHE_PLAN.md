@@ -80,7 +80,7 @@
 18. **一张表，把"哪一套规则"放进键里** 【已定，2026-11-29 11:58】：「赞同一张表，把"哪一套规则"放进键里，这个"哪一套规则"就是 simpset 是吗？然后通过 pointer_eq 或者别的技术来比较是吗？」
     本会话答：是，就是这次 simp 调用进来时 context 里的那个 simpset 的值，用 `pointer_eq` 比。
     这取代了他 11:54 同时提的"大小两级缓存"（大的只存证得出的、套大范围；小的只存证不出的、套在 simp 入口）；理由见 13.1。
-    本会话的理解，已请他确认、他还没答：照这一条，表可以套在 auto_sledgehammer 整体上，上面第 4 条"按分支包"随之作废。
+19. **"按分支包"作废，表套在 auto_sledgehammer 整体上** 【已定，2026-11-29 12:16】：「确认，"按分支包"作废，表套在整体上」。它取代上面第 4 条。
 
 ## 4. 设计
 
@@ -618,7 +618,9 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
     不这样的话，那里起的搜索会把 selector Simpset 当成这次调用的 simpset，而它消条件用的是被换下的那个（`replaced_simpset`）。
 - **记下的值加上第 5 项，定下消条件看到的全部规则**（concept A1 在 `raw_simplifier.ML` 里核对的）：simp 运行途中，simpset 只有前一半在变——规则与前提（每假设一条前提，由 `mksimps` 做出它的规则加进去），和深度；
   后一半（同余规则、simproc、`mk_rews`、solver、looper）从不变；simproc、solver、looper 拿到的 context 是个值，交不回去。规则按假设的次序加入，所以是前提的列表的函数。
-  所以消条件用的 simpset 的取法（`closer_of`）不用改。一处要 concept B1 确认：concept 的 mksimps handler 交回的 context 只改本包自己的数据，不动 simpset。
+  所以消条件用的 simpset 的取法（`closer_of`）不用改。
+  唯一的另一扇门是 mksimps handler 交回的 context。concept B1 2026-11-29 12:15 确认：本包的 handler 的每条路径交回的 context，simpset 都是交给它的那同一个值
+  （`with_premise` 末尾把进来时的 simpset 放回；`hold_premises` 的 context 只活在定一个形式的那次转换里），它改的只是本包自己的数据；最后一步是 simpset 自己的 `mk`，与没有 handler 时相同。
 - **仍要靠前提、要用文字写明的一种情形**：在一次 simp 运行里面，某个工具带着另一套规则再调 simp，而这套规则里仍有本包的 simproc（例如一个 simproc 或 looper 对运行中的 context 做 `addsimps` 之后调 `simp_tac`）。
   槽里是外面那一次的值，里面起的搜索看到的却是里面的规则。HOL 里没有已知的工具这样做；换上一个不相干的 simpset（如 `HOL_basic_ss`）的不受影响，那里起不了搜索。
 - **Pure 里放什么**：槽与"空着才填"的函数放在 `src/Pure/concept.ML`（`simpset` 这个类型在它之前已装载），`simplifier.ML` 的两个入口与 `concept_type.ML`、`concept_search.ML` 都调它。
@@ -642,7 +644,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - `with_concept_cache` 不变：新开一张空表，退出时把槽放回（4.11）。`without_concept_cache` 与本包拿掉表的三处不变：它们改的是 intro table 与查找表，不是 simp 规则。
 - **auto_sledgehammer**：包在它的入口上，一次调用一张表，里面的各个分支、成功后的核对、命中证明存储时的重放都在这张表里。这就是第 3 节第 16 条的"重放带缓存"。
   `fast_mepo_tac` 与 FactInTime 这两个入口同样各包一次，它们的重放也在里面。并行的分支共用一张表没有问题（纯缓存）。
-  这取代 6.2 的"包装放在 `run_mepo_and_render` 里"与"重放不包"；也使第 3 节第 4 条"按分支包"不再需要（等作者确认）。时限的余量（6.2）不再是问题：首次运行与重放都带着表。
+  这取代 6.2 的"包装放在 `run_mepo_and_render` 里"与"重放不包"；第 3 节第 4 条"按分支包"已由第 19 条取代。时限的余量（6.2）不再是问题：首次运行与重放都带着表。
 - **Minilang**：6.1 的四处照旧。
 - 别的重放（AoA 的证明存储）与普通的 Isar 证明：靠 simp 入口，每次 simp 调用一张表。
 
@@ -692,7 +694,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 ### 13.7 还要做的
 
-1. 作者确认第 3 节第 18 条末尾的理解（"按分支包"作废）。
-2. （做了，2026-11-29 12:10 concept A1 的回答已写进 13.1、13.3–13.5。）还差：concept B1 确认它的 mksimps handler 不动 simpset；concept A1 在 `put_selector_simpset` 里填槽。
+1. （做了：作者 2026-11-29 12:16 确认，第 3 节第 19 条。）
+2. （做了，2026-11-29 12:10 concept A1 的回答已写进 13.1、13.3–13.5；12:15 concept B1 确认它的 mksimps handler 不动 simpset。）还差：concept A1 在 `put_selector_simpset` 与最外面的 `run` 里填槽（实现时做）。
 3. 一个 agent 简短核对本节（特别是：记下的 simpset 加上第 5 项的前提，是否真的定下了搜索读到的全部规则；13.1 末那种要靠前提的情形有没有说漏的）。
 4. 核对通过后把本节并进第 4–8 节，重备 Pure 的 diff（两个文件），量 HOL 的构建时间。
