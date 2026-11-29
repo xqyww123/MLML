@@ -200,13 +200,13 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   实例在隐藏字段字面上是 `True` 时消去 `concept t` 的那一步保留），与当天定的两件一起做
   （条目在自己的前提之下化成形式；那些前提在那次化简期间进查找表），这样"假设前提"只在一处有。
   他第二句的责备成立：一件事有两种写法，过不了优雅性的评审，这次改动把它去掉。concept B1 用"改前改后 theory 里存下的东西"对比来核对，有差别就报给他。
-- 两处收窄之后还剩的三种【没有定，作者 06:04 UTC 让讲了一遍，等他定加不加下面那一步】：
+- 两处收窄之后还剩的三种【已定，作者 2026-11-28 15:40:08 UTC，见本条末；他 06:04 UTC 让讲过一遍】：
   【concept B1 2026-11-28 14:26 UTC 的更正，作者 14:23:45 UTC 抓到的两处】激活并不给出 `monoid (ring.add R)`
   （一个 concept 的激活列表不收：同一个结构上它经祖先已经给出的 fact、视图的 fact、列表里已有更低的 concept 的 fact 的那个结构上的 fact）；
   "每条这样的规则再存一遍"不对：theory 那一部分一条命题只留一个条目，相同的会并掉。
   这一项准确的说法：`Y ?S ⟹ D u` 这样的条目，前提的 concept 的激活列表里已经带着；intro table 靠比命题看不出来，因为激活列表是另一处存放。
   每条这样的命题只存一次。作者同一条里问：把要存的每个条目与前提的 concept 的激活列表比一比（并丢掉重言式），
-  能不能不拆前提就去掉这三种。concept B1 在查，没有定。
+  能不能不拆前提就去掉这三种。查的结果与他的决定在下面。
   **查的结果**【concept B1 2026-11-28 15:02 UTC 报；两个只读的 Opus agent 各自独立，答卷在 `ai-artifacts/concept_stored_twice_question_2026-11-28/`；
   它们的例子 concept B1 都跑了，`hook/probe_kinds/Kinds_Probe.thy`，在 `5f7d979` 上】：
   - "又存了一遍"这个说法不准：相同的命题存的时候会并掉；这些条目多数在表里别处并**没有**（第一种在激活列表里，搜索从不读它；
@@ -624,7 +624,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
       "还剩三种多存的情形"另有两个调查者在查（brief `ai-artifacts/concept_stored_twice_question_brief_2026-11-28.md`）；那一项照它原先的问法收回了。
       **结果（2026-11-29）**：他把停机的设计交给了 concept B1 自主设计，只批代价；"一条链上只许变大一次"的检查整个去掉，
       换成上限同时管条数与变大的幅度，并在设计一个循环探测。各条决定、他的原话与还没有批的部分写在
-      `CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3"总量上限"一块的 2026-11-29 各注里；本条上面关于那个检查的讨论因此只是出处。
+      `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4 节"总量上限"一块的 2026-11-29 各注里（它的 4A 节开头有同日的说明）；本条上面关于那个检查的讨论因此只是出处。
     - 与代码不再相符的文字，待维护：旧文件 4A.7"每条规则恰好一个前提"；4A.1"整条命题"（代码比的是结论）。
     - 没有人查过的：在刻意造的规则集里，这处改动会不会丢掉已提交的代码做得出的一条推导（经"已经拆过"那条路）。
       这是完备性的事，不是停机的事。
@@ -961,6 +961,8 @@ simp 的本地假设：
   - 这一批已进仓库：`contrib/concept` `8086e4c`，已推送，在 concept A1 的 `2a28212` 之上。MLML 并不跟踪 `contrib/concept`，没有指针要动。
     随代码的测试是 `ai-artifacts/concept_B_prototype/hook/` 下的三个（照例不提交）。
   - concept A1 的三个搜索测试 theory 在这一批上通过过（在最后一处小修改之前的文件上）；concept C 没有代码可跑。
+  - （2026-11-29 的更新：给用户 simp 用的 `concept_fact` simproc 在 concept B1 的工作副本里写好了、没有提交；
+    "带条件的 `condition_proc`"不做了，simproc 只在搜索不留条件时交回，`CONCEPT_FACT_CONDITION_PLAN.md` 4.6。）
   - concept B1 那边还没有写的：带条件的 `condition_proc`、给用户 simp 用的 `concept_fact` simproc、Sledgehammer trigger 的登记、
     带前提的报告剩下的测试。
 - 量到的一处设计上的事，concept B 建议先不管，等真有这种陈述再说
