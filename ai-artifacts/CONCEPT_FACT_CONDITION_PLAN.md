@@ -675,15 +675,32 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
       （第一个 Opus 小组的结论，报告 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`；
       concept B2 给它的 brief 把"消条件从不启动搜索"当成了前提，它只能在这个前提之内找办法）。
       作者 2026-11-28 15:50 UTC：「太笨了。你这是补丁上打补丁。」他 15:42 UTC 对这个做法的「1. 允许」是在看清它是什么之前给的，不算数。
-    - 作者的问题，现在在查的方向【2026-11-28 15:51 UTC：
+    - 作者的问题【2026-11-28 15:51 UTC：
       「为什么不能启用 the concept fact simproc？the concept_fact tactic 不是已经有防止重入的机制了吗？」】：
       不删本包的 simproc，消条件的那次化简与用户自己的 `simp` 用同一份东西；它在里面启动的搜索按现成的里层搜索的规矩走。
-      这样第 4.4 节"删掉本包的 simproc"与第 5 节"消条件从不启动搜索"都要重新看。
-      第二个 Opus 小组（brief `ai-artifacts/concept_closing_simproc_question_brief_2026-11-28.md`，要求质疑前提；
-      Workflow `wf_4c6ac4d2-dd3`，2026-11-29 03:32 UTC 起）在查：现成的防重入机制管不管得住从消条件里启动的搜索；当初删除的每条理由还成不成立。
-      也问了 concept A1（那条约束是它的）。报告回来、对着代码核过之后把完整的方案报给作者。
-    - 与此独立、也没有定的一问：`mon S` 被拆时，它与祖先的不带前提的子句的结论要不要进查找表
-      （这样"查"那一步就查得到，不看子句标没标 `[simp]`；管不了带前提的子句；每条约 0.14 毫秒）。
+    - **第二个 Opus 小组与 concept A1 的回答：能，没有原理上的障碍**【没有定；2026-11-29 报给作者】
+      （报告 `ai-artifacts/concept_closing_simproc_question_2026-11-28.md`，它的 brief 要求质疑前提；concept A1 的回答存在
+      `ai-artifacts/concept_closing_simproc_question_2026-11-28/concept_A1_answer_2026-11-29.md`；没有人跑程序；
+      下面头两条的事实 concept B2 对着代码核过）：
+      - 防重入的机制是上下文里的 `Around` 记录（一次调用共用的计数与已证的表、外面每层搜索正在证的目标）。
+        今天消条件的那次化简在搜索自己的、去掉了这份记录的上下文里跑（`run` 的 `Around.put NONE ctxt0`，`by_simplification`），
+        内核又不把当前位置交给"走一步"（`steps: 'g -> step list`），所以在消条件里启动的搜索会是一次不相干的最外层搜索，重入的例子不会停。
+        那次删除保护的就是这一点，不是什么原理。
+      - 探针里的条件消不掉还有第二个原因：`concept_fact` 的 simproc 还没有写（`concept_fact.ML` 的文件头："Not yet"），
+        `concept_condition` 只在 selector Simpset 里、只管基 concept；所以只撤掉删除什么也不会变。
+      - 推荐的做法：每次消条件都在它那次搜索的那一层里跑（内核把当前位置也交给 `steps`，正在证的只算被展开的那个目标自己）；
+        消条件里的搜索碰上正在证的目标而放弃时，这个条件就留着，这样的结果不记；里层搜索在入口处查 `concept_fact_max_search_distance`；
+        于是删除、`Package_Items` 与两个包装函数、约束"消条件从不启动搜索"都去掉，不加任何替代品。先写 `concept_fact` 的 simproc。
+      - 代价：一次消条件的时间由整次调用的上限管，不再只由它的 400 步管（与 selector Simpset 今天同一类）；
+        每试一个 concept 条件可能启动一次搜索，总代价没有量；
+        只有这个做法才打开的一条没有东西管的路：经过类型层的 `cached`（它在全新的 theory 上下文里证，不带 `Around`，对正在证的 key 没有标记）。
+      - 在核的三点（concept A1）：入口处查距离上限（设计者给了一个现有检查管不住的例子）；走一步时"正在证的"取什么、放弃时怎么办；`cached` 那条路。
+      - 报告列的探针（它的第 7 节）：会不会停、代价、`cached` 的环等。
+      - 要改的计划文字（作者定了再改）：4.4 的删除一段、4.6 深度重置的第（4）条理由、第 5 节约束第 2 条。
+    - 独立的一问【没有定】：消条件的化简过程中，simp 规则的不是 concept fact 的条件（如 `a ∈ mon.carrier S`）要不要也到查找表里查。
+      用户自己的 `simp` 不用上下文里的 fact，除非 `using`；例：标了 `[simp]` 的子句 `closed` 与手上的两条 membership。
+    - 独立的一问【没有定】：`mon S` 被拆时，它与祖先的不带前提的子句的结论要不要进查找表（不看子句标没标 `[simp]`）。
+      concept B2 现在的看法：它该并进"向前用规则"（子句正是第一个前提是 concept fact 的规则），等那边的设计定了一起问。
 
 已经定了、不再问的：都直接启用；原先中间的一档删掉；先查再化简再查；fact 的两种样子进本包自己的查找表、合取拆开、
 `True` 不进、先过 selector Simpset、立刻做；系统的 simpset、删掉本包的 simproc；步数只数起作用的、改计数器本身；
