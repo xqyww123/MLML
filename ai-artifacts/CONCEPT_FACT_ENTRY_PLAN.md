@@ -396,6 +396,13 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   `concept_fact_user_limit`，在距离 0 上出"停止收集"的 warning。这与作者 2026-11-24 04:04 UTC 定的
   "生效距离 0 上不发 warning"（`CONCEPT_B_FACT_PLAN.md` 7.1）相抵。
   concept A1 2026-11-27 03:40 UTC 指出；concept B 03:43 UTC 向作者提过；下一条的讨论小组一并在查。
+  **作者的提议【2026-11-29 10:30:46 UTC，没有定，他问的是看法】**：「如果生效距离 0 上收集并列的解法时，永远不会被规则打断，你觉得如何？能保证停机吗？」
+  concept B2 与 concept A1 的回答（都读了 `concept_search.ML`，concept A1 给了行号；没有量）：能停，停机只靠深度上限（`concept_fact_max_search_distance`）：
+  收集只走生效距离不超过第一个方案的分支，会产生新目标的一步到深度上限就不走，一个目标只展开一次。两人都赞同这个提议。
+  代价：一个目标上有两条以上标了 `!`、留条件、又各自造出新目标且永不闭合的用户规则时，距离 0 上的工作量在 100 层之内成倍增长，实际上跑不完；
+  今天它在 30 次后停下并报 warning。不带条件的用户规则今天已经是这样（它们不计入上限，作者 2026-11-27 接受过）。
+  照此做的话，本包自己启动的里层搜索都是不留条件的搜索，从不计数，所以对本包而言"从不被打断"成立；
+  别的 ML 代码在这种收集里面启动一个留条件的搜索时仍会计数并可能把调用结束掉，作为契约写明（ML 层的调用方可信）。上面"发不发 warning"的问题随之消失。
 - 【已定，作者 2026-11-27 06:04 UTC】不安全的规则继续加 1：
   「然后按这个方案来，我就不反对继续惩罚 unsafe rule 了」
   （"这个方案"是走一步时消掉规则的条件，`CONCEPT_FACT_CONDITION_PLAN.md`）。
@@ -407,6 +414,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 【等作者定】报告第 11 节另两件：距离 0 上收集被上限打断时发不发 warning（上一条）；
   "某个目标的第一个解法生效距离是 0 时不记别的解法"的规矩在里面的目标上改不改
   （小组建议一律改成"第一个解法留了条件就记打平的"；归 concept A1 做）。
+  2026-11-29 作者让讲了一遍（搜索计划的例子：`A` 在距离 0 上有两条 `!` 规则，条件 `c₁`、`c₂`；`B` 由一条不安全的规则证，条件 `c₃`；
+  现在交回 `c₁ ∧ c₃`，一律记则是 `(c₁ ∨ c₂) ∧ c₃`）；concept B2 与 concept A1 都建议一律记，顶层与里面的目标一条规矩。等他定。
+  代价：方案数更容易到 `concept_fact_max_solution_number`；显示 n 个解法时建证明要走至多 2^(n-1) 遍。
 - 【读代码确认，concept B 与讨论小组各读过】selector Simpset 证不了是"或"的条件：
   它清掉了改写规则（`Simplifier.clear_simpset` 只留 `mk_rews`、项序、subgoaler、solver），
   HOL 的 solver 只做自反、`True`、前提、`assumption`、`FalseE`、`conjI`。条件是"或"时这条带条件的改写不出声地用不上。
