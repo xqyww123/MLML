@@ -611,6 +611,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
       下一批的设计（带前提的 fact 只有一种拆法、条目在自己的前提之下化成形式、那些前提期间进查找表、concept 前提算不算；
       `wf_e3001f2a-4b2`，报告 `ai-artifacts/concept_own_premises_design_report_2026-11-28.md`）。
       "还剩三种多存的情形"另有两个调查者在查（brief `ai-artifacts/concept_stored_twice_question_brief_2026-11-28.md`）；那一项照它原先的问法收回了。
+      **结果（2026-11-29）**：他把停机的设计交给了 concept B1 自主设计，只批代价；"一条链上只许变大一次"的检查整个去掉，
+      换成上限同时管条数与变大的幅度，并在设计一个循环探测。各条决定、他的原话与还没有批的部分写在
+      `CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3"总量上限"一块的 2026-11-29 各注里；本条上面关于那个检查的讨论因此只是出处。
     - 与代码不再相符的文字，待维护：旧文件 4A.7"每条规则恰好一个前提"；4A.1"整条命题"（代码比的是结论）。
     - 没有人查过的：在刻意造的规则集里，这处改动会不会丢掉已提交的代码做得出的一条推导（经"已经拆过"那条路）。
       这是完备性的事，不是停机的事。

@@ -1076,7 +1076,24 @@ concept B 16:43 把它读作两条规则：`sub C G G' ⟹ C G` 与 `sub C G G' 
    这收回他 2026-11-22 13:21 与 15:19 的"不出 warning"和 2026-11-24 03:41 的"只在开着 trace 时"。告诉过他的代价：用到一条会造东西的规则的库，用户在每条这样的 fact 上都看到它，关不掉。
 4. "一条链上只许变大一次"的检查整个去掉，连同 trace 的 T1、T2 两句。
 没有批、所以不算决定的：会造东西的规则的代价（随循环探测变）；探测到的循环还可以再跑几轮；每一句用户看得见的文字。
-concept B1 在委托之下自己定的两点（不是问过他的）：从产物里去掉重复的前提；后续的工作每开始一次算一次。】
+concept B1 在委托之下自己定的三点（不是问过他的）：从产物里去掉重复的前提；后续的工作每开始一次算一次；声明 extraction rule 时不给诊断。
+已批的这一部分的代码在 concept B1 的副本 `hook/ending_real/concept/` 里（检查去掉了；上限管条数与变大；被截的列表计数；重复的前提去掉），没有提交；warning 还没有写。】
+【**循环探测：在设计，没有定**（2026-11-29；作者的提议与方向，直接对 concept B1 说的，concept B2 在那份 transcript 里核对过）。
+方向：停机的检查尽力而为、不牺牲功能，更多地把维持停机的责任交给用户，另给工具指出哪些规则在哪些项上不停
+【06:25:09 UTC：「我现在的倾向是停机检查尽力而为但不能牺牲功能，更多地把维持停机的责任交给用户好了／
+然后我们可以提供一些工具当循环发生时候告诉用户哪些规则在哪些 terms 上产生了不停机」；06:25:36：「如果有了停机探测机制，能帮助用户 debug 我觉得也够了」】。
+提议：在 assumption destruction 应用 extraction rule 的阶段，一条规则要再次用在同一条分支上时，把它上次使用以来的那一串规则复合成一条 `A ⟹ … ⟹ B`，
+看 `B` 是否匹配 `A`【08:42:56 UTC：「…取 rule_i RS ... RS rule_N（每个 rule 的 schematic variables 都 varify / 增加 the index）
+然后看得到的新 rule `A ==> ... ==> B` 中 B 是否 match A，若 match 则一定是循环，对吗？」；
+08:46:36：「进一步可以把 A 实例化到 the term at step i，记为 A[\sigma]，然后看 B[\sigma] 是否能匹配 A[\sigma]」「这个探测是否是可靠完备的？」；
+08:52:08：「…我的直觉是能完备可靠地判断出这一条分支在重复作用这一串 rules 下一定会不停机。但我不确定是否所有不停机最终都一定表现为总有一串循环的 rule sequence／
+如果能有经济、完备、可靠的循环探测那是最好了」；09:30:41：「loop detection 这里我记得我的要求是迭代设计」】。
+探测到循环的分支剪掉【10:04:31 UTC：「然后循环探测一旦发现了循环那个分支就剪掉了，因此还是有检查的对吗？具体剪掉的方式可以跟 the Opus agent 之后讨论一下。
+可以用力猛一点，此时过度剪枝也是可以接受的」】；剪多少留给小组第一轮之后的那一轮。
+现状：brief `ai-artifacts/concept_loop_detection_brief_2026-11-29.md`（它的第 3 节把判据写确切了，并有一个永不停、也永不重复一段规则的两条规则的例子，跑过）；
+小组的文件在 `ai-artifacts/concept_loop_detection_2026-11-29/`，报告将是 `ai-artifacts/concept_loop_detection_report_2026-11-29.md`；
+concept B1 的原型量到：一条会造东西的规则 2 个条目而不是 151 个；四种构造 65 个条目、不到上限；会停的规则上不触发
+（`ai-artifacts/concept_B_prototype/hook/ending/measurement.md` 第 10 节）。】
 下面仍成立的两句：补强另添的那一条不计入；到上限之后已经拿到的 fact 照常留着、照常激活。在项上拆的那一遍归 notation 的会话定。】
 作者 06:21：「我建议一个 BFS 的 extraction 流程，concept facts 上限达到 10 个，其他一般 facts 上限达到 50 个后就不再继续 extract，而是停止并 warning？」。
 - 两个配置项：`concept_extraction_concept_fact_limit`（默认 10）、`concept_extraction_ordinary_fact_limit`（默认 50）。
