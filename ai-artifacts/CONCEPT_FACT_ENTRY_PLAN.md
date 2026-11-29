@@ -25,8 +25,10 @@
 - **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
   17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
   设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
-  本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、
-  3.2 起因的例子与 `concept_condition`（连同 3.3 第 1、2 项）。那份设计定了之后重写这几处；在那之前不照它们施工，3.3 第 1 项也先不问他。
+  本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、3.2 起因的例子。
+  那份设计定了之后重写这几处；在那之前不照它们施工。
+  `concept_condition` 本身留着：实例的 `rewrites` 等式也进 selector Simpset，可以带条件（C 区，还没有实现）【concept 0 2026-11-29 的更正】。
+  所以 3.2 的提议与 3.3 第 1、2 项仍有对象；等那份设计的 5.3（每个 parent 节点存自己的隐藏字段）定了再问他。
 
 术语只用已有的：concept fact、intro table（它的 theory 部分与上下文部分）、条目（intro table 的一项）、assumption destruction、
 激活、激活列表、selector Simpset、simp 的本地假设、concept 前提。

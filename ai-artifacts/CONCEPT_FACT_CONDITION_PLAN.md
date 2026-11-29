@@ -44,8 +44,10 @@
 - **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
   17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
   设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
-  本文件靠截断的只有一处：`concept_condition` 证的是"截断等式的条件 `concept t`"（4.3 第 1 步、第 5 节的表、第 8 节那条要他确认的提议）。
-  那份设计定了之后重写这一处；在那之前不照它施工，第 8 节那条提议也先不问他。
+  本文件受它影响的只有一处：`concept_condition` 今天证的条件来自两种等式，沿来源走一步的截断等式与"整个视图由一个项给出"的等式
+  （4.3 第 1 步、第 5 节的表）。前一种随 extension 去掉；后一种去不去掉，看那份设计的 5.3（每个 parent 节点存自己的隐藏字段）他定不定。
+  这个过程本身留着：实例的 `rewrites` 等式也进 selector Simpset，可以带条件（C 区，还没有实现）【concept 0 2026-11-29 的更正】。
+  所以第 8 节那条要他确认的提议仍有对象；等 5.3 定了再问他。
 - 依据的报告（都在 `ai-artifacts/`，都不提交）：`concept_condition_closing_discussion_2026-11-27.md`、`concept_closing_simproc_question_2026-11-28.md`、
   `concept_condition_solver_interface_2026-11-29.md`、`concept_facts_in_closing_2026-11-29.md`。
 
