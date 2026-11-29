@@ -422,20 +422,35 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   后一件取代 `CONCEPT_FACT_SEARCH_PLAN.md` 4.4 里"simproc 交回带条件的改写"。
   不设上限的代价（对他说过）：搜索试的条件比最后用上的多，用户的 simpset 在其中一个上不停，他的 `simp` 就不停。
 
-设计小组推荐的接口【没有定；2026-11-29 报给作者】（报告 `ai-artifacts/concept_condition_solver_interface_2026-11-29.md`；
-brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没有人跑程序；下面的事实 concept B2 对着 Isabelle 的代码核过）：
-- condition solver 的类型就是 Isabelle 自己的 `Simplifier.solver`（一个名字、一个 tactic、一个标记，`Simplifier.mk_solver` 造）。
-  要从 `Pure/raw_simplifier.ML` 多导出两个现成的函数（`solver_name`、`eq_solver`，经 generic_mksimps）；不想动 Pure 的话，本包定义一个同样三样东西的类型。
-- 一次调用的参数：`type closing = {solver: Simplifier.solver, bound: int option}`，每个调用点两格都明写，没有默认值。
+- **原先的现成选项都要照样提供给用户**【作者 2026-11-29 06:12:18 UTC，对"去掉'不消''只查'与'可以给一份 simpset'"：
+  「"想要'只查'的调用者写一个什么都不证的 solver 即可" 但你要为用户预先提供好。你要把原本的默认选项都提供好」】。
+  所以现成提供的至少有：不消；只查；原先的"查、有上限的改写、再查"（用上下文的 simpset 或给定的一份）；以及新的带 solver 的那一个。
+  这否掉了设计小组报告第 5 节第 8、9、10 项的"去掉"。
+- **类型用 Isabelle 自己的 `Simplifier.solver`**【作者 06:12:18 UTC：「交给你自决了」；concept B2 定：用它，
+  `solver_name`、`eq_solver` 由 concept A1 经 generic_mksimps 从 `Pure/raw_simplifier.ML` 导出】。
+- **trace 的文案**【作者 06:12:18 UTC：「我不想管了。你自决」；concept B2 定】：
+  第 1、2 句不变（`a condition was closed by a premise of the simplifier:` / `… by a fact of the context:`，下一行 `  condition: C`）；
+  第 3 句成为 `a condition was closed by NAME:\n  condition: C`，NAME 是 solver 的名字（现成的那个叫 `the simplifier`，于是与原先批过的第 3 句逐字相同）；
+  原先的第 4、5 句不再有；
+  第 6 句 `the simplification of a condition stopped: it reached its bound of N simplifier steps.\n  simplifying: C`，
+  N 是调用点填的上限，N 为 1 时是 `… its bound of 1 simplifier step.`。
+- 参数是给调用搜索的 ML 代码的；不加 Isar 层的写法（concept B2 与 concept A1 定；作者 06:12:18 UTC 对"用户指谁"：「我看不懂你的问题」，已另行讲给他）。
+
+接口的其余部分照设计小组的报告做（`ai-artifacts/concept_condition_solver_interface_2026-11-29.md`；
+brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没有人跑程序；下面的事实 concept B2 对着 Isabelle 的代码核过），上面各条与它不同处以上面为准：
+- condition solver 是一个 `Simplifier.solver`（一个名字、一个 tactic、一个标记，`Simplifier.mk_solver` 造）。
+- 一次调用的参数由"用哪个 solver、步数上限（可以没有）"组成，每个调用点明写，没有默认值；它还要能表示"不消"。确切的 ML 形状由 concept A1 定。
 - 搜索对一个条件：先自己查（前提与查找表，带 schematic 变量的命题只查）；查不到就把条件当成一个目标交给 solver（`Goal.init`、`Goal.finish`，
   所以"证的正是这个条件"由构造保证）；给了上限就在 `Simp_Steps.limited` 之下；每个命题每次搜索记一次结果，碰上放弃的不记。
   solver 拿到的上下文由搜索在一处备好：搜索那一层的上下文、这次调用的上下文的 simpset、它缺的前提、不带步数计数器。
 - 现成的 solver 只有一个，`Concept_Search.simplifier`（名字 "the simplifier"）：用 simpset 自己的 subgoaler 证，即 simp 证一条规则的条件的办法；
   证之前把查 fact 的 solver 放到 solver 列表里最早的位置（tactic 里先加的先试，`generic_simp_tac` 的 `rev`；`add_unsafe_solver` 是往前插）。
   查 fact 的 solver 也导出（`Concept_Search.lookup_solver`），用户想在自己的 `simp`、`auto` 里用就自己加。
-- 各调用点：proof method、attribute、trigger、`concept_condition`、宿主前提、登记与导入填 `{simplifier, SOME 400}`；simproc 填 `{simplifier, NONE}`。
-- 删掉的：今天的三个取值（"不消""只查"不再是现成的值）、今天的改写与第二次查、trace 的第 4、5 句、"可以给一份 simpset"那一格。
-- 要作者定的在报告第 5 节（十二项）；concept B2 核过之后挑出要他定的报给他。
+- 各调用点：proof method、attribute、trigger、`concept_condition`、宿主前提、登记与导入用现成的 "the simplifier"、上限 400；simproc 用它、不设上限。
+- 现成的 "the simplifier" 不是处处不弱于原先的做法【concept B1 2026-11-29 的反例，concept A1 在实测】：
+  一条 simp 规则 `x ∈ A ⟹ f x = g x`，它的条件只有查 fact 才证得出；手上有 `x ∈ A` 与 `P (f x)`，要消的条件 `P (f x')`（`x' = x` 可由 simp 得）。
+  钩子上 fact `P (f x)` 的样子没变（那里证不出 `x ∈ A`）；原先的做法把条件改写成 `P (f x)`、查到；带查 fact 的 solver 时规则起作用，条件成了 `P (g x)`，查不到。
+  补法（concept B2 定，为了作者要的"真的更强"）：现成的那个先照原先的办法试一次（有上限的改写、再查），不行再用带查 fact 的 solver 的完整办法。
 
 做法【concept B discussion 2026-11-28 08:51 UTC 报给他；他 10:23 UTC 在三个取值上加了一点，没有反对别的】：
 - 搜索的入口今天已经有两个参数：最大生效距离（`max_distance`），与要不要不留条件的结果（`search_unconditional`）。加第三个：怎样消条件。
