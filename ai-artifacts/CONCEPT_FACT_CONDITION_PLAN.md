@@ -407,7 +407,12 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
 **condition solver 要能由用户任意配置**【要求已定，作者 2026-11-29 05:15:30 UTC：
 「此外应当允许用户任意配置 the condition solver，我们之前讨论了那么久的基于 a weak simplifier 的做法也只是用户的选项之一」；做法没有定】。
 下面三个取值的参数因此要改：能放任意的 condition solver，"查、有上限的化简、再查"成为其中一个现成的选项。
-设计小组在做（brief `ai-artifacts/concept_condition_solver_interface_brief_2026-11-29.md`，Workflow `wf_49db9b3f-40e`，2026-11-29 05:18 UTC 起）；
+设计小组在做（brief `ai-artifacts/concept_condition_solver_interface_brief_2026-11-29.md`，Workflow `wf_69224840-a65`，2026-11-29 05:21 UTC 起）。
+brief 里作为约束写进去的两件：作者 2026-11-28 14:58:49 UTC 对 relation entailment 说的形状
+（像 simplifier 库里的 solver 那样一个带名字的列表，每一项回答三种之一：证出来了并给定理；证不出、别再试；不知道、试列表里的下一个）；
+作者 2026-11-29 04:32:02 UTC 对 extended cong 说的「the relation entailment engine 要做进 Pure 里，在你之前加载」，
+所以两边共用的类型只能定义在 Pure 里那个引擎的文件处或之前，不能定义在 `contrib/concept`。
+另有 concept A1 从搜索一侧提的十一条约束（`ai-artifacts/concept_condition_solver_interface_2026-11-29/constraints_from_concept_A1.md`）；
 报告回来、核过之后把设计报给他。在那之前下面的写法是代码今天的样子。
 他同一时刻对 simproc 的提议【05:14:31 UTC：「但在 concept simproc 这里，我感觉可以配置成跟外部的 simplifier 一模一样，甚至都没有 the step limit，
 你觉得如何？若这样的话，那的确是可以只在 C t ≡ True 时才返回了」】：concept B2 赞同（第 10 节第 17 项），等他确认。
