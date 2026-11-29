@@ -447,9 +447,18 @@ brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没�
   证之前把查 fact 的 solver 放到 solver 列表里最早的位置（tactic 里先加的先试，`generic_simp_tac` 的 `rev`；`add_unsafe_solver` 是往前插）。
   查 fact 的 solver 也导出（`Concept_Search.lookup_solver`），用户想在自己的 `simp`、`auto` 里用就自己加。
 - 各调用点：proof method、attribute、trigger、`concept_condition`、宿主前提、登记与导入用现成的 "the simplifier"、上限 400；simproc 用它、不设上限。
-- 现成的 "the simplifier" 先照原先的办法试一次（有上限的改写、再查），不行再用带查 fact 的 solver 的完整办法；两次各自数自己的上限
-  【concept B2 定，为了作者要的"真的更强"；concept B1 2026-11-29 的反例，concept A1 实测，
-  `ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】。两种办法谁也不包含谁：
+- **手上的 fact 怎样参与消条件：重新设计，没有定**。concept B2 曾定"现成的 solver 先照原先的办法试一次，不行再用带查 fact 的 solver 的完整办法"，
+  **作者否决**【2026-11-29 06:14:39 UTC，对"先用原办法试、再用完整办法"：「这不脏吗？？」；06:14:52：「求你认真一点，我们要最好的最优雅的设计！」；
+  同日 06:13:44 UTC 对 concept B1 的一处绕法：「反对。此时的问题是我们的 condition solver 的设计有缺陷，应该修复此缺陷而非绕过」】。
+  所以查 fact 的 solver 也先不建。根子：查比的是样子，fact 的样子与条件的样子由两套不同的改写、在两个不同的时刻算出。
+  要的是 fact 与条件由同一套东西、在同一个时刻归一的一种机制。看得到的几种（没有定）：fact 从不参与改写（今天，不带查 fact 的 solver）；
+  fact 用来证规则的条件，而 fact 的样子也由同一套东西互相化简、fact 的集合变了就重算；
+  手上的 fact 就是 simplifier 的前提（即 `using facts by simp` 的做法：没有存下来的样子，没有查 fact 的 solver，等式 fact 会改写，每条 fact 都被算术过程读到）。
+  最后一种正是作者 2026-11-27 08:48 UTC 最初的提议；他 08:56 UTC 改成"不用 the facts as simp rules"是在 concept B2 提出"等式 fact 不能当规则"之后，
+  那个顾虑现在看站不住（simplifier 假设一条前提时会给等式定向，会循环的冻结成 `(a = b) ≡ True`：`extract_safe_rrules`、`orient_rrule`）。
+  设计小组在做（brief `ai-artifacts/concept_facts_in_closing_brief_2026-11-29.md`，Workflow `wf_104b1b54-0af`，三个设计者、各一个攻击者、一个裁判）；
+  它与 concept A1 的小组（条件所在处的局部假设：证明目标的前提、包着目标的那层假设）分工并要合读，两份报告都回来之前谁也不建。
+  已量的事实【concept B1 的反例，concept A1 实测，`ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】：两种办法谁也不包含谁：
   simp 规则 `x ∈ cA ⟹ cf x = cg x`（它的条件只有查 fact 才证得出），要消的条件 `cP (cf (x + 0))`，fact 都是陈述出来的、不是化简器的前提；
   - 手上有 `x ∈ cA` 与 `cP (cf x)`（fact 是规则起作用之前的样子）：原先的办法消掉（209 微秒）；完整办法留着，剩 `cP (cg x)`（202 微秒）；先后都试消掉（191 微秒）。
   - 手上有 `x ∈ cA` 与 `cP (cg x)`（之后的样子）：原先的办法留着，剩 `cP (cf x)`（186 微秒）；完整办法消掉（68 微秒）；先后都试消掉（260 微秒）。

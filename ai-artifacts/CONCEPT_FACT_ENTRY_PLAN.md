@@ -445,6 +445,11 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    作者 13:13:53 UTC：「而且这不就是 simplifier 的默认行为吗？会把前提加入进 the simpset 里」。是的：把 `A ⟹ B` 整条交给化简器时它就这样做；
    今天的代码没有走那条路，`Form.of_thm` 只把结论里的结构项单独拿出来做改写（`Conv.concl_conv` 里调 `Concept_Type.selector_conv`），
    前提没有经过化简器。这一条就是让这一步的效果与化简器的默认行为一致。
+   **拆 fact 时前提怎样带着：统一成"带在定理上"**【作者 2026-11-29 06:13:05 UTC 直接对 concept B1，对它的建议（不改成在临时上下文里假设）：
+   「按你建议来」；concept B2 在那份 transcript 里核对过】。
+   **规则的前提是 `⋀i. i < n ⟹ kc (F i)` 这类时登记出的条目少改写一些：要在 condition solver 里修，不许绕**【作者 06:13:44 UTC 直接对 concept B1，
+   对"只在化条目与消条件这两个时刻就地按假设的意思做"：「反对。此时的问题是我们的 condition solver 的设计有缺陷，应该修复此缺陷而非绕过」】。
+   即 `CONCEPT_FACT_CONDITION_PLAN.md` 第 5 节第 1 条的限制要去掉（concept A1 的小组在设计）；concept B1 这一侧不另加修补。验收的例子：它的 `hook/probe_own` 的 T9。
 6. 3.2 末尾两种仍化不开的情形要不要管。
    对第一种 concept B 提过一个补法：条件字面上就是化简器假设着的前提时，在搜索里算已关掉（2026-11-27 03:17 UTC）。
    "不安全的规则加不加 1"的讨论小组把它定在"走这一步的时候"：这一步就不算带条件，
