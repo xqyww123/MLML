@@ -747,53 +747,30 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     仿的是批过的 `the selector Simpset stopped: it reached its bound of 150 simplifier steps.\n  simplifying: t`。
     400 是常数，所以没有单数的形式；将来做成配置项的话，第六句要有 `… its bound of 1 simplifier step.`。
 
-17. **concept 的子句算不算手上的 fact；消条件时带 concept 条件的 simp 规则用不上**【没有定；在查，还没有报给作者】。
-    【concept B1 实测，2026-11-28 14:56 UTC，探针 `ai-artifacts/concept_B_prototype/hook/lookup4/probe_block/Block_Probe.thy`】
-    concept `mon` 有子句 `unit: one ∈ carrier`；规则 `at_mon [concept_intro]: x ∈ mon.carrier G ⟹ mon G ⟹ mon (at G x)`；
-    目标 `mon (at S (mon.one S))`，唯一的条件 `mon.one S ∈ mon.carrier S` 正是子句 `unit`。
-    在 `mon` 自己的上下文里（`context mon begin`）：上下文的假设只有一条 `mon S`，被拆了（钩子被调到）；查找表是空的；
-    `concept_fact` 留下那个条件作子目标，在块里、块里的证明里、带 `assumes "mon G"` 的普通证明里都一样。
-    `declare mon.unit [simp]` 之后仍留下：消条件的 simpset 里本包的东西都删了，simp 规则的条件 `mon S` 在那里证不出。
-    原因：一个 concept 的激活列表只收 concept fact；不是 concept fact 的子句不在任何"手上的 fact"里。
-    所以早先写的"concept 自己的上下文里那条假设被拆了、进了查找表"只有前一半成立。
-    更宽的一面：建在 concept 上的库里，多数 simp 规则带 concept 条件（`mon ?G ⟹ … = …`），在一次消条件里一条都用不上，
-    消条件的那次化简对算术与集合有力，对这个领域自己的规则是瞎的。
-    concept B1 看到的几种做法（它没有核实）：不管；一条 concept fact 被激活时，它与祖先的不带前提的子句实例化之后进查找表；
-    让消条件的化简不经搜索、只凭 intro table 里手上的 concept fact 证出 simp 规则的 concept 条件。
-    照作者的规矩，concept B2 14:58 UTC 起了一个只读的 Opus 小组（两个任务相同的设计者、一个裁判；Workflow `wf_638ddd4f-37a`）：
-    brief `ai-artifacts/concept_clauses_as_facts_question_brief_2026-11-28.md`，报告将是 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`。
-    报告回来、对着代码核过之后再报给他。
-    **报告回来了**（约 15:30 UTC；`ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`；没有人跑程序；两个设计者各自独立得出同一个办法）。
-    concept B2 15:31 UTC 自己对着代码核了它依据的两条事实：`Concept_Type.closing_simpset` 删的是本包的 simproc 与 mksimps handler、
-    重置深度，不动 solver；HOL 的 unsafe solver 只用自反、`True` 与化简器手里的前提（`HOL/Tools/simpdata.ML` 第 146 至 149 行）。
-    所以消条件里一条 simp 规则的 concept 条件 `C t`，除非正好是化简器手里的前提，否则没有东西能证。
-    - **建议的办法**：给搜索的消条件用的 simpset 加一个化简器的 solver，它做的就是消条件自己的"查"：化简器手里的前提及其合取支、查找表，
-      以及对 concept fact：intro table 里一个不带前提、照原样匹配上的条目（同一个 concept，或经 concept 之间的蕴含表）。
-      "不经搜索"的确切含义：不跑 selector Simpset、不走靠截断转换的那一支、不调搜索、不递归、不实例化目标里的变量；只读表、单向匹配。
-      这样库里带 concept 条件的 `[simp]` 规则与标了 `[simp]` 的子句在消条件里就用得上；"消条件从不启动搜索"由这个函数是什么来保证。
-    - 子句没有标 `[simp]` 的：不消（由写 concept 的人标，HOL-Algebra 对 `one_closed`、`m_closed` 就是这样）；
-      "不带前提的子句实例进查找表"留作以后再议的补充（每条 concept fact 多 k 次化简）。
-    - 放弃的：没标 `[simp]` 的子句；要靠带 concept 前提的规则（视图、实例的规则）、selector Simpset 或截断转换才证得出的 concept 条件；
-      搜索的消条件 simpset 与钩子上的那一份因这个 solver 而不同，条件可能被化得比表里 fact 的样子更远（例在报告第 4 节末）。
-    - 要作者定的四处（报告第 5 节）：fact 可否在消条件里用来证改写规则的条件（它们仍然从不当改写规则，但这超出他 08:56 那句的字面）；
-      没标 `[simp]` 的子句；"不经搜索"到哪里为止；钩子上化简 fact 时要不要也带这个 solver。裁判对四处的建议依次是：可以（全套）；只靠 `[simp]`；
-      如上定义；先不带、做个探针再定。
-    - 没有量的：solver 在 `asm_lr_rewrite` 里确实被用来证带条件规则的条件（只读过）；代价；条件与 fact 的样子不一致的那种情形。报告第 6 节列了探针。
-    15:33 UTC 报给作者。
-    - **第一处定了**【作者 2026-11-28 15:42:58 UTC：「1. 允许」】：手上的 fact 可以在消条件里用来证改写规则的条件（那个 solver）；它们仍从不当改写规则。
-      要先做探针（报告第 6 节第 1 至 3 项）再进代码，15:44 UTC 请了 concept A1。
-    - 第二处他问：「2. 放不放进查找表跟 `[simp]` 有什么关系？」。concept B2 答：没有关系，是两条独立的路。
-      走化简的路：子句标了 `[simp]` 就是一条带 concept 条件的改写规则，solver 证出 `mon S` 之后在"化简一次"那一步把条件消掉，带前提的子句也管得了；
-      走查找表的路：`mon S` 被拆时把不带前提的子句的结论放进查找表，不看标没标 `[simp]`，只管得了不带前提的子句，每条约 0.14 毫秒。
-      要他定的是：第一条路有了 solver 已经通，第二条路要不要也做。concept B2 两种都能接受，略倾向两条都做（代价小，合乎"拆出来的结果都进查找表"）。
-    - 第三处他 15:4x UTC 让讲了一遍（concept B2 讲了三档：只看现成的与 concept 之间的蕴含；再认差一个截断的；允许启动一次不消条件的搜索；建议第一档），没有定。
-      第二处他两次说没懂（「不是，你在说什么？concept fact 求解时的 condition solver 吗？这个我们不是之前讨论下来有两档，先查 fact，之后化简，然后再查 fact 吗」
-      「没懂。请你好好讲，给我完整上下文」）；concept B2 从头讲了一遍：两档不变；"solver"是化简器内部证 simp 规则的条件的那个部件，只在"化简"那一档里面起作用；
-      第 1 处修的是"化简"那一档，第 2 处问的是"查"那一档（子句的结论进不进查找表）。等他定。第四处没有答。
-    - 【concept A1 2026-11-28 15:48 UTC】探针开工了：`ai-artifacts/concept_A_prototype/solver_probe`（一个配置项开关这个 solver，一次构建比两种），不提交。
-      它作为那条约束的主人的初步看法：只读表、单向匹配，保得住约束要的东西，条件是三点（它会对着代码核）：concept 子目标的形式不经 selector Simpset 来做；
-      只用 `match_rule` 照原样的那一支；mask 对着消条件自己那次化简的前提判。另有一条要保的：搜索对每个命题每次搜索只记一次消的结果，
-      将来的纯缓存按目标与前提记一整次搜索；两者成立，是因为 solver 读的东西在一次调用期间不变，这对那三个来源成立。
+17. **消条件的那次化简里，带 concept 条件的 simp 规则用不上；concept 的子句因此消不掉条件**【没有定；第二个 Opus 小组在查】。
+    - 现象【concept B1 实测，2026-11-28，探针 `ai-artifacts/concept_B_prototype/hook/lookup4/probe_block/Block_Probe.thy`】：
+      concept `mon` 有子句 `unit: one ∈ carrier`；规则 `at_mon [concept_intro]: x ∈ mon.carrier G ⟹ mon G ⟹ mon (at G x)`；
+      目标 `mon (at S (mon.one S))`，唯一的条件 `mon.one S ∈ mon.carrier S` 正是子句 `unit`。
+      手上有 `mon S` 时（`context mon begin` 里、块里的证明里、带 `assumes "mon G"` 的普通证明里）`concept_fact` 都把那个条件留作子目标；
+      `declare mon.unit [simp]` 之后仍留下。
+    - 原因【concept B2 对着代码核过】：子句只是全局定理 `mon ?S ⟹ …`，它在某个结构上的实例不在任何"手上的 fact"里（激活列表只收 concept fact）；
+      消条件用的 simpset 删掉了本包的 simproc 与 mksimps handler（`Concept_Type.closing_simpset`），
+      HOL 的 unsafe solver 只用自反、`True` 与化简器手里的前提（`HOL/Tools/simpdata.ML` 第 146 至 149 行），
+      所以一条 simp 规则的 concept 条件 `C t` 在那里没有东西能证。
+    - 更宽的一面：建在 concept 上的库里多数 simp 规则带 concept 条件（`mon ?G ⟹ … = …`），在消条件里一条都用不上。
+    - 看过而被作者否决的做法：保留那次删除，再给消条件的 simpset 加一个只读表、不启动搜索的 solver 去证 concept 条件
+      （第一个 Opus 小组的结论，报告 `ai-artifacts/concept_clauses_as_facts_question_2026-11-28.md`；
+      concept B2 给它的 brief 把"消条件从不启动搜索"当成了前提，它只能在这个前提之内找办法）。
+      作者 2026-11-28 15:50 UTC：「太笨了。你这是补丁上打补丁。」他 15:42 UTC 对这个做法的「1. 允许」是在看清它是什么之前给的，不算数。
+    - 作者的问题，现在在查的方向【2026-11-28 15:51 UTC：
+      「为什么不能启用 the concept fact simproc？the concept_fact tactic 不是已经有防止重入的机制了吗？」】：
+      不删本包的 simproc，消条件的那次化简与用户自己的 `simp` 用同一份东西；它在里面启动的搜索按现成的里层搜索的规矩走。
+      这样第 4.4 节"删掉本包的 simproc"与第 5 节"消条件从不启动搜索"都要重新看。
+      第二个 Opus 小组（brief `ai-artifacts/concept_closing_simproc_question_brief_2026-11-28.md`，要求质疑前提；
+      Workflow `wf_4c6ac4d2-dd3`，2026-11-29 03:32 UTC 起）在查：现成的防重入机制管不管得住从消条件里启动的搜索；当初删除的每条理由还成不成立。
+      也问了 concept A1（那条约束是它的）。报告回来、对着代码核过之后把完整的方案报给作者。
+    - 与此独立、也没有定的一问：`mon S` 被拆时，它与祖先的不带前提的子句的结论要不要进查找表
+      （这样"查"那一步就查得到，不看子句标没标 `[simp]`；管不了带前提的子句；每条约 0.14 毫秒）。
 
 已经定了、不再问的：都直接启用；原先中间的一档删掉；先查再化简再查；fact 的两种样子进本包自己的查找表、合取拆开、
 `True` 不进、先过 selector Simpset、立刻做；系统的 simpset、删掉本包的 simproc；步数只数起作用的、改计数器本身；
