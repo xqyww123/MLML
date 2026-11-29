@@ -697,7 +697,10 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
       - concept A1 2026-11-29 对着代码核过报告的三点，都同意：
         入口处查距离上限（设计者的例子现有检查管不住；这个洞今天经目标的形式那条路就有，与消条件无关；它改搜索的行为，由 concept A1 自己报给作者）；
         走一步时"正在证的"只取被展开的目标自己，放弃时条件留着（读结果时同样处理，没给出结果的消条件把用户规则的计数放回去）；
-        `cached` 那条路读起来是真的，走不走得到环它在用探针查，走得到就在 `cached` 里给正在证的 key 加标记。
+        `cached` 那条路【concept A1 实测，2026-11-29】：同一个 key 上的环今天就走得到，与消条件无关
+        （`ai-artifacts/concept_A_prototype/search_dev/match_search_probe_before_fix.out`：嵌套到替身设的 50 层才停，一步化简都没有）；
+        修法（`cached` 对自己的证明又来要的 key 交回"没有"，标记放在它新做的上下文上）已写在它的开发副本里并量过会停，
+        它作为今天代码的修补单独提交；这个修法同时管住报告担心的"`cached` → 搜索 → 消条件 → selector simproc → `cached`"。
         它对代价的说法：内核的改动小；不小的是没有量过的代价，每试一个 concept 条件一次搜索，连内核随后拒掉的步也付。
       - concept B1 读代码的更正：消条件里 mksimps handler 只能"放前提"（与 selector Simpset 里一样），不能做整套 assumption destruction，
         否则遍历里套遍历（违反 `CONCEPT_FACT_ENTRY_PLAN.md` 4A.7 停机论证的前提）；报告让 `closing_rewrite` 把 `concept_in_selector_simp` 置假是错的。
