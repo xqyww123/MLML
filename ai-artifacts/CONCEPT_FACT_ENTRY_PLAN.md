@@ -248,8 +248,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   带前提的条目全存之后同样：登记之后，后来的 theory 又加了 extraction rule 或实例，早先存下的不更新。
 - 激活列表也是这样：只在声明 concept 时写一次（`declare_activation`），之后不改；
   concept 声明之后才声明的 extraction rule 不补进它的列表（旧文件第 2.3 节的"限制"）。
-  【没有定】作者 2026-11-27 05:16 UTC 问后来新增的要不要补做激活；
-  concept B 05:17 UTC 建议不补做（与上一条同一类；补救是库里把 extraction rule 声明在用到它的 concept 之前），等他定。
+  **不补做，已定**【作者 2026-11-29 10:30:46 UTC，对"后来声明的 extraction rule，要不要对早先的东西补做"：「赞同不补」；
+  他 2026-11-27 05:16 UTC 问过，concept B 当时建议不补做】。补救是库里把 extraction rule 声明在用到它的 concept 之前。
+  例外只有向前用的规则（3.5：声明时对已经存下的条目补上它的结果，他 2026-11-28 10:54:46 UTC 定的）。
 - 【没有定，在讨论；concept B1 2026-11-28 08:57 UTC 转来，作者直接对它说的】第一个前提是 concept fact 的 `[concept_extraction]` 规则：
   作者 08:28:44 UTC：「此时直接把此 rule 的结论加入到 the concept 的激活列表中可以吗？有意义吗？会好吗？」
   concept B1 提醒他 2026-11-21 16:31、16:53 的决定（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.3 末项：
