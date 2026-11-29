@@ -616,13 +616,22 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
   - 搜索不在任何 simp 调用里起的（proof method、attribute、ML 调用）：最外面的搜索进门时、给第一个目标定形式之前，填 context 里的 simpset。
   - selector Simpset 的运行不在任何 simp 与搜索里起的（类型层自己用 `selector_conv`）：`put_selector_simpset`（`concept_type.ML`）在换上 selector Simpset 之前，把被换下的那个填进去。
     不这样的话，那里起的搜索会把 selector Simpset 当成这次调用的 simpset，而它消条件用的是被换下的那个（`replaced_simpset`）。
-- **记下的值加上第 5 项，定下消条件看到的全部规则**（concept A1 在 `raw_simplifier.ML` 里核对的）：simp 运行途中，simpset 只有前一半在变——规则与前提（每假设一条前提，由 `mksimps` 做出它的规则加进去），和深度；
-  后一半（同余规则、simproc、`mk_rews`、solver、looper）从不变；simproc、solver、looper 拿到的 context 是个值，交不回去。规则按假设的次序加入，所以是前提的列表的函数。
-  所以消条件用的 simpset 的取法（`closer_of`）不用改。
+- **记下的值、第 5 项、再加 solver 的两张清单，定下消条件看到的规则的集合**（concept A1 在 `raw_simplifier.ML` 里核对；2026-11-29 12:3x 的简短核对补了 solver 这一点）：
+  simp 运行途中，simpset 里会变的只有：规则与前提（每假设一条前提，由 `mksimps` 做出它的规则加进去）、深度、**solver 的清单**。
+  同余规则、simproc、`mk_rews`、looper 从不变；simproc、solver、looper、subgoaler 拿到的 context 是个值，交不回去。
+  solver 的清单会变，是 Pure 自己做的：解一条带条件的规则的条件、或一条同余规则的前提时，subgoaler 在 `set_solvers` 过的 context 上再起一次化简（`solve_all_tac`）。
+  经 `simp_thm`、`simp_cterm` 进来的（`simplify`、`rewrite` 各种变体，Minilang 的 `full_rewrite`、`simp_conv`），里外两层的 unsafe solver 次序正好相反；
+  而消条件用的 simpset 取自搜索所在处运行中的 simpset，连同它的 solver。所以在主化简里起的搜索与在 subgoaler 里起的搜索，消条件时试 solver 的次序可以不同，结果也就可以不同。
+  **所以第 6 项除了记下的那个值，还要比这次调用的 simpset 的两张 solver 清单**（`Simplifier.solvers`，各用 `eq_list Simplifier.eq_solver` 比），由最外面的搜索进门时取一次，放在第 4、5 项旁边。
+  有了这三样，消条件用的 simpset 的取法（`closer_of`）不用改。说"规则的集合"而不说"规则"，是因为同一列前提可以由不同的先后假设出来，规则在网里的先后会不同；这一点不管。
   唯一的另一扇门是 mksimps handler 交回的 context。concept B1 2026-11-29 12:15 确认：本包的 handler 的每条路径交回的 context，simpset 都是交给它的那同一个值
   （`with_premise` 末尾把进来时的 simpset 放回；`hold_premises` 的 context 只活在定一个形式的那次转换里），它改的只是本包自己的数据；最后一步是 simpset 自己的 `mk`，与没有 handler 时相同。
-- **仍要靠前提、要用文字写明的一种情形**：在一次 simp 运行里面，某个工具带着另一套规则再调 simp，而这套规则里仍有本包的 simproc（例如一个 simproc 或 looper 对运行中的 context 做 `addsimps` 之后调 `simp_tac`）。
-  槽里是外面那一次的值，里面起的搜索看到的却是里面的规则。HOL 里没有已知的工具这样做；换上一个不相干的 simpset（如 `HOL_basic_ss`）的不受影响，那里起不了搜索。
+- **仍要靠前提、要用文字写明的两种情形**：
+  - 在一次 simp 运行里面，某个工具带着另一套**规则**再调 simp，而这套规则里仍有本包的 simproc（例如一个 simproc 或 looper 对运行中的 context 做 `addsimps` 之后调 `simp_tac`）。
+    槽里是外面那一次的值，里面起的搜索看到的却是里面的规则。Pure、Provers、HOL/Tools 里没有这样的调用；换上一个不相干的 simpset（如 `HOL_basic_ss`）的不受影响，那里起不了搜索。
+  - simpset 里有**自己带状态的 simproc**。这样的 simpset 的行为不由它的值决定。已知的一例就在本方案的调用点上：auto_sledgehammer 的 `fastforce` 分支往 context 里加 `Looping_Simp` 的"只用一次"的 simproc，
+    它们共用一个记"用过没有"的引用；消条件用的 simpset 里也带着它们。一次消条件可以把"只用一次"的规则用掉；命中一条记录就跳过了那次消条件，那条规则就还留给用户的 simp。于是有没有缓存，结果可以不同。
+    这是消条件与带状态的 simproc 之间本来就有的相互影响（没有缓存时，消条件同样会抢在用户的 simp 之前把规则用掉），缓存只是让它显出来。怎样处理归消条件那一侧的设计，已告诉 concept A1。
 - **Pure 里放什么**：槽与"空着才填"的函数放在 `src/Pure/concept.ML`（`simpset` 这个类型在它之前已装载），`simplifier.ML` 的两个入口与 `concept_type.ML`、`concept_search.ML` 都调它。
 - **仍然靠前提的**（第 3 节第 3 条）：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项。这些在一次 tactic 调用里本来就不变。
   simp 规则不再靠前提："谁换了 simp 规则谁新开一张表"由键自动做到。
@@ -641,10 +650,17 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - **simp 的入口**（13.1 的那两个函数）：有表开着就用它；没有，就为这一次 simp 调用开一张。这样没有人包的地方（重放存下的方法文本的每一步、用户手写的 `by simp`）每次 simp 调用之内也共用。
   一次 simp tactic 的各轮（looper 之后的再化简、`simp_all` 的各个子目标）在同一张表里。入口交回的是 tactic 或定理，不交回 context，所以没有"放回槽"这一步。
   为此 `Cache_Slot` 这个钩子多一种用法："没有表才新开"（原有两种：总是新开；拿掉）。
+  - 没有人包的 `auto`、`fastforce`：它们每调一次 simp 就是一次入口，所以是一次 simp 调用一张表，多次 simp 调用之间不共用。要整体共用，外面得有一张表（`with_concept_cache`）。
+    要让普通的 `auto`、`fastforce` 也整体共用，可以在 `src/Provers/clasimp.ML` 的几个入口同样"没有表才新开"；现在不做。
+  - 本包拿掉表的那几段（4.11）里面：selector Simpset 的每次运行、每次消条件都是一次 simp 入口，于是各自有一张只活在那一次里的表。
+    这没有问题：一次 simp 调用之内，intro table 只经 handler 变，而那由键里的前提管着。4.11 的"每次最外面的搜索各开各的表"并进正文时照此改写。
 - `with_concept_cache` 不变：新开一张空表，退出时把槽放回（4.11）。`without_concept_cache` 与本包拿掉表的三处不变：它们改的是 intro table 与查找表，不是 simp 规则。
 - **auto_sledgehammer**：包在它的入口上，一次调用一张表，里面的各个分支、成功后的核对、命中证明存储时的重放都在这张表里。这就是第 3 节第 16 条的"重放带缓存"。
   `fast_mepo_tac` 与 FactInTime 这两个入口同样各包一次，它们的重放也在里面。并行的分支共用一张表没有问题（纯缓存）。
-  这取代 6.2 的"包装放在 `run_mepo_and_render` 里"与"重放不包"；第 3 节第 4 条"按分支包"已由第 19 条取代。时限的余量（6.2）不再是问题：首次运行与重放都带着表。
+  这取代 6.2 的"包装放在 `run_mepo_and_render` 里"与"重放不包"；第 3 节第 4 条"按分支包"已由第 19 条取代。
+  **重放与首次运行各自带着缓存，但通常不互相取对方的记录**：首次运行的 context 是用 ML 加规则造的，重放时把文本重新解析一遍，文本里带 `simp:` 之类的修饰时造出来的是另一个 simpset 值，第 6 项对不上。
+  各自之内的重复都命中，所以两者做的事一样多、耗时接近，这正是第 3 节第 16 条要的。时限的余量（6.2）因此基本不成问题；
+  剩下的一种偏差：不带修饰的文本（如 `(insert …, simp)`），核对时表里已有并行的别的分支留下的记录，量出来的时间会比以后单独重放时短一点。
 - **Minilang**：6.1 的四处照旧。
 - 别的重放（AoA 的证明存储）与普通的 Isar 证明：靠 simp 入口，每次 simp 调用一张表。
 
@@ -653,12 +669,13 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - **第 3 项要读的地方变了**（concept A1 2026-11-29 10:41，它没提交的那一批）：证明目标的前提不是加进 simplifier 手里的前提，而是放在搜索自己的一个槽 `Premises` 里（`Concept_Search.with_premises`，`prove_subgoal` 与 `host_premise` 调它）。
   原因是它实测的：加进 simplifier 的前提只是拷贝，没有由它们做成的改写规则，算术的 solver 会从拷贝里把等式前提直接证掉，它就成不了规则。
   所以第 3 项是：`Premises` 槽里的前提，接上 simplifier 手里的前提，都按列表比。文件头"新一批"的第三条、4.2 第 3 项相应要改。
-  搜索自己用的那份（`local_prems_of`）是 `Premises` 槽接上 `Simplifier.assumed_prems`、每条命题只留第一次出现的列表；键里另外还要比 simplifier 手里其余的前提（4.2 第 3 项）。
+  搜索自己用的那份（`local_prems_of`）是 `Premises` 槽接上 `Simplifier.assumed_prems` 的列表；concept A1 说代码评审之后每条命题只留第一次出现，核对时读到的一份开发拷贝里还没有去重，以它提交的为准。
+  键里另外还要比 simplifier 手里其余的前提（4.2 第 3 项）。
 - **第 7 项**（concept A1 转告，作者 11:34 同意 concept B1 的改动）：搜索进门时的 `Concept_Type.making_form`（配置项 `concept_making_form`；先前叫 `in_package_simp`，更早叫 `in_selector_simp`）。
   它在本包"给东西定形式"的地方为真：selector Simpset 的一次运行里，和把一条事实化简成它的形式的那次改写里。给条件做的消条件不再自己设它，而是沿用进来时的值：
   从 proof method、attribute、用户的 simp 起的搜索，它的消条件把假设下来的前提完整地拆开；从 selector Simpset 里起的只登记。
   同一个目标的两次搜索可以只在这一点上不同，而第 3、5 项定不出它。
-- **碰过深度上限的搜索也记**（取代 4.5 的"放得下不成立就不记"；出自 concept A1 那一批的代码评审）：
+- **碰过深度上限的搜索也记**（取代 4.5 里"记"的那一半的"放得下不成立就不记"，以及 8.1 第 8 条里写着"不记"的两例；出自 concept A1 那一批的代码评审）：
   这样的搜索的结果取决于它的起点，此外不取决于键与别的核对管不住的东西。所以记下它的起点，只在 `start_steps + start_dist` 相同的地方取。没碰过上限的仍按"放得下"。
   用处：消条件在搜索的层里跑之后，同一层的两个条件会在同一个起点问同一个目标，第二次因此命中；那种搜索个数随深度成倍增长的规则集，真正做的搜索变成随深度线性。
 - 术语：搜索那一侧的计划把 hypotheses in force 叫「成立的假设」；并进正文时本文件的"在场的假设"改用这个名字（作者原话照录）。
@@ -685,16 +702,22 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 ### 13.6 测试与变异的增补
 
-- 键的第 6 项：同一个目标、同样的前提，在两个内容相同而不是同一个值的 simpset 下各问一次，不命中；`auto` 内部两次 simp 调用问同一个目标，命中；`simp add:` 多一条能消掉条件的规则时与不加时各问一次，不命中、结果不同。
+- 键的第 6 项：同一个目标、同样的前提，在两个内容相同而不是同一个值的 simpset 下各问一次，不命中；一次被包装的 `auto` 内部两次 simp 调用问同一个目标，命中；`simp add:` 多一条能消掉条件的规则时与不加时各问一次，不命中、结果不同。
+  solver 的清单：经 `simp_cterm` 进来的一次化简里，主化简里起的搜索与解一条规则的条件时（subgoaler 里）起的搜索，目标与前提相同，不命中。
 - simp 入口：没有人包时，一次 simp 调用之内同一个问题只搜索一次；嵌在 simp 里面的化简不另开表、不改记下的 simpset。
 - 第 7 项：从 selector Simpset 里起与从用户的 simp 起的同一个目标，不命中。
 - 碰过深度上限的记录：同一起点命中；起点差一不命中。成倍增长的那个规则集（两条规则 `pp (pf X) ⟹ m (pc X)`、`pq (pf X) ⟹ m (pc X)`，两条 simp 规则 `m (pc Y) ⟹ pp Y`、`m (pc Y) ⟹ pq Y`，目标 `m (pc a)`）：真正做的搜索的个数随深度上限线性增长。
-- auto_sledgehammer：一次调用里，首次搜索与紧接着的核对重放，后者的搜索全部命中。
-- 变异：键里不放 simpset 的身份；按内容相同而不是按同一个值比（少命中）；嵌在里面的化简改写了记下的 simpset；simp 入口有表开着仍新开一张；碰过上限的记录在别的起点也取；键里不放 `in_package_simp`。
+- auto_sledgehammer：一次调用里，核对重放之内同一个问题只搜索一次（它与首次搜索各自共用，互相通常不取，13.2）；文本不带修饰时，核对重放取得到首次搜索的记录。
+- 变异：键里不放 simpset 的身份；不比 solver 的清单；嵌在里面的化简改写了记下的 simpset；simp 入口有表开着仍新开一张；碰过上限的记录在别的起点也取；键里不放 `making_form`。
+  （"按内容相同而不是按同一个值比"不算变异：它没有现成的比法，而且只会多命中正确的记录。）
 
 ### 13.7 还要做的
 
 1. （做了：作者 2026-11-29 12:16 确认，第 3 节第 19 条。）
 2. （做了，2026-11-29 12:10 concept A1 的回答已写进 13.1、13.3–13.5；12:15 concept B1 确认它的 mksimps handler 不动 simpset。）还差：concept A1 在 `put_selector_simpset` 与最外面的 `run` 里填槽（实现时做）。
-3. 一个 agent 简短核对本节（特别是：记下的 simpset 加上第 5 项的前提，是否真的定下了搜索读到的全部规则；13.1 末那种要靠前提的情形有没有说漏的）。
-4. 核对通过后把本节并进第 4–8 节，重备 Pure 的 diff（两个文件），量 HOL 的构建时间。
+3. （做了，2026-11-29 12:40 前后：一个 Opus agent 的简短核对。两个入口盖住了用户层面全部的 simp，绕过它们的调用用的都不是带本包 simproc 的 simpset；
+   套 auto_sledgehammer 整体时，各分支、核对、重放之间除 simpset 外没有搜索会读到的差别；深度那条成立。
+   它找出的两处已写进 13.1：solver 的清单在一次 simp 运行里会变，要进键；带状态的 simproc 使 simpset 的行为不由值决定，要靠前提。
+   它指出的几处说错的也改了：核对重放并不取首次搜索的记录；没有人包的 `auto` 是一次 simp 调用一张表；拿掉表的那几段里每次化简各有一张表。）
+4. 把本节并进第 4–8 节：与"把名字对齐到 concept A1 提交的那一批"在同一次修改里做（实现本来就排在那一批之后）。
+5. 重备 Pure 的 diff（`concept.ML` 与 `simplifier.ML`），做不需要构建的类型检查；交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
