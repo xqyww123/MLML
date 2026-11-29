@@ -616,7 +616,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
   - 搜索不在任何 simp 调用里起的（proof method、attribute、ML 调用）：最外面的搜索进门时、给第一个目标定形式之前，填 context 里的 simpset。
   - selector Simpset 的运行不在任何 simp 与搜索里起的（类型层自己用 `selector_conv`）：`put_selector_simpset`（`concept_type.ML`）在换上 selector Simpset 之前，把被换下的那个填进去。
     不这样的话，那里起的搜索会把 selector Simpset 当成这次调用的 simpset，而它消条件用的是被换下的那个（`replaced_simpset`）。
-- **记下的值、第 5 项、再加 solver 的两张清单，定下消条件看到的规则的集合**（concept A1 在 `raw_simplifier.ML` 里核对；2026-11-29 12:3x 的简短核对补了 solver 这一点）：
+- **记下的值、第 5 项、再加 solver 的两张清单，定下消条件看到的规则的集合**（concept A1 在 `raw_simplifier.ML` 里核对；2026-11-29 12:30 前后的简短核对补了 solver 这一点）：
   simp 运行途中，simpset 里会变的只有：规则与前提（每假设一条前提，由 `mksimps` 做出它的规则加进去）、深度、**solver 的清单**。
   同余规则、simproc、`mk_rews`、looper 从不变；simproc、solver、looper、subgoaler 拿到的 context 是个值，交不回去。
   solver 的清单会变，是 Pure 自己做的：解一条带条件的规则的条件、或一条同余规则的前提时，subgoaler 在 `set_solvers` 过的 context 上再起一次化简（`solve_all_tac`）。
@@ -715,7 +715,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 1. （做了：作者 2026-11-29 12:16 确认，第 3 节第 19 条。）
 2. （做了，2026-11-29 12:10 concept A1 的回答已写进 13.1、13.3–13.5；12:15 concept B1 确认它的 mksimps handler 不动 simpset。）还差：concept A1 在 `put_selector_simpset` 与最外面的 `run` 里填槽（实现时做）。
-3. （做了，2026-11-29 12:40 前后：一个 Opus agent 的简短核对。两个入口盖住了用户层面全部的 simp，绕过它们的调用用的都不是带本包 simproc 的 simpset；
+3. （做了，2026-11-29 12:30 前后：一个 Opus agent 的简短核对。两个入口盖住了用户层面全部的 simp，绕过它们的调用用的都不是带本包 simproc 的 simpset；
    套 auto_sledgehammer 整体时，各分支、核对、重放之间除 simpset 外没有搜索会读到的差别；深度那条成立。
    它找出的两处已写进 13.1：solver 的清单在一次 simp 运行里会变，要进键；带状态的 simproc 使 simpset 的行为不由值决定，要靠前提。
    它指出的几处说错的也改了：核对重放并不取首次搜索的记录；没有人包的 `auto` 是一次 simp 调用一张表；拿掉表的那几段里每次化简各有一张表。）
