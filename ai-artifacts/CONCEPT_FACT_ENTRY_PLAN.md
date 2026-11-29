@@ -106,7 +106,12 @@
   所以 `auto_concept_extraction` 关着时打开这样的 context，它的假设也存着不拆。
 - 实测两次：2026-11-24 用一个 attribute 在原版上；2026-11-27 在钩子被调用的那一刻、在 concept 的私有树上。
 
-TAT 怎样关它【实测，concept B 2026-11-27 05:24 UTC，开发副本上的 `Hook_Test.thy`；用 ML 调 `Specification.theorem_cmd`，
+**TAT 怎样关它：在 TAT 的 boot 阶段、在 the preliminary theory 里全局关掉，由 AoA 自己调 `concept_extract`**
+【作者 2026-11-29 11:13:24 UTC：「TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
+the preliminary theory 中全部关闭」；同一条否决了"每条陈述各关一次"（一个 Opus agent 做的：陈述最前面加 `notes [[auto_concept_extraction = false]]`）：
+「这个做法非常蠢！简直毫无美感纯粹应付差事！！！！」】。它取代下面"对传给 `Specification.theorem_cmd` 的上下文关掉、after_qed 里恢复"的做法；
+那个 agent 在撤回原改动、照此重做，做完 concept B2 看过再起代码评审。下面的实测留作事实。
+原先的做法【实测，concept B 2026-11-27 05:24 UTC，开发副本上的 `Hook_Test.thy`；用 ML 调 `Specification.theorem_cmd`，
 上下文是 `Named_Target.theory_init thy |> Config.put auto_extraction false`】：
 - 值在陈述的假设被记下时还在：`grp G` 存着没有拆；在目标的上下文上调 `concept_extract` 之后拆了。
 - 证完之后（`Proof.global_skip_proof`），证明交回的 local theory 里这个配置项**仍是关的**，不会自己恢复。
