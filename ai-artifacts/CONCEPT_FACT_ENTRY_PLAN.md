@@ -289,6 +289,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   用的是系统的 simplifier 连同起作用的假设（条件计划第 2 节、4.2），比 selector Simpset 自己证条件强
   （selector Simpset 从空的 simpset 起建，实例的普通 `if` 条件如 `closed` 它证不出）。
   所以这个过程仍只在搜索不留条件时交回 `concept t ≡ True`，带条件的改写不再做。**这一句要作者确认**（3.3 第 1 项）。
+- 带条件的改写多得出的只有一种【concept B1 2026-11-29 11:58 UTC】：推导留下的条件带一个规则留下的变量。
+  例：规则 `bar_at: x ∈ mon.carrier G ⟹ grp G ⟹ cgrp (bar G)` 留下 `?x ∈ mon.carrier G`；Isabelle 的化简器从前提证一条带条件的改写的条件时会给 `?x` 取值，
+  消条件不给变量取值。这正是条件计划第 8 节第 4 项要去掉的那个限制；在消条件的 solver 里去掉它，每个调用点都得到，不必为此另做带条件的改写。
 - `concept_instance` 判断宿主前提的那一步仍要不留条件的推导（`search_unconditional`）。
 
 搜索上定了的（搜索归 concept A1，各条已转给它；它的计划是搜索计划）：
