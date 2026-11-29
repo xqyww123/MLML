@@ -447,10 +447,15 @@ brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没�
   证之前把查 fact 的 solver 放到 solver 列表里最早的位置（tactic 里先加的先试，`generic_simp_tac` 的 `rev`；`add_unsafe_solver` 是往前插）。
   查 fact 的 solver 也导出（`Concept_Search.lookup_solver`），用户想在自己的 `simp`、`auto` 里用就自己加。
 - 各调用点：proof method、attribute、trigger、`concept_condition`、宿主前提、登记与导入用现成的 "the simplifier"、上限 400；simproc 用它、不设上限。
-- 现成的 "the simplifier" 不是处处不弱于原先的做法【concept B1 2026-11-29 的反例，concept A1 在实测】：
-  一条 simp 规则 `x ∈ A ⟹ f x = g x`，它的条件只有查 fact 才证得出；手上有 `x ∈ A` 与 `P (f x)`，要消的条件 `P (f x')`（`x' = x` 可由 simp 得）。
-  钩子上 fact `P (f x)` 的样子没变（那里证不出 `x ∈ A`）；原先的做法把条件改写成 `P (f x)`、查到；带查 fact 的 solver 时规则起作用，条件成了 `P (g x)`，查不到。
-  补法（concept B2 定，为了作者要的"真的更强"）：现成的那个先照原先的办法试一次（有上限的改写、再查），不行再用带查 fact 的 solver 的完整办法。
+- 现成的 "the simplifier" 先照原先的办法试一次（有上限的改写、再查），不行再用带查 fact 的 solver 的完整办法；两次各自数自己的上限
+  【concept B2 定，为了作者要的"真的更强"；concept B1 2026-11-29 的反例，concept A1 实测，
+  `ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】。两种办法谁也不包含谁：
+  simp 规则 `x ∈ cA ⟹ cf x = cg x`（它的条件只有查 fact 才证得出），要消的条件 `cP (cf (x + 0))`，fact 都是陈述出来的、不是化简器的前提；
+  - 手上有 `x ∈ cA` 与 `cP (cf x)`（fact 是规则起作用之前的样子）：原先的办法消掉（209 微秒）；完整办法留着，剩 `cP (cg x)`（202 微秒）；先后都试消掉（191 微秒）。
+  - 手上有 `x ∈ cA` 与 `cP (cg x)`（之后的样子）：原先的办法留着，剩 `cP (cf x)`（186 微秒）；完整办法消掉（68 微秒）；先后都试消掉（260 微秒）。
+  - 只有 `x ∈ cA`：三种都留着（188、210、385 微秒），即消不掉时多付约 0.19 毫秒。
+  原因：查比的是样子，表里 fact 的样子是钩子上不带查 fact 的 solver 的那次改写给的；完整办法里规则一起作用，那个样子就不再出现。
+  先后都试仍消不掉的一种：一个合取，它的各支在手上的样子有的是规则之前的、有的是之后的。
 
 做法【concept B discussion 2026-11-28 08:51 UTC 报给他；他 10:23 UTC 在三个取值上加了一点，没有反对别的】：
 - 搜索的入口今天已经有两个参数：最大生效距离（`max_distance`），与要不要不留条件的结果（`search_unconditional`）。加第三个：怎样消条件。
