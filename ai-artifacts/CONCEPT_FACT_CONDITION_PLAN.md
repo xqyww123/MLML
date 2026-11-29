@@ -450,15 +450,35 @@ brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没�
 - **手上的 fact 怎样参与消条件：重新设计，没有定**。concept B2 曾定"现成的 solver 先照原先的办法试一次，不行再用带查 fact 的 solver 的完整办法"，
   **作者否决**【2026-11-29 06:14:39 UTC，对"先用原办法试、再用完整办法"：「这不脏吗？？」；06:14:52：「求你认真一点，我们要最好的最优雅的设计！」；
   同日 06:13:44 UTC 对 concept B1 的一处绕法：「反对。此时的问题是我们的 condition solver 的设计有缺陷，应该修复此缺陷而非绕过」】。
-  所以查 fact 的 solver 也先不建。根子：查比的是样子，fact 的样子与条件的样子由两套不同的改写、在两个不同的时刻算出。
-  要的是 fact 与条件由同一套东西、在同一个时刻归一的一种机制。看得到的几种（没有定）：fact 从不参与改写（今天，不带查 fact 的 solver）；
-  fact 用来证规则的条件，而 fact 的样子也由同一套东西互相化简、fact 的集合变了就重算；
-  手上的 fact 就是 simplifier 的前提（即 `using facts by simp` 的做法：没有存下来的样子，没有查 fact 的 solver，等式 fact 会改写，每条 fact 都被算术过程读到）。
-  最后一种正是作者 2026-11-27 08:48 UTC 最初的提议；他 08:56 UTC 改成"不用 the facts as simp rules"是在 concept B2 提出"等式 fact 不能当规则"之后，
-  那个顾虑现在看站不住（simplifier 假设一条前提时会给等式定向，会循环的冻结成 `(a = b) ≡ True`：`extract_safe_rrules`、`orient_rrule`）。
-  设计小组在做（brief `ai-artifacts/concept_facts_in_closing_brief_2026-11-29.md`，Workflow `wf_104b1b54-0af`，三个设计者、各一个攻击者、一个裁判）；
-  它与 concept A1 的小组（条件所在处的局部假设：证明目标的前提、包着目标的那层假设）分工并要合读，两份报告都回来之前谁也不建。
-  已量的事实【concept B1 的反例，concept A1 实测，`ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】：两种办法谁也不包含谁：
+  所以查 fact 的 solver 不建。根子：查比的是样子，fact 的样子与条件的样子由两套不同的改写、在两个不同的时刻算出。
+- **设计小组推荐的设计**【没有定；2026-11-29 报给作者；没有人跑过程序，探针见报告第 7 节】
+  （报告 `ai-artifacts/concept_facts_in_closing_2026-11-29.md`，三个设计者、各一个攻击者、一个裁判；brief `ai-artifacts/concept_facts_in_closing_brief_2026-11-29.md`；
+  与 concept A1 那一半的报告 `ai-artifacts/concept_wrapper_hypotheses_report_2026-11-29.md` 合读）：
+  - 一句话：手上的每条 fact，在消条件用的那份 simpset 里只当一条"把它自己的样子改写成 `True`"的规则
+    （`¬ P` 是 `P ≡ False`，等式冻结成 `(a = b) ≡ True`，带前提的 fact 是带条件的规则）；
+    这些样子由这同一份 simpset 算：每条 fact 在其余各条的规则之下化简，一轮一轮做到没有变化；每次调用在第一次要用 solver 时惰性地做一次。
+    于是 fact 与条件是同一套东西的范式，谁也不会被化得越过对方。这是作者 2026-11-27 08:48 UTC 最初的提议加一条限制（等式不改写别的项）。
+  - 一次消条件：先查（条件就是子目标的某条前提或某条 fact 的原样；只是加速，结果不靠它）；查本次搜索的记录；
+    然后 solver 在"带着 fact 的规则的那份 simpset"里跑在子目标 `⋀参数. 假设 ⟹ 条件` 上（concept A1 那一半；现成的 solver 是 `asm_lr_simp_tac`）。
+    没有查 fact 的 solver，没有第二次查。子目标带着包着目标的那层假设时，fact 在这些假设之下再化简一轮（每组不同的假设每次调用一次），
+    这样局部假设不会把条件化得越过 fact 的样子（concept A1 的测试 T17；它那一半的报告原先接受这个缺口）。
+  - 钩子上只把 fact 原样记下（带前提的也记），不再算任何样子；查找表成为"手上的 fact 的记录"。不改 Pure
+    （`Simplifier.get_mksimps_context`、`Simpdata.mk_eq_True`、`add_simps`、`del_simps`、`asm_lr_rewrite`，concept B2 核过它们都在）。
+  - 原先的三个选项照样现成提供：不消；只查；查、有上限的改写、再查（它们用的"每条 fact 单独算的样子"改成每次调用惰性地算）。
+  - 为什么不是"手上的 fact 就是 simplifier 的完整前提"（等式定向后改写别的项；concept B2 原先倾向这个，撤回）【攻击者找到的，裁判逐个推过】：
+    手上 `G = H` 与 `grp G`、条件 `mon G`：等式把它改写成 `mon H`，intro table 只知道 `grp G`，证不出，今天证得出；每个 `define` 都是这种等式；
+    手上 `map f xs = ys` 与 `P (length xs)`、条件 `P (length (map f xs))`：今天消得掉，等式改写后成了 `P (length ys)`；
+    `∀x. f x = h (f (g x))` 作前提时 `default_reorient` 拦不住，会不停。
+  - 它放弃的（要作者批的代价）：手上的等式不改写别的项（`n = 2 * k` 在手上、条件 `even n` 消不掉，与今天一样；用户要它改写就把它声明成 `[simp]`）；
+    手上的算术与序的 fact 不交给线性算术与序的 solver（与今天一样；用户 `using` 的 fact 成为证明目标的前提，读得到；可另给一个现成的 solver）；
+    "处处不弱于原先的做法"在用户的 simp 规则不交汇时不成立（例：规则 `x ∈ cA ⟹ cf x = cg x` 与 `cQ (cf y) = cR y`，手上 `x ∈ cA`、`cP (cR x)`，
+    条件 `cP (cQ (cf x))`：今天消得掉；凡是让 fact 去证规则的条件的做法都消不掉，除非试两遍）。
+  - 时间【推算，没有量】：钩子上每条 fact 从中位数 107 微秒降到几微秒；每次用到 solver 的调用把手上的 fact 化简一轮或两轮，
+    每轮 16 条约 0.8 至 2.7 毫秒、42 条约 2 至 7 毫秒、82 条约 4 至 14 毫秒；一次消条件本身不随 fact 的条数变；
+    拆出上百条关系 fact 时每次调用可到 30 至 300 毫秒；simproc 在一次 simp 里被调多次时靠按输入的身份共享（`with_concept_cache`）。
+  - 它取代作者先前的决定（报告第 5 节逐条列了）：2026-11-27 08:56（不用 the facts as simp rules）、09:01 与 09:07/09:19（表里存两种样子、钩子上立刻化简）、
+    2026-11-28 13:12:06（带前提的 fact 不进）、14:40:04、2026-11-29 05:22:28（查 fact 的 solver）。
+  已量的事实【concept B1 的反例，concept A1 实测，`ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】：原先的两种办法谁也不包含谁：
   simp 规则 `x ∈ cA ⟹ cf x = cg x`（它的条件只有查 fact 才证得出），要消的条件 `cP (cf (x + 0))`，fact 都是陈述出来的、不是化简器的前提；
   - 手上有 `x ∈ cA` 与 `cP (cf x)`（fact 是规则起作用之前的样子）：原先的办法消掉（209 微秒）；完整办法留着，剩 `cP (cg x)`（202 微秒）；先后都试消掉（191 微秒）。
   - 手上有 `x ∈ cA` 与 `cP (cg x)`（之后的样子）：原先的办法留着，剩 `cP (cf x)`（186 微秒）；完整办法消掉（68 微秒）；先后都试消掉（260 微秒）。
