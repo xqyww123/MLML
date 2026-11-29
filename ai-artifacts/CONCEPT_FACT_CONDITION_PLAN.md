@@ -69,15 +69,17 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 【作者 2026-11-29 06:32:37 UTC 直接对 concept A1，对这个形状：「是的，我认为这是非常自然与简单的，这样不就解决了一切了吗？」】。
 
 - 这个子目标就是该条件留给用户时用户会拿到的那一条。原则：用户会拿到什么，solver 就拿到什么。
+  每个 solver 拿到的子目标是 HHF 范式，证出的定理再转回去【concept A1】。
 - 证明目标自己的前提（`prove_subgoal` 处）是这个子目标的前提，由 solver 化简并使用
   【作者 2026-11-28 14:36:43 UTC：「子目标自己的前提肯定是要当场加的，并化简的」；他这句里的"子目标"是 `concept_fact` 作用的那个证明目标】；
-  其中的 concept fact 照旧由 `destruct_assms` 拆开告诉搜索。声明实例时用户写的条件（`host_premise` 处）同样处理。
+  其中的 concept fact 照旧在入口处由 `destruct_assms` 拆开，放进这次调用的 intro table。声明实例时用户写的条件（`host_premise` 处）同样处理。
 - simplifier 手里假设着的前提一条不丢【作者 2026-11-28 11:00 UTC，否决"清空 simplifier 记的前提"：
   「那对条件的证明就完全用不上 these conditions 了，你不觉得会严重影响求解能力吗？会影响功能啊！你为何会向我提这种糟糕的建议？」】。
   它们是子目标的前提，线性算术的过程读得到：前提 `i < n`、条件 `i ≤ n` 消得掉。
 - 搜索自己对条件什么都不做，连查也不查；它只看条件给用户看的写法是不是 `True`。
 - 搜索按"目标的形式连同起作用的假设"认一个目标（怎样共用解法在 concept A1 的报告 2.3、2.6）。
 - 每个子目标每次搜索记一次 solver 的结果；碰上里层搜索放弃（下面）的那一次不记。
+  记下的"消不掉"只在同样的深度上再用（随第 8 节第 3 项的上限一起做）【concept A1】。
 - solver 从不给条件里的 schematic 变量取值；变量在这次运行里是固定的，所以只有对变量的每个值都成立的条件消得掉【concept A1 的报告 2.4】。
   手上的 fact 怎样给这种变量取值还没有设计（第 8 节第 4 项）。
 
@@ -99,7 +101,7 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 - 代价【concept B1 的探针】：每次假设下这样一条前提的消条件多约 0.4 毫秒。
 - 例外：本包自己算形式或样子的两处（selector Simpset 算一个形式；钩子算一条 fact 在查找表里化简后的样子，4.3）只把假设下来的前提告诉搜索，不拆。
   理由：形式是键，在哪里算都要一样，在一次 assumption destruction 的遍历里面算也一样；在那里拆会在遍历里面再起一次遍历。
-  机制：类型层里一个标记，算形式或样子期间为真，mksimps handler 读它。一次消条件不动这个标记，所以从 selector Simpset 里面的搜索启动的消条件也只告诉、不拆。
+  机制：类型层里一个标记（`Concept_Type.making_form`），算形式或样子期间为真，mksimps handler 读它。一次消条件不动这个标记，所以从 selector Simpset 里面的搜索启动的消条件也只告诉、不拆。
   这个例外是 concept B1 定的，在第 8 节"要作者确认的"里。
 
 代价：
@@ -162,9 +164,13 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 【作者 2026-11-29 06:12:18 UTC：「…但你要为用户预先提供好。你要把原本的默认选项都提供好」；ML 的名字 concept A1 定】：
 - `no_closing`：不消。
 - `lookup_only`：只查（4.2 的第一步）。
-- `rewriting_and_lookup`：2026-11-29 之前本包用的做法：查；查不到，把条件本身有上限地改写一次；再查。含义不变。
+- `rewriting_and_lookup`：2026-11-29 之前本包用的做法：查；查不到，把条件本身有上限地改写一次；再查。
   可以给一份 simpset，没给就用上下文的
   【作者 2026-11-28 10:23 UTC：「可以允许用户指定 which simpset，若为 NONE 则用 the contextual system 的」】。
+  起作用的假设在那次改写里照原样是 simplifier 的前提。
+- 这两个值比 2026-11-29 之前的做法强两处【concept A1 在它那一批的代码评审之后改的，它报给了作者】：
+  "查"是 4.2 第一步的那个查（是合取等复合命题的条件，字面上就是一条起作用的假设时也消得掉）；
+  `rewriting_and_lookup` 对带 schematic 变量的条件也改写（变量在这次运行里固定）。
 - `simplifier`：4.2。本包的每个调用点都用它（第 5 节）。
 
 ### 4.2 现成的 solver `simplifier`，与手上的 fact
@@ -385,7 +391,7 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 concept B1 这一侧同类的限制列在 `ai-artifacts/concept_wrapper_hypotheses_2026-11-29/limits_concept_B1.md`。
 
 要去掉的：
-- 只出现在条件里的 schematic 变量不由手上的 fact 取值（第 8 节第 4 项）。
+- 只出现在条件里的 schematic 变量不由手上的 fact 或起作用的假设取值（第 8 节第 4 项）。
   用户因此失去的【concept B1 实测】：规则 `sb h g ⟹ grp (kk h)`、手上有 `sb ta tb`、目标 `grp (kk ta)`，`concept_fact` 留下子目标 `sb ta ?g`；
   凡是有一个变量只出现在前提里的规则都是这样。
 - 一次调用的总工作量没有上限（第 8 节第 3 项）。
@@ -435,12 +441,14 @@ concept B1 这一侧同类的限制列在 `ai-artifacts/concept_wrapper_hypothes
 要作者定、还没有问的：
 1. **`mon S` 被拆时，它与祖先的不带前提的子句的结论要不要也成为手上的 fact**（不看子句标没标 `[simp]`）。
    concept B2 的看法：并进"向前用规则"（子句正是第一个前提是 concept fact 的规则，`CONCEPT_FACT_ENTRY_PLAN.md` 3.5），等那边的设计定了一起问。
-2. **selector Simpset 证不了是"或"的条件。** 方案全消掉条件时不再出"或"，但还剩条件的方案照旧可能交回"或"；要不要给 selector Simpset 加一步。
+2. **selector Simpset 证不了是"或"的条件，要不要给它加一步。** 只在下面第一条"要作者确认的"不被确认、`concept_condition` 仍做带条件的改写时才有这个问题
+   （`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 2 项）。
 
 要作者确认的（会话定了或对他说了，他没有明说同意）：
 - selector Simpset 里针对 `concept _` 的过程（`concept_condition`）仍只在搜索不留条件时交回，不再做带条件的改写：
   他 2026-11-27 03:20 UTC 定的"允许条件"的目的由消条件做到（`CONCEPT_FACT_ENTRY_PLAN.md` 3.2、3.3 第 1 项）。
-  带条件的改写多得出的只有"条件带一个规则留下的变量"的情形，那是下面第 4 项要去掉的限制【concept B1 2026-11-29 11:58 UTC】。
+  带条件的改写多得出的只有"条件带一个规则留下的变量"的情形，那是下面第 4 项要去掉的限制
+  【concept B1 2026-11-29 11:58 UTC，由两件实测的事推出，那个例子本身没有跑】。
 - 本包自己算形式或样子的两处只把假设下来的前提告诉搜索，不拆（第 2 节）。concept B1 定的，依据他 11:34:23 UTC 同一条里的
   「求你有一点主动性，不要把一切都推给我，求你自己多想一想」；它已把这一句报给他。
 - condition solver 的配置只在 ML 层，Isar 层没有选 solver 的写法（4.1）。他 2026-11-29 05:15:30 UTC 要的是"用户任意配置"；
@@ -456,8 +464,9 @@ concept B1 这一侧同类的限制列在 `ai-artifacts/concept_wrapper_hypothes
    - 定了的：它是一次调用里各层搜索合计展开的目标数的上限，与深度上限并存；concept A1 的这一批代码与它一起提交。
    - 里层搜索问的是同一个目标时，一次调用之内的表（`CONCEPT_FACT_CACHE_PLAN.md`）也管得住；问的是不同目标时只有这个上限管得住。
    - 没有定的写在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2"一次调用展开的目标数的上限"。设计小组由 concept A1 在它那一批的代码评审结束后起。
-4. **手上的 fact 给只出现在条件里的 schematic 变量取值**（规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`）。
-   想过的一个办法：每条对得上的 fact 是消掉这个条件的一种办法并给变量取值，搜索把它们当作这一步的几个候选。
+4. **给只出现在条件里的 schematic 变量取值**：由手上的 fact（规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`），或由一条起作用的假设
+   （simplifier 手里假设着 `a ∈ mon.carrier G`，条件 `?x ∈ mon.carrier G`）。
+   想过的一个办法：每条对得上的 fact 或假设是消掉这个条件的一种办法并给变量取值，搜索把它们当作这一步的几个候选。
 5. **起作用的假设是等式时 intro table 那一侧的归一**：假设 `a = b`、手上有 `grp a`、条件 `mon a`。
    concept A1 的报告没有设计它（报告 2.11 的第二阶段是"目标的上下文"，这一处是报告之后才发现的）；它随那个第二阶段一起建，眼下由一个测试钉着现在的行为。
 
@@ -486,6 +495,8 @@ concept B1 这一侧同类的限制列在 `ai-artifacts/concept_wrapper_hypothes
 **在工作副本里、没有提交的**（会随时变，以那两个会话的为准）：
 - concept A1（`ai-artifacts/concept_A_prototype/search_work/`）：现行设计的搜索一侧，作为一批：子目标与起作用的假设；`closing = {solver, bound}` 与四个现成的值；
   fact 规则加进消条件的 simpset；两句 trace；连成"或"的条件再交给 solver 一次。与第 8 节第 3 项的上限一起提交。
+  【它 2026-11-29 12:20 UTC 报】这一批的代码评审裁定"还不能接受"（`ai-artifacts/concept_A_prototype/review_hyps_code_ruling.md`），它在改；
+  目标数的上限的设计小组在跑。
 - concept B1（`ai-artifacts/concept_B_prototype/hook/merged/`，叠在 concept A1 那一批之上）【它 2026-11-29 11:21、11:45、11:58 UTC 报】：
   concept_fact 的 simproc，不设上限（4.6）；assumption destruction 拆出来的结果进查找表、整批拆完才进、concept fact 不进（4.3）；`hold_premises`；
   算形式或样子时只告诉、不拆的那个标记（第 2 节；concept A1 的文件里的两行随它的下一版）；手上有等式时现在的行为的测试（`G = H`、`define`）。
