@@ -109,6 +109,13 @@
 **TAT 怎样关它：在 TAT 的 boot 阶段、在 the preliminary theory 里全局关掉，由 AoA 自己调 `concept_extract`**
 【作者 2026-11-29 11:13:24 UTC：「TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
 the preliminary theory 中全部关闭」】。不按陈述逐条关，也没有"恢复"这一步。TAT 那一侧的代码还没有做。
+- 那个 theory 是 `Isabelle_Std/TAT_Std/TAT_Std.thy`（它自己写着"the theory every theory of a forest imports"，已经有一句 `declare [[typedef_overloaded]]`）【读 TAT 的代码】。
+- 没有定、要作者定的：这句声明只在选项存在的 theory 里才写得进去，而 `TAT_Std` 只导入 `Minilang_AoA`，不导入 `Concept`
+  【实测，concept 的私有树，没有构建：在只建在 Main 上的 theory 里写这句声明报 `Undefined attribute`，在建在 `Concept.Concept` 上的 theory 里被接受】。
+  三条路：`TAT_Std` 导入 `Concept`（一行声明，但 TAT 从此依赖 concept 与它的私有树）；concept 把这个选项做成系统选项，由 TAT 的 boot 按名字关（要改 concept，没有试过）；
+  另设一个同时导入两者的 theory。另：TAT 现在还在 Isabelle2025-2 上，concept 只在 2026 的私有树上能跑。
+- AoA 该在哪里调 `concept_extract`【读代码】：`contrib/Isa-Mini/Agent/agent_server.ML` 的 `hammer_or_AoA'`（存下的目标进 AoA 的入口，`aoa` 方法与 TAT 的证明构造都经过它）；
+  TAT 的证明检查绕过它（经 `Proof_Store_AoA.replay_record`），要另调。AoA 同样不导入 `Concept`，有同样的"选项不存在"的问题。
 被取代的做法（对传给 `Specification.theorem_cmd` 的上下文关掉、after_qed 里恢复）的实测，留作事实【concept B 2026-11-27 05:24 UTC，开发副本上的 `Hook_Test.thy`；用 ML 调 `Specification.theorem_cmd`，
 上下文是 `Named_Target.theory_init thy |> Config.put auto_extraction false`】：
 - 值在陈述的假设被记下时还在：`grp G` 存着没有拆；在目标的上下文上调 `concept_extract` 之后拆了。
