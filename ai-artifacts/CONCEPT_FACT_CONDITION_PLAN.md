@@ -41,6 +41,11 @@
 - 起因在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2。
 - "把推理器扩展到任意的谓词与关系"2026-11-28 分到了 `RELATION_ENTAILMENT_SOLVER_PLAN.md`（会话 relation entailment），
   与 concept_fact 不再有关系，两边不共用类型【作者 2026-11-29 05:23:20 UTC：「relation entailment 的引擎已经要单独做了，跟我们的 concept_fact 没有一点关系了」】。
+- **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
+  17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
+  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
+  本文件靠截断的只有一处：`concept_condition` 证的是"截断等式的条件 `concept t`"（4.3 第 1 步、第 5 节的表、第 8 节那条要他确认的提议）。
+  那份设计定了之后重写这一处；在那之前不照它施工，第 8 节那条提议也先不问他。
 - 依据的报告（都在 `ai-artifacts/`，都不提交）：`concept_condition_closing_discussion_2026-11-27.md`、`concept_closing_simproc_question_2026-11-28.md`、
   `concept_condition_solver_interface_2026-11-29.md`、`concept_facts_in_closing_2026-11-29.md`。
 

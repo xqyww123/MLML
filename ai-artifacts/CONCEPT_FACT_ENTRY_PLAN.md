@@ -22,6 +22,11 @@
 - assumption destruction 本身（拆、激活、怎样停、上限）不在这里，在 defining-context 计划第 2、4、4A 节。
 - 那几份文件里说的"`note_thmss` 的钩子"一律读作 1.2 的钩子；"经过 `note_thmss`"读作"建了索引"。
 - 走一步时消掉规则的条件：`CONCEPT_FACT_CONDITION_PLAN.md`（下称条件计划）。搜索的算法：`CONCEPT_FACT_SEARCH_PLAN.md`（下称搜索计划，归 concept A1）。
+- **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
+  17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
+  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
+  本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、
+  3.2 起因的例子与 `concept_condition`（连同 3.3 第 1、2 项）。那份设计定了之后重写这几处；在那之前不照它们施工，3.3 第 1 项也先不问他。
 
 术语只用已有的：concept fact、intro table（它的 theory 部分与上下文部分）、条目（intro table 的一项）、assumption destruction、
 激活、激活列表、selector Simpset、simp 的本地假设、concept 前提。
