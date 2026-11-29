@@ -229,6 +229,7 @@
 - 求值放在 `unless_untold` 定了要正常交回之后：放在它之前的话，一次本该放弃（`GIVE_UP`）的搜索可能先在求值时碰到步数上限，变成另一种结局。
 - 每一个交回推导的 `run` 都这样做，不论记不记，这样有没有缓存都一样。
 - 写法：在 `Concept_Intro_Table` 里给一个有名字的函数，沿推导把每个 `rule` 求出来；不借 `derivation_terms` 的副作用。
+  名字提议 `force_rules: derivation -> unit`，放在 `derivation_terms` 旁边（concept B1 写；它与 concept A1 可以另取名字）。
 - 对今天的调用方：`unconditional_fact`、`prove_subgoal` 搜索完马上建定理，本来就会求全部的 `rule`，只是求的时刻提前了一点。只搜索、从不建定理的调用方（现在只有测试里的替身）要多付求值的花费，也会碰到今天只有建定理时才碰到的错。
 
 ### 4.9 "结果一样"的确切含义 【实现】
@@ -318,8 +319,11 @@ val _ =
 - `concept_fact.ML` 的 `prove_subgoal`，从它的 `Intro.destruct_assms` 起到搜索结束：它把子目标的前提直接假设下来，不加掩码地拆进 intro table；这期间起的搜索可以用到带着这些前提的条目，
   而它留在 intro table 里的东西，与 `simp_handler` 对同样的前提会留下的不一样。新一批把这些前提也加进了 simplifier 手里的前提，这一点不变（concept A1 2026-11-29 确认要保留）。
 
-这两处把那一段包进 `Concept.without_concept_cache`（所以这个函数要放在 Pure：`concept_intro_table.ML` 比 `concept_search.ML` 先装载，看不见槽）。
-`with_premise` 交回的是写好了条目的 context，它的槽被放回成调用者的那张表；`prove_subgoal` 里的 context 不往外交，只取结果。
+concept B1 还没提交的下一批里有第三处（它 2026-11-29 指出的）：`concept_intro_table.ML` 的 `hold_premises`，由 `Form.of_thm` 在给一条带前提的事实定形式的那次转换里调。
+它把这条事实自己的前提当作成立：前提里的 concept 事实登记成条目，前提加进 simplifier 手里的前提，再进查找表；那次转换里起的搜索用的就是这样一个 context，转换完就丢。在那次转换外面同样把表拿掉。
+
+这几处把那一段包进 `Concept.without_concept_cache`（所以这个函数要放在 Pure：`concept_intro_table.ML` 比 `concept_search.ML` 先装载，看不见槽）。
+`with_premise` 的函数体没有 context 以外的参数，包的时候给它一个 `unit` 参数；它交回的是写好了条目的 context，槽被放回成调用者的那张表。`prove_subgoal` 里的 context 不往外交，只取结果。
 那里起的每次最外面的搜索各开各的表，与今天一样；它们不进共用的表。拿掉表放在这两个函数自己里面，不放在它们的各个调用处。
 
 本包别的改 context 的地方不用管，理由有两种：
@@ -449,7 +453,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 | --- | --- | --- |
 | `src/Pure/concept.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`（4.11） | 本会话出 diff；concept A1 应用、构建、提交（那棵树的 Pure 与 HOL 重建一次） |
 | `contrib/concept/concept_search.ML` | 4.3–4.8、4.10、4.12，挂钩子 | concept A1 |
-| `contrib/concept/concept_intro_table.ML` | `with_premise` 里拿掉表（4.11）；沿推导求 `rule` 的函数（4.8）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
+| `contrib/concept/concept_intro_table.ML` | `with_premise` 里拿掉表，它下一批的 `hold_premises` 那次转换外面也拿掉（4.11）；沿推导求 `rule` 的函数（4.8）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
 | `contrib/concept/concept_fact.ML` | `prove_subgoal` 里拿掉表（4.11） | concept B1 |
 | concept A1 的测试与变异 | 第 8 节 | concept A1（本会话给清单） |
 | `contrib/auto_sledgehammer/library/concept_hooks.ML`（新）、`Auto_Sledgehammer.thy`、`library/sledgehammer_solver.ML` | 6.0、6.2 | 本会话 |
@@ -498,7 +502,8 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
     - 缓存计划第 4 节的用例（`ASIDE`、`WAIT`、`GIVE_UP`、记号）结果不变。
 11. 惰性的值：一个推导有两个解法、第二个的规则是经转换匹配的。命中之后建定理不数任何化简步数；带缓存与不带缓存"搜索加建定理"的读数相同；本该放弃的搜索照样放弃。
 12. `with_concept_cache`：里面两次最外面的搜索共用；交回的 context 里没有表；嵌套时里面是一张新表、退出后外面那张原样回来；没有 import `Concept` 时是恒等。`without_concept_cache`：之后的每次最外面的搜索各用各的表。
-13. 本包改 context 的两处：一次被包装的调用里，方法 `concept_fact` 靠子目标的前提 `A` 证出一条，之后在没有 `A` 的地方问同一个目标，不命中；`prove_subgoal` 的 `destruct_assms` 途中起的搜索不进外面的表；`with_premise` 一次拆前提的途中对同一个目标起的两次搜索各算各的。
+13. 本包改 context 的几处：一次被包装的调用里，方法 `concept_fact` 靠子目标的前提 `A` 证出一条，之后在没有 `A` 的地方问同一个目标，不命中；`prove_subgoal` 的 `destruct_assms` 途中起的搜索不进外面的表；`with_premise` 一次拆前提的途中对同一个目标起的两次搜索各算各的；
+    `hold_premises` 的那次转换里起的搜索不进外面的表（concept B1 的下一批提交之后加）。
 14. 并行：几个任务同时问同一批目标，结果与读数每次相同（反复跑）。
 15. `concept_fact_trace` 开着：不查不记，印出的东西与今天相同。
 16. 缓存计划里钉着"一次调用之内的表"的用例（`calls`、`ticks` 的数，从表里取的子树）照新的行为重算。**其中结局变了的（证出与否、带的条件），重新钉住之前先报告作者。**
@@ -513,14 +518,14 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - 步数量成"最里面那个开着的计数器涨了多少，没有计数器时是 0"。
 - "碰过带条件的一步"在看搜索要不要条件之前就记上了（少命中，由第 9 条的记号数抓）。
 - 惰性的值：`run` 不求；只求第一个成立的解法的 `rule`；在 `unless_untold` 之前求。
-- 槽：`with_concept_cache` 退出时不放回；嵌套时沿用外面的表；`prove_subgoal` 只在它的搜索外面拿掉表（没有从 `destruct_assms` 起）；`with_premise` 不拿掉表。
+- 槽：`with_concept_cache` 退出时不放回；嵌套时沿用外面的表；`prove_subgoal` 只在它的搜索外面拿掉表（没有从 `destruct_assms` 起）；`with_premise` 不拿掉表；`hold_premises` 的那次转换不拿掉表。
 - trace 开着时照样取。
 
 ### 8.3 调用方这一侧
 
 - 没有 patch 的 Isabelle 上：`Auto_Sledgehammer` 与 Minilang 照常装载，适配就是恒等，现有的测试结果不变。
 - 有 patch 并 import 了 `Concept` 时：一个带 concept 的目标上跑 `SIMP`，带包装与不带包装结果相同，带包装时搜索的次数更少。
-  今天用户的 simp 不起任何搜索（实测 45 次运行 0 次），所以这一条要用一个替身 simproc，或等 concept B1 的 simproc `concept_fact`。
+  今天用户的 simp 不起任何搜索（实测 45 次运行 0 次），所以这一条要用一个替身 simproc，或用 concept B1 的 simproc `concept_fact`（2026-11-29 它说已在它的工作拷贝里写好，每个 concept 谓词一个，还没提交）。
 - auto_sledgehammer：同样用替身 simproc，在同一个目标上直接调导出的 `run_mepo_and_render`，与直接跑它里面的那个 tactic（`Method.insert_tac … THEN Clasimp.fast_force_tac …`）比：证出的状态相同，前者搜索的次数更少。
   不经 `sledgehammer` 来测：它用 `Par_List.get_some` 同时跑六个分支、有一个成功就取消其余的，`simp` 与 `hammer'` 分支也起搜索，次数混在一起而且随时机变。
   变异：`run_mepo_and_render` 里没有包。
@@ -537,7 +542,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 - 只认写法相同的目标；写法不同而化简后相同的两次搜索各算各的。
 - 前提不同的两处不共用；实测里"同一个目标、此前在更多的前提下失败过"占 23%，这一类不靠缓存，要靠 simproc 不去问（已告诉 concept B1）。
-- 4.5 列的那些搜索不记，每次真的做；本包改 context 的两处（4.11）里起的搜索不共用。
+- 4.5 列的那些搜索不记，每次真的做；本包改 context 的几处（4.11）里起的搜索不共用。
 - 极少数结果与今天不同（4.12）。
 - 两次被包装的调用之间不共用（第 3 节第 13 条）。
 - 普通的 Isar 方法没有包装：它里面每次调用各有自己的表，嵌套的搜索在那张表里共用。重放存下的方法文本也是这样，所以重放比带着表的首次搜索慢（6.2）。
