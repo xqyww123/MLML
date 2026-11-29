@@ -128,8 +128,15 @@ the preliminary theory 中全部关闭」】。TAT 不对单条陈述设这个�
 - AoA 调 `concept_extract` 的地方【读代码】：`contrib/Isa-Mini/Agent/agent_server.ML` 的 `hammer_or_AoA'`
   （存下的目标进 AoA 的入口，`aoa` 方法与 TAT 的证明构造都经过它）；TAT 的证明检查绕过它（经 `Proof_Store_AoA.replay_record`），要另调。
   AoA 同样不导入 `Concept`，有同样的"选项不存在"的问题。
-- 代价【本会话的读法，没有对他说过】：选项在 `TAT_Std` 里关掉之后，TAT 之下凡是不经那个入口、自己也不调 `concept_extract` 的证明
-  （手写的 Isar 证明；经证明库重放的证明），陈述里的 fact 都不拆。
+- 代价：选项在 `TAT_Std` 里关掉之后，TAT 之下凡是不经那个入口、自己也不调 `concept_extract` 的证明
+  （手写的 Isar 证明；经证明库重放的证明），陈述里的 fact 都不拆【作者 2026-11-29 12:46:38 UTC：「接受」】。
+- **到时候要记得的一处**【作者同一条：「我能想到的需要注意的只是 Define 的 termination 的自动证明需要启用 concept_extraction 如果是 conditional definition 的话」】：
+  TAT 的 `Define` 在 AoA 之外自己跑两个 method，失败了才把目标交给 AoA（`Isabelle_Std/ML/TAT_Define.ML` 的 `close`）：
+  `lexicographic_order` 证 termination，`pat_completeness auto` 证完备性。这两处之前都要先调 `concept_extract`；完备性那一个是本会话读代码补上的。
+- TAT 别的证明都走 AoA【本会话读 `Isabelle_Std/ML/` 的各文件】：`Theorem`、`Typedef`、`Quotient_Type`、`Lift_Definition`、`Inductive` 的单调性引理，
+  与 `Define` 那两个 method 失败之后的目标，都经 `TAT_Proof_Obligation`：构造走 `hammer_or_AoA'`，检查走 `Proof_Store_AoA.replay_record`。
+  此外只有 Isabelle 各个包自己内部的证明（`datatype`、`record`、`inductive` 的单调性、`lift_definition`）；
+  它们证的是包自己陈述的目标，本会话判断它们用不到陈述里的假设，没有逐个核。
 
 没有实测、没有查的（都在 TAT、AoA、Minilang 那一侧）：
 - 读代码的结论，没有实测：Minilang 与 AoA 记下的 fact 进索引（Minilang 的状态从一个 Isar 证明状态起步，记 fact 调的是 `Proof_Context.note_thmss`）。
@@ -245,10 +252,9 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 **assumption destruction 拆的东西，前提带在定理上，不假设下来**：
 - 每一步只读结论，在结论上做匹配、再复合；前提跟在后面带着走【讨论小组的结论；方向是作者 2026-11-26 11:41:57 UTC 的：
   「…我们始终只看 the conclusion 呀，直接用 RS 应该一切就都能解决了」】。
-- 与他说的"直接用 RS"有一处不同：用的是匹配，不是 `RS` 的合一，因为合一会把 fact 自己的变量也实例化
-  （fact `P ?K ⟹ sub group H ?K` 与规则 `sub group ?a (center ?b) ⟹ group (center ?b)`，`RS` 把 `?K` 换成 `center ?b`）。
-  concept B 2026-11-26 16:17 UTC 向他说过，他没有单独答；他 2026-11-28 14:20:56 UTC 对 concept B1 又提：「我记得我以前一直想让你做基于直接 RS 的？」。
-  这一处在 3.3"要作者确认的"里。
+- 用的是匹配，不是 `RS` 的合一：合一会把 fact 自己的变量也实例化
+  （fact `P ?K ⟹ sub group H ?K` 与规则 `sub group ?a (center ?b) ⟹ group (center ?b)`，`RS` 把 `?K` 换成 `center ?b`）
+  【作者 2026-11-29 12:46:38 UTC：「没错是匹配，我只是把 RS 随口用了过来。抱歉是我的表述不准」】。
 - 在 theory 里登记（`[concept_intro]` 规则、导入、实例）也带着前提走；那里只固定规则自己的变量（为了 2.2 的第一处收窄），
   实例在隐藏字段字面上是 `True` 时消去 `concept t` 的那一步保留
   【作者 2026-11-28 14:24:38 UTC 直接对 concept B1：「赞同把登记这条路也改成带着前提走，与今天定的那两件一起做。
@@ -371,7 +377,6 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
 4. "一次调用展开的目标数的上限"里没有定的各点（3.2）。
-5. **要作者确认**：拆带前提的 fact 用的是匹配，不是他说的 `RS` 的合一（3.1）。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
 
