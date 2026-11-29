@@ -717,8 +717,10 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
    （上限 1、前提 `cyclic H`、目标 `cgrp (dir G H)`：经 `dir_cyclic` 证出）。作者若要这样的步也计数，是一行的改动。13:03、13:51 UTC 请他确认，没有答。
 8. fact 给只出现在条件里的 schematic 变量取值（规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`）：要做，还没有设计（第 5 节第 3 条）。
 9. （定了，作者 2026-11-28 04:04 UTC：改写前的原样也进查找表，4.3 第 3 步。）
-10. 两个步数上限（消条件的 400、selector Simpset 的 150）要不要做成用户可设的配置项、叫什么名字：没有定
-    （2026-11-29 起消条件的上限是调用点的参数，4.6；concept B2 提过的名字 `concept_fact_closing_limit`、`concept_selector_simp_limit`）。trace 的文案定了（4.6）。
+10. （定了）两个步数上限做成用户可设的配置项【作者 2026-11-29 10:33:12 UTC：
+    「可以。建议命名：concept_fact_conditio_solver_step_limit, concept_selector_simp_step_limit」】：
+    `concept_fact_condition_solver_step_limit`（默认 400；他写的是 `conditio`，concept B2 按 `condition` 拼，对他说了）与 `concept_selector_simp_step_limit`（默认 150）。
+    前一个是本包那些设上限的调用点填进 `closing` 的 `bound` 的数（4.6）；concept_fact 的 simproc 仍不设上限。归 concept A1 做。trace 的文案定了（4.6）。
 11. （定了，作者 2026-11-28 10:23 UTC：三个取值，第三个可以给一份 simpset；2026-11-29 起参数是 4.6 的形状，这三个取值仍作为现成的值提供。）
 12. （定了，同第 2 项：我们自己的每个调用点都填同一个值，用上下文的 simplifier；2026-11-29 起这个值是现成的 `simplifier`，4.6。）
 14. （定了，作者 2026-11-28 12:33 UTC：里层搜索里的消条件只记在它自己的 400 上，4.4"嵌套"。）
