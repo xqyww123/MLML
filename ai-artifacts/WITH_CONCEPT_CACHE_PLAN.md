@@ -622,8 +622,10 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
   solver 的清单会变，是 Pure 自己做的：解一条带条件的规则的条件、或一条同余规则的前提时，subgoaler 在 `set_solvers` 过的 context 上再起一次化简（`solve_all_tac`）。
   经 `simp_thm`、`simp_cterm` 进来的（`simplify`、`rewrite` 各种变体，Minilang 的 `full_rewrite`、`simp_conv`），里外两层的 unsafe solver 次序正好相反；
   而消条件用的 simpset 取自搜索所在处运行中的 simpset，连同它的 solver。所以在主化简里起的搜索与在 subgoaler 里起的搜索，消条件时试 solver 的次序可以不同，结果也就可以不同。
-  **所以第 6 项除了记下的那个值，还要比这次调用的 simpset 的两张 solver 清单**（`Simplifier.solvers`，各用 `eq_list Simplifier.eq_solver` 比），由最外面的搜索进门时取一次，放在第 4、5 项旁边。
-  有了这三样，消条件用的 simpset 的取法（`closer_of`）不用改。说"规则的集合"而不说"规则"，是因为同一列前提可以由不同的先后假设出来，规则在网里的先后会不同；这一点不管。
+  **处理**（concept A1 2026-11-29 12:40 定的，取代"把两张 solver 清单也放进键"）：消条件用的 simpset 的 solver 清单不取搜索所在处的，取这次调用的 simpset 的，即槽里记下的那个值的。
+  理由：一次消条件应当像用户自己对那个子目标写的一次化简；subgoaler 为它自己那一层换上的 solver 清单是那一层的手段，不该带进来。
+  做法：搜索那一层造这次调用的 simpset 时（`call_simpsets`，一次调用造一次），把记下的值的两张 solver 清单放上去。为此 Pure 里加一个 `put_solvers`（`solvers` 的逆，13.5）。随缓存那一批一起做，因为它要用槽。
+  这样第 6 项只比记下的那个值就够了。说"规则的集合"而不说"规则"，是因为同一列前提可以由不同的先后假设出来，规则在网里的先后会不同；这一点不管。
   唯一的另一扇门是 mksimps handler 交回的 context。concept B1 2026-11-29 12:15 确认：本包的 handler 的每条路径交回的 context，simpset 都是交给它的那同一个值
   （`with_premise` 末尾把进来时的 simpset 放回；`hold_premises` 的 context 只活在定一个形式的那次转换里），它改的只是本包自己的数据；最后一步是 simpset 自己的 `mk`，与没有 handler 时相同。
 - **仍要靠前提、要用文字写明的两种情形**：
@@ -694,21 +696,32 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 ### 13.5 Pure 的改动 【实现】
 
-- `src/Pure/concept.ML`：原先备好的 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`；`Cache_Slot` 多一种用法"没有表才新开"；新增记这次调用的 simpset 的槽与"空着才填"的函数（13.1）。
-- `src/Pure/simplifier.ML`：`generic_simp_tac` 与 `simp` 两个函数进门时，在 context 上做两件事——空着就记下 simpset；没有表就开一张。各加一两行，直接调 `Concept` 里的函数。
-- 都属于 concept 的 patch（`hooks.ML` 本来就是 concept 的 patch 带进来的，基础 feature `generic_mksimps` 没有它）。`raw_simplifier.ML` 不动。
-- 两个文件并成一次重建，由 concept A1 应用、构建、提交。原先那份 diff 作废，重备。
-- 要量：HOL 的构建时间改前改后的差（两个入口每次 simp 调用各多读一次 context 的数据）。
+diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache_pure.diff`（对 concept 私有树 `c1ed659`；改前改后的三个文件在旁边的 `a/`、`b/`；不提交）。
+
+- `src/Pure/concept.ML`：
+  - `Concept.call_simpset: Proof.context -> Raw_Simplifier.simpset option` 与 `Concept.note_call_simpset: Raw_Simplifier.simpset -> Proof.context -> Proof.context`（空着才记）；
+  - `datatype cache_slot = New_Table | Table_If_None | No_Table`，钩子 `Cache_Slot`（参数是它；状态是 context 连同"把槽放回"的函数）；
+  - `with_concept_cache`（`New_Table`）、`without_concept_cache`（`No_Table`），类型都是作者给的那一个；
+  - `Concept.simp_entry: Proof.context -> Proof.context`：没有装载 session `Concept` 时（钩子是空的）原样交回；否则记下 simpset（空着才记），再按 `Table_If_None` 过一遍钩子。
+- `src/Pure/simplifier.ML`：`generic_simp_tac` 与局部的 `simp` 两个函数进门第一行 `val ctxt = Concept.simp_entry ctxt0`，各改两行。
+- `src/Pure/raw_simplifier.ML`：`put_solvers: solver list * solver list -> Proof.context -> Proof.context`，放在 `set_solvers` 旁边；`SIMPLIFIER` 的签名 `include RAW_SIMPLIFIER`，所以它也是 `Simplifier.put_solvers`。
+- 都属于 concept 的 patch（`hooks.ML` 本来就是 concept 的 patch 带进来的，基础 feature `generic_mksimps` 没有它）。
+- 三个文件并成一次重建，由 concept A1 应用、构建、提交。
+- 已做的检查（不需要构建，isabelle-mcp，共享树的 HOL，`with_concept_cache_review/probe/Probe_Cache_Slot2.thy`，`concept.ML` 新增的部分原样拷进去，`hooks.ML` 用拷贝）：
+  类型检查通过；没有钩子时两个包装是恒等、入口什么也不记；挂上钩子后：入口记下 simpset 并开一张表；里面换了规则再进一次入口，表与记下的值都不变；
+  被包装的调用里入口用开着的那张；`without_concept_cache` 里没有表，那里的入口各开各的；出来之后槽与进来之前一样。
+  `simplifier.ML` 与 `raw_simplifier.ML` 的那几行只能在构建 Pure 时检查。
+- 要量：HOL 的构建时间改前改后的差（装载了 session `Concept` 的 theory 里，每次 simp 调用多一次记录与一次过钩子；别的 theory 里只多读一次数据）。
 
 ### 13.6 测试与变异的增补
 
 - 键的第 6 项：同一个目标、同样的前提，在两个内容相同而不是同一个值的 simpset 下各问一次，不命中；一次被包装的 `auto` 内部两次 simp 调用问同一个目标，命中；`simp add:` 多一条能消掉条件的规则时与不加时各问一次，不命中、结果不同。
-  solver 的清单：经 `simp_cterm` 进来的一次化简里，主化简里起的搜索与解一条规则的条件时（subgoaler 里）起的搜索，目标与前提相同，不命中。
+  solver 的清单：经 `simp_cterm` 进来的一次化简里，主化简里起的搜索与解一条规则的条件时（subgoaler 里）起的搜索，目标与前提相同：消条件试 solver 的次序相同（都是这次调用的 simpset 的），结果相同，命中。
 - simp 入口：没有人包时，一次 simp 调用之内同一个问题只搜索一次；嵌在 simp 里面的化简不另开表、不改记下的 simpset。
 - 第 7 项：从 selector Simpset 里起与从用户的 simp 起的同一个目标，不命中。
 - 碰过深度上限的记录：同一起点命中；起点差一不命中。成倍增长的那个规则集（两条规则 `pp (pf X) ⟹ m (pc X)`、`pq (pf X) ⟹ m (pc X)`，两条 simp 规则 `m (pc Y) ⟹ pp Y`、`m (pc Y) ⟹ pq Y`，目标 `m (pc a)`）：真正做的搜索的个数随深度上限线性增长。
 - auto_sledgehammer：一次调用里，核对重放之内同一个问题只搜索一次（它与首次搜索各自共用，互相通常不取，13.2）；文本不带修饰时，核对重放取得到首次搜索的记录。
-- 变异：键里不放 simpset 的身份；不比 solver 的清单；嵌在里面的化简改写了记下的 simpset；simp 入口有表开着仍新开一张；碰过上限的记录在别的起点也取；键里不放 `making_form`。
+- 变异：键里不放 simpset 的身份；消条件用搜索所在处的 solver 清单；嵌在里面的化简改写了记下的 simpset；simp 入口有表开着仍新开一张；碰过上限的记录在别的起点也取；键里不放 `making_form`。
   （"按内容相同而不是按同一个值比"不算变异：它没有现成的比法，而且只会多命中正确的记录。）
 
 ### 13.7 还要做的
@@ -720,4 +733,5 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
    它找出的两处已写进 13.1：solver 的清单在一次 simp 运行里会变，要进键；带状态的 simproc 使 simpset 的行为不由值决定，要靠前提。
    它指出的几处说错的也改了：核对重放并不取首次搜索的记录；没有人包的 `auto` 是一次 simp 调用一张表；拿掉表的那几段里每次化简各有一张表。）
 4. 把本节并进第 4–8 节：与"把名字对齐到 concept A1 提交的那一批"在同一次修改里做（实现本来就排在那一批之后）。
-5. 重备 Pure 的 diff（`concept.ML` 与 `simplifier.ML`），做不需要构建的类型检查；交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
+5. （做了，2026-11-29 12:40：Pure 的 diff 重备好、`concept.ML` 的部分做了不需要构建的类型检查，13.5。）交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
+6. 带状态的 simproc（13.1 末）：一个可能的了结办法是让 `Looping_Simp` 在"试探性的化简"里不动作，这需要 Pure 里一个由消条件设、别的工具可读的标记。它是新的设计，要作者定；现在不做。
