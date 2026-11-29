@@ -192,10 +192,11 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   （搜索的开发副本里已有它们的命题的表 `local_prems`）；是合取的拆开。它们不经过钩子，每次搜索开始时取。
   这一个来源只比写法是否相同（`aconv`），不做单向匹配【concept A1 2026-11-28】：假设下来的前提带 `?x` 时不能实例化，
   一实例化它的假设也跟着变，化简器就消不掉那条假设了。
-- 【没有定，第 10 节第 4 项】上下文的假设（`Assumption.all_prems_of`）。
-  【实测】上下文的索引里有 lemma 的假设、证明里的 fact、无名 context 块的假设，**没有 locale 的假设**；locale 的假设只在这一个来源里。
-- 【没有定，第 10 节第 4 项】proof method 与 attribute 的子目标前提；`concept_instance` 判断宿主前提时用户写的各条条件。
-- 【没有定，第 10 节第 5 项】不经过钩子的来源要不要也有化简后的样子。
+- 子目标自己的前提：在 `prove_subgoal` 当场进查找表并化简【已定，第 10 节第 4 项】。
+- 【没有定，第 10 节第 4 项】`concept_instance` 判断宿主前提时用户写的各条条件。
+- 不做来源的【已定，第 10 节第 4 项】：普通 Isabelle locale 的假设与 locale 里的其他 lemma。
+  【实测】上下文的索引里有 lemma 的假设、证明里的 fact、无名 context 块的假设，没有 locale 的假设。
+- 【没有定，第 10 节第 5 项】化简器手里的前提要不要也有化简后的样子。
 
 查看的是写法。【实测】起因的例子里条件 `P K H'` 与化简器手里的前提写得一样，消得掉；
 前提的参数里有 selector 作用在实例项上时（`P (mon.carrier (pam.grp G K)) H'`），化简器手里存的是化简过的 `P K H'`，
@@ -341,12 +342,9 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   原先按 1000 设的一个测试（两边各 700 步）改成每边 100 步；类型层、命令文件、搜索的测试与 `Concept` 在 150 下都通过。
   下面"旧 = 每次尝试算一步"的那组数是加上同余规则之前量的，留着作新旧数法的对比。
 - **消条件的上限是 400**【作者 2026-11-28 10:23 UTC：「赞同 400」】。每条 fact 进查找表前的那次化简用同一个数。
-  经过：作者 09:01 UTC 提的 1000 是对当时的数法（每次尝试算一步）说的；
-  【实测，当时的数法】1000 步放得过平常的条件，撞到上限花 1.3 至 2.0 毫秒（第 9 节）。
-  改成只数起作用的之后同一个数放过的工作更多，要重新量了再请他定。
-  作者 2026-11-28 04:19 UTC 问 400 时超限要多少时间；【实测，新数法，第 9 节】七种不停的规则 0.63 至 5.9 毫秒，带条件的那一种 25.7 毫秒。
-  concept B discussion 04:26 UTC 建议 400：量过的平常条件与中等大小的条件（到 `{十个} ⊆ {二十个}` 的 306 步）都过得去；
-  150 会截掉 `distinct [1..8]`（208）、`{八个} ⊆ {十二个}`（173）这一类；1000 撞上限要 21 至 132 毫秒，太慢。他 10:23 UTC 赞同。
+  理由【实测，只数起作用的步，第 9 节】：量过的平常条件与中等大小的条件（到 `{十个} ⊆ {二十个}` 的 306 步）都过得去；
+  150 会截掉 `distinct [1..8]`（208）、`{八个} ⊆ {十二个}`（173）这一类；1000 撞上限要 21 至 132 毫秒，太慢。
+  400 时撞到上限：七种不停的规则 0.63 至 5.9 毫秒，带条件的那一种 25.7 毫秒。
   【concept A1 量的，2026-11-28，它两套测试里 selector Simpset 的每一次调用；旧 = 每次尝试算一步，新 = 只数起作用的】
   类型层的测试 4085 次调用：旧的中位数 1、九成以内 3、百分之九十九以内 29、最大 703；新的中位数 0、九成以内 0、
   百分之九十九以内 2、最大 9。搜索的测试 380 次调用：旧的最大 47，新的最大 7。
@@ -355,49 +353,32 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   所以 1000 不变的话，一次调用在撞上限之前能做的尝试大约是原来的 5 至 37 倍；测试里没有一次调用接近上限（最大 9 步）。
 - 嵌套：一次消条件若发生在 selector Simpset 的一次调用里面，它的步照常记在每个开着的计数器上，不另开不相干的计数器。
   **现行的规矩：一次消条件的步只记在它自己的 400 上，不记在任何别的计数器上**
-  【作者 2026-11-28 14:33:39 UTC 在 concept A1 的会话里：「赞成放宽」；concept B2 在那份 transcript 里核对过；它取代下面 12:33 的那一版】。
+  【作者 2026-11-28 14:33:39 UTC 在 concept A1 的会话里：「赞成放宽」；concept B2 在那份 transcript 里核对过；
+  它取代他 12:33 UTC 赞同过的一版（另外还记在最外层搜索开始时已经开着的计数器上）】。
   不记在 selector Simpset 的任何一次调用上，也不记在本包之外的代码开着的计数器上。后果：消条件从不抛出"超了"，
   它的结果只取决于条件、消条件用的 simpset 与前提；到 400 步就把条件留着，处处如此。
   告诉过他的代价：本包之外的代码套在一个 tactic 外面的上限数不到消条件的步（每次消条件仍受 400 步与 `simp_depth_limit` 管；今天没有人设这样的上限）。
   提出放宽的是会话 concept fact cache 的计划的设计评审，concept A1 赞成并报给了他。
   类型层因此只留"第一次调用换下的那一份 simpset"（给上下文的 simpset 用），不再留"第一次调用之前的上下文"。
-  concept B1 的钩子同样如此：有上限的那次改写是同一个函数（`Concept_Type.closing_rewrite`）。concept A1 等它的复审回来之后做。
-  下面是先前的一版与它的经过。
-  先前的一版：一次消条件只记在它自己的 400 上，加上最外层搜索开始时已经开着的计数器；不记在外面那次 selector Simpset 调用的 150 上
-  【作者 2026-11-28 12:33 UTC 在 concept A1 的会话里，对它讲的三种做法里它建议的第二种：「赞同你的建议」；concept B2 在那份 transcript 里核对过】。
-  超了只是这个条件留着。concept A1 照此做（代码里是一处）。下面是这一项的经过。
-  【concept A1 2026-11-28 13:50 UTC 之前报的（它的信头写的是约 13:55），代码评审指出的一个洞与它的补法；它这样告诉了作者】最外层的搜索若本身是 selector Simpset 的一次调用启动的
-  （钩子上用 `selector_conv` 改写一条 fact；类型层在任何搜索之外改写），"最外层搜索开始时已经开着的计数器"里就有那次调用的 150，
-  一个要 208 步的消条件会把那次调用结束掉，与作者批的另一半（不记在 selector Simpset 那次调用的 150 上）相违。
-  当时的补法（已被 14:33 UTC 的放宽取代，`outside_selector_simp` 不再存在）：类型层留住本包第一次有上限的调用之前的上下文，消条件用它的计数器。
-  **现在的代码**【concept A1 2026-11-28 14:38 UTC 之前报，复审之后】：`Concept_Type.closing_rewrite` 在自己的 400 步上限之下跑，
+  concept B1 的钩子同样如此：有上限的那次改写是同一个函数（`Concept_Type.closing_rewrite`）。
+  **现在的代码**【concept A1 2026-11-28，复审之后】：`Concept_Type.closing_rewrite` 在自己的 400 步上限之下跑，
   跑之前先把开着的计数器都放下，所以一次消条件（与 concept B1 钩子上对一条 fact 的化简）不记在任何别的东西上，也从不抛出"超了"。
   上下文的 simpset：`put_selector_simpset` 留住它换下的那一份，已经留着一份时不再留（`Concept_Type.replaced_simpset: Proof.context -> simpset option`）；
   类型层的缓存的证明里面，上下文的 simpset 是 theory 的。
   测试：`selector_rewrite` 一个项，它的条件要靠消掉 `distinct [1..8]`，给得出改写。
-  【concept A1 的设计评审 2026-11-28 指出上面那一句的后果】里层的搜索都是 selector Simpset 的一次调用里的
-  `concept_condition` 启动的，那次调用的上限是 150。所以里层搜索里的消条件同时记在那个 150 上：150 用完时整次调用交回"没有"
-  （启动搜索的那次 selector 改写丢了，而今天它是成功的），定下来的 400 在里层根本起不了作用；
-  一个要 150 步以上的条件、或一条不停的用户 `[simp]` 规则，不是把条件留着，而是把整次调用结束掉。三种做法：
-  （一）不动，记成已知的限制；
-  （二）一次消条件只记在它自己的 400 上，加上最外层搜索开始时已经开着的计数器（`Simp_Steps.inherit`，现成的，`concept_type.ML` 已在用）：
-  每次消条件正好有 400 步，超了只是这个条件留着；代价是 selector Simpset 那次调用的 150 不再管它里面的搜索做的消条件
-  （仍有界：每次消条件 400，每个搜索里同一个条件只试一次）；
-  （三）里层的搜索只查不化简（偏离 4.6）。评审与 concept A1 建议（二），concept B2 也是。
+  为什么不记在别的计数器上：里层的搜索都是 selector Simpset 的一次调用里的 `concept_condition` 启动的，那次调用的上限是 150；
+  若里层搜索里的消条件也记在那个 150 上，一个要 150 步以上的条件或一条不停的用户 `[simp]` 规则就不是把条件留着，而是把整次调用结束掉。
 - 里层搜索消条件时看到的前提【concept A1 2026-11-28 澄清】：准备好的那一份里最外层的前提，加上这个搜索自己多出来的前提
   （selector Simpset 为它假设下来的，如 `b ⟶ …` 的 `b`），各只加一次。只 `put_simpset` 会把后者丢掉，那是作者否决过的"清空"的一部分。
   化简的记录仍按每个搜索记，里层多出来的前提到不了外层。调用方给了 simpset 时，搜索的前提同样加进给的那一份。
 - "不消"与今天的一处差别【concept A1】：照评审选的内核形状（一步带条件，当且仅当它有一个照原样读不是 `True` 的条件），
   规则里一条字面上就是 `True` 的前提即使在"不消"之下也不再算条件。无害，也合第 1 节的意思。
 - **simproc 的调用不加权重：给出改写算 1 步，没给出不算**【作者 2026-11-28 11:27 UTC：「simproc 赞同维持现状，给出改写算 1 步」】。
-  经过：作者 2026-11-28 11:19 UTC（读了 AFP 的 simproc 普查之后）：
-  「simproc 那边，我建议继续维持 400 的 step limits，但对于 simproc 你觉得默认记录为调用一次占 3 steps 好吗？还是继续 1 呢？」
-  现在的数法：simproc 给出改写时算 1 步（算在它给出的那条改写上），调用了却没给出改写的算 0 步。
-  【实测，第 9 节】系统的 simpset 里 simproc 的调用占全部尝试的九成上下，几乎全都什么也不给出。
-  所以"给出改写的调用算 3 步"几乎不改变任何数；"每次调用不管成不成都算 3 步"在上限 400 下连 `12 * 12 = 144`（477）也过不去，算 1 步也只过得去最小的。
-  concept B2 11:21 UTC 建议维持现状、不加权重：一次不回来的调用计数器数不到；贵而没有结果的调用与便宜的"看一眼就不管"在计数上分不开；
-  simproc 里面再调化简器的，里面的改写本来就计步。要限制某个贵的 simproc，用户可以 `simproc del`，对消条件立刻生效。
-  若他定要改，改的是 `generic_mksimps` 里的计数器，由 concept A1 做。
+  数法：simproc 给出改写时算 1 步（算在它给出的那条改写上），调用了却没给出改写的算 0 步。
+  理由【实测，第 9 节】：系统的 simpset 里 simproc 的调用占全部尝试的九成上下，几乎全都什么也不给出，
+  所以"给出改写的调用算 3 步"几乎不改变任何数；"每次调用不管成不成都算 3 步"在上限 400 下连 `12 * 12 = 144`（477）也过不去。
+  一次不回来的调用计数器数不到；贵而没有结果的调用与便宜的"看一眼就不管"在计数上分不开；simproc 里面再调化简器的，里面的改写本来就计步。
+  要限制某个贵的 simproc，用户可以 `simproc del`，对消条件立刻生效。
 
 ### 4.5 删掉的与没有选的
 
@@ -455,27 +436,6 @@ fact 那一边也有两种样子：每条 fact 进来时就把它原样与化简
   （4）放弃的：深度上限原先能部分截断一个经过第三方 ML 代码的环（消条件 → 带条件的规则 → 外来的 solver 或 simproc 又调 `concept_fact` → 新的消条件…）；
   本包自己形不成这种环（它的 simproc 与 handler 已从消条件的 simpset 里删掉），ML 层的用户可信。每次消条件仍受自己的 400 步与从自己起点算的 40 层管。
   （5）默认设置下用户看不到差别。
-  下面是先前"不动"时的写法，已被上面取代：一份 simpset 的值里带着化简器的深度与"超过深度"的标记；留下的那一份从它被留下的那个深度开始消条件，
-  并与那次化简共用那个标记。接近 `simp_depth_limit` 时，同一个目标在一次 simp 的不同深度上可能消得不一样；用户自己的 simp 在那里也是这样，所以不动
-  （要从深度 0 开始得有一个重置，`Raw_Simplifier` 没有导出）。
-  【concept A1 2026-11-28 13:15 UTC】会话 concept fact cache 更希望消条件从深度 0 开始；作者 12:59:31 UTC 在 concept A1 的会话里：
-  「你自决吧，但一定要深思，如有需要 run Opus agents」。concept A1 在跑一个只读的 Opus 分析；若它决定重置，
-  就是 `generic_mksimps` 里一个小的导出、准备 simpset 时取深度 0。结果它会告诉这边；在那之前本条仍写"不动"。
-  下面是这一项的经过。
-- 【已由上一条定了；经过】系统内部的调用点（theory 层的内部调用；selector Simpset 在没有搜索包着时启动的搜索）填什么参数值。
-  作者 2026-11-28 11:12 UTC，对 concept B2 把它说成"不在证明里发起的调用取只查"：
-  「为什么要这样做？难道如何证明这些条件不是用户提供的参数吗？」
-  concept B2 11:13 UTC 答：是参数；"只查"只是替这些内部调用点填的值，说成按场合分的规矩是说错了。并改提：
-  内部调用点不做特殊处理，与别处一样取默认值（查再化简，用上下文的 simplifier）；想要别的值的调用方在调用时传；
-  selector Simpset 里面的搜索用启动这次改写的那个调用带进来的参数，参数经上下文传进去（要与 concept A1 核对做法）。
-  它唯一要作者点头的后果：theory 层也用 theory 的 simpset 消条件，存进 theory 的规则可能随此前的 `[simp]` 声明而不同（即第 10 节第 2 项）。等他答。
-  下面是先前的提议（10:36 UTC），留作经过：别的调用取**只查**：
-  theory 层的内部调用（判断宿主前提、登记与导入时存条目），与 selector Simpset 在没有搜索包着的时候启动的搜索
-  （类型层在钩子上、登记时、导入时改写一个项；系统 simpset 里的 selector simproc 在用户的 simp 里起作用）。
-  理由：起因的例子正走这条路（一条带前提的条目在自己的前提之下被 selector Simpset 化简，`concept_condition` 启动搜索，
-  规则的条件就是假设下来的前提之一）；取"不消"的话它修不好。只查用的是化简器手里的前提（与查找表），从不动用系统的 simpset，
-  所以第 10 节第 2 项担心的"theory 层的结果随 `[simp]` 声明变"碰不到；`concept_condition` 也不必分辨 theory 层与证明。
-  （concept B2 10:25 UTC 先写的是这些调用取"不消"；concept A1 提出 selector Simpset 启动的搜索也取"不消"之后，才看出那样修不好起因的例子。）
 - 一次搜索里面的搜索不看自己的参数，跟最外层的那一次：同一种消法、同一份 simpset【concept A1 提，concept B2 同意】。
   取"查再化简"的最外层搜索总是从带着系统 simpset 的上下文启动的；它把 `NONE` 定成自己上下文的那一份，准备一次，
   留在一次调用共用的数据里（`Around`）。`put_selector_simpset` 不用留任何东西。
@@ -652,75 +612,28 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
 要作者定的：
 1. （定了：消条件的上限 400，作者 2026-11-28 10:23 UTC；selector Simpset 的上限 150，04:04 UTC。）
 2. （定了，作者 2026-11-28 约 11:15 UTC「点头」：theory 层的内部计算也用 theory 的 simpset 消条件，4.6。）
-3. （定了，作者 2026-11-28 11:00 UTC：前提的清单不清空，4.4；Pure 不改。下面是这一项的经过。）
-   原先的提议：留下的那一份 simpset 把化简器手里前提的清单清空。它要给 Pure 加一个导出函数。
-   作者 2026-11-28 10:31 UTC 问「"前提的清单" 是什么？这个问题我没看懂，请讲一下」；concept B2 讲了，并把两种做法摆给他：
-   不管它（能靠前提做算术推理，不改 Pure，算术前提多时慢），或清空（时间不随前提的多少变，少一类推理，要改 Pure）。
-   concept B2 重新权衡后倾向先不清空。等他定；在他定之前 concept A1 不做这一项。
-   作者 10:36 UTC 问：「是 simproc 吗？这个 simproc 有可能会不停机吗？」。concept B2 读源码答：是两个 simproc
-   （`fast_arith_nat`，`HOL/Fields.thy`；`fast_arith`，`HOL/Int.thy`；都是 `Lin_Arith.simproc`，即 `fast_lin_arith.ML` 的 `lin_arith_simproc`），
-   另有一个同名的 solver；核心是逐个消去变量，一定会停；内置的限制只有 `linarith_neq_limit` 与 `linarith_split_limit`（都是 9），
-   对前提的条数没有限制。【实测，第 9 节】前提每翻一倍时间约为 15 倍：160 条时一个条件 7 至 27 秒，只计 0 或 1 步。
-   concept B2 据此改回倾向清空（约 10:51 UTC 对他说了）。
-   作者 10:40 UTC：「run an Opus agent 查一下，AFP 中会有任何不停机的 simproc 吗？占比多少？可以使用 cslh19 上的 ALL-AFP」。
-   一个只读的 Opus agent 约 10:52 UTC 起跑（读 `contrib/afp-2026-10-26/thys` 与发行版里 Main 的 simproc，逐个判它会不会不停）；
-   报告将是 `ai-artifacts/afp_simproc_termination_survey_2026-11-28.md`。cslh19 上没有找到名字就叫 ALL-AFP 的 session。
-4. **前两个来源加，已定**【作者 2026-11-28 14:35:57 UTC：「赞同都加，但为何不改钩子，在 assume 的时候加可以做到吗？可以接受化简是在那时做的，
-   甚至可以接受不对它化简；locale 中的其他 lemma 会被考虑吗？」；14:36:43 UTC：「子目标自己的前提肯定是要当场加的，并化简的」】。
-   - **子目标自己的前提**：在 `by concept_fact` 的入口（`prove_subgoal`）当场进查找表，并化简（用同一个进表函数）。已定。
-   - **locale 的假设**：加，已定；怎样加没有定。作者的想法是改钩子、在 assume 的时候加。
-     【concept B2 读 concept 私有树的 `src/Pure/Isar/proof_context.ML` 与 `element.ML`】locale 的 `assumes` 经 `Element.init (Assumes …)` →
-     `Proof_Context.add_assms` → `gen_assms` → `note_thmss`，与证明里的 `assume` 是同一个函数；
-     但钩子 `Indexed_Facts` 只在 `add_facts` 里 `index` 为真时调，而 `index = is_stmt ctxt`，locale 的上下文不在陈述模式里搭起来，所以没被调到。
-     locale 里的其他 lemma 是 `Notes` 元素，经 `Attrib.generic_notes` → `note_thmss`，同样不在陈述模式里。
-     concept B2 14:37 UTC 的建议（等他答）：在 `gen_assms` 里再挂一个钩子（只管被假设下来的 fact），locale 的假设在 locale 的上下文搭起来的那一刻
-     用同一个进表函数进表；证明里的 `assume` 两个钩子都到，进表对已在表里的不重做。它取代下面"一次 tactic 调用开始时放一次"的做法。
-     那一刻化简不化简：建议化简（只有一套做法），但先量 locale 的上下文被搭建多少次、总共多花多少；太贵就只原样进。要改 concept 对 Pure 的补丁。
-     连带要核对的：钩子上还做 assumption destruction；locale 里的 concept 假设到了新钩子上要不要也拆，取决于今天它们怎样被处理（问了 concept B1）。
-     **上面这个建议依据的读法错了，14:41 UTC 向作者撤回**【concept B1 2026-11-28 约 14:39 UTC 的探针与读代码】：
-     locale 定义时，用户写的 `assumes` 被 `expression.ML` 的 `assumes_to_notes` 转成 `Notes ""`（由 locale 谓词推出的 fact），`defines` 同样；
-     搭上下文时经 `gen_assms` 被假设下来的只有 locale 谓词（`L G x A`）一条。【实测】`locale L = fixes G x A assumes g: "grp G" and a: "{x} ⊆ A"`，
-     在 `lemma (in L)` 与 `context L begin` 里的 lemma 的证明开头：搜索证不出 `mon G`，查找表 0 条，`Assumption.all_prems_of` 只有一条；
-     `note g` 之后钩子拿到 `grp G`、证得出 `mon G`；`have … using a` 里面表里有 `{x} ⊆ A` 与 `x ∈ A`。
-     同样两条假设写在无名 context 或陈述的 `assumes` 里，则当场被拆、进表。所以 `gen_assms` 里的钩子拿到的是 `L G x A`，达不到要的效果。
-     本文件第 4.2 节早先写的"locale 的假设只在 `Assumption.all_prems_of` 这一个来源里"也不对：那里只有 locale 谓词。
-     照作者同日加进 CLAUDE.md 的规矩，concept B2 14:42 UTC 起了一个只读的 Opus 小组（两个任务相同的调查者、一个裁判；Workflow `wf_3b6b014c-bcb`）
-     把事实查清、把几种做法摆出来，再回去问他。brief `ai-artifacts/concept_locale_assumptions_question_brief_2026-11-28.md`，
-     报告将是 `ai-artifacts/concept_locale_assumptions_question_2026-11-28.md`。要比的做法里有一种：被假设下来的 locale 谓词像别的 fact 一样
-     由 assumption destruction 用 extraction rule 拆开（`L G x A ⟹ grp G` 这类定理 locale 本来就有）。
-     **作者质疑这一项本身**【2026-11-28 14:42:04 UTC，直接对 concept B1，它转来】：「等一下，为什么我们要讨论 locale 的问题，
-     我们的 concept 系统不就是旨在完全替代 locale 吗？」。concept B2 随即把小组停了（只跑了两分钟），14:44 UTC 对他说：这一项应该撤掉，
-     普通 locale 的假设不做支持、不改 Pure；该确认的是 concept 自己的上下文里那条假设被拆了、进了查找表
-     （concept B1 读代码：它是有意按陈述里的 fact 放进去的，`concept_package.ML` 约第 827 行，所以经过钩子；当天没有实测，它在下一批里加测试）。
-     这一项的来历：concept B2 列"不经过钩子的来源"时把普通 locale 的假设列了进去，没有先问该不该做。
-     **撤掉了**【作者 2026-11-28 14:42:48 UTC 直接对 concept B1，对"把'locale 的假设'从查的来源里拿掉"：「可以」；它转来】：
-     普通 Isabelle locale 的假设不做来源；`gen_assms` 里不加钩子，不为它改 Pure；在普通 locale 里，用户要用哪条假设就在证明里点到它，与今天一样。
-     这收回了他 14:35:57 UTC「赞同都加」里的这一项；子目标自己的前提那一项（14:36:43 UTC）不受影响。
-     代之以：concept B1 在下一批里加一个测试，确认 concept 自己的上下文里那条假设被拆、并进了查找表。
-     "locale 里的其他 lemma 进不进表"随之不用再问。
-   - **locale 里的其他 lemma**：concept B2 建议不进查找表（它们相对于 locale 里的证明是库里的定理，不是手上的 fact；
-     标了 `[simp]` 的在消条件的那次化简里已经起作用；全进的话每搭一次上下文要过上百条，多数带前提进不了）。等他答。
-   - 第三个来源（宿主前提处用户写的条件）：concept B2 原先建议先不加，作者没有单独定过。
-     【concept B1 的读法，2026-11-28 15:09 UTC，读 `concept_fact.ML`】为自己假设 fact、然后带着消条件去搜索的调用有三处：
-     `prove_subgoal`（子目标的前提）、`host_premise`（用户为一个实例写的条件，为推出宿主的 `C S` 而假设）、将来的 trigger。
-     同一个理由下 `host_premise` 的条件也是那次调用手上的 fact；它把这当作作者 14:36:43 UTC 那个决定的推论，
-     打算用一个函数管三处（为一次调用假设的 fact：先拆，再连同拆出来的进这次调用的上下文的查找表），报这一批时用一句话告诉作者。
-     这是它的读法，不是作者的话；concept B2 认为站得住（theory 层的调用今天已定用全套消法）。
-   - 次序【concept B1 读代码发现的，它在这一批里修】：同一批 fact 要等全部拆完之后才进查找表，这样 selector Simpset 改写每一条时
+3. （定了，作者 2026-11-28 11:00 UTC：前提的清单不清空，4.4；Pure 不改。算术过程的代价与 AFP 里 simproc 的调查在第 9 节。）
+4. **不经过钩子的来源**。
+   - **子目标自己的前提**：已定【作者 2026-11-28 14:36:43 UTC：「子目标自己的前提肯定是要当场加的，并化简的」】。
+     在 `by concept_fact` 的入口（`prove_subgoal`，`concept_fact.ML`）当场进查找表并化简，用同一个进表函数；
+     `prove_subgoal` 已经把它们交给 `destruct_assms`，再多调一次进表的函数即可，搜索的文件不用改【concept A1】。归 concept B1 的下一批。
+   - **普通 Isabelle locale 的假设与 locale 里的其他 lemma**：不做来源【作者 2026-11-28 14:42 UTC 直接对 concept B1：
+     「等一下，为什么我们要讨论 locale 的问题，我们的 concept 系统不就是旨在完全替代 locale 吗？」，
+     14:42:48 UTC 对"把'locale 的假设'从查的来源里拿掉"：「可以」；它转来】。
+     不为它改 Pure；在普通 locale 里用户要用哪条假设就在证明里点到它，与今天一样。
+     事实【concept B1 实测与读代码】：locale 的 `assumes` 在定义时被 `expression.ML` 的 `assumes_to_notes` 转成 `Notes ""`，
+     搭上下文时被假设下来的只有 locale 谓词一条，钩子看不到用户写的那些假设。
+     concept 自己的上下文里那条假设（`mon S`）是有意按陈述里的 fact 放进去的，经过钩子、被拆；concept B1 在下一批里加测试。
+   - **声明实例时用户写的条件**（`host_premise`）【没有定；2026-11-29 问了作者】：
+     【concept B2 读 `concept_fact.ML`，没有跑】`host_premise` 把用户写的条件假设下来、交给 `destruct_assms`、然后用全套消法去搜索；
+     其中不是 concept fact 的条件今天不进查找表，所以正好要用到这样一条条件的推导会失败。
+     concept B1 的读法：为自己假设 fact、然后带着消条件去搜索的调用有三处（`prove_subgoal`、`host_premise`、将来的 trigger），
+     同一个道理，用一个函数管三处（为一次调用假设的 fact：先拆，再连同拆出来的进这次调用的上下文的查找表）。concept B2 建议采纳。
+   - 次序【concept B1 读代码发现的，它在下一批里修】：同一批 fact 要等全部拆完之后才进查找表，这样 selector Simpset 改写每一条时
      整批的 concept fact 都已知道；拆出来的结果也要在同样晚的时刻进表。
-   下面是先前的经过。concept B2 先前建议前两个加，做法与他 13:17 UTC 定的
-   "`P G H` 临时进查找表"相同：一次调用开始时把它们放进这次调用自己的查找表。locale 的假设每条每次调用都要化简一次，
-   要请 concept A1 实测；太贵就退到只按原样查。第三个（宿主前提处用户写的条件）先不加。
-   【concept A1 的看法，2026-11-28 14:25 UTC】放在 concept B1 的上层文件的各个入口，不放在搜索的入口（搜索的入口也是里层搜索与惰性定理启动的搜索的入口）。
-   子目标的前提只在 `prove_subgoal`（`concept_fact.ML`）里有：它已经把它们交给 `destruct_assms`，再多调一次进表的函数即可，搜索经 `lookup_fact` 就查得到，搜索的文件不用改。
-   locale 的假设：不要每次最外层搜索都进一遍。按会话 concept fact cache 量的，45 次 tactic 运行里有 450 次最外层搜索；
-   20 条 locale 假设、每条 0.14 毫秒，每次搜索进一遍是每次 tactic 28 毫秒，每次 tactic 调用进一遍是 2.8 毫秒。
-   所以在"一次 tactic 调用"的范围打开的地方（`with_concept_cache` 或 `prove_subgoal`）进一次；没有这种范围时（裸的 simproc 调用）
-   退到不化简、只按原样放进表（一次插入，不做化简）。
-   查的来源再加三个：上下文的假设（`Assumption.all_prems_of`，locale 的假设只在这里）；
-   proof method 与 attribute 的子目标前提；判断宿主前提时用户写的各条条件（它会改变实例声明出的规则）。
-5. 不经过钩子的来源（化简器手里的前提、locale 的假设、上一项的另两个）要不要也有化简后的样子；
-   有的话在哪里算（它们没有钩子，只能每次最外层调用现算，或记在一次调用之内的表里）。
+5. 化简器手里的前提要不要也有化简后的样子【没有定；concept B2 认为不用另做，2026-11-29 对作者说了】。
+   【concept B2 读 `Pure/raw_simplifier.ML` 的 `mut_impc` 与 `nonmut_impc`】化简器在 `simp`（`asm_full`）与消条件自己用的 `asm_lr` 模式下
+   先把前提化简、再把化简后的样子假设下来，所以这个来源里的前提本来就是化简过的；`simp (no_asm_simp)` 下按原样假设。
 6. （定了，作者 2026-11-28 04:19 UTC：`auto_concept_extraction` 关着时陈述里的 fact 等 `concept_extract` 才进查找表，4.3。）
 7. （定了，作者 2026-11-28 14:14 UTC：「确认一条用户规则的条件全被消掉时，这一步不算进 concept_fact_user_limit」。）
    条件全被消掉的用户规则的步不计入 `concept_fact_user_limit`（第 6 节；concept B discussion 对他另一句话的读法）。
