@@ -450,6 +450,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    **算一个 concept 的激活列表也照此做**【作者 2026-11-29 06:27:26 UTC 直接对 concept B1，对"统一成带着前提，并前后比对测试里的每一份列表"：「好」；核对过】：
    `declare_activation` 不再在临时上下文里假设 `C S`、拆完再导出，而是把每条陈述的定理 `C ?S ⟹ …` 交给登记规则的那个函数拆，前提带着；
    本包里再没有一处是把要拆的东西的前提假设下来的。与今天唯一的差别：一条不提 `S`、而 theory 里已经不带前提地有了的结果，今天不进列表，带着前提时是列表的一项。
+   【concept B1 2026-11-29，工作副本里做了，没有提交】前后两份代码在 13 个 session、127 个 concept 声明、155 个条目上逐项比对：每一份激活列表都一样，次序也一样。
    **规则的前提是 `⋀i. i < n ⟹ kc (F i)` 这类时登记出的条目少改写一些：要在 condition solver 里修，不许绕**【作者 06:13:44 UTC 直接对 concept B1，
    对"只在化条目与消条件这两个时刻就地按假设的意思做"：「反对。此时的问题是我们的 condition solver 的设计有缺陷，应该修复此缺陷而非绕过」】。
    即 `CONCEPT_FACT_CONDITION_PLAN.md` 第 5 节第 1 条的限制要去掉（concept A1 的小组在设计）；concept B1 这一侧不另加修补。验收的例子：它的 `hook/probe_own` 的 T9。
