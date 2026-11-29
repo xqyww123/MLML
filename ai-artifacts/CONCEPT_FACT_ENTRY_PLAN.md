@@ -110,7 +110,9 @@
 【作者 2026-11-29 11:13:24 UTC：「TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
 the preliminary theory 中全部关闭」】。不按陈述逐条关，也没有"恢复"这一步。TAT 那一侧的代码还没有做。
 - 那个 theory 是 `Isabelle_Std/TAT_Std/TAT_Std.thy`（它自己写着"the theory every theory of a forest imports"，已经有一句 `declare [[typedef_overloaded]]`）【读 TAT 的代码】。
-- 没有定、要作者定的：这句声明只在选项存在的 theory 里才写得进去，而 `TAT_Std` 只导入 `Minilang_AoA`，不导入 `Concept`
+- **`TAT_Std` 导入 `Concept`，那句声明写在它里面**【已定，作者 2026-11-29 11:21:17 UTC：「让 TAT_Std 也导入 Concept」】。
+  还做不了：TAT 现在在 Isabelle2025-2 上，concept 只在 2026 的私有树上能跑；随 TAT 移植到 2026 做。下面是定这一条时的事实与没有选的两条路。
+- 这句声明只在选项存在的 theory 里才写得进去，而 `TAT_Std` 只导入 `Minilang_AoA`，不导入 `Concept`
   【实测，concept 的私有树，没有构建：在只建在 Main 上的 theory 里写这句声明报 `Undefined attribute`，在建在 `Concept.Concept` 上的 theory 里被接受】。
   三条路：`TAT_Std` 导入 `Concept`（一行声明，但 TAT 从此依赖 concept 与它的私有树）；concept 把这个选项做成系统选项，由 TAT 的 boot 按名字关（要改 concept，没有试过）；
   另设一个同时导入两者的 theory。另：TAT 现在还在 Isabelle2025-2 上，concept 只在 2026 的私有树上能跑。
@@ -432,7 +434,10 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   "某个目标的第一个解法生效距离是 0 时不记别的解法"的规矩在里面的目标上改不改
   （小组建议一律改成"第一个解法留了条件就记打平的"；归 concept A1 做）。
   例（搜索计划的）：`A` 在距离 0 上有两条 `!` 规则，条件 `c₁`、`c₂`；`B` 由一条不安全的规则证，条件 `c₃`；现在交回 `c₁ ∧ c₃`，一律记则是 `(c₁ ∨ c₂) ∧ c₃`。
-  没有定。建议一律记，顶层与里面的目标一条规矩。代价：方案数更容易到 `concept_fact_max_solution_number`；显示 n 个解法时建证明要走至多 2^(n-1) 遍。
+  **已定：一律记，顶层与里面的目标一条规矩**【作者 2026-11-29 11:21:17 UTC，对这条建议：「赞同你的建议」】：
+  任何目标，只要它的第一个解法留了条件，就把打平的解法也记下（内核里"第一个解法的生效距离大于 0"换成"第一个解法留了条件"）；归 concept A1 做。
+  它取代作者 2026-11-21 02:23 定的"第一个解法生效距离是 0 的目标不记别的解法"。
+  代价：方案数更容易到 `concept_fact_max_solution_number`；显示 n 个解法时建证明要走至多 2^(n-1) 遍。
 - 【读代码确认，concept B 与讨论小组各读过】selector Simpset 证不了是"或"的条件：
   它清掉了改写规则（`Simplifier.clear_simpset` 只留 `mk_rews`、项序、subgoaler、solver），
   HOL 的 solver 只做自反、`True`、前提、`assumption`、`FalseE`、`conjI`。条件是"或"时这条带条件的改写不出声地用不上。
