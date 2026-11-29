@@ -695,6 +695,13 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
         每试一个 concept 条件可能启动一次搜索，总代价没有量；
         只有这个做法才打开的一条没有东西管的路：经过类型层的 `cached`（它在全新的 theory 上下文里证，不带 `Around`，对正在证的 key 没有标记）。
       - 在核的三点（concept A1）：入口处查距离上限（设计者给了一个现有检查管不住的例子）；走一步时"正在证的"取什么、放弃时怎么办；`cached` 那条路。
+      - concept B1 读代码的更正：消条件里 mksimps handler 只能"放前提"（与 selector Simpset 里一样），不能做整套 assumption destruction，
+        否则遍历里套遍历（违反 `CONCEPT_FACT_ENTRY_PLAN.md` 4A.7 停机论证的前提）；报告让 `closing_rewrite` 把 `concept_in_selector_simp` 置假是错的。
+        钩子上化简 fact 用同一份 simpset（它的看法；理由：条件与 fact 要由同一份东西化简才对得上）。
+      - simproc 交回什么【没有定】：搜索计划 4.4 写的是带条件的改写 `R₁ ⟹ … ⟹ Rᵣ ⟹ (C t ≡ True)`，各 `Rᵢ` 由外面的 simp 去证（那是消条件之前定的）；
+        另一种是只在搜索不留条件时交回 `C t ≡ True`（`condition_proc` 的做法；约 30 行，前一种约三倍并要用 concept A1 的 `tidy`）。
+        concept B2 的看法：有了搜索里面的消条件，后一种够了，因为消条件做的正是外面的 simp 会对 `Rᵢ` 做的事（同一份 simpset，另加查）。
+        它在用户的每一次 simp 里对每个 `C t` 子项都跑，所以搜索的纯缓存（会话 concept fact cache）或"这个 key 没有条目就不搜"属于同一步。
       - 报告列的探针（它的第 7 节）：会不会停、代价、`cached` 的环等。
       - 要改的计划文字（作者定了再改）：4.4 的删除一段、4.6 深度重置的第（4）条理由、第 5 节约束第 2 条。
     - 独立的一问【没有定】：消条件的化简过程中，simp 规则的不是 concept fact 的条件（如 `a ∈ mon.carrier S`）要不要也到查找表里查。
