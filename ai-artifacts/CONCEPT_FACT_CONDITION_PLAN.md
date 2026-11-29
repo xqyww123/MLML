@@ -713,13 +713,20 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
         每试一个 concept 条件可能启动一次搜索，总代价没有量；
         只有这个做法才打开的一条没有东西管的路：经过类型层的 `cached`（它在全新的 theory 上下文里证，不带 `Around`，对正在证的 key 没有标记）。
       - concept A1 2026-11-29 对着代码核过报告的三点，都同意：
-        入口处查距离上限（设计者的例子现有检查管不住；这个洞今天经目标的形式那条路就有，与消条件无关；它改搜索的行为，由 concept A1 自己报给作者）；
+        入口处查距离上限（设计者的例子现有检查管不住；这个洞今天经目标的形式那条路就有，与消条件无关）：
+        **已定，加**【作者 2026-11-29 05:55:15 UTC 在 concept A1 的会话里：「1. 交给你自决了 2. 那就改 CONCEPT_FACT_SEARCH_PLAN.md」，
+        concept B2 在那份 transcript 里核对过；concept A1 定为加，写进了 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 与 4.3】：
+        在另一个搜索里面启动的搜索，起点（距离加步数）已到 `concept_fact_max_search_distance` 的，不给方案就结束；这种失败不算目标的失败，不记；
         走一步时"正在证的"只取被展开的目标自己，放弃时条件留着（读结果时同样处理，没给出结果的消条件把用户规则的计数放回去）；
         `cached` 那条路【concept A1 实测，2026-11-29】：同一个 key 上的环今天就走得到，与消条件无关
         （`ai-artifacts/concept_A_prototype/search_dev/match_search_probe_before_fix.out`：嵌套到替身设的 50 层才停，一步化简都没有）；
         修法（`cached` 对自己的证明又来要的 key 交回"没有"，标记放在它新做的上下文上）已写在它的开发副本里并量过会停，
         它作为今天代码的修补单独提交；这个修法同时管住报告担心的"`cached` → 搜索 → 消条件 → selector simproc → `cached`"。
         它对代价的说法：内核的改动小；不小的是没有量过的代价，每试一个 concept 条件一次搜索，连内核随后拒掉的步也付。
+      - 做到哪里【concept A1 2026-11-29 05:59 UTC】：它的开发副本（`ai-artifacts/concept_A_prototype/search_dev/`，没有提交）里
+        消条件已在它那次搜索的那一层里跑，放弃时条件留着，本包的东西一样不删；它的三套测试通过；
+        一个新的测试 theory 照报告的预测：手上有 `mon S`、子句 `[simp]` 的条件经消条件里的一次搜索消掉；重入（目标自己、经一个祖先）会停、条件留着；
+        不停的那个例子在上限 12 之下 12 层嵌套后结束。还差：代价的测量、concept B1 对 mksimps handler 的核对、评审。`closing` 参数没有动，等接口的设计。
       - concept B1 读代码的更正：消条件里 mksimps handler 只能"放前提"（与 selector Simpset 里一样），不能做整套 assumption destruction，
         否则遍历里套遍历（违反 `CONCEPT_FACT_ENTRY_PLAN.md` 4A.7 停机论证的前提）；报告让 `closing_rewrite` 把 `concept_in_selector_simp` 置假是错的。
         钩子上化简 fact 用同一份 simpset（它的看法；理由：条件与 fact 要由同一份东西化简才对得上）。
