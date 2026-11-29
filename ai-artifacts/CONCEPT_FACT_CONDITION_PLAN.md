@@ -418,6 +418,9 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
   搜索按"形式连同起作用的假设"认一个目标。它取代第 5 节第 1 条的限制。设计在 concept A1 的报告 `ai-artifacts/concept_wrapper_hypotheses_report_2026-11-29.md`，
   与本文件这一半合读的结果在 `ai-artifacts/concept_A_prototype/facts_probe/joint_reading.md`。
 - 搜索自己对条件什么都不做（不查）；每个命题每次搜索记一次 solver 的结果，碰上里层搜索放弃的不记。
+- 结果里把几个并列的解法连成"或"的那种条件，在搜索有了结果之后也交给 solver 一次，照它给用户看的样子、带着入口处的前提
+  【concept A1 2026-11-29 定，依据同一个原则"用户会拿到什么，solver 就拿到什么"；concept B1 的测试在它的候选代码上抓到的一处退步的修法】。
+  例：两条规则各留 `P G` 与 `Q G`，用户写的前提是 `P G ∨ Q G`：两个条件各自消不掉，连成的 `P G ∨ Q G` 正是前提，消得掉（提交过的代码靠字面比较做到这一点）。
 - 消条件在它那次搜索的那一层里跑：solver 里启动的搜索（经 concept_fact 的 simproc）是里层搜索，受现成的防重入机制（上下文里的 `Around` 记录）管；
   本包的 simproc 与 mksimps handler 一样也不从消条件用的 simpset 里删【作者 2026-11-29 04:59:51 UTC：「1. 同意 2. 接受」；出处在第 10 节第 17 项】。
   消条件里 mksimps handler 只把假设下来的前提告诉搜索，不对它做整套 assumption destruction【concept B1】。
