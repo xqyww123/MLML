@@ -678,7 +678,10 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
     - 作者的问题【2026-11-28 15:51 UTC：
       「为什么不能启用 the concept fact simproc？the concept_fact tactic 不是已经有防止重入的机制了吗？」】：
       不删本包的 simproc，消条件的那次化简与用户自己的 `simp` 用同一份东西；它在里面启动的搜索按现成的里层搜索的规矩走。
-    - **第二个 Opus 小组与 concept A1 的回答：能，没有原理上的障碍**【没有定；2026-11-29 报给作者】
+    - **方向与次序定了**【作者 2026-11-29 04:59:51 UTC，对"方向与次序：先写 simproc，同时改内核、做探针（会不会停、代价、缓存那条路）"
+      与"接受'一次消条件的时间由整次调用的上限管，不再只由 400 步管'"：「1. 同意 2. 接受」】。
+      没有定的：simproc 交回什么；消条件的那次化简要不要像 simp 证一条规则的条件那样让 solver 收尾（见下）。
+    - **第二个 Opus 小组与 concept A1 的回答：能，没有原理上的障碍**
       （报告 `ai-artifacts/concept_closing_simproc_question_2026-11-28.md`，它的 brief 要求质疑前提；concept A1 的回答存在
       `ai-artifacts/concept_closing_simproc_question_2026-11-28/concept_A1_answer_2026-11-29.md`；没有人跑程序；
       下面头两条的事实 concept B2 对着代码核过）：
@@ -707,7 +710,12 @@ concept B discussion 早先提过这个延伸；讨论小组建议不做，conce
         钩子上化简 fact 用同一份 simpset（它的看法；理由：条件与 fact 要由同一份东西化简才对得上）。
       - simproc 交回什么【没有定】：搜索计划 4.4 写的是带条件的改写 `R₁ ⟹ … ⟹ Rᵣ ⟹ (C t ≡ True)`，各 `Rᵢ` 由外面的 simp 去证（那是消条件之前定的）；
         另一种是只在搜索不留条件时交回 `C t ≡ True`（`condition_proc` 的做法；约 30 行，前一种约三倍并要用 concept A1 的 `tidy`）。
-        concept B2 的看法：有了搜索里面的消条件，后一种够了，因为消条件做的正是外面的 simp 会对 `Rᵢ` 做的事（同一份 simpset，另加查）。
+        两者能力的差别【concept B2 读代码，2026-11-29，没有跑】：simpset 与前提是同一份（`closer_of`：没给 simpset 时取上下文的那一份）；
+        但消条件用的是改写（`Simplifier.asm_lr_rewrite`，`closing_rewrite`），化不成 `True` 就只去查；
+        外面的 simp 证一条规则的条件用的是 subgoaler（HOL 里是 `asm_simp_tac`）：改写之后还让 simpset 的 solver 收尾
+        （HOL 的："HOL unsafe"、"ASSUMPTION"、"partial and linear orders"、四个传递闭包的、"lin_arith"），并用 looper 分情况（如 `if`）再化简；没有步数上限。
+        反过来，消条件看查找表、在搜索当中每一步就试（证不掉可以换方案）；外面的 simp 不看上下文里的 fact，且只证搜索选定的那一个方案留下的条件。
+        所以 concept B2 先前说的"后一种够了"说得太满：差一个 solver 与 looper。补法之一：消条件的那次化简改成像 simp 证条件那样做（没有定，代价没有量）。
         它在用户的每一次 simp 里对每个 `C t` 子项都跑，所以搜索的纯缓存（会话 concept fact cache）或"这个 key 没有条目就不搜"属于同一步。
       - 报告列的探针（它的第 7 节）：会不会停、代价、`cached` 的环等。
       - 要改的计划文字（作者定了再改）：4.4 的删除一段、4.6 深度重置的第（4）条理由、第 5 节约束第 2 条。
