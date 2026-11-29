@@ -483,8 +483,25 @@ brief 与 concept A1 的十三条约束在同名目录与 brief 文件里；没�
     2026-11-28 13:12:06（带前提的 fact 不进）、14:40:04、2026-11-29 05:22:28（查 fact 的 solver）。
   - 没有一份常设的"装着全部 fact 的 simpset"：每次调用，在第一次要用 solver 时，由这次调用的 simpset 加上 fact 的规则做出一份新的值，
     这次调用用完就不再留（输入相同的调用可以共用，只是加速）；上下文里系统的 simpset 从不被改，用户自己的 `simp` 看不到这些规则。
-  - 与 concept A1 那一半之间没有接好的两处【concept A1 2026-11-29】："假设之下 fact 再化简一轮"的代价是 fact 的条数乘以一次调用里不同的假设组数，要说清拿什么管住；
-    局部假设是等式时（`a = b`），concept 条件被改写成 `mon b` 而 intro table 记的是 `grp a`，对不上：是它那一半的缺口，在设计。
+  - **两半合读之后的设计**【concept A1 的合读 `ai-artifacts/concept_A_prototype/facts_probe/joint_reading.md`，concept B2 2026-11-29 读过、都同意；
+    下面各点修正上面的写法】。一句话：条件所在处成立的一切，彼此之下都是范式；手上的 fact 只凭"它自己的样子 ≡ True"起作用，局部假设像 simp 对待子目标的前提那样起作用。
+    - "fact 的范式"是一个函数：输入是手上的 fact、这次调用的 simpset、起作用的假设的清单；每次调用里按清单记一份。空清单的那一份就是上面说的"每次调用一次"。
+      清单之下做出的规则从 `Intro.under around p` 做（参数成为 schematic 变量）；由局部假设拆出来的 fact 放在那份清单的值里，不进这次调用的记录。
+    - 现成的 solver 在子目标上跑 `asm_full_simp_tac`（即用户的 `simp` 做的事），不是 `asm_lr`：`asm_lr` 下后来的假设不改写先前的前提
+      （`P y ⟹ y = x ⟹ P x` 留着，探针量到）。搜索自己不查；"条件的原样就在前提或 fact 里"是现成 solver 的 tactic 的第一步。
+    - 原先的选项"查、有上限的改写、再查"仍只改写条件本身（它的含义不变）。
+    - 做这份值的地方：一个自带 `Around`、没有任何正在证的目标的上下文，用这次调用的消法、它自己的用户规则计数、不在任何步数计数器之内，
+      里面启动的搜索用上一轮的 simpset；每条 fact 的化简接住 `GIVE_UP` 与 `STOP`（那条 fact 保持原样）。
+      不能在某次消条件所在的那一层里惰性地做：那里的搜索会因为"正在证的目标"放弃，而 `Lazy` 会把这个例外当作这次调用的值存下来。
+    - fact 之间矛盾（某条化成 `False`）：那一处在任何 solver 之前用 `FalseE` 把子目标消掉。
+    - trace【concept B2 定，作者 06:12:18 UTC 交给它自决】：solver 消掉的一律印 `a condition was closed by NAME:\n  condition: C`，另有到上限的那一句；
+      原先说"被化简器的前提／上下文的 fact 消掉"的两句不再有（搜索自己不再查）。
+    - 还要建的【没有做，由一个测试钉着】：局部假设是等式（`a = b`）、手上有 `grp a`、条件 `mon a` 时，intro table 那一侧也要在清单之下归一
+      （清单的值是一个上下文，带着在清单之下改写过的 concept fact）；随 concept A1 的第二阶段建。
+  - 探针【concept A1 实测，`ai-artifacts/concept_A_prototype/facts_probe/facts_probe.out`，在 HOL 上用公开函数仿出这个设计】：
+    96 个预测的结果全部吻合（两份报告预测的 76 个、合读预测的 20 个），包括两个实测反例、合取、带前提的 fact、等式、会不停的等式、规则只在调用处给出、局部假设的例子。
+    时间：10 条 fact 做一份 1.2 毫秒（两轮），在一条假设之下再做 2.4 毫秒；40 条 3.5 毫秒与 3.5 毫秒；40 条在 10 条假设之下 3.5 毫秒与 17 毫秒。
+    还没有跑的：真实证明里的 fact 清单上的时间、拆出上百条关系 fact 时、concept 一侧的三个例子、做这份值时里面的搜索、simproc 在一次 simp 里的调用次数。
   已量的事实【concept B1 的反例，concept A1 实测，`ai-artifacts/concept_A_prototype/closing_tactic_probe/` 最后一块】：原先的两种办法谁也不包含谁：
   simp 规则 `x ∈ cA ⟹ cf x = cg x`（它的条件只有查 fact 才证得出），要消的条件 `cP (cf (x + 0))`，fact 都是陈述出来的、不是化简器的前提；
   - 手上有 `x ∈ cA` 与 `cP (cf x)`（fact 是规则起作用之前的样子）：原先的办法消掉（209 微秒）；完整办法留着，剩 `cP (cg x)`（202 微秒）；先后都试消掉（191 微秒）。
