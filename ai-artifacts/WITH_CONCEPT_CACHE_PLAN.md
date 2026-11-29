@@ -735,3 +735,11 @@ diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache
 4. 把本节并进第 4–8 节：与"把名字对齐到 concept A1 提交的那一批"在同一次修改里做（实现本来就排在那一批之后）。
 5. （做了，2026-11-29 12:40：Pure 的 diff 重备好、`concept.ML` 的部分做了不需要构建的类型检查，13.5。）交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
 6. 带状态的 simproc（13.1 末）：一个可能的了结办法是让 `Looping_Simp` 在"试探性的化简"里不动作，这需要 Pure 里一个由消条件设、别的工具可读的标记。它是新的设计，要作者定；现在不做。
+7. 等"取消 record extension"的设计（2026-11-29 17:10 记）。作者 2026-11-29 17:06 在会话 concept 0 里定了方向：除了基础的 concept `concept`，都取消 record extension，细节他之后定；
+   通知全文与查他原话的办法在 `ai-artifacts/concept_no_extension_2026-11-29/notice_to_sessions.txt`。
+   本文件里立足于截断（truncation）的只有下面三处。那份设计定下之前，这三处的文字不动，也不照着实现：
+   - 4.8 整节，即 `run` 把每个解法的 `rule` 求出来（`force_rules`）。
+     在 `68bd9a9` 的代码里，求一个 `rule` 会花化简步数的只有 `match_rule` 里按截断转换去匹配的那一支（`concept_intro_table.ML:826-883`）；照原样匹配的那一支只做代入与 resolution。
+   - 4.2 末"匹配规则时可能另起搜索"那一条，连同 4.9 里"类型层缓存的一处已知例外"。`Concept_Type.cached` 另有不经截断的调用处（`concept_type.ML:1553`、`2145`、`2326`），所以这两条是去掉还是改写，要等那份设计。
+   - 8.1 第 11 条（惰性的值）与 8.2 里对应的变异。
+   其余各节（单位、键、记录与账、记与取的判断、范围、Pure 的改动、调用方）不立足于截断。已告知 concept 0、concept A1、concept B1。
