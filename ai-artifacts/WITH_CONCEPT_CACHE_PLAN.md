@@ -122,7 +122,9 @@
 
 另有两件不是"读"，但要交代：
 
-- **匹配规则时可能另起搜索**（concept A1 2026-11-29 实测）：按转换匹配一条规则时，类型层的缓存 `Concept_Type.cached` 是冷的话，会在一个从 theory 新造的 context 里证一条等式，证的途中可以起搜索。
+- **类型层证等式时可能另起搜索**：selector 的 simproc 要的等式经类型层的缓存 `Concept_Type.cached` 取（selector Simpset 的每次运行里都可能；`concept_type.ML` 的 `stored_value`、`whole`）。
+  今天按截断转换去匹配一条规则时也经它（concept A1 2026-11-29 实测到的是这样起的搜索），那一支要删去（4.8）。
+  `cached` 是冷的话，会在一个从 theory 新造的 context 里证这条等式，证的途中可以起搜索（selector Simpset 里带条件的等式留着，`CONCEPT_NO_EXTENSION_PLAN.md` 2.8）。
   这些搜索是独立的最外面的搜索：看不到调用者的前提、层、表，用 theory 的选项，各有各的 `used`；只继承调用者开着的步数计数器。
   `cached` 热的时候不起搜索，改付存下的步数，是同一个数。所以外面那次搜索的结果与步数不受"它冷还是热"影响。例外见 4.9。
 - **消条件的途中起的搜索**（新一批）：消条件在它那次搜索的层里跑，交给 solver 的 context 带着 `Around`。途中起的搜索因此是普通的嵌套搜索，经 `run`：
@@ -191,6 +193,7 @@
 - 以异常结束的：`GIVE_UP`、`STOP`、`EXCEEDED`、中断、错误。
 - `concept_fact_trace` 开着时：不查也不记。这样带 trace 的一次调用印出的东西是完整的，不用为"从缓存取的"另写文案。
 - 槽被清掉的地方（4.11）：那里没有共用的表。
+- 推导里有经截断转换匹配的解法的（只在 `match_rule` 的那一支还在代码里的期间，4.8）。
 
 **被用户规则的上限停下的搜索不用另设规矩**：被拒的那一次算进了最高点（4.4）。被拒的一次会结束除最外面之外的每一层搜索，而最外面的搜索的 `used` 从 0 起，
 所以活下来、交回了值的那一次必是最外面的搜索，它的记录的最高点是 `limit + 1`。
@@ -226,18 +229,16 @@
 - 命中时：`Simp_Steps.room` 问付不付得起（它答的是 `charge` 不抛 `EXCEEDED` 能收下的最大步数，忽略 meter），付得起才 `Simp_Steps.charge`。外面各层搜索的 meter 就在取用处开着的计数器里，付的时候自然数上。
 - 约束（`generic_mksimps` 的评审加的）：带着 meter 的 context 上不得 fork 出去做化简，计数器是不带同步的引用。一次搜索内部没有并行，meter 是每次搜索在自己的任务里开的。
 
-### 4.8 推导里惰性的值 【实现】
+### 4.8 推导里惰性的值 【`run` 不求它们：由作者 2026-11-30 03:35:39 的决定得出；那一支还在的期间"不记"是实现】
 
-- `run` 交回的推导里，每个解法的 `rule` 可以是惰性的（被截断转换过的规则，求值时才证，会跑 selector 的转换）。别的都是现成的值。
-- 以后建定理时（`tidy`、`prove`）会把**每个**解法的 `rule` 都求出来：它们都先调 `Intro.derivation_terms`，它对每个解法 `Lazy.force rule`。
-- 同一个推导对象被第二个人拿去建定理时，这些值已经求过了，不再花步数。于是"命中之后建定理"比"重新搜索再建定理"花得少，账就不平。
-- 做法：**`run` 在交回一个推导之前，把它里面每个解法的 `rule` 都求出来**，求值花的步数因此落在这次搜索的 meter 上。
-  记录里的推导没有东西可求；取用者建定理时不再数化简步数。
-- 求值放在 `unless_untold` 定了要正常交回之后：放在它之前的话，一次本该放弃（`GIVE_UP`）的搜索可能先在求值时碰到步数上限，变成另一种结局。
-- 每一个交回推导的 `run` 都这样做，不论记不记，这样有没有缓存都一样。
-- 写法：在 `Concept_Intro_Table` 里给一个有名字的函数，沿推导把每个 `rule` 求出来；不借 `derivation_terms` 的副作用。
-  名字提议 `force_rules: derivation -> unit`，放在 `derivation_terms` 旁边（concept B1 写；它与 concept A1 可以另取名字）。
-- 对今天的调用方：`unconditional_fact`、`prove_subgoal` 搜索完马上建定理，本来就会求全部的 `rule`，只是求的时刻提前了一点。只搜索、从不建定理的调用方（现在只有测试里的替身）要多付求值的花费，也会碰到今天只有建定理时才碰到的错。
+- `run` 交回的推导里，每个解法的 `rule` 是惰性的值，建定理时（`tidy`、`prove`，经 `Intro.derivation_terms`）才求。别的都是现成的值。
+- 缓存只关心一件事：求一个 `rule` 会不会花化简步数、会不会起搜索。会的话，同一个推导被第二个人拿去建定理时这些值已经求过，"命中之后建定理"就比"重新搜索再建定理"花得少，账不平。
+- 作者 2026-11-30 03:35:39 UTC 定（在会话 concept 0 里，`CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节第 9 条）：`concept_fact` 的搜索里不按等式接，`match_rule` 里经 `Concept_Type.truncate_eq` 的那一支整个删去。
+  匹配只剩"照写出来的样子"加上对 `concept_entailment` 一行的核对。后者要的形式是事先做好的（条目的在登记条目时做；目标的与目标的形式一起做，在这次搜索里、数在它的 meter 上），匹配时只做内核推理（那份文件的 2.3）。
+- 所以那一支删去之后，求一个 `rule` 只做内核推理（代入、resolution），不动任何化简步数的计数器，也到不了 `run`。谁先求、求几次都不影响花费。
+  **`run` 不在交回之前求这些值；原先计划的函数 `force_rules` 不做。**
+- 那一支还在代码里的期间（`68bd9a9` 的 `concept_intro_table.ML:826-883`；求经它匹配的规则会花化简步数）：**推导里有经它匹配的解法的搜索不记**（`Solution` 的 `converted` 为真）。
+  不记，就每次照实搜索，与没有缓存相同。这一条判断随那一支一起删去；缓存若在那一支删去之后才实现，就不写它。
 
 ### 4.9 "结果一样"的确切含义 【实现】
 
@@ -460,7 +461,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 | --- | --- | --- |
 | `src/Pure/concept.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`（4.11） | 本会话出 diff；concept A1 应用、构建、提交（那棵树的 Pure 与 HOL 重建一次） |
 | `contrib/concept/concept_search.ML` | 4.3–4.8、4.10、4.12，挂钩子 | concept A1 |
-| `contrib/concept/concept_intro_table.ML` | `with_premise` 里拿掉表，它下一批的 `hold_premises` 那次转换外面也拿掉（4.11）；沿推导求 `rule` 的函数（4.8）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
+| `contrib/concept/concept_intro_table.ML` | `with_premise` 里拿掉表，它下一批的 `hold_premises` 那次转换外面也拿掉（4.11）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
 | `contrib/concept/concept_fact.ML` | `prove_subgoal` 里拿掉表（4.11） | concept B1 |
 | concept A1 的测试与变异 | 第 8 节 | concept A1（本会话给清单） |
 | `contrib/auto_sledgehammer/library/concept_hooks.ML`（新）、`Auto_Sledgehammer.thy`、`library/sledgehammer_solver.ML` | 6.0、6.2 | 本会话 |
@@ -507,7 +508,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
     - 里面的搜索只因为紧挨着它的那一层而放下目标：那一层照记，记录能命中。
     - 三层的一例（最外面 > 中间 > 里面，里面命中一条记录）：那条记录的账并进了中间与最外面两层。
     - 缓存计划第 4 节的用例（`ASIDE`、`WAIT`、`GIVE_UP`、记号）结果不变。
-11. 惰性的值：一个推导有两个解法、第二个的规则是经转换匹配的。命中之后建定理不数任何化简步数；带缓存与不带缓存"搜索加建定理"的读数相同；本该放弃的搜索照样放弃。
+11. 经截断转换匹配的解法（只在 `match_rule` 的那一支还在代码里的期间，4.8）：推导里有这样一个解法的搜索不记；同样的键再问一次，重新搜索（按记号数）；带缓存与不带缓存"搜索加建定理"的读数相同。
 12. `with_concept_cache`：里面两次最外面的搜索共用；交回的 context 里没有表；嵌套时里面是一张新表、退出后外面那张原样回来；没有 import `Concept` 时是恒等。`without_concept_cache`：之后的每次最外面的搜索各用各的表。
 13. 本包改 context 的几处：一次被包装的调用里，方法 `concept_fact` 靠子目标的前提 `A` 证出一条，之后在没有 `A` 的地方问同一个目标，不命中；`prove_subgoal` 的 `destruct_assms` 途中起的搜索不进外面的表；`with_premise` 一次拆前提的途中对同一个目标起的两次搜索各算各的；
     `hold_premises` 的那次转换里起的搜索不进外面的表（concept B1 的下一批提交之后加）。
@@ -524,7 +525,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
   命中时不并账；命中时并账漏了最高点；命中时写记录的深度而不按取用处的起点平移。
 - 步数量成"最里面那个开着的计数器涨了多少，没有计数器时是 0"。
 - "碰过带条件的一步"在看搜索要不要条件之前就记上了（少命中，由第 9 条的记号数抓）。
-- 惰性的值：`run` 不求；只求第一个成立的解法的 `rule`；在 `unless_untold` 之前求。
+- 经截断转换匹配的解法（那一支还在的期间）：推导里有这样的解法的搜索照样记。
 - 槽：`with_concept_cache` 退出时不放回；嵌套时沿用外面的表；`prove_subgoal` 只在它的搜索外面拿掉表（没有从 `destruct_assms` 起）；`with_premise` 不拿掉表；`hold_premises` 的那次转换不拿掉表。
 - trace 开着时照样取。
 
@@ -563,7 +564,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - C2（键没有管住消条件读的东西与 intro table 的 context 部分；本包改 context 时起的搜索进了共用的表）：键的第 4、5 项（4.3）；两处拿掉表（4.11）。"是否在 selector Simpset 里"不再是键的一项。
 - C3（嵌套的搜索用的是外面的 `closing`）：键里放这次调用的 `closing`（4.3 第 4 项）。
 - C4（两个步数的拆法与核对）：作者把规矩放宽了（第 3 节第 10 条），只有一个步数（4.4、4.7）。
-- C5（"建定理只求第一个成立的解法的规则"是错的）：照实改（4.8）。
+- C5（"建定理只求第一个成立的解法的规则"是错的）：当时照实改了。现在求一个规则不再花步数（经截断转换的那一支删去），`run` 不求它们，这一条没有对象了（4.8）。
 - C6（带着表量的时间成了不带表的重放的时限）：作者定三个入口都包，时限的余量写明（第 3 节第 14 条，6.2）。
 - C7（去掉旧表会改变极少数结果）：写明（4.12），作者确认（第 3 节第 5 条）。
 - C8、C10：驳回。C10 连带的一句（"搜索自己的 context 不带表"的理由是借来的）：改成照实说（4.10）。
@@ -594,7 +595,8 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
   solver 不得吞掉 `STOP` 的约定（4.2 末）；`in_package_simp` 是新一批的名字（4.2 第 4 项）；8.1 第 7 条的例子描述；8.3 的 auto_sledgehammer 测试；6.2"记录作废"的措辞；第 5 节的一句；第 9 节的"几处"。
   **设计的评审到此做完，可以进入实现。**
 - 2026-11-29 08:47：concept B1 指出它下一批里的第三处要拿掉表的地方（`hold_premises`），写进 4.11（MLML `3bb259f8`）。
-- 2026-11-29 10:08–12:01：作者定了第 3 节第 16–18 条；第五版的改动写成第 13 节。第 13 节还没有核对，也还没有并进正文。
+- 2026-11-29 10:08–12:01：作者定了第 3 节第 16–18 条；第五版的改动写成第 13 节。第 13 节核对过了（13.7 第 3 项），还没有并进正文。
+- 2026-11-30 08:18：照"取消 record extension"的各项决定改了 4.2 末、4.5、4.8、8.1 第 11 条、8.2 的一条（13.7 第 7 项）。还在等 concept A1 提交它那一批、重建那棵树。
 
 ## 13. 第五版的改动（2026-11-29 12:01；核对之后并进前面各节）
 
@@ -735,11 +737,9 @@ diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache
 4. 把本节并进第 4–8 节：与"把名字对齐到 concept A1 提交的那一批"在同一次修改里做（实现本来就排在那一批之后）。
 5. （做了，2026-11-29 12:40：Pure 的 diff 重备好、`concept.ML` 的部分做了不需要构建的类型检查，13.5。）交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
 6. 带状态的 simproc（13.1 末）：一个可能的了结办法是让 `Looping_Simp` 在"试探性的化简"里不动作，这需要 Pure 里一个由消条件设、别的工具可读的标记。它是新的设计，要作者定；现在不做。
-7. 等"取消 record extension"的设计（2026-11-29 17:10 记）。作者 2026-11-29 17:06 在会话 concept 0 里定了方向：除了基础的 concept `concept`，都取消 record extension，细节他之后定；
-   通知全文与查他原话的办法在 `ai-artifacts/concept_no_extension_2026-11-29/notice_to_sessions.txt`。
-   本文件里立足于截断（truncation）的只有下面三处。那份设计定下之前，这三处的文字不动，也不照着实现：
-   - 4.8 整节，即 `run` 把每个解法的 `rule` 求出来（`force_rules`）。
-     在 `68bd9a9` 的代码里，求一个 `rule` 会花化简步数的只有 `match_rule` 里按截断转换去匹配的那一支（`concept_intro_table.ML:826-883`）；照原样匹配的那一支只做代入与 resolution。
-   - 4.2 末"匹配规则时可能另起搜索"那一条，连同 4.9 里"类型层缓存的一处已知例外"。`Concept_Type.cached` 另有不经截断的调用处（`concept_type.ML:1553`、`2145`、`2326`），所以这两条是去掉还是改写，要等那份设计。
-   - 8.1 第 11 条（惰性的值）与 8.2 里对应的变异。
-   其余各节（单位、键、记录与账、记与取的判断、范围、Pure 的改动、调用方）不立足于截断。已告知 concept 0、concept A1、concept B1。
+7. （做了，2026-11-30 08:18。）"取消 record extension"对本文件的影响。作者 2026-11-29 17:06 在会话 concept 0 里定了方向，2026-11-30 定了各点，设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`，他的原话在它的第 1 节。
+   本文件里立足于截断（truncation）的只有三处，现在的结果：
+   - 4.8：`run` 不再求每个解法的 `rule`，函数 `force_rules` 不做（作者 2026-11-30 03:35:39 定搜索里不按等式接，`match_rule` 里经 `truncate_eq` 的那一支整个删去）。那一支还在代码里的期间，有经它匹配的解法的搜索不记（4.5、4.8）。
+   - 4.2 末那一条与 4.9 里"类型层缓存的一处已知例外"：留着。selector Simpset 里带条件的等式留着（作者 2026-11-30 02:17:52 定 major parent 的视图沿用整个结构的隐藏字段），类型层证等式时仍可能起搜索。4.2 的那一条改写成不只说匹配。
+   - 8.1 第 11 条与 8.2 里对应的变异：改成测上面"不记"的那一条。
+   其余各节（单位、键、记录与账、记与取的判断、范围、Pure 的改动、调用方）不立足于截断，没有改。那份设计也没有让搜索或 selector Simpset 从 context 多读东西（它的 2.11），键不变。
