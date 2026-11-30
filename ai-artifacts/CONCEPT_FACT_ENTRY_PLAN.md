@@ -402,7 +402,18 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    补法（没有问过他；改的是 concept A1 的 `put_selector_simpset`）：加一步 solver，先试左支、再试右支。
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
-4. **要作者接受或改的一条代价：被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）。
+4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计归 concept B1，还没有做。**
+   - 作者的决定：把证明里现成的那套机制接到 theory 层
+     【2026-11-30 15:27:38 UTC：「我记得这个我们之前讨论过，而且我当时的意见是会记录每个 concept facts 展开的深度，这样在 concept_extraction_limit 改变后就能继续展开了，对吗？」；
+     15:48:29 UTC：「好的，赞同交给 concept B1 把这套机制接到 theory 层。这应该是很自然的对吗？」】。
+     那套机制是他 2026-11-22 10:02 提的（记下 frontier，再碰到时从 frontier 接着做），现在是"被上限拦下的工作记在条目名下、后来的 fact 碰到条目时接着做"
+     （`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 10 节 4A.4、4A.5）。它没有管到 theory 层，是因为他定它的同一天 theory 层不设上限；
+     2026-11-29 theory 层加了上限之后，那里被拦下的工作是丢掉的（那份文件第 4 节）。
+   - concept B2 对他说的读法（不是设计）：被截住的声明把被拦下的工作随条目存进 theory；之后一条交给 assumption destruction 的 fact 碰到这样的条目时接着做，
+     用它自己的计数。证明里补出来的只在那个证明里；theory 里后来的声明补出来的存进 theory。搜索时不补；只调高上限而没有 fact 碰到条目时也不补。
+     `auto_concept_extraction` 默认关（他 2026-11-30 15:16:15 UTC 定的）之后，手写的 Isar 里普通的 `have` 不触发它。
+   - 要 concept B1 设计并把代价报给他的：theory 里存什么、合并两个 theory 时的规矩、存下的条目过时（下面）是否一并管到。
+   下面是这个问题本身，与决定之前摆过的两种做法。
    方案评审 2026-11-29 找到（报告 `ai-artifacts/concept_entry_plan_review_2026-11-29.md` 的 C1，不提交）；13:28 UTC 对他说了，他 2026-11-30 12:32:28 UTC：「请讲一下」。
    - 它是两条决定合起来的后果：碰到一模一样的条目就挡、登记时全存（2026-11-27）；theory 层的登记也受上限管（2026-11-29）。
    - 登记被截住时只存下截住之前的条目。证明里写出同一条 fact，它被存下的条目挡住，不再激活；
@@ -412,7 +423,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
      所以它与撞上限的提示里"缺的 concept fact 可以用 `have` 证出来"那句话（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 2 项）不矛盾。
    - 补救只有在那条声明之前调高上限，对库就是重建库；warning 只在建库时印一次，库的使用者看不到。
    - 存下的条目过时（2.3）是"挡了会丢东西"的第二种情形：存着的 `comm_monoid int.monoid` 挡住证明里的同一条 fact，`group int_units` 在那里也出不来。
-   - 两种做法，裁判与 concept B2 建议第一种：
+   - 决定之前摆过的两种做法（裁判与 concept B2 当时建议第一种；他选的是把 frontier 的机制接过来，比第二种更近他原来的意思）：
      - 接受并写明，作为一条规矩"一个声明存下的东西，按声明处的上限定死"（激活列表已经是这样）。
      - 被截的登记的条目记着截住时的上限，证明里上限更高时不算挡。代价：存下的条目多一个字段、合并两个 theory 时多一条规矩，碰到这种条目又调高了上限的证明整段重做。
    - 裁判否掉的：给被截的登记的条目一个"不挡"的布尔标记（以后每个证明在同样的上限下重做同样的工作、再 warning 一次）。
