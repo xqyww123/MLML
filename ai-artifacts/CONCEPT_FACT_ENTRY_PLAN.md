@@ -336,7 +336,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 带条件的改写多得出的只有一种【concept B1 2026-11-29 11:58 UTC；由两件实测的事推出，这个例子本身没有跑】：推导留下的条件带一个规则留下的变量。
   例：规则 `bar_at: x ∈ mon.carrier G ⟹ grp G ⟹ cgrp (bar G)` 留下 `?x ∈ mon.carrier G`；simplifier 手里假设着 `a ∈ mon.carrier G` 时，
   它证一条带条件的改写的条件会给 `?x` 取值，消条件不给变量取值。
-  "给规则留下的变量取值"（条件计划第 8 节第 3 项；设计定了，还没有实现）做出来之后这一种也得到：取值可以来自 simplifier 手里假设着的前提，
+  "给规则留下的变量取值"（条件计划第 8 节第 3 项；设计在评审，还没有实现）做出来之后这一种也得到：取值可以来自 simplifier 手里假设着的前提，
   而且每个调用点都得到，不必为此另做带条件的改写。
   确认了提议的话，这一种在那一项做出来之前得不到；对提交过的代码没有损失（它从没有带条件的改写）。
 - `concept_instance` 判断宿主前提的那一步仍要不留条件的推导（`search_unconditional`）。
