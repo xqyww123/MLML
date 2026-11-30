@@ -84,6 +84,7 @@
 20. **缓存排在哪一步实现，交本会话定；重建那棵树的命令到时向他要** 【2026-11-30 08:49】：「1. 你自决 2. 到时候来问我要」。
     问的是：1. concept A1 打算把缓存排在"工作量上限"那一批、"规则留下的变量取什么值"、取消 record extension 的重写之后，这与第 8 条的"现在就做"不同；2. 带上 Pure 的改动重建 concept 私有树的命令。
     本会话定：照 concept A1 的次序，缓存排在重写之后（第 9 节）。
+    2026-11-30 09:19，对"Pure 的改动搭 concept A1 当天的那次重建：先放进那棵树不提交，构建与它的测试都通过后由本会话提交、推送，构建不过就撤出"：「同意，搭这次重建」。已照做（13.5）。
 
 ## 4. 设计
 
@@ -464,7 +465,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 | 文件 | 改什么 | 谁做 |
 | --- | --- | --- |
-| `src/Pure/concept.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`（4.11） | 本会话出 diff；concept A1 应用、构建、提交（那棵树的 Pure 与 HOL 重建一次） |
+| `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`（4.11）；simp 的入口、`put_solvers`（13.5） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
 | `contrib/concept/concept_search.ML` | 4.3–4.8、4.10、4.12，挂钩子 | concept A1 |
 | `contrib/concept/concept_intro_table.ML` | `with_premise` 里拿掉表，它下一批的 `hold_premises` 那次转换外面也拿掉（4.11）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
 | `contrib/concept/concept_fact.ML` | `prove_subgoal` 里拿掉表（4.11） | concept B1 |
@@ -547,14 +548,14 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 ## 9. 分工、次序、构建
 
 - 次序（作者交本会话定，第 3 节第 20 条；本会话照 concept A1 2026-11-30 提的定）：
-  1. concept A1 提交"一次调用的工作量上限"那一批（连同消条件在搜索的层里跑、成立的假设等）。本会话对着它重核 4.2，把第 13 节并进正文，把函数名与它对齐。
-  2. 第 1 步之后，concept 的那棵树重建一次，带上本会话的 Pure diff（13.5）与"`simp_steps.ML` 改成 functor"（后者是 generic_mksimps 的改动，由 concept A1 提；名字与类型不变）。
-     重建的命令到时向作者要（第 3 节第 20 条）；约十分钟，先通知别的 concept 会话。
+  1. （做了，2026-11-30 09:20–09:28。）concept 的那棵树重建了一次，带上"`simp_steps.ML` 改成 functor"（generic_mksimps 的改动，concept A1 做的；`Simp_Steps` 的名字与类型不变）与本会话的 Pure 改动（13.5）。
+     那棵树现在在 `45e26d2`；13.5 列的那些函数从这个 heap 起就有，没有登记钩子时什么也不做。
+  2. concept A1 提交"一次调用的工作量上限"那一批（连同消条件在搜索的层里跑、成立的假设等）。本会话对着它重核 4.2，把第 13 节并进正文，把函数名与它对齐。
   3. concept A1 做"规则留下的变量取什么值"（作者 2026-11-30 08:16 交给它的 14 条决定）。它给搜索加的一个选项 `concept_fact_instantiate_rule_variables` 只有用户设，归第 3 节第 3 条的前提，键不变。
   4. 取消 record extension 的重写（`CONCEPT_NO_EXTENSION_PLAN.md`；谁来实现由作者定）。`match_rule` 里经 `truncate_eq` 的那一支在这一步删去（4.8）。
   5. concept A1 在重写之后的代码上实现缓存（`concept_search.ML` 与测试），concept B1 改它的几处（第 7 节）。
-  6. 本会话做 auto_sledgehammer 与 Minilang。它只依赖第 2 步（没有登记表时包装是恒等），可以提前到第 2 步之后做；看效果的测试（8.3）要等第 5 步。
-  第 1、3、4 步每提交一次，concept A1 把 hash 给本会话，本会话对着新代码重核 4.2（那一节是对着 `68bd9a9` 逐项核的）。
+  6. 本会话做 auto_sledgehammer 与 Minilang。它只依赖第 1 步（没有登记表时包装是恒等），现在起就可以做；看效果的测试（8.3）要等第 5 步。
+  第 2、3、4 步每提交一次，concept A1 把 hash 给本会话，本会话对着新代码重核 4.2（那一节是对着 `68bd9a9` 逐项核的）。
 - 为什么缓存排在重写之后：重写牵动每个分区，别的会话都在等它；缓存只省时间，而一次调用之内的共用今天仍由已有的那张表提供。
   缓存写在重写之前的话，它的测试 theory 要跟着重写一遍，还要多写 4.8 的那条过渡规矩；两件事也不宜同时做：重写要改类型层两千多行（那份文件第 4 节的估计），其间 session Concept 未必构建得过，缓存就无从测试。
   若重写迟迟不开始，而 concept B1 的 simproc `concept_fact` 已经提交（那时用户的 simp 才会起搜索），本会话重新考虑把缓存提前。
@@ -613,6 +614,7 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - 2026-11-29 10:08–12:01：作者定了第 3 节第 16–18 条；第五版的改动写成第 13 节。第 13 节核对过了（13.7 第 3 项），还没有并进正文。
 - 2026-11-30 08:18：照"取消 record extension"的各项决定改了 4.2 末、4.5、4.8、8.1 第 11 条、8.2 的一条（13.7 第 7 项）。还在等 concept A1 提交它那一批、重建那棵树。
 - 2026-11-30 08:50：次序定了（第 3 节第 20 条，第 9 节）：缓存排在取消 record extension 的重写之后实现。
+- 2026-11-30 09:31：Pure 的改动进了 concept 的那棵树（`45e26d2`，13.5）。
 
 ## 13. 第五版的改动（2026-11-29 12:01；核对之后并进前面各节）
 
@@ -714,7 +716,10 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 ### 13.5 Pure 的改动 【实现】
 
-diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache_pure.diff`（对 concept 私有树 `c1ed659`；改前改后的三个文件在旁边的 `a/`、`b/`；不提交）。
+**已在那棵树里**：concept 私有树的提交 `45e26d2`（2026-11-30，分支 `Isabelle2026/concept`，已推送），在 concept A1 的合并 `a79674e`（带进 `simp_steps.ML` 的 functor）之上。
+它与那次合并一起构建过：Pure、HOL、concept A1 的测试 session `Concept_Search_Work` 都通过；HOL 用了 0:06:14（cpu 0:11:53），改动之前在 `c1ed659` 上两次是 0:06:23 与 0:07:21，看不出变慢。
+在新的 heap 上核过（`isabelle ML_process -l HOL`）：`with_concept_cache`、`without_concept_cache`、`put_solvers` 的类型如下所列；没有登记钩子时 `simp_entry` 不记 simpset、`with_concept_cache` 只是调用被包的函数。
+当初备的 diff 在 `ai-artifacts/with_concept_cache_review/pure_diff/concept_cache_pure.diff`（对 `c1ed659`；改前改后的三个文件在旁边的 `a/`、`b/`；不提交），提交的内容与它的 `b/` 逐字节相同。
 
 - `src/Pure/concept.ML`：
   - `Concept.call_simpset: Proof.context -> Raw_Simplifier.simpset option` 与 `Concept.note_call_simpset: Raw_Simplifier.simpset -> Proof.context -> Proof.context`（空着才记）；
@@ -724,8 +729,7 @@ diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache
 - `src/Pure/simplifier.ML`：`generic_simp_tac` 与局部的 `simp` 两个函数进门第一行 `val ctxt = Concept.simp_entry ctxt0`，各改两行。
 - `src/Pure/raw_simplifier.ML`：`put_solvers: solver list * solver list -> Proof.context -> Proof.context`，放在 `set_solvers` 旁边；`SIMPLIFIER` 的签名 `include RAW_SIMPLIFIER`，所以它也是 `Simplifier.put_solvers`。
 - 都属于 concept 的 patch（`hooks.ML` 本来就是 concept 的 patch 带进来的，基础 feature `generic_mksimps` 没有它）。
-- 三个文件并成一次重建，由 concept A1 应用、构建、提交。
-- 已做的检查（不需要构建，isabelle-mcp，共享树的 HOL，`with_concept_cache_review/probe/Probe_Cache_Slot2.thy`，`concept.ML` 新增的部分原样拷进去，`hooks.ML` 用拷贝）：
+- 构建之前做的检查（不需要构建，isabelle-mcp，共享树的 HOL，`with_concept_cache_review/probe/Probe_Cache_Slot2.thy`，`concept.ML` 新增的部分原样拷进去，`hooks.ML` 用拷贝）：
   类型检查通过；没有钩子时两个包装是恒等、入口什么也不记；挂上钩子后：入口记下 simpset 并开一张表；里面换了规则再进一次入口，表与记下的值都不变；
   被包装的调用里入口用开着的那张；`without_concept_cache` 里没有表，那里的入口各开各的；出来之后槽与进来之前一样。
   `simplifier.ML` 与 `raw_simplifier.ML` 的那几行只能在构建 Pure 时检查。
@@ -751,7 +755,7 @@ diff 已备好：`ai-artifacts/with_concept_cache_review/pure_diff/concept_cache
    它找出的两处已写进 13.1：solver 的清单在一次 simp 运行里会变，要进键；带状态的 simproc 使 simpset 的行为不由值决定，要靠前提。
    它指出的几处说错的也改了：核对重放并不取首次搜索的记录；没有人包的 `auto` 是一次 simp 调用一张表；拿掉表的那几段里每次化简各有一张表。）
 4. 把本节并进第 4–8 节：与"把名字对齐到 concept A1 提交的那一批"在同一次修改里做（实现本来就排在那一批之后）。
-5. （做了，2026-11-29 12:40：Pure 的 diff 重备好、`concept.ML` 的部分做了不需要构建的类型检查，13.5。）交 concept A1 应用、构建时量 HOL 的构建时间改前改后的差。
+5. （做了。2026-11-29 12:40 Pure 的 diff 重备好、`concept.ML` 的部分做了不需要构建的类型检查；2026-11-30 09:20–09:31 随 concept A1 的重建构建通过，本会话提交为那棵树的 `45e26d2`，HOL 的构建时间见 13.5。）
 6. 带状态的 simproc（13.1 末）：一个可能的了结办法是让 `Looping_Simp` 在"试探性的化简"里不动作，这需要 Pure 里一个由消条件设、别的工具可读的标记。它是新的设计，要作者定；现在不做。
 7. （做了，2026-11-30 08:18。）"取消 record extension"对本文件的影响。作者 2026-11-29 17:06 在会话 concept 0 里定了方向，2026-11-30 定了各点，设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`，他的原话在它的第 1 节。
    本文件里立足于截断（truncation）的只有三处，现在的结果：
