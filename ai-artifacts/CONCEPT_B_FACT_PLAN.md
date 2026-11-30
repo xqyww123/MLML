@@ -2,6 +2,22 @@
 
 本文件由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出（2026-11-19，作者下令拆分），只记 B 区的设计：第 7 节，以及第 10、11 节里属于 B 区的条目。
 
+**record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
+17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
+设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写，整份还没有批）。本文件靠截断的地方等那份设计批了之后重写，在那之前不照它们施工。
+其中一处已经有他的话：搜索里不按等式把两个结构接起来【2026-11-30 03:35:39 UTC 在会话 concept 0 里：「确认三问都不做」】；
+截断没有了，7.1 里匹配时"按截断换算"的那一种（`how_matched` 的 `Converted`）随之没有对象。
+
+**`concept_fact_user_limit` 已经删除**【作者 2026-11-30 02:22:02 UTC 在 concept A1 的会话里：「按你建议来吧，交给你自决了。但如果要取消的话，要完全删除，而非设置了之后报错」；
+concept A1 定为删除，代码在 `contrib/concept` `c82988f`】：这个选项、对用户规则的计数、提到它的各句文案都没有了。
+取代它的是目标数的两个上限 `concept_fact_goal_limit`（默认 10000）与 `concept_fact_condition_solver_goal_limit`（默认 1000）；
+设计与现行的文案在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8，要点在 `CONCEPT_FACT_CONDITION_PLAN.md` 4.5。
+本文件里提到这个选项的地方很多，正文没有重写；凡是提到它的都随之作废，不管那一处标着什么：
+- 7.1："用户规则的使用次数上限"一条及其子条；attribute 的两种情形；"Config 选项"里的那一条；失败原因 `User_Limit`；
+  签名里的 `user_limit` 与 `concept_fact_tac` 的参数 `warn_user_limit`（提交了的代码里是 `warn_goal_limit`）及讲它的两条。
+- 7.3 里提到它的一句；10.1 的三组文案；10.2 与 11.2 里的草稿；11.3 里它的名字与默认值。
+其中只有 7.1 的头几处与 10.1 的三组文案旁另加了【2026-11-30】的标注。
+
 - **节号沿用主计划的**，所以在一个文件里不连续。各处写的"见 5.3""2.3"指的仍是同一个节号；它现在在哪个文件，查 `CONCEPT_PLAN_INDEX.md` 开头的表。
 - 每条标 **【已定】**（作者已批）或 **【提案】**（写这一条的会话提出、作者尚未表态）。"作者"指项目所有者。词义以 `CONCEPT_PLAN_INDEX.md` 第 0 节的术语表为准。
 - 另有 **【concept B 的设计】**：作者交给 concept B 定、之后准许写入的；不是作者逐条批的（与专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 文件头的同一个标法同义）。
@@ -126,7 +142,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
 - 取哪个方案、几个方案打平时留下的条件怎样用"或"连起来，见 `CONCEPT_FACT_SEARCH_PLAN.md` 4.2、4.3。
 
 **作为 proof method 的契约**【已定，作者 2026-11-18「B9 赞同」】：至多返回一个结果、不回溯；失败时返回空的 seq、不报错（照 stock 里 simp、auto 的做法；用 `CHANGED_PROP` 包住是评审给的实现建议，由我定）。
-- 失败的原因：子目标不是 `C _` 形状；搜索找不到方案；触到 `concept_fact_user_limit`（细则见下文）。
+- 失败的原因：子目标不是 `C _` 形状；搜索找不到方案；一个方案都没有找到就到了目标数的上限 `concept_fact_goal_limit`
+  （2026-11-30 起；此前这里是"触到 `concept_fact_user_limit`"，那个选项已经删除，见文件头）。
 - 成功时 concept 子目标被证掉，方案留下的非 concept 条件作为子目标交给用户（`CONCEPT_FACT_SEARCH_PLAN.md` 4.4），是化简后的形式（怎样化简见 `CONCEPT_FACT_SEARCH_PLAN.md` 4.2）。
 - 为什么失败要返回空的 seq：Isar 的组合子 `|`、`?`、`+` 靠"方法返回空序列"判断失败。若证不出时原样返回、在不是 `C _` 的子目标上报错，`concept_fact+` 会在证不出的子目标上无限循环，`(concept_fact | simp)` 永远轮不到 simp，`rule r; concept_fact?` 接不住报错。
 - "子目标不是 `C _` 形状"不报错，它是 `concept_fact_trace` 输出的失败的原因之一；`by concept_fact` 证不出时由 Isar 报 "Failed to apply initial proof method"。
@@ -201,6 +218,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    此前这里写的"selector 化简那一步记成一个 `Conversion` 节点"是 B 区评审 B7 的改法，它偏离作者 2026-11-17 14:15 UTC 批写的"推导树里没有等式节点"；
    那一句现在记为被取代（它是当时作为 concept B 没有试过的推断批写的），"B7 的偏离"这一项 2026-11-22 作废，见 11.2。
    **搜索怎么停**：见 `CONCEPT_FACT_SEARCH_PLAN.md` 4.3，靠两个上限 `concept_fact_max_search_distance`、`concept_fact_max_leaps`，另加下面的 `concept_fact_user_limit`。
+   【2026-11-30：下面这一条连同它的各子条（为什么要、怎样数、触到上限时怎样、warning）已被取代：`concept_fact_user_limit` 删除了，见文件头。
+   上一行"另加下面的 `concept_fact_user_limit`"现在是"另加目标数的两个上限"。】
    **用户规则的使用次数上限 `concept_fact_user_limit`**【已定，作者 2026-11-17「上限做不做成 Config 选项，赞同 concept_fact_user_limit，默认上限 2000」；默认值 2026-11-20 改为 30，作者「建议 concept_fact_user_limit 是一个额外的限制，默认 30」，`CONCEPT_FACT_SEARCH_PLAN.md` 4.3】。
    - 为什么要：用户经 `[concept_intro]` 提供的规则，7.3 不限制前提的形状；前提比结论大的规则（如 `comm_group (center (center G)) ⟹ comm_group (center G)`）会让搜索停不下来。
      "会让搜索停不下来"是当时定这个上限的理由。2026-11-20 起 `CONCEPT_FACT_SEARCH_PLAN.md` 4.3 的两个上限保证搜索会停，这个上限是另外一道限制。
@@ -676,6 +695,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
      例：P 是 `group ?G ⟹ comm_group (bar ?G)`，还剩一条 `?x ∈ carrier ?G`，交回 `(group ?G ⟹ ?x ∈ carrier ?G) ⟹ group ?G ⟹ comm_group (bar ?G)`。
      理由：剩下的条件是在假设了 P 的前提之后才留下的，证它时该能用这些前提。
      concept B 03:44 UTC 在这里写的是"P 写成 `A ⟹ B` 时，交回的是 `条件 ⟹ A ⟹ B`"，并向他建议那种写法；不对，已照他的话改。
+   - 【2026-11-30：下面两条里的 `concept_fact_user_limit` 已经删除（文件头）；这两种情形现在说的是目标数的上限 `concept_fact_goal_limit`，
+     文案在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8。】
    - 仍然报错的有三种：完全证不出；到了 `concept_fact_user_limit` 而一个方案都没找到；P 的结论不是 concept fact（作者 04:04、04:08 UTC）。文案都在 10.1（已批）。
    - 找到了方案、但 `concept_fact_user_limit` 打断了收集别的方案时：照常交回定理，并出一句 warning（作者 03:40 UTC：「找到了方案、但次数上限打断了"收集别的方案"时，出 warning」；文案在 10.1）。
      只在用户看得见的位置出，Sledgehammer 内部求值名字表达式时不出（照作者 2026-11-21 08:48 UTC 对 `concept_fact` 各句 warning 的要求，10.1）。
@@ -687,7 +708,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    **怎样关【2026-11-26 改，已定：只在不需要实例化时关】**
    【2026-11-30：这一段到"给规则留下的变量取值"实现为止有效。那份设计（`CONCEPT_FACT_CACHE_PLAN.md` 第 10 节，concept A1；作者 2026-11-30 08:16:53 UTC
    把报告里要他定的 14 条交给它）定了 attribute、`of_concept`、trigger 与别的入口一样从 P 的前提里给规则留下的变量取值，取代下面他 2026-11-26 03:55:05 UTC 的"保守一点"。
-   目标自己的变量仍从不取值。那份设计还在评审，没有实现；concept B1 的 `Fact_Test` 钉着现在的行为，实现时翻转。】
+   目标自己的变量仍从不取值。那份设计 2026-11-30 换成了用 Isabelle 自己的办法（作者 10:16:40 UTC 在 concept A1 的会话里；`CONCEPT_FACT_CONDITION_PLAN.md` 第 8 节第 3 项），
+   过了评审，没有实现；这一段说的"各入口一样取值"没有变。concept B1 的 `Fact_Test` 钉着现在的行为，实现时翻转。】
    - 作者 2026-11-26 03:55:05 UTC：「这个建议保守一点，只在不实例化的时候去做，否则交给用户」。写入的许可是他 04:24:53 UTC：「可以写进 B 区文件并维护」。
    - 所以：一条剩余条件与 P 的某条已经 assume 的前提字面相同（`aconv`）时，用那条前提关掉它；
      要给规则留下的变量取值才对得上的，不关，留作交回的定理的前提（照上面"P 自己带前提时"的样子，带着 P 的前提）。
@@ -816,7 +838,7 @@ sig
   val has_applicable_rule: Proof.context -> term -> bool
   val tidy: Proof.context -> Concept_Intro_Table.derivation ->
     {conditions: term list, proof: thm lazy}
-  val user_limit: int Config.T            (*concept_fact_user_limit，默认 30*)
+  val user_limit: int Config.T            (*concept_fact_user_limit，默认 30；2026-11-30 已删除，见文件头*)
   val max_search_distance: int Config.T   (*concept_fact_max_search_distance，默认 100*)
   val max_leaps: int Config.T             (*concept_fact_max_leaps，默认 20*)
   val max_solution_number: int Config.T   (*concept_fact_max_solution_number，默认 10*)
@@ -1380,6 +1402,9 @@ Users are not allowed to declare a concept_intro rule whose conclusion is about 
 - 只在用户看得见的位置报。作者 08:48 UTC：「然后这些报警仅在可见位置上报，例如在 simproc 中的 concept_fact 调用是不会报警的」。
   即 simproc 与 trigger 身份下不发，与 2026-11-17 定的相同。
 
+【2026-11-30：下面两组四句随 `concept_fact_user_limit` 的删除作废（文件头）。现行的两句说的是目标数的上限，原文在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8
+（作者 2026-11-30 02:22:02 UTC 在 concept A1 的会话里，对"被停时的告知方式与文案"：「可以」）。】
+
 一次搜索用用户规则的次数触到 `concept_fact_user_limit`（7.1）而没有找到方案：
 
 ```
@@ -1552,6 +1577,8 @@ Your concept_extraction rule causes a loop on the input "A ?x", together with th
 concept_fact could not prove "group (G.sub H)"⌂
 ```
 
+【2026-11-30：下面这两句随 `concept_fact_user_limit` 的删除作废（文件头）；attribute 被目标数的上限停下时说什么，在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8。】
+
 到了 `concept_fact_user_limit` 而一个方案都没找到：
 
 ```
@@ -1566,6 +1593,7 @@ concept_fact could not prove "x ∈ carrier G"⌂: it is not a concept fact
 concept_fact could not prove "group G ⟹ x ∈ carrier G"⌂: its conclusion is not a concept fact
 ```
 
+【2026-11-30：（二）的这两句随 `concept_fact_user_limit` 的删除作废（文件头）；现行的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8。】
 （二）上面两个 attribute（后备 attribute 与 `of_concept "P"`）找到了方案、但 `concept_fact_user_limit` 打断了收集别的方案时的 warning【作者 03:40 UTC 定了出 warning；03:42 UTC：「批准 那句 warning 的开头」】。
 【concept B 的读法】他批的是 concept B 03:41 UTC 在"那句 warning 的开头"这一问下拟的整句：它比上面 proof method 的第二句 warning 改了两处，
 开头去掉 `Tactic`，`the proof obligations it outputs` 改成 `the premises of the theorem it returns`。只在用户看得见的位置出。

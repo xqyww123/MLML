@@ -7,6 +7,12 @@
 - 会话定了、而他没有明说同意的，列在 3.3"没有定的"里标着"要作者确认"的各项。
 - 标着"实测"的是跑出来的；讨论报告里的结论都是读代码推的。
 - 提交过的代码与现行设计的差别只写在第 5 节。
+- 2026-11-29 的方案评审（报告 `ai-artifacts/concept_entry_plan_review_2026-11-29.md`，不提交）找到的问题记在 1.3 末尾与 3.3 第 4 项。
+  它指出的文字修正（不改设计）里，2026-11-30 做了的只有两种：把问题记成"没有定的"；在说得不全的句子旁补一句指到它。
+  改写正文句子的都没有做，等作者同意；清单在报告里。
+- 2026-11-30 小组对"激活的口子"的裁决（defining-context 计划第 2.3 节"视图的 fact 本身不进列表"之下；报告
+  `ai-artifacts/concept_view_facts_gap_report_2026-11-30.md` 第 5 节）要本文件写三处：2.2（声明实例时不另存东西，激活自己存带标记的条目）；
+  2.3（一种变得常见的"存下的条目过时"与它的办法）；3.5（向前用的规则也要用在没有存下的带标记条目的实例上）。作者说可以写之后写入。
 
 经过不在本文件里。作者的原话按题目的记录、各轮讨论与评审的往来、批文案的经过、施工的日志，
 都在记录文件 `ai-artifacts/CONCEPT_FACT_ENTRY_LOG.md`（本文件 2026-11-29 改写之前的全文，节号是它自己的；
@@ -28,7 +34,9 @@
   本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、3.2 起因的例子。
   那份设计定了之后重写这几处；在那之前不照它们施工。
   `concept_condition` 本身留着：实例的 `rewrites` 等式也进 selector Simpset，可以带条件（C 区，还没有实现）【concept 0 2026-11-29 的更正】。
-  所以 3.2 的提议与 3.3 第 1、2 项仍有对象；等那份设计的 5.3（每个 parent 节点存自己的隐藏字段）定了再问他。
+  所以 3.2 的提议与 3.3 第 1、2 项仍有对象。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段
+  （「赞同沿用整个结构的隐藏字段」；那份设计原先的 5.3"每个 parent 节点存自己的隐藏字段"不做），selector Simpset 里带条件的等式还是今天的那些。
+  提议 2026-11-30 08:17 UTC 已问他，他没有答。
 
 术语只用已有的：concept fact、intro table（它的 theory 部分与上下文部分）、条目（intro table 的一项）、assumption destruction、
 激活、激活列表、selector Simpset、simp 的本地假设、concept 前提。
@@ -126,7 +134,7 @@
   代价（他这一句接受的）：TAT 对这样的陈述每次求值仍付这份工夫。
 
 **TAT 怎样关它：在 TAT 的 boot 阶段、在 the preliminary theory 里全局关掉一次，由 AoA 自己调 `concept_extract`**
-【作者 2026-11-29 11:13:24 UTC：「TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
+【作者 2026-11-29 11:13:24 UTC：「…TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
 the preliminary theory 中全部关闭」】。TAT 不对单条陈述设这个选项；关掉之后不再打开。
 - 那个 theory 是 `contrib/Theory-Agent-over-Trees/Isabelle_Std/TAT_Std/TAT_Std.thy`
   （它自己写着"The theory every theory of a forest imports"，已经有一句 `declare [[typedef_overloaded]]`）。
@@ -137,6 +145,8 @@ the preliminary theory 中全部关闭」】。TAT 不对单条陈述设这个�
   AoA 同样不导入 `Concept`，有同样的"选项不存在"的问题。
 - 代价：选项在 `TAT_Std` 里关掉之后，TAT 之下凡是不经那个入口、自己也不调 `concept_extract` 的证明
   （手写的 Isar 证明；经证明库重放的证明），陈述里的 fact 都不拆【作者 2026-11-29 12:46:38 UTC：「接受」】。
+  这一条写宽了【2026-11-29 13:28 UTC 对他说了】：TAT 的证明检查本来就要调 `concept_extract`，"经证明库重放的证明"不在其内；
+  剩下的只有手写的 Isar 证明，而 TAT 的树里没有。
 - **到时候要记得的一处**【作者同一条：「我能想到的需要注意的只是 Define 的 termination 的自动证明需要启用 concept_extraction 如果是 conditional definition 的话」】：
   TAT 的 `Define` 在 AoA 之外自己跑两个 method，失败了才把目标交给 AoA（`Isabelle_Std/ML/TAT_Define.ML` 的 `close`）：
   `lexicographic_order` 证 termination，`pat_completeness auto` 证完备性。这两处之前都要先调 `concept_extract`；完备性那一个是本会话读代码补上的。
@@ -150,6 +160,14 @@ the preliminary theory 中全部关闭」】。TAT 不对单条陈述设这个�
 - Minilang 有几处 `Variable.set_body false`（`library/proof.ML` 七处，`library/function/proof_local_function.ML` 一处），把 `inner_body` 设回"否"。
   在那些上下文里记下的 fact 会被当成陈述里的 fact；配置项关着（TAT 的情形）时它们存着不拆，与"AoA 只在开头调一次 `concept_extract`"对不上。
   那几处是什么场合、会不会真的出问题，没有查、没有测。
+
+没有定的（方案评审 2026-11-29 找到；13:28 UTC 对作者说了，他没有答；concept B2 的提议是等 TAT 移植到 Isabelle2026 时再定；
+TAT 那一侧的备忘在 `ai-artifacts/CONCEPT_TAT_NOTES.md` 第 20 节）：
+- `TAT_Std` 也是成品文件构建时导入的 theory，所以在它里面关掉选项，成品构建时也是关的。
+  构建时证明是真跑的，关掉什么也不省；`Define` 的成品文件里是裸的 `by lexicographic_order` 与 `by pat_completeness auto`，
+  文件里没有地方写"先调 `concept_extract`"，于是求值时证得出、构建时可能证不出。
+  裁判提的出路：只在 TAT 求值的那个进程里关，由 TAT 启动时设，不写进 `TAT_Std` 的正文。它改动他上面 11:13:24 与 11:21:17 UTC 的两句，要他定。
+- AoA 怎样叫得出 `concept_extract`（Isa-Mini 不导入 `Concept`）。裁判提的：Isa-Mini 留一个可选的钩子，由 `TAT_Std` 填。
 
 ---
 
@@ -199,6 +217,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 为什么：一条规则进 theory 时把它的活做全、结果存全，之后任何地方再碰到一模一样的条目都挡，不丢东西（3.1）。
   这只在登记没有被 `concept_extraction_limit` 截住时成立：theory 层的登记 2026-11-29 起也受这个上限管（defining-context 计划第 4 节"总量上限"），
   被截住的登记只存下截住之前的东西，之后碰到一模一样的条目照样挡。
+  存下的条目过时（2.3）是"挡了会丢东西"的另一种情形。两种都在 3.3 第 4 项。
 - 登记规则、导入副本、声明实例三处用同一个函数、同一条规矩；带条件的实例声明时导出的也全存
   【作者 2026-11-28 14:08:25 UTC 直接对 concept B1，对这个读法：「第 5 条赞同你的意见」】。
 - 它取代 defining-context 计划第 2.2 节"导出什么"里带前提的那一半。
@@ -286,7 +305,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 它是对的：条目本来就是"在这些前提之下结论成立"，在同一个前提之下把结论换一种写法，前提仍留在条目上。
 - 这里只是在前提之下化简结论，不是拆：前提里的 concept fact 只告诉搜索，什么都不拆。
 
-**碰到表里一模一样的条目就挡**，带前提的条目也一样；规则进 theory 时把活做全、结果存全，所以挡了不丢东西（登记被上限截住时除外，2.2）
+**碰到表里一模一样的条目就挡**，带前提的条目也一样；规则进 theory 时把活做全、结果存全，所以挡了不丢东西（登记被上限截住时与存下的条目过时时除外，2.2、2.3）
 【作者 2026-11-27 04:06 UTC：「A：挡，并且登记时全存。可以」】。
 "是不是同一条"按整条命题认：`P ⟹ C t`、`Q ⟹ C t`、`C t` 是三条【讨论小组的结论】。
 例：theory 有 `lemma r [concept_intro]: "r0 x ⟹ kc (mk x)"`；证明里 `assume "⋀x. r0 x ⟹ kc (mk x)"` 碰到 `r`，什么都不做，
@@ -336,7 +355,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 带条件的改写多得出的只有一种【concept B1 2026-11-29 11:58 UTC；由两件实测的事推出，这个例子本身没有跑】：推导留下的条件带一个规则留下的变量。
   例：规则 `bar_at: x ∈ mon.carrier G ⟹ grp G ⟹ cgrp (bar G)` 留下 `?x ∈ mon.carrier G`；simplifier 手里假设着 `a ∈ mon.carrier G` 时，
   它证一条带条件的改写的条件会给 `?x` 取值，消条件不给变量取值。
-  "给规则留下的变量取值"（条件计划第 8 节第 3 项；设计在评审，还没有实现）做出来之后这一种也得到：取值可以来自 simplifier 手里假设着的前提，
+  "给规则留下的变量取值"（条件计划第 8 节第 3 项；设计过了评审，还没有实现）做出来之后这一种也得到：取值可以来自 simplifier 手里假设着的前提，
   而且每个调用点都得到，不必为此另做带条件的改写。
   确认了提议的话，这一种在那一项做出来之前得不到；对提交过的代码没有损失（它从没有带条件的改写）。
 - `concept_instance` 判断宿主前提的那一步仍要不留条件的推导（`search_unconditional`）。
@@ -378,6 +397,18 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    补法（没有问过他；改的是 concept A1 的 `put_selector_simpset`）：加一步 solver，先试左支、再试右支。
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
+4. **要作者接受或改的一条代价：被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）。
+   方案评审 2026-11-29 找到（报告 `ai-artifacts/concept_entry_plan_review_2026-11-29.md` 的 C1，不提交）；13:28 UTC 对他说了，他 2026-11-30 12:32:28 UTC：「请讲一下」。
+   - 它是两条决定合起来的后果：碰到一模一样的条目就挡、登记时全存（2026-11-27）；theory 层的登记也受上限管（2026-11-29）。
+   - 登记被截住时只存下截住之前的条目。证明里写出同一条 fact，它被存下的条目挡住，不再激活；
+     于是存下的条目的激活结果本该有的后续工作（接着拆它的结构项、补充激活）在证明里不做，证明里的上限调多高都一样【裁判从代码读出，没有跑】。
+   - 证明里照样拿得到的：直接陈述的那条 fact 自己的结构项仍被拆一次（照证明里的上限），关系 fact 从不被挡。
+   - 补救只有在那条声明之前调高上限，对库就是重建库；warning 只在建库时印一次，库的使用者看不到。
+   - 存下的条目过时（2.3）是"挡了会丢东西"的第二种情形：存着的 `comm_monoid int.monoid` 挡住证明里的同一条 fact，`group int_units` 在那里也出不来。
+   - 两种做法，裁判与 concept B2 建议第一种：
+     - 接受并写明，作为一条规矩"一个声明存下的东西，按声明处的上限定死"（激活列表已经是这样）。
+     - 被截的登记的条目记着截住时的上限，证明里上限更高时不算挡。代价：存下的条目多一个字段、合并两个 theory 时多一条规矩，碰到这种条目又调高了上限的证明整段重做。
+   - 裁判否掉的：给被截的登记的条目一个"不挡"的布尔标记（以后每个证明在同样的上限下重做同样的工作、再 warning 一次）。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
 
@@ -475,6 +506,9 @@ concept B1 的停机设计（`ai-artifacts/concept_ending_design_report_2026-11-
 没有定的：
 - 上面这份处置的代价（会造东西的规则的代价，他还没有批）。
 - 算激活列表时向前用的规则关不关（两份报告都建议关、列表不动）。
+  【作者 2026-11-29 12:46:38 UTC：「接受"向前用规则"一节原先把一件没定的事写成了事实："激活列表不因向前规则而变"」。
+  这一句是定了"列表不变"，还是只认可把它改回"没有定的"，concept B2 12:49 UTC 与 2026-11-30 08:43 UTC 问了他，他没有答；所以仍在这里。
+  concept B2 的建议：定成不变，它与他 2026-11-29 10:18:31 UTC 定的"后来声明的 extraction rule 不补进早先的激活列表"是同一条规矩。】
 - 向前用的规则要不要自动同时成为 introduction rule；attribute 是否仍是 `[concept_extraction]`；视图与 local theory 的层次；对用户说的话与 trace 的文案。
 - 3.4 的拒绝文案第 4 句随之改或去掉。
 - concept 的不带前提的子句的结论要不要成为手上的 fact（条件计划第 8 节第 1 项），与这里一起问。
@@ -542,9 +576,10 @@ concept B1 的停机设计（`ai-artifacts/concept_ending_design_report_2026-11-
 
 ---
 
-## 5. 代码的状态（2026-11-29 12:23 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
+## 5. 代码的状态（2026-11-30 13:06 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
 
-**提交了的**（`contrib/concept`，HEAD `68bd9a9`）：
+**提交了的**（`contrib/concept`，HEAD `7230937`；2026-11-30 的 `c82988f` 是 concept A1 的搜索一侧那一批，它经 concept B1 同意改了 concept B1 的两个文件；
+`7230937` 只改 `concept_search.ML`）：
 - Pure 的钩子与那一行：concept 的私有树 `66b51ce`。`C_axiom` 的加法：`a4a860d`。
 - `8086e4c`：挂在钩子上的函数，连同 `auto_concept_extraction`、`concept_extract`；带前提的 fact 往下拆、激活，各处不筛；
   extraction rule 的新形状与 `bspec`、`mp`；theory 层只经一个函数写（`register_theory`、`fact_context`、`add_instance_entries`、`add_system_entries`）；
@@ -559,19 +594,21 @@ concept B1 的停机设计（`ai-artifacts/concept_ending_design_report_2026-11-
   上下文里有 fact `kv2 svv` 时 `concept_fact` 证不出 `kc (kv2.vw svv)`。
 - 条目化成它的形式时不假设自己的前提（`Form.of_thm` 只固定变量）。
 - `concept_condition` 只在搜索不留条件时交回：作者 2026-11-27 03:20 UTC 定的带条件的改写从来没有做（3.2）。
-- 消条件用的 simpset 里删掉了 simp 的处理器，所以一次消条件里假设下来的前提既不拆、也不告诉搜索；
-  "算形式或样子时只告诉、不拆"的那个标记也没有（处理器只看是不是在 selector Simpset 里）。
-- 搜索上定了的几条（3.2：每个目标都记打平的解法、目标数的上限、删掉 `concept_fact_user_limit`）不在提交过的代码里；
-  它们在 concept A1 没有提交的那一批里（条件计划第 9 节）。
+- 上面五条是对 `68bd9a9` 写的；`c82988f` 没有动它们说的地方（照它的提交说明；第三条的"没有调用者"2026-11-30 在 `b359cd6` 上检索过）。
+- 随 `c82988f` 提交了的【它的提交说明；后三样 2026-11-30 校对时读提交了的代码核过，没有跑】：目标数的两个上限、删掉 `concept_fact_user_limit`（3.2）；
+  消条件用的 simpset 不再删本包的 simproc 与处理器；标记 `making_form`，算形式或样子时处理器只告诉、不拆；
+  一次消条件里 solver 假设下来的前提被拆开（4.2）；`concept_condition` 明写它的 `closing`。
+- 3.2 定了、提交了的代码里没有的【同一次校对读 `concept_search.ML`】："每个目标都记打平的解法"（代码只在距离大于 0 时记）与距离 0 上收集并列的解法
+  （代码在第一个距离 0 的解法处停下）。
 
-**在 concept B1 的工作副本里、没有提交的**（`ai-artifacts/concept_B_prototype/hook/merged/`，叠在 concept A1 没有提交的那一批之上；各条是它报的）：
+**在 concept B1 的工作副本里、没有提交的**（叠在 `7230937` 之上；各条是它报的；它的代码评审拦住了这一批。
+稳定的一份在 `ai-artifacts/concept_B_prototype/hook/bound/concept/`，评审之后还在改的草稿在 `…/hook/fix/concept/`）：
 - 登记这条路带着前提走；激活列表带着前提算（前后两份代码在 13 个 session、127 个 concept 声明、155 个条目上逐项比对，每一份列表都一样）。
 - "产物是自己的 concept 前提时什么都不产出"。
 - 视图的规则经 `Concept_Package.Declared` 上的函数登记（它实测：有 fact `kv2 svv` 时证得出 `kc (kv2.vw svv)`）。
 - 条目在自己的前提之下化成形式（`hold_premises`）。
-- "算形式或样子时只告诉、不拆"的标记；一次消条件里 solver 假设下来的前提被拆开（4.2）。
 - assumption destruction 拆出来的结果进查找表、concept fact 不进（条件计划 4.3）。
-- concept_fact 的 simproc（不设 simplifier 的步数上限）；`concept_condition` 明写它的 `closing`（条件计划 4.6、第 5 节）。
+- concept_fact 的 simproc：一个有自己名字的 simproc，不设自己的 simplifier 步数上限，步数记在它所在的那次化简上（条件计划 4.5 末、4.6）。
 - T9（规则的前提带自己的参数）在 concept A1 的候选代码上：登记时与证明里同样是 8 个条目。
 
 **还没有做的**：
