@@ -419,7 +419,7 @@ val _ =
 **谁换了 context 的假设、事实或选项，谁新开一张表，或者把表拿掉。** 这是第 3 节第 3 条的前提落到调用方身上的规矩。simp 规则不在其内：换了规则，键的第 6 项自己就对不上。
 在一次 tactic 调用之内、表开着的时候，本包自己会在几处一边改 intro table 一边起搜索，这几处要把表拿掉：
 
-- `concept_intro_table.ML` 的 `with_premise`（mksimps handler `simp_handler` 的两支都经过它）：它先把前提加进 simplifier，再把这条前提拆进或登记进 intro table；途中会起搜索，那时 intro table 是半成品，键的第 7 项的那一位也还没有定。
+- `concept_intro_table.ML` 的 `with_premise`（mksimps handler `simp_handler` 的两支都经过它）：它先把前提加进 simplifier，再把这条前提拆进或登记进 intro table；途中会起搜索，那时 intro table 是半成品，键的第 7 项的清单里这一条记没记上也还不一定。
 - `concept_fact.ML` 的 `prove_subgoal`，从它的 `Intro.destruct_assms` 起到搜索结束：它把子目标的前提直接假设下来，不加掩码地拆进 intro table，再经 `Concept_Search.with_premises` 交给搜索；
   这期间起的搜索可以用到带着这些前提的条目，而它留在 intro table 里的东西，与 `simp_handler` 对同样的前提会留下的不一样。
 - concept B1 还没提交的下一批里的 `hold_premises`（它 2026-11-29 指出的），由 `Form.of_thm` 在给一条带前提的事实定形式的那次转换里调。
