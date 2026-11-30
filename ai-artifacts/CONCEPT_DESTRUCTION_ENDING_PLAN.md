@@ -244,7 +244,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 
 ## 6. 没有定的、在动的
 
-都在 concept B1 的会话里；定了之后改本文件的相应各句。下面是 2026-11-30 15:48 UTC 的状态【concept B1 报】。
+都在 concept B1 的会话里；定了之后改本文件的相应各句。下面是 2026-11-30 15:55 UTC 的状态【concept B1 报】。
 
 1. **上限数什么，作者提了一种新数法，concept B1 建议采纳，他还没有确认。**
    - 【作者 2026-11-30 13:29:31 UTC 直接对 concept B1：「我们能否修改这个 limit 的定义，以往一条 concept fact 会 +1 现在会 + (1 + len(激活列表))，你觉得如何？」】
@@ -260,16 +260,11 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
    - 它打算的做法：进来的那条 fact 自己是 concept fact 时也这样数；列表长度就是条数，不看其中多少已在表里、多少被跳过；默认值先保持 300，实现之后量一遍再报。
    - 它约 13:57 UTC 又请他说一句"定"，他没有答。
    - 采纳的话要改：第 2 节"数什么""不数的"，第 3 节整节，第 4 节表里"concept 的列表得到记号"，旧文件第 2.3 节带标记条目的计数那一句。
-2. **撞上限时的提示：一行的文字作者批了（第 7 节）；围着它还有两点没有定。**
-   - **那一行的后半句在默认设置下不成立，concept B1 提了改法，等他**。批的那一行说 `prove the ones you need with "have"`；
-     而他 2026-11-30 15:16:15 UTC 定了 `auto_concept_extraction` 默认关（直接对 concept B1；本会话的 fact-entry 计划 1.3 还没有照它改），
-     关着时手写的 Isar 里普通的 `have` 的结果不进表【concept B1 在它改过的草稿上的测试：`have "grp H"` 之后表里没有，`have k [extract_concepts]: "grp K"` 之后有】。
-     选项开着或在 Minilang 下那句话成立。这一行在选项关着时照样会印：theory 里的声明处，与标了 `[extract_concepts]` 或 `[concept_intro]` 的 fact 上。
-     concept B1 向他提的改法（提议，没有批）：行尾写成 `… prove the ones you need with "have" and the attribute extract_concepts`。他回答之前，批过的那一行照旧算数。
-   - 还没有答的：长稿里的细节（一直在造新 fact 的规则那一行；被拦下的那条链）是只在开着 `concept_extraction_trace` 时印（concept B1 原先的建议），还是完全不印。
-   - 提示说"缺的 concept fact 用 `have` 证出来"。这与"被上限拦下的登记在证明里补不回来"（`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 4 项）不矛盾：
-     那一项说的是把登记过的那条 fact 自己再陈述一遍会被存下的条目挡住；一条表里没有的 concept fact 用 `have` 陈述出来，照常进表、激活【concept B1 的读法，本会话相同】。
-     那句话成立靠的是钩子：`have` 证出的 fact 经钩子被拆、进表、带上它的激活列表（`CONCEPT_FACT_ENTRY_PLAN.md` 第 1 节）。
+2. **撞上限时的提示：文字定了（第 7 节）。还没有批的只有 trace 下那几行细节的文字。**
+   - 长稿里的细节（一直在造新 fact 的规则那一行；被拦下的那条链）只在开着 `concept_extraction_trace` 时印，接在那一行之后；默认只印那一行
+     【concept B1 定；作者 2026-11-30 15:54:48 UTC：「这个交给你自决了」】。这几行的文字没有批，concept B1 做停机的真实实现时报给他。
+   - 提示说"缺的 concept fact 用 attribute `extract_concepts` 证出来"，与"被上限拦下的登记在证明里补不回来"（`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 4 项）不矛盾：
+     那一项说的是把登记过的那条 fact 自己再交一遍会被存下的条目挡住；一条表里没有的 concept fact 交给包，照常进表、激活【concept B1 的读法，本会话相同】。
 3. **选项 `concept_extraction_limit` 的文档**：新稿还没有报给他。要写进去的：怎样得到下一圈（把一圈最后那条 fact 用 `have` 说出来；这句话从循环的提示里挪过来）；
    撞上限之后怎么办；"调高上限也没用，就是规则不停"；数的是什么（等第 1 项）。
 4. **循环的提示还没有起草的三种样子**【代价表附录 C】：声明 concept 时的样子（`statement:` 代替 `fact:`）；变大只在类型里时怎样把类型印出来；
@@ -330,26 +325,31 @@ concept extraction stopped loops of rules after one round, at ‹k› places: re
 - 他 13:16:18 UTC 问过「the round 是什么？」；concept B1 给了不用 `round` 的另一种说法（`went around a loop of rules once`、`the steps of the loop:`），他批的是上面带 `round` 的这一版。
 - 默认印出的 warning 没有实际跑过：小组的拷贝只在开着 trace 时印，印的还是旧格式。
 
-**撞上限时的提示，作者批了**，一行，行末不带句号：
+**撞上限时的提示，作者定了**，一行，行末不带句号
+【2026-11-30 15:54:48 UTC 直接对 concept B1：「定 prove the ones you need with the attribute extract_concepts」；15:49:47 UTC 他先提的：
+「建议 ...prove the ones you need with the attribute extract_concepts／你觉得如何？」】：
 
 ```
-concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing; prove the ones you need with "have"
+concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing; prove the ones you need with the attribute extract_concepts
 ```
+
+- 它取代他 14:52:33 UTC 批的以 `with "have"` 结尾的那一行。原因：他 15:16:15 UTC 定了 `auto_concept_extraction` 默认关，
+  关着时手写的 Isar 里普通的 `have` 的结果不进表（`CONCEPT_FACT_ENTRY_PLAN.md` 1.3）；attribute 在证明里与 theory 层的定理上都管用，不看选项。
 
 - 经过：长稿（哪条 fact、为什么停、一直在造新 fact 的规则、被拦下的第一条链）他否了
   【2026-11-30 13:31:36 UTC 直接对 concept B1：「这个文案太长了，用户不需要知道这么多细节。用户只需要知道有些 assumptions/facts 所蕴含的
   concept facts 并没有拆出（被自动安装），如有需要，用户可以手动用 have 证明出来，系统就会自动使用」】；
   对随后三行的短稿【14:31:56 UTC：「我们是用 BFS 的对吗？所以实际是一堆 facts 没有被继续展开了。那么我建议干脆不要显示 “fact: ‹F›”／
   concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing; prove it with "have" if you need it.／…」】；
-  concept B1 把他这一句改了两处（`it` 前面没有单数的词可指，改成 `the ones you need`；行末不带句号），他【14:52:33 UTC：「批准这一行」】。
+  concept B1 把他这一句改了两处（`it` 前面没有单数的词可指，改成 `the ones you need`；行末不带句号），他【14:52:33 UTC：「批准这一行」】；
+  之后行尾照上面改成了 attribute。
 - 不显示 fact 的理由（他的）：是广度优先，撞上限时停下的是最外一层一批还没有展开的命题，不是某一条 fact。
 - 随这一行定的两点【concept B1 定，对他说了】：声明处用同一行（行里没有 fact 或 statement）；
-  钩子一次收到的一组 fact 至多印一次（各条的文字一模一样），不再是每条 fact 一条。
+  钩子一次收到的一组 fact、或 `extract_concepts` 一次调用交来的一组 fact，至多印一次（各条的文字一模一样），不再是每条 fact 一条。
 - 因计数撞上限与因大小撞上限用同一行【concept B1，拟三行的短稿时写的】。判断宿主前提处（只在开着 trace 时印）它那时拟的是括号里写 `(50)`、不提选项名；
   一行的版本没有另说。
 
-**还没有批的**：同时探测到循环时两条提示怎样印，与长稿的细节在 trace 下印不印（第 6 节第 2 项）；选项的文档（第 6 节第 3 项）；
-循环提示的三种还没有起草的样子（第 6 节第 4 项）。
+**还没有批的**：trace 下那几行细节的文字（第 6 节第 2 项）；选项的文档（第 6 节第 3 项）；循环提示的三种还没有起草的样子（第 6 节第 4 项）。
 trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下；T1、T2 随检查去掉；T3 由撞上限的提示取代。
 
 ## 8. 代价
@@ -373,7 +373,8 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下；T1、T2 �
 8. `⟶` 比 `⟹` 计数多 1。
 9. 规则不停时，上限调多高都会撞到。这句话写在选项的文档里，撞上限的提示里不写。
 - 探测终稿列了、他通过方案时的代价表里没有的两种"只转一圈"的损失【探测终稿第 7 节第 1 条限制】。
-  concept B1 2026-11-30 14:35 UTC 把它们连同例子报给了他，建议都批（它们是"只转一圈"这同一个价钱），并加进了代价表；他还没有答：
+  concept B1 2026-11-30 14:35 UTC 把它们连同例子报给了他，并加进了代价表；他接受了
+  【15:54:48 UTC：「接受代价：每个循环只转一圈，所以"要转第二圈才有"的 fact 会丢」】：
   判断宿主前提时要第二圈才有的结论（由 `gr ta` 要 `grp (kk (ff (ff ta)))`；只有上限时在 50 之内拿得到）；
   一个对称的关系两个参数上的构造。
 

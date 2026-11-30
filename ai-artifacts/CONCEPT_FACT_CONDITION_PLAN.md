@@ -264,8 +264,13 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 - 一条 fact 再次到钩子时，各部分都已在表里的什么都不做（之后新声明的 simp 规则不让旧 fact 长出新样子）。
   对合取与全称量词，"已在表里"读作"它原样的每一部分都在表里"【作者 2026-11-28 14:40:04 UTC：「接受」】。
   代价：一条新的合取、各支都已在表里时，不再作为整体去化简。
-- `auto_concept_extraction` 关着时（TAT 的情形；TAT 是 Theory-Agent-over-Trees），陈述里的 fact 先存着，不化简、不进表；
-  调 `concept_extract` 时，拆与进表一起做【作者 2026-11-28 04:19 UTC：「赞同做法一」】。证明里出现的 fact 不受它影响，一律立刻进表。
+- **哪些 fact 到得了这张表，看选项 `auto_concept_extraction`；它 2026-11-30 起默认关**
+  【作者 2026-11-30 15:16:15 UTC 直接对 concept B1；原话与细则在 `CONCEPT_FACT_ENTRY_PLAN.md` 1.3】。
+  - 开着：本节上面写的，钩子每收下一条 fact 当场做。
+  - 关着：进上下文的 fact 不进表，证明体里 `have`、`obtain` 的结果也不进。进表的只有交给包的：标了 `[extract_concepts]` 或 `[concept_intro]` 的 fact，
+    与代码用 `extract_concepts` 交来的（Minilang 在得到 fact 的命令之后这样做）。拆与进表一起做【作者 2026-11-28 04:19 UTC 对当时的 `concept_extract`：「赞同做法一」】。
+  - 所以选项关着的手写 Isar 里，4.2 的"手上的 fact"只有交给了包的那些；没有交的 fact 证不掉条件，要用就 `using` 它（它成为证明目标的前提，第 2 节），或标上 attribute。
+    【这是 concept B2 由他的决定推出的后果，没有单独对他说过；起因的例子（第 1 节）在默认设置下也要先把那条假设交给包。】
 - 不经过钩子、所以不在表里的：simplifier 手里假设着的前提、证明目标自己的前提、声明实例时用户写的条件
   （三样都是子目标的前提，第 2 节；后两样在入口处照旧被拆开；用户 `using` 递进来的本地 fact 是证明目标的前提，同时又在表里，第 8 节第 7 项）；
   theory 里的定理（只有 `[concept_intro]` 才进 intro table）；普通 Isabelle locale 的假设与 locale 里的其他 lemma。

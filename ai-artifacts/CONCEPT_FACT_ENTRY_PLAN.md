@@ -53,7 +53,7 @@
 
 ## 1. 证明里的 fact 怎样交给 assumption destruction
 
-**本质**：Isabelle 给哪些 fact 按命题建了索引，我们就收哪些。
+**本质**：Isabelle 给哪些 fact 按命题建了索引，我们就收哪些。这是选项 `auto_concept_extraction` 开着时的行为；2026-11-30 起它默认关（1.3）。
 
 ### 1.1 判据
 
@@ -109,64 +109,75 @@
   这样一条不带前提的 fact 的条目在证明里读成"系统安全、用户的"，不是用户写的"不安全"（实测：钩子按上下文的 fact 放，条目留较强的标记）；
   这类条目不带前提，搜索对它们怎样都不计距离。
 
-### 1.3 陈述了而不马上证的 lemma（TAT）
+### 1.3 默认不自动拆：选项 `auto_concept_extraction`、attribute `[extract_concepts]`、函数 `extract_concepts`
 
-- 起因：TAT 对节点求值时只跑陈述、用 `sorry` 收下，从不跑证明；证明由 AoA 在求值存下的目标状态上另外构造。
-  陈述里的假设若一进来就拆，每求值一次就白拆一次。
-- `auto_concept_extraction`：一个配置项，默认开。关着的时候，陈述里的假设不拆，原样存在证明上下文的数据里，随这条 lemma 的目标状态带着。
-- `concept_extract`：一个 ML 函数，把存着的假设取出来拆掉。已经拆过的不再重复：再调一次什么都不做。
-  【两个名字与做法，作者 2026-11-27 02:41 UTC：「这样做可以。」「对，是让 AoA 去调用 concept_extract」；
-  「建议名为 `auto_concept_extraction`」；「建议名为 `concept_extract` 对于已经提取过的不再重复」；02:58 UTC 对"做成配置项"：「可以」】
-- 配置项只管陈述里的 fact；证明里出现的 fact 不受它影响，一律立刻拆。这样 AoA 只在开头调一次 `concept_extract`，不用每一步之后都调
-  【concept B 定；作者 2026-11-27 02:58 UTC：「交给你自决了」】。
-- 陈述里的 fact 与证明里出现的 fact 靠 Isabelle 的配置项 `inner_body`（`Variable.is_body`）分开，钩子被调用时读它（实测两次）。
-  `Proof.generic_goal` 在建好目标时把它设成"是"，`notepad` 开头也设；陈述是在这之前记下的。
-  - 它是"否"的：陈述的 `assumes`、`if`、`notes`，`obtains` 的 `that`；`context assumes … begin` 的假设；这种 context 里的 lemma 的 `if`。
-  - 它是"是"的：证明里的 `note`、`using` 等点名的定理、`have` 的结果、`have … if` 的前提、`{ assume … }`、`obtain`、`subgoal premises`、`case`，与 `notepad` 里的。
-  - `context assumes … begin` 的假设与 lemma 的假设在 `inner_body` 上分不开；所以配置项关着时打开这样的 context，它的假设也存着不拆。
-- 在 theory 层写 `declare [[auto_concept_extraction = false]]` 照普通配置项的惯例允许，不特别拦；之后这个 theory 里每条 lemma 的陈述都不拆
-  【作者 2026-11-28 10:54:59 UTC 直接对 concept B1：「同意 theory 层 declare [[auto_concept_extraction = false]] 允许」】。
-  实测：写在 `context begin … end`（不带 `fixes`、`assumes`）里面的这句 `declare` 是 theory 的声明，`end` 之后配置项仍是关的。
-- 陈述的假设上写了 `[concept_intro]` 时，attribute 当场就把它拆了，配置项关着也一样；就这样留着
-  【作者 2026-11-28 13:15:43 UTC 直接对 concept B1，对"留着不动"：「好」】。
-  原因：attribute 在钩子上的函数之前跑；它不先拆，自己放的那条条目就会把这条 fact 挡住、激活丢掉。
-  代价（他这一句接受的）：TAT 对这样的陈述每次求值仍付这份工夫。
+**本质**：一条 fact 进上下文时，包默认什么都不做。要它被拆、进表，得有人把它交给包：打开选项，在这条 fact 上写 attribute，或由代码调一个函数。
+1.1、1.2 说的"收"是选项开着时的行为。
+【作者 2026-11-30 直接对 concept B1，15:11:51 UTC：「或者我们默认把 auto_concept_extraction 关闭也行？我总觉得我们在本来标准行为可用的时候改变了 Isar 默认行为，不是很好？」；
+15:16:15 UTC：「我最后一条的建议是 钩子留着，auto_concept_extraction 默认关，在 TAT 上不启用，Minilang 在 auto_concept_extraction 被关闭的时候，
+通过自己的钩子，自己手动调用 contract extraction 你觉得如何？／我建议 [extract_concepts] 要加／Minilang 那里我会 fork 你去做，不用你去做」。
+他这里的 contract extraction 就是 concept extraction：15:08:47 UTC 他写的是「contract extraction (aka. assumtion destruction)」。】
 
-**TAT 怎样关它：在 TAT 的 boot 阶段、在 the preliminary theory 里全局关掉一次，由 AoA 自己调 `concept_extract`**
-【作者 2026-11-29 11:13:24 UTC：「…TAT 是要在全局关闭 auto_concept_extraction 然后让在 AoA 自己调用是吗？那样的话，应该在 TAT 的 boot 阶段，
-the preliminary theory 中全部关闭」】。TAT 不对单条陈述设这个选项；关掉之后不再打开。
-- 那个 theory 是 `contrib/Theory-Agent-over-Trees/Isabelle_Std/TAT_Std/TAT_Std.thy`
-  （它自己写着"The theory every theory of a forest imports"，已经有一句 `declare [[typedef_overloaded]]`）。
-- **`TAT_Std` 导入 `Concept`，那句声明写在它里面**【作者 2026-11-29 11:21:17 UTC：「让 TAT_Std 也导入 Concept」】。
-  这句声明只在选项存在的 theory 里才写得进去（实测：在只建在 Main 上的 theory 里报 `Undefined attribute`）。
-- AoA 调 `concept_extract` 的地方【读代码】：`contrib/Isa-Mini/Agent/agent_server.ML` 的 `hammer_or_AoA'`
-  （存下的目标进 AoA 的入口，`aoa` 方法与 TAT 的证明构造都经过它）；TAT 的证明检查绕过它（经 `Proof_Store_AoA.replay_record`），要另调。
-  AoA 同样不导入 `Concept`，有同样的"选项不存在"的问题。
-- 代价：选项在 `TAT_Std` 里关掉之后，TAT 之下凡是不经那个入口、自己也不调 `concept_extract` 的证明
-  （手写的 Isar 证明；经证明库重放的证明），陈述里的 fact 都不拆【作者 2026-11-29 12:46:38 UTC：「接受」】。
-  这一条写宽了【2026-11-29 13:28 UTC 对他说了】：TAT 的证明检查本来就要调 `concept_extract`，"经证明库重放的证明"不在其内；
-  剩下的只有手写的 Isar 证明，而 TAT 的树里没有。
-- **到时候要记得的一处**【作者同一条：「我能想到的需要注意的只是 Define 的 termination 的自动证明需要启用 concept_extraction 如果是 conditional definition 的话」】：
-  TAT 的 `Define` 在 AoA 之外自己跑两个 method，失败了才把目标交给 AoA（`Isabelle_Std/ML/TAT_Define.ML` 的 `close`）：
-  `lexicographic_order` 证 termination，`pat_completeness auto` 证完备性。这两处之前都要先调 `concept_extract`；完备性那一个是本会话读代码补上的。
+- 钩子（1.2）留着。
+- **`auto_concept_extraction`**：配置项，**默认关**。它是普通的配置项，theory 层的 `declare` 照惯例允许。
+  - 开着：与 1.1、1.2 写的一样，每条建了索引的 fact 进来时拆一次、进查找表。
+  - 关着：钩子对一条 fact 什么都不做，证明体里 `have`、`obtain` 的结果也一样
+    【concept B1 定，作为"默认关"的直接后果，15:17 UTC 对他说了。此前"关"只拦住陈述里的假设，证明体里的 fact 不看选项、当场拆】。
+    一处例外【concept B1，15:41 UTC 对他说了】：fact 上写了 `[concept_intro]` 或 `[extract_concepts]` 时，attribute 把它拆了；
+    钩子在这条 fact 的各条定理都处理完之后，把这些定理与从中拆出的东西放进查找表。没有写这两个 attribute 的 fact，钩子什么都不做。
+  - 例【concept B1 改过的草稿上的测试 `Extract_Test.thy`】：选项关着，`have "grp H"` 之后表里没有 `mon H`；`have k [extract_concepts]: "grp K"` 之后有。
+  - 手写 Isar 的用户要自动的行为，写一句 `declare [[auto_concept_extraction]]`。
+- **attribute `[extract_concepts]`**：把所标的 fact 交给包，不看选项开没开；没有可拆的就什么都不做；选项开着时同一条 fact 不会被处理两遍。
+  - 它的说明【作者 15:32:05 UTC 逐字定：「4. extracting the concept facts that follow from a theorem or lemma／就这么定」；
+    它取代他 15:26:28 UTC 批的带 "of a proof" 的那一句】：`extracting the concept facts that follow from a theorem or lemma`
+  - 用在证明里的 fact 与陈述的假设上：做钩子在选项开着时做的事（assumption destruction，与进查找表）。
+  - 用在 theory 层的定理上【作者 15:26:28 UTC：「为什么不能支持 theory 上的 lemmas？例如 globally defined concept instances' lemmas？」；
+    15:32:05 UTC 对"theory 层照这样支持"：「3. 好」】：定理在 theory 层被拆，拆出的 concept fact 的条目存进 theory，
+    像 `[concept_intro]` 对它的规则拆出的东西已经做的那样（第 2 节）。
+    例：声明了全局实例 `int_add` 之后写 `lemma evens_sub [extract_concepts]: "subgroup evens int_add"`，
+    拆出的 `group (int_add⦇carrier := evens⦈)` 之类的 concept fact 存进 theory，之后每个证明里都可用。
+    与证明里的三点不同【concept B1 15:28 UTC 对他说的，他答的「3. 好」连着它们】：定理里不是 concept fact 的部分不记（theory 层没有查找表；要消条件用得上，照惯例标 `[simp]`）；
+    存下的条目按声明处的上限定，撞上限时在声明处给 warning；locale 里的定理有与 `[concept_intro]` 相同的限制。
+  - 它与登记 extraction rule 的 `[concept_extraction]` 名字相近、作用不同；concept B1 原先提议它在 theory 层报错来防写混，随上面这一条撤回了。
+- **ML 函数 `extract_concepts: thm list -> Proof.context -> Proof.context`**：调用方把 fact 交进来；处理过的不再处理，重复调用无害。
+  它取代函数 `concept_extract`（不带 fact，处理钩子攒下的陈述里的假设）与攒 fact 的那份数据
+  【作者 15:26:28 UTC：「提醒我一下 concept_extract 是什么？是重命名为 extract_concepts 了吗？」；15:32:05 UTC 对"由 `extract_concepts` 取代"：「2. 好」。
+  被取代的函数与名字是他 2026-11-27 02:41 UTC 定的】。
+- 选项不再区分陈述里的 fact 与证明体里的 fact，所以此前用来分开两者的 `inner_body` 的读法不再用【本会话由 concept B1 的通知推的，没有问它】。
+- 陈述的假设上写了 `[concept_intro]` 时，attribute 当场把它拆，不看选项【作者 2026-11-28 13:15:43 UTC 直接对 concept B1，对"留着不动"：「好」】。
+- 包的结构 `Concept_Intro_Table` 改名 `Concept_Reasoner`，文件 `concept_reasoner.ML`
+  【作者 15:26:28 UTC：「这个 ML structure 是叫 Concept_Intro_Table 吗？我觉得不是很好，建议 Concept_Reasoner」；15:32:05 UTC：「1. 好」】。
+  随 concept B1 那一批提交时改；在那之前各份计划里仍写旧名字。
+- 撞上限的那行提示因此不说"用 `have` 证出来"，说的是用这个 attribute：`… prove the ones you need with the attribute extract_concepts`
+  【作者 2026-11-30 15:54:48 UTC 定；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 7 节】。
+
+**TAT 与 Minilang**
+- 起因没有变：TAT 对节点求值时只跑陈述、用 `sorry` 收下，从不跑证明；证明由 AoA 在求值存下的目标状态上另外构造。陈述里的假设若一进来就拆，每求值一次就白拆一次。
+- TAT 上不启用这个选项【作者 15:16:15 UTC，上面的原话】。选项默认就是关的，所以 `TAT_Std` 里不用再关什么；
+  他 2026-11-29 11:13:24 UTC 的"在 TAT 的 boot 阶段、the preliminary theory 中全部关闭"与 11:21:17 UTC 为写那句声明而定的「让 TAT_Std 也导入 Concept」不再需要。
+- Minilang 在选项关着时，经它自己的钩子，在得到 fact 的各条命令之后调 `extract_concepts`；定理陈述自己的假设不是哪条 Minilang 命令得到的，要在证明开头交过来。
+  这一侧由 concept B1 的一个 fork 做，不由 concept B1 做【作者 15:16:15 UTC】。给 fork 的两点【concept B1】：
+  - Minilang 不导入 `Concept`，叫不出包的名字；用它现有的试编译的办法接，而且要在证明所在的 theory 里试（`Minilang.thy` 加载时看不见包的结构）。
+  - Minilang 读选项：开着就不调（Pure 的钩子已经做了），关着才调。
+  - 缓存的会话的提醒：`extract_concepts` 只能在 fact 进来的地方调，不能在 `with_concept_cache` 包着的那几处 `simp` 调用里面调（`WITH_CONCEPT_CACHE_PLAN.md`）。
+- **`Define` 自己跑的两个 method 不经过 Minilang**（`Isabelle_Std/ML/TAT_Define.ML` 的 `close`：`lexicographic_order` 证 termination，`pat_completeness auto` 证完备性，
+  失败了才把目标交给 AoA）。选项关着时，它们拿到的 concept fact 只来自 `simp` 自己收前提的那一路
+  【concept B1 15:17 UTC 对他说了这个后果，他没有反对，定的是「在 TAT 上不启用」】。
+  他 2026-11-29 12:46:38 UTC 的备忘仍在：「我能想到的需要注意的只是 Define 的 termination 的自动证明需要启用 concept_extraction 如果是 conditional definition 的话」；
+  完备性那一个 method 是本会话读代码补上的。到时候怎样让这两个 method 用得上陈述里的 concept fact，没有定。
 - TAT 别的证明都走 AoA【本会话读 `Isabelle_Std/ML/` 的各文件】：`Theorem`、`Typedef`、`Quotient_Type`、`Lift_Definition`、`Inductive` 的单调性引理，
   与 `Define` 那两个 method 失败之后的目标，都经 `TAT_Proof_Obligation`：构造走 `hammer_or_AoA'`，检查走 `Proof_Store_AoA.replay_record`。
   此外只有 Isabelle 各个包自己内部的证明（`datatype`、`record`、`inductive` 的单调性、`lift_definition`）；
   它们证的是包自己陈述的目标，本会话判断它们用不到陈述里的假设，没有逐个核。
 
 没有实测、没有查的（都在 TAT、AoA、Minilang 那一侧）：
-- 读代码的结论，没有实测：Minilang 与 AoA 记下的 fact 进索引（Minilang 的状态从一个 Isar 证明状态起步，记 fact 调的是 `Proof_Context.note_thmss`）。
-- Minilang 有几处 `Variable.set_body false`（`library/proof.ML` 七处，`library/function/proof_local_function.ML` 一处），把 `inner_body` 设回"否"。
-  在那些上下文里记下的 fact 会被当成陈述里的 fact；配置项关着（TAT 的情形）时它们存着不拆，与"AoA 只在开头调一次 `concept_extract`"对不上。
-  那几处是什么场合、会不会真的出问题，没有查、没有测。
+- 读代码的结论，没有在 Minilang 上跑过：Minilang 的各条命令用 Isabelle 的同一个函数把 fact 放进上下文（`Proof_Context.note_thmss`），所以它们的 fact 也经过 Pure 的钩子。
+- Minilang 内部还有不该拆的 `note`（如试跑时放进去的临时 fact）；由 Minilang 自己的钩子来调，它才能只挑真正得到的 fact【concept B1 15:18 UTC 对他说的理由】。
 
-没有定的（方案评审 2026-11-29 找到；13:28 UTC 对作者说了，他没有答；concept B2 的提议是等 TAT 移植到 Isabelle2026 时再定；
-TAT 那一侧的备忘在 `ai-artifacts/CONCEPT_TAT_NOTES.md` 第 20 节）：
-- `TAT_Std` 也是成品文件构建时导入的 theory，所以在它里面关掉选项，成品构建时也是关的。
-  构建时证明是真跑的，关掉什么也不省；`Define` 的成品文件里是裸的 `by lexicographic_order` 与 `by pat_completeness auto`，
-  文件里没有地方写"先调 `concept_extract`"，于是求值时证得出、构建时可能证不出。
-  裁判提的出路：只在 TAT 求值的那个进程里关，由 TAT 启动时设，不写进 `TAT_Std` 的正文。它改动他上面 11:13:24 与 11:21:17 UTC 的两句，要他定。
-- AoA 怎样叫得出 `concept_extract`（Isa-Mini 不导入 `Concept`）。裁判提的：Isa-Mini 留一个可选的钩子，由 `TAT_Std` 填。
+随 2026-11-30 的决定不再有的两个问题（方案评审 2026-11-29 找到的）：`TAT_Std` 里关掉选项连带成品构建时也关；AoA 怎样叫得出 `concept_extract`。
+前一个随"`TAT_Std` 里不用关什么"没有了；后一个由"Minilang 经自己的钩子调 `extract_concepts`"取代。
+成品文件里 `Define` 的两个 method 是裸的 `by lexicographic_order` 与 `by pat_completeness auto` 这一点仍在，归到上面 `Define` 那一条。
+TAT 那一侧的备忘在 `ai-artifacts/CONCEPT_TAT_NOTES.md` 第 20、21 节。
 
 ---
 
@@ -644,8 +655,10 @@ concept B1 的停机设计（`ai-artifacts/concept_ending_design_report_2026-11-
 - T9（规则的前提带自己的参数）在 concept A1 的候选代码上：登记时与证明里同样是 8 个条目。
 
 **还没有做的**：
-- TAT 一侧：`TAT_Std` 导入 `Concept` 并关掉配置项。TAT 现在在 Isabelle2025-2 上，concept 只在 2026 的私有树上能跑；随 TAT 移植到 2026 做。
-- AoA 调 `concept_extract`（`contrib/Isa-Mini` 里现在没有任何地方调它）；查 Minilang 的 `set_body false`（1.3）。
+- 1.3 的 2026-11-30 的各条（选项默认关与"关"的新含义、`[extract_concepts]`、函数 `extract_concepts`、改名 `Concept_Reasoner`）：在 concept B1 的草稿里做了，
+  它的各套测试都过，没有提交【它 2026-11-30 15:47 UTC 报】；提交了的代码里选项仍默认开，函数仍是 `concept_extract`。
+- Minilang 一侧（经自己的钩子调 `extract_concepts`，1.3）：由 concept B1 的一个 fork 做，还没有做。
+  TAT 现在在 Isabelle2025-2 上，concept 只在 2026 的私有树上能跑，TAT 那一侧随它移植到 2026 做。
 - 向前用规则（3.5）；Sledgehammer trigger 的登记。
 - 测试：`concept_premised_destruction_discussion_2026-11-26.md` 7.3 的第 5、8、9 项（上限与复用；"拆过的命题"那张表的键与共用的计数；带前提的实例条件）
   与 7.4 的随机测试。这是 2026-11-27 07:12 UTC 的状态，之后补了哪些以 concept B1 的为准。
