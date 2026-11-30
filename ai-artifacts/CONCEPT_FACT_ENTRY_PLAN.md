@@ -8,8 +8,7 @@
 - 标着"实测"的是跑出来的；讨论报告里的结论都是读代码推的。
 - 提交过的代码与现行设计的差别只写在第 5 节。
 - 2026-11-29 的方案评审（报告 `ai-artifacts/concept_entry_plan_review_2026-11-29.md`，不提交）找到的问题记在 1.3 末尾与 3.3 第 4 项。
-  它指出的文字修正（不改设计）里，2026-11-30 做了的只有两种：把问题记成"没有定的"；在说得不全的句子旁补一句指到它。
-  改写正文句子的都没有做，等作者同意；清单在报告里。
+  它指出的文字修正（不改设计的）2026-11-30 都做了【作者 15:59:49 UTC，对这些修正：「如果不需要跟我讨论的话我交给你了」】。
 - 激活列表里带标记的条目（视图的 fact；作者 2026-11-30 13:35:23 UTC 批的设计）在 defining-context 计划第 2.3 节
   "视图的 fact 留在激活列表里，带标记"一条；它落在本文件的三处是 2.2、2.3、3.5。
 
@@ -119,7 +118,11 @@
 他这里的 contract extraction 就是 concept extraction：15:08:47 UTC 他写的是「contract extraction (aka. assumtion destruction)」。】
 
 - 钩子（1.2）留着。
-- **`auto_concept_extraction`**：配置项，**默认关**。它是普通的配置项，theory 层的 `declare` 照惯例允许。
+- **`auto_concept_extraction`**：配置项，**默认关**。
+  名字与"做成配置项"是他早先定的，仍有效【2026-11-27 02:41 UTC：「建议名为 `auto_concept_extraction`」；02:58 UTC 对"做成配置项"：「可以」】。
+  它是普通的配置项，theory 层的 `declare` 照惯例允许，不特别拦
+  【2026-11-28 10:54:59 UTC 直接对 concept B1：「同意 theory 层 declare [[auto_concept_extraction = false]] 允许」】。
+  实测：写在 `context begin … end`（不带 `fixes`、`assumes`）里面的 `declare` 是 theory 的声明，`end` 之后仍然有效。
   - 开着：与 1.1、1.2 写的一样，每条建了索引的 fact 进来时拆一次、进查找表。
   - 关着：钩子对一条 fact 什么都不做，证明体里 `have`、`obtain` 的结果也一样
     【concept B1 定，作为"默认关"的直接后果，15:17 UTC 对他说了。此前"关"只拦住陈述里的假设，证明体里的 fact 不看选项、当场拆】。
@@ -137,7 +140,7 @@
     例：声明了全局实例 `int_add` 之后写 `lemma evens_sub [extract_concepts]: "subgroup evens int_add"`，
     拆出的 `group (int_add⦇carrier := evens⦈)` 之类的 concept fact 存进 theory，之后每个证明里都可用。
     与证明里的三点不同【concept B1 15:28 UTC 对他说的，他答的「3. 好」连着它们】：定理里不是 concept fact 的部分不记（theory 层没有查找表；要消条件用得上，照惯例标 `[simp]`）；
-    存下的条目按声明处的上限定，撞上限时在声明处给 warning；locale 里的定理有与 `[concept_intro]` 相同的限制。
+    存下的条目按声明处的上限定，撞上限时在声明处给 warning（被上限拦下的那部分以后怎样补，是 3.3 第 4 项：作者 15:48:29 UTC 定了要补）；locale 里的定理有与 `[concept_intro]` 相同的限制。
   - 它与登记 extraction rule 的 `[concept_extraction]` 名字相近、作用不同；concept B1 原先提议它在 theory 层报错来防写混，随上面这一条撤回了。
 - **ML 函数 `extract_concepts: thm list -> Proof.context -> Proof.context`**：调用方把 fact 交进来；处理过的不再处理，重复调用无害。
   它取代函数 `concept_extract`（不带 fact，处理钩子攒下的陈述里的假设）与攒 fact 的那份数据
@@ -145,18 +148,28 @@
   被取代的函数与名字是他 2026-11-27 02:41 UTC 定的】。
 - 选项不再区分陈述里的 fact 与证明体里的 fact，所以此前用来分开两者的 `inner_body` 的读法不再用【本会话由 concept B1 的通知推的，没有问它】。
 - 陈述的假设上写了 `[concept_intro]` 时，attribute 当场把它拆，不看选项【作者 2026-11-28 13:15:43 UTC 直接对 concept B1，对"留着不动"：「好」】。
+  原因：attribute 在钩子上的函数之前跑；它不先拆，自己放的那条条目就会把这条 fact 挡住、激活丢掉。
+  代价（他这一句接受的）：TAT 对这样的陈述每次求值仍付这份工夫。
 - 包的结构 `Concept_Intro_Table` 改名 `Concept_Reasoner`，文件 `concept_reasoner.ML`
   【作者 15:26:28 UTC：「这个 ML structure 是叫 Concept_Intro_Table 吗？我觉得不是很好，建议 Concept_Reasoner」；15:32:05 UTC：「1. 好」】。
   随 concept B1 那一批提交时改；在那之前各份计划里仍写旧名字。
+- **没有定、要问作者的一处**【2026-11-30 校对读 concept B1 的草稿得到，没有跑；已转告 concept B1】：concept 的块里的假设 `C_axiom` 是靠钩子拆的
+  （defining-context 计划第 3 节第 2 项，他确认过的设计）。选项默认关之后，草稿里打开块时不打开选项，钩子什么都不做，这条假设不再被拆。
+- concept B1 定、对他说了、他没有明说同意的两条（他可以推翻）：选项关着时证明体里的 fact 也不拆；上面"一处例外"。
 - 撞上限的那行提示因此不说"用 `have` 证出来"，说的是用这个 attribute：`… prove the ones you need with the attribute extract_concepts`
   【作者 2026-11-30 15:54:48 UTC 定；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 7 节】。
 
 **TAT 与 Minilang**
 - 起因没有变：TAT 对节点求值时只跑陈述、用 `sorry` 收下，从不跑证明；证明由 AoA 在求值存下的目标状态上另外构造。陈述里的假设若一进来就拆，每求值一次就白拆一次。
 - TAT 上不启用这个选项【作者 15:16:15 UTC，上面的原话】。选项默认就是关的，所以 `TAT_Std` 里不用再关什么；
-  他 2026-11-29 11:13:24 UTC 的"在 TAT 的 boot 阶段、the preliminary theory 中全部关闭"与 11:21:17 UTC 为写那句声明而定的「让 TAT_Std 也导入 Concept」不再需要。
-- Minilang 在选项关着时，经它自己的钩子，在得到 fact 的各条命令之后调 `extract_concepts`；定理陈述自己的假设不是哪条 Minilang 命令得到的，要在证明开头交过来。
-  这一侧由 concept B1 的一个 fork 做，不由 concept B1 做【作者 15:16:15 UTC】。给 fork 的两点【concept B1】：
+  他 2026-11-29 11:13:24 UTC 的"在 TAT 的 boot 阶段、the preliminary theory 中全部关闭"因此没有要做的事。
+  他 11:21:17 UTC 的「让 TAT_Std 也导入 Concept」当时是为了让那句关掉选项的声明写得进去；这个理由没有了，
+  但 `TAT_Std` 还要不要导入 `Concept`（为别的用途）没有人说过，他的这一句没有被收回【前半是 concept B2 的推断，没有对他说过】。
+- Minilang 在选项关着时，经它自己的钩子，在得到 fact 的各条命令之后调 `extract_concepts`。做法是作者提的
+  【15:08:47 UTC 直接对 concept B1：「我说错了，我的意思是在 HAVE, OBTAIN 等之后加钩子，然后在 Concept 机制启用时（用 the ML compilation trick 去判定）
+  去对每个 obtained fact 做 contract extraction (aka. assumtion destruction) 你觉得如何？」；15:16:15 UTC 定，上面的原话】。
+  定理陈述自己的假设不是哪条 Minilang 命令得到的，要在证明开头交过来【concept B1】。
+  这一侧由 concept B1 的一个 fork 做，不由 concept B1 做【作者 15:16:15 UTC】。给 fork 的几点【concept B1】：
   - Minilang 不导入 `Concept`，叫不出包的名字；用它现有的试编译的办法接，而且要在证明所在的 theory 里试（`Minilang.thy` 加载时看不见包的结构）。
   - Minilang 读选项：开着就不调（Pure 的钩子已经做了），关着才调。
   - 缓存的会话的提醒：`extract_concepts` 只能在 fact 进来的地方调，不能在 `with_concept_cache` 包着的那几处 `simp` 调用里面调（`WITH_CONCEPT_CACHE_PLAN.md`）。
@@ -220,6 +233,8 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
   【作者 2026-11-27 05:14 UTC：「于是，视图的 intro rule 在声明进 the intro table 时其结论也会被 destruct 与激活，对吗？我认为这是好的」】。
 - `fact_context ctxt th`：从给的上下文建临时上下文，固定定理自己的变量；实例的隐藏字段字面是 `True` 时消掉前提 `concept t`。
   其余前提不假设，带在定理上（3.1）。
+  实例上下文（`context x`）拿它交回的定理，把上面留下的至多一条前提 `concept t` 假设下来、带 tag（defining-context 计划第 5 节第 1 项）；
+  `fact_context` 自己不再假设。C 区计划 5.1 与 defining-context 计划第 2.4 节、第 5 节第 4 项里说它"把前提假设下来"的各处以这里为准。
 - theory 层的 `[concept_intro]` 也只经那一个函数写，算法与 `add_system_entries` 相同。
 
 **导出什么**【作者 2026-11-27 04:06 UTC：「A：挡，并且登记时全存。可以」】：
@@ -238,8 +253,11 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 对"全存"的两处收窄【作者 2026-11-27 06:04 UTC：「赞同这两处小改」】，三条路一样：
 - **登记时规则自己的变量照证明里那样读**。说的是这样的节点：它的结构项剥掉截断之后，头是规则自己的一个变量（`fact_context` 把它固定了）。
   这样的节点放进临时上下文的表（它还可以用来证 selector 等式的条件 `concept K`），但不激活。
-  证明里同一个节点的变量是 schematic 的，本来就不激活；这样 theory 里存的等于证明里会拆出来的。
-  例：`X` 的块里的 `X ?S ⟹ comm_group (X.cen ?S)`，拆 `X.cen S` 得到宿主 `X S`；它放进表、不激活，`X` 的激活列表不再被算出来、存下去。
+  证明里同一个节点的变量是 schematic 的，本来就不激活；所以激活的节点与证明里相同。
+  存下的形式可以比证明里的更规范，这是有意的：上一句说的"表里的这个节点能证掉条件 `concept K`"证明里做不到。
+  例：规则 `r: P ?K ⟹ grp (sub ?K)`，拆 `sub K` 得到宿主 `mon K`（`K` 是规则自己的变量）；它放进临时的表、不激活，`mon` 的激活列表不为它算一遍、存下去。
+  `X` 的块里的规则 `X ?S ⟹ comm_group (X.cen ?S)` 不由这一条管：前提带在定理上之后它的宿主是 `X S ⟹ X S`，由"产物是自己的 concept 前提时什么都不产出"先处理掉。
+  后果：证明里拆同一条定理而没有碰到它自己的条目时（如 `using x.of_concept`，它不进表），结果会以别的形式再放一遍；多花的只是工夫。
 - **规则自己那一条不随全存再导出一遍**：这次拆的根放进表的条目不导出。
   规则自己的条目本来就由登记放进表、带着登记时定的标记；不带前提的 fact 的根就是它自己；实例的根是它的 `of_concept`，不进表。
   这样用户写的 `[concept_intro]`（不安全）不会被悄悄抬成系统安全。
@@ -331,7 +349,8 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 不带前提的条目是系统安全；带前提的条目在运行时是不安全（`put_safety` 从 fact 算标记）。
   依据：作者 2026-11-26 11:30:43 UTC「赞同 进表当一条不安全的规则」；搜索计划 2.3：一条条目的前提只是充分的，除非声明时的判断说不是，而运行时没有那个判断。
   例：`assume "⋀i. i ∈ I ⟹ grp (F i)"` 放 `?i ∈ I ⟹ grp (F ?i)` 为不安全，在这个前提之下激活出的也是不安全；`assume "grp G"` 放 `grp G` 为系统安全。
-- theory 层：登记时存下的条目带声明时的判断给的标记；concept A1 的那个判断写出来之前先记不安全。规则自己那一条留着用户给的标记（2.2）。
+- theory 层：登记时存下的条目带声明时的判断给的标记；concept A1 的那个判断写出来之前，带前提的先记不安全，不带前提的记系统安全（代码里的 `stored_safety`）。
+  规则自己那一条留着用户给的标记（2.2）。
 - 带前提的不挂 `[intro!]`【作者 2026-11-26 11:40:49 UTC：「[intro!] 可以不加」】。
 
 **拆出的结果里，前提的变量在结论里不出现了的，留着，不丢；各处都不筛**
@@ -423,15 +442,21 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
    - concept B2 对他说的读法（不是设计）：被截住的声明把被拦下的工作随条目存进 theory；之后一条交给 assumption destruction 的 fact 碰到这样的条目时接着做，
      用它自己的计数。证明里补出来的只在那个证明里；theory 里后来的声明补出来的存进 theory。搜索时不补；只调高上限而没有 fact 碰到条目时也不补。
      `auto_concept_extraction` 默认关（他 2026-11-30 15:16:15 UTC 定的）之后，手写的 Isar 里普通的 `have` 不触发它。
-   - 要 concept B1 设计并把代价报给他的：theory 里存什么、合并两个 theory 时的规矩、存下的条目过时（下面）是否一并管到。
+     证明里补出来的不写回 theory，所以每个碰到那条条目的证明各补一次。
+   - concept B1 接下了，并说明了哪里简单、哪里要设计【它 2026-11-30 15:50 UTC；都是它的，没有定】：
+     - 简单的：theory 里不带变量的条目（常量上的 fact、实例）。被拦下的工作是封闭的定理，证明里的 fact 靠一模一样的命题碰到它，和现在一样。
+     - 要设计的：带变量的条目（一条规则给出的），被拦下的工作要在碰到它的那个实例上接着做；合并两个 theory 时两边的记录怎样并；
+       有了循环探测之后一项被拦下的工作存什么（它的链、被扣的规则）；补出来的东西放在哪里；声明时被上限停下的激活列表（它也是存下来的东西）。
+     - 什么时候做：随停机方案的真实实现一起，不在它眼下那一批里。它把代价报给他。
+     - 存下的条目过时（下面）：它目前看不在这套机制之内，设计时再看。
    下面是这个问题本身，与决定之前摆过的两种做法。
    方案评审 2026-11-29 找到（报告 `ai-artifacts/concept_entry_plan_review_2026-11-29.md` 的 C1，不提交）；13:28 UTC 对他说了，他 2026-11-30 12:32:28 UTC：「请讲一下」。
    - 它是两条决定合起来的后果：碰到一模一样的条目就挡、登记时全存（2026-11-27）；theory 层的登记也受上限管（2026-11-29）。
    - 登记被截住时只存下截住之前的条目。证明里写出同一条 fact，它被存下的条目挡住，不再激活；
      于是存下的条目的激活结果本该有的后续工作（接着拆它的结构项、补充激活）在证明里不做，证明里的上限调多高都一样【裁判从代码读出，没有跑】。
    - 证明里照样拿得到的：直接陈述的那条 fact 自己的结构项仍被拆一次（照证明里的上限），关系 fact 从不被挡。
-     一条表里没有的 concept fact，用户用 `have` 陈述出来，照常进表、激活；被挡的只是表里已经存着的那些条目自己。
-     所以它与撞上限的提示里"缺的 concept fact 可以用 `have` 证出来"那句话（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 2 项）不矛盾。
+     一条表里没有的 concept fact，用户证出来并交给包（标 `[extract_concepts]`，或选项开着），照常进表、激活；被挡的只是表里已经存着的那些条目自己。
+     所以它与撞上限的提示里 `prove the ones you need with the attribute extract_concepts` 那句话（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 7 节）不矛盾。
    - 补救只有在那条声明之前调高上限，对库就是重建库；warning 只在建库时印一次，库的使用者看不到。
    - 存下的条目过时（2.3）是"挡了会丢东西"的第二种情形：存着的 `comm_monoid int.monoid` 挡住证明里的同一条 fact，`group int_units` 在那里也出不来。
    - 决定之前摆过的两种做法（裁判与 concept B2 当时建议第一种；他选的是把 frontier 的机制接过来，比第二种更近他原来的意思）：
@@ -518,6 +543,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - 只在一个证明里有效的向前用的规则不存在：`[concept_extraction]` 只在 theory 里登记规则（3.4）。
   所以一个证明里规则是固定的，证明里的每条 fact 都出现在它看得见的每条向前用的规则之后，上下文那一部分从不需要补全；
   声明一条向前用的规则时已有的"早先的 fact"只有 theory 里存下的条目。
+  例外是 `context … begin … end` 这样的块：块里声明的规则登记到背景 theory（`register_extraction` 在 local theory 的各层什么都不做），
+  块打开时由它的 `assumes` 放进上下文部分的东西不会补上这条规则的结果【方案评审读代码】。
 - 一个 concept 的激活列表只在它声明时写一次（2.3）。他 2026-11-20 16:53:37 UTC 的「赞同」（带一个 concept 前提的 `[concept_intro]` 规则不进激活）
   只在上面"要做"的意义上重开。
 
@@ -550,8 +577,10 @@ concept B1 的停机设计（`ai-artifacts/concept_ending_design_report_2026-11-
   声明规则时的那一半还得读一份"每个实例的各个视图节点"的记录，只读存下的条目做不到。
 - 算激活列表时向前用的规则关不关（两份报告都建议关、列表不动）。
   【作者 2026-11-29 12:46:38 UTC：「接受"向前用规则"一节原先把一件没定的事写成了事实："激活列表不因向前规则而变"」。
-  这一句是定了"列表不变"，还是只认可把它改回"没有定的"，concept B2 12:49 UTC 与 2026-11-30 08:43 UTC 问了他，他没有答；所以仍在这里。
-  concept B2 的建议：定成不变，它与他 2026-11-29 10:18:31 UTC 定的"后来声明的 extraction rule 不补进早先的激活列表"是同一条规矩。】
+  这一句是定了"列表不变"，还是只认可把它改回"没有定的"，他没有说。2026-11-30 他把这一条交给了 concept B2
+  【15:53:26 UTC：「> 激活列表不因向前用的规则而变／交给你自决了，最好 run Opus agent team 讨论」】。
+  小组在跑（brief `ai-artifacts/concept_forward_rule_list_2026-11-30/brief.md`，报告将在 `ai-artifacts/concept_forward_rule_list_report_2026-11-30.md`）；
+  concept B1 的看法与 concept B2 此前的建议记在同一个目录的 `views.md`。concept B2 看了报告之后定，并报给他。】
 - 向前用的规则要不要自动同时成为 introduction rule；attribute 是否仍是 `[concept_extraction]`；视图与 local theory 的层次；对用户说的话与 trace 的文案。
 - 3.4 的拒绝文案第 4 句随之改或去掉。
 - concept 的不带前提的子句的结论要不要成为手上的 fact（条件计划第 8 节第 1 项），与这里一起问。

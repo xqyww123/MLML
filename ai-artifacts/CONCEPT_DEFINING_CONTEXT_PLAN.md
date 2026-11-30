@@ -846,8 +846,8 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
     - 上限 `concept_extraction_limit`：完整的列表里的条目不计数，带标记的也不计，所以带标记条目的那些化简不受上限管；
       存下的条目得到后续工作时照旧数 1（作者 2026-11-22 16:15）；
       被上限截断的列表，每个成员各数 1，带标记的在内，不管存没存、闸有没有跳过。
-      【在动：作者 2026-11-30 13:29:31 UTC 向 concept B1 提出改成"每条 concept fact 数 1 加它的列表长度"；
-      那样带标记的条目也都数进去。见 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节。】
+      【上面三行是旧数法。作者 2026-11-30 16:11:48 UTC 直接对 concept B1 定了新数法：每得到一条 concept fact，数 1 加它的 concept 的激活列表的条数；
+      带标记的条目算在条数里，不管存没存、闸有没有跳过。见 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2 节。】
     - 碰到一模一样的条目就挡：不变。family 里不带条件时，低一层成员的节点上的那一条多半就是那个成员自己的 fact，被挡。
     - 存下的条目过时：没有新的种类；已接受的那一种里有一个变得常见的情形，写在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.3。
     - 向前用的规则：存下的条目是进表的 concept fact，向前用的规则看得见；带标记而没有存下的看不见。
@@ -861,7 +861,8 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
     2. 别名被接上了一部分：上面 `zadd` 的例子里，`comm_monoid (group.monoid int_add.group)` 证得出，这个目标里没有 `zadd`，而 `comm_group int_add.group` 仍证不出。
        它是"实例的视图化成来源"的后果，是对的；但那两个结构他 03:22:39 UTC 说要分开，这里等于接上了一部分【报给了他，他 13:35:23 UTC 连同方案批了】。
     3. 带条件的实例而来源漏掉一个参数：theory 层上用户拿到带 schematic 变量的条件。
-  - 代价【他 13:35:23 UTC 批了；数字出自 2026-11-23 的两份研究，Python 模型，没有跑 Isabelle，而且是有 record extension 时数的。
+  - 代价【他 13:35:23 UTC 批了。他批的时候没有看到其中两样，concept B2 15:22 UTC 补报了，他没有答：下面"为测试造的复合结构"的数字；
+    上面"距离"一条里带条件的实例远一步。数字出自 2026-11-23 的两份研究，Python 模型，没有跑 Isabelle，而且是有 record extension 时数的。
     下面取的是这份设计适用的读法：header 的 `where` 整块给一个视图时不改写嵌套的视图项】：
     - 列表变长。HOL-Algebra 译成 67 个 concept：各张激活列表的条目合计 22 → 约 84（今天非空的那些 22 → 32）。
       `Padic_Field`：照计划的译法（构造写成实例，`padic_fields` 不是 concept）18 个 concept 合计 0 → 26，最长的一张 4 条；
