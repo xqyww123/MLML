@@ -1603,6 +1603,8 @@ concept_fact stopped collecting alternative solutions after using concept_intro 
 concept_fact stopped collecting alternative solutions after using concept_intro rules 1 time, so the premises of the theorem it returns may not be the weakest and may thus be unprovable (increase it by "declare [[concept_fact_user_limit = 2]]")
 ```
 
+【2026-11-30：（三）的这份文档要换成新的稿子，新稿还没有报给作者；（四）的七种消息里 T1、T2 随检查去掉，T3 由撞上限的提示取代（短稿报给了作者，没有答），
+T4 至 T7 照旧；另有探测到循环时的提示，作者 2026-11-30 13:20:52 UTC 批了。现行的都在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6、7、9 节。】
 （三）向用户讲 `concept_extraction_limit` 的文档【作者 03:40 UTC：「批准向用户讲 concept_extraction_limit 的文档」】：
 
 ```
