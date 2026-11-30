@@ -11,6 +11,7 @@
 - 所依据的代码：`contrib/concept` 的 `c82988f`，加上 `7230937` 对 `concept_search.ML` 的一处改动（没有步数上限的消条件数在哪里，4.2 第 9 项）（搜索 `concept_search.ML`、类型层 `concept_type.ML`、`concept_intro_table.ML`、`concept_fact.ML`）；
   concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept` 的 `45e26d2`（`src/…` 的路径都在这棵树里）；`contrib/Isa-Mini` 的 `eb8d4ee`；`contrib/auto_sledgehammer` 的 `d840b9a`。
   按函数名说位置，不按行号。
+  结构 `Concept_Intro_Table`（文件 `concept_intro_table.ML`）要改名为 `Concept_Reasoner`（`concept_reasoner.ML`）：作者 2026-11-30 15:32:05 对 concept B1 定的，concept B1 的下一批提交时生效。本文件在那之前沿用旧名，那一批提交后一并改。
 - **缓存排在搜索那一侧另外两批改动之后才实现**（第 9 节）："规则留下的变量取什么值"，与取消 record extension 的重写。每一批提交之后本会话对着新代码重核 4.2；本版写的是 `c82988f` 的样子。
   `c82988f` 那一批（设计在 `CONCEPT_FACT_CACHE_PLAN.md` 第 9 节）带来的、本文件用到的：
   - 一个目标按它的形式连同它那里成立的假设来认；一个条件交给 solver 时是一个子目标，带着它周围的参数与成立的假设。
@@ -440,7 +441,13 @@ val _ =
 
 本包别的改 context 的地方不用管，理由有两种：
 
-- 经"记事实、登记规则"到达的（按命题建了索引的事实上的钩子、attribute `concept_intro`、`concept_extract`）：只在证明文本记事实或登记规则时发生，而表开着的时候前提已经不许这样做。
+- 把 context 的事实或规则放进 intro table 与查找表的几条路：只在证明文本记事实、登记规则时，或调用方明着调一个 ML 函数时发生，而表开着的时候前提已经不许这样做。这几条路是：
+  - attribute `concept_intro`；
+  - 按命题建了索引的事实上的钩子。作者 2026-11-30 15:16:15 对 concept B1 定：选项 `auto_concept_extraction` 默认关，钩子留着，只在选项开着时动作；
+  - 选项关着时由用户或工具明着做：attribute `[extract_concepts]`，与 ML 函数 `extract_concepts: thm list -> Proof.context -> Proof.context`（取代 `concept_extract`；作者 15:32:05 对 concept B1：「就这么定」）。
+    Minilang 在选项关着时经它自己的钩子调这个函数（作者说由 concept B1 的一个 fork 去做）。它发生在一条事实进来的时候，在 6.1 包着的各次 tactic 调用之间，不在它们里面。
+    以后若有地方在一张表开着的期间调它，适用上面那条规矩：新开一张表，或把表拿掉。
+  搜索读的东西不因这些决定而变（还是那张 intro table 与查找表），变的只是事实什么时候进去；键不变。
 - 在从 theory 新造的 context 里做的（一个 concept 的激活清单、声明时的条目、`host_premise`、`Concept_Type.cached`）：那里槽本来就是 `NONE`，外面的表到不了那里；那里的 simp 调用与最外面的搜索各开各的。
 
 给以后新加的地方的规矩（concept B1 的 simproc、消条件的新做法都适用）：一次 tactic 调用之内，交给搜索的 context 里的 intro table 若与"键加上 context 一层的东西"所定下的不一样，就把表拿掉，而且拿掉的动作放在改 context 的那个函数里面。
@@ -606,6 +613,9 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 不包的：经 `raw_apply` 应用的任意 Isar 方法、function 的 pattern completeness 与 termination、`Agent/preprocess.ML` 的预处理。
 它们靠 simp 的入口（4.10）：里面每次 simp 调用各有一张表。
+
+Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_extraction` 关着时，经它自己的钩子调 `extract_concepts`，4.11）不在上面四处里面：它在一条事实进来时做，之后的 tactic 调用拿到的是已经拆好的 context。
+那一步由 concept B1 的一个 fork 写，也会动 Minilang 的文件；两边动手前互相告知改哪里。
 
 ### 6.2 auto_sledgehammer 【已定：表套在一次调用的整体上、重放也带缓存，第 3 节第 16、19 条；包在哪几个入口是实现】
 
