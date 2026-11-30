@@ -11,7 +11,7 @@
 本文件有很多地方靠截断与 extension 的层级（拆的时候剥截断、激活列表沿 major parent 闭合、`sub C G G'` 的 `more` 相等、实例上下文等），
 清单在 `ai-artifacts/concept_no_extension_2026-11-29/inventory_plans.md`。那份设计定了之后本文件照它重写；在那之前不照这些地方施工，也不再整理它们。
 
-由 concept B 会话写并维护。
+由 concept B 会话写。会话 concept B 2026-11-27 分成两个之后：本文件由 concept B2 维护；代码与"assumption destruction 怎样停"的设计归 concept B1，它定的东西转来后由 concept B2 写进本文件。
 作者 2026-11-19 11:20：「此外我建议你从现在开始尽量不要动计划文件了，要把决策写到新的文件中去，旧的计划只留链接」；
 2026-11-20 08:47：「可以进行计划文档的更新与维护了」；
 2026-11-21 02:12：「请现在重写与维护。写后 run Opus agent to proofread 确保没有决策落下或漂移」；
