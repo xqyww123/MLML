@@ -166,7 +166,7 @@
   代价（他这一句接受的）：TAT 对这样的陈述每次求值仍付这份工夫。
 - 包的结构 `Concept_Intro_Table` 改名 `Concept_Reasoner`，文件 `concept_reasoner.ML`
   【作者 15:26:28 UTC：「这个 ML structure 是叫 Concept_Intro_Table 吗？我觉得不是很好，建议 Concept_Reasoner」；15:32:05 UTC：「1. 好」】。
-  随 concept B1 那一批提交时改；在那之前各份计划里仍写旧名字。
+  随 concept B1 那一批改了（`contrib/concept` `40f3dd0`，2026-12-01）。各份计划里还写着旧名字 `Concept_Intro_Table`、`concept_intro_table.ML` 的地方读作新名字。
 - 撞上限的那行提示因此不说"用 `have` 证出来"，说的是用这个 attribute：`… prove the ones you need with the attribute extract_concepts`
   【作者 2026-11-30 15:54:48 UTC 定；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 7 节】。
 
@@ -529,7 +529,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 3. `A concept_extraction rule cannot have a conjunction as its conclusion. Split your rule into one rule for each conjunct`
 4. `A concept_extraction rule cannot have a concept fact as its premise. The "grp ?G" in your rule is taken apart by concept instances`
    后半句没有定【作者 09:15:34 UTC：「The "grp ?G" in your rule is taken apart by concept instances 我还是看不懂你想说什么」；
-   09:25:19 UTC：「那这件先搁置」】：等向前用规则（3.5）有结果；那个功能下整句要改或去掉。代码里印的是上面这一句。
+   09:25:19 UTC：「那这件先搁置」】。代码里印的是上面这一句。
+   向前用规则（3.5）做出来时这一句由本小节末的草稿的第一句取代：那时只有"结论倒着用得了"的引理才被这样拒绝。
 5. `A concept_extraction rule cannot have a conjunction as its premise. The "A ∧ B" in your rule is split before any concept_extraction rule is tried`
    （全称量词的一句同此，写 `a universal quantification`。）
 6. `A concept_extraction rule cannot have a premise that fits any proposition. The ?P in your rule must not be a variable`
@@ -542,24 +543,113 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - `A concept_intro rule cannot have a conclusion that is not a concept fact. The conclusion of your rule must have the form "concept_predicate structure"`
 - `A concept_intro rule cannot have a conclusion about an arbitrary "grp" structure. The ?S in your "grp ?S" must not be a variable`
 
+**向前用规则（3.5）做出来时要的三句，草稿，没有批**
+【出自小组的报告 `ai-artifacts/concept_forward_rule_shape_2026-12-01/report.md` 1.6；concept B1 做声明时的检查时把它们报给作者，可能改字】：
+- 取代上面第 4 句，第一个前提是 concept fact 而结论倒着用得了时印：
+
+`A concept_extraction rule cannot have a concept fact as its premise and a concept fact about the structure "center ?G" as its conclusion. Declare your rule concept_intro, which proves "cgrp (center ?G)" whenever a goal needs it`
+
+- `[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印：
+
+`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Declare your rule concept_extraction to apply it to each fact that matches "fin_domain ?R"`
+
+- 新的一句，规则有两个以上前提、结论是 concept fact、说的是第一个前提里没有的结构变量时印：
+
+`A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?H`
+
 ### 3.5 向前用规则
 
-**本质**：一条第一个前提是 concept fact 的 `[concept_extraction]` 规则（例 `center_comm: grp G ⟹ cgrp (center G)`），
-在每一条它对得上的 concept fact 上向前用一步，把结论加进来，再照常往下拆。
+**本质**：一条关于 concept fact 的引理，倒着搜索用不了它（它的结论没有给搜索留下可查的键），包就在每一条它对得上的 concept fact 出现时向前用一步，
+把结论加进来，再照常往下拆。例 `fd: fin_domain R ⟹ field R`。倒着用得了的引理（`center_comm: grp G ⟹ cgrp (center G)`）只作 `[concept_intro]`，从不向前用。
 
-本节由 concept B2 写【作者 2026-11-28 14:14 UTC：「2. 赞同由你写」】；设计、原型与代码归 concept B1。
+本节由 concept B2 写【作者 2026-11-28 14:14 UTC：「2. 赞同由你写」】；设计、原型与代码归 concept B1。没有实现。
 
 定了的：
 - 要做【作者 2026-11-28 10:54:46 UTC 直接对 concept B1：「"向前用规则"要推进」】。
-  向前用是每条规则用一个 attribute 各自选的；单是一条 `[concept_intro]` 规则仍然不向前用【后半是 concept B1 的读法】。
+- **哪些引理向前用**【concept B1 定，在作者的委托下。他 2026-12-01 12:28:54 UTC 直接对 concept B1，引着它 08:45:34 UTC 的报告里那一节的标题：
+  「> 要你知道的四件事／好的，请你自决／请继续」。那一节的第 1 件的原文：「我现在同意小组的建议：向前用的规则留着，但只给倒着用不了的那一类，
+  方向由一条判据决定。最终由你定，concept B2 会把报告报给你。」concept B1 与 concept B2 把他那句读作也管这第 1 件；
+  concept B2 12:40:46 UTC 把这个读法告诉了他（"这一条现在是 concept B1 在你 12:28 的话之下定的"），他没有另说，12:48:20 UTC 接受了它的第一条代价（下面"代价"）。
+  设计出自一个 Opus 小组的报告 `ai-artifacts/concept_forward_rule_shape_2026-12-01/report.md`（不提交；三个分析、三个攻击、一个裁判）；
+  concept B1 认了报告的 1.1 至 1.4（12:31:57 UTC）；1.6 的文案是草稿，由它报批（3.4）】：
+  - 判据只有一条，就是 `[concept_intro]` 已经在做的那个检查：结论是不是一条 concept fact，并且它的结构项化成形式之后头上不是 schematic 变量。
+    通过的引理只倒着用，写 `[concept_intro]`；第一个前提是 concept fact 而通不过的引理只向前用，写 `[concept_extraction]`。
+    第一个前提是 concept fact 的引理，没有一条两个 attribute 都收；
+    所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
+    （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收，照旧：
+    一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。）
+  - **用向前用的规则，不用 `concept_entailment` 里的行**。另一种做法是允许用户事后往 `concept_entailment`（搜索计划 2.2；每个 concept 给出哪些祖先的那张表）里
+    补一行"每个 `fin_domain` 都是 `field`"，由 `fd` 作证，让搜索倒着查到；concept B1 2026-12-01 上午提过，读了第一个小组的反例后撤回。
+    作者 12:34:48 UTC 对 concept B2，引着"真正要你选的是剩下那几种形状怎么办"：「提交 Opus agent team 进行讨论／也请向我讲一下」。
+    第二个小组（三个分析、三个攻击、一个裁判；报告 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md`，不提交）的结论是不改：
+    五种形状（`fd`、`fdc`、`pg`、结论是关系的 `fr`、只对某些类型成立的 `fdf: fin_domain (R :: ('a::finite) ring) ⟹ field R`）都作向前用的规则；
+    不让用户往表里补行，既不代替规则，也不与规则并用。concept B1 没有异议（13:41:23 UTC 的回信）。理由【报告第 0、3、6 节，论证的】：
+    - 行只装得下 `fd` 一种；另外四种改用行就得用户每次手写，与他 2026-11-29 06:25:09 UTC 的「停机检查尽力而为但不能牺牲功能」不合。
+    - 装得下的那一种，行也省不掉向前的那一半：`field` 的 header 假设在一个构造上的东西（`abel (units \<S>)`）只在 `field` 的激活列表里，没有倒着用的规则给出它；
+      所以补了行，包仍要在 `fin_domain t` 出现时用 `field` 的列表，循环的问题原样还在（三种做法各有代价，报告第 3 节）。
+    - 两样都做，比只用规则多得到的只在三处：循环被扣之后的下一层（一条倒着用的规则就补上，下面 `hd`）；没有带向前规则的遍历跑过的地方（下面"代价"）；
+      被 theory 层上限拦下的工作（他定了以后要接着做）。多付的是第二项 theory 数据与它的闭包、每个目标多几个候选、一种要他定的声明方式，
+      并且"第一个前提是 concept fact 的引理没有一条两个 attribute 都收"不再成立。
+    - 以后若重开，报告第 4 节给出了不破坏任何不变式的那一种形式：用户补的行另存一项 theory 数据，只在搜索的匹配判断"条目的 concept 给不给出目标的 concept"时读；
+      `concept_entailment` 本身、沿 parent 边的那一个函数、向前的一侧全都不变。
+    "现在不补行，以后在实际使用里碰到它能补的损失再重开"在问他（下面"在问作者的"）。
+  - **怎样声明**【作者定】：向前用的规则用 `[concept_extraction]`【2026-12-01 12:39:27 UTC，对"向前规则用哪个 attribute 声明"：「赞同 [concept_extraction]」】；
+    `[concept_extraction]` 写在本该是 introduction rule 的引理上时报错并提示改用 `concept_intro`，不悄悄把它登记成 introduction rule
+    【他同一条问：「且 `[concept_extraction]` 会自己决定是作为前向规则还是不需要，普通的 intro rule 即可，对吗？」；
+    12:48:20 UTC，对"报错并提示（concept B2 的建议），还是自动登记成 intro rule"：「按你建议来」】。
+    `[concept_extraction]` 自己分得清的只是：第一个前提是 concept fact 的是向前用的规则，不是的是普通的 extraction rule。
+    这处报错他后来又定了一次，仍是报错
+    【13:32:08 UTC，引着 concept B2 13:17:34 UTC 那张表里"第一个前提是 concept fact，结论以常量开头（grp G ⟹ cgrp (center G)）"一行：「好的，那就继续报错」。
+    concept B2 读作它取代他 13:28:45 UTC 的「定，两个 attribute 可以同写；同写时不报」，13:32:51 UTC 把这个读法告诉了他，他没有另说】。
+  - **结论不是 concept fact 的那一种允许向前用**【concept B2 定，在他的委托下：12:39:27 UTC「允许是好的，但我担心有代价。我交给你自决了」；
+    定在第二个小组的报告之后，报告的建议相同，concept B1 没有异议；13:40:53 UTC 连同下面的代价报给了他】。
+    代价：这种引理的结论里造了新结构、又有 extraction rule 把它变回前提那个 concept 的 fact 时，转一圈被扣，带循环的 warning
+    （`fr: grp ?G ⟹ sub cgrp (center ?G) ?G` 配上 `e: sub ?C ?H ?G ⟹ ?C ?H`：得到 `sub cgrp (center G) G`、`cgrp (center G)`、`grp (center G)`，在那里 `fr` 被扣）。
+    这与他 13:32:08 UTC 定报错的 `center_comm` 是同一种循环；区别在退路：`center_comm` 有 `[concept_intro]` 这一种更好的写法，结论是关系的引理没有。
+    拒绝它的话，用户要为每个构造、每条由它推出的关系各写一条 `[simp]` 引理（如 `normal_sub (center G) G`）【第二个小组的攻击 3 第 5 节，论证的】。
+  - 向前用的引理的结论因此是两种之一。
+    一种是 concept fact，说的是第一个前提的结构项里的一个结构变量：那个项自己（`fd`；带别的前提也行，`fdc: domain R ⟹ finite (carrier R) ⟹ field R`），
+    或它的一部分（把一个构造拆开，`pg: group (prod ?G ?H) ⟹ group ?G`）。
+    另一种不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`）；它的产物由 extraction rule 接着拆。
+  - 各种形状在两个 attribute 下：
+
+    | 引理（除末行外第一个前提都是 concept fact） | `[concept_intro]` | `[concept_extraction]` |
+    |---|---|---|
+    | 结论是 concept fact，结构项以常量开头（`center_comm`、`units_group`、`C ?S ⟹ D (C.q ?S)`） | introduction rule，照旧 | 拒绝，文案说出 `concept_intro` |
+    | 结论是 concept fact，说第一个前提里的一个结构变量（`fd`、`fdc`、`pg`） | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
+    | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用 |
+    | 结论是 concept fact，说一个第一个前提里没有的变量（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`） | 拒绝，已批的文案 | 拒绝（新文案） |
+    | 第一个前提不是 concept fact（`sub ?C ?H ?G ⟹ ?C ?H`） | 照旧 | 普通的 extraction rule，照旧 |
+
+  - 结论以常量开头的引理倒着用就够：搜索按那个常量找得到规则，每一层都证得出（`cgrp (center (center G))` 由 `center_comm` 用两次证出，不转圈，没有 warning）；
+    规则登记时结论已经被拆过一次，结论的列表给出的东西带着规则的前提存下了（2.2），所以结论的部件也证得出。
+  - 新的一处拒绝【concept B1】：结论是 concept fact 时，它的结构项头上的变量必须出现在第一个前提里；
+    否则产物的头是 schematic 变量、被丢掉，规则永远给不出东西。把关系写在前面的 `iso ?G ?H ⟹ grp ?G ⟹ grp ?H` 是普通的 extraction rule，照旧。
+  - 放过的一个角落：结论的结构项应用了一个来自第一个前提的变量（`grp (mk ?F) ⟹ grp (?F 0)`）。`[concept_intro]` 拒绝它；向前用时没有拒绝它的理由。
+    所以"向前用的规则从不造出结构项"不成立，本节不这样说。
+  - 在 concept 的块里：`lemma (in fin_domain) fd [concept_extraction]: "field \<S>"` 登记到 theory，导出成 `fin_domain ?S ⟹ field ?S`；
+    它相当于事后证明的 `sublocale fin_domain ⊆ field`。证明里写 `[concept_extraction]` 照旧报错（3.4）。
+    E 区不抄 `[concept_extraction]` 的规则；导入经 `add_system_entries`，向前用的规则在那里本来就起作用。
+  - 闸不为向前用的规则放松（下面"一次激活里"）。2026-11-28 那版设计里层次上的检查留着（下面）；声明时补全的两步都留着；计数与循环照 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2 节、5.7。
+  - 没有采纳的（各自的反例在第一个小组的报告第 4 节）：什么形状都可以由用户选成向前用（本节此前的设计：`center_comm` 向前用只给一层，
+    每条 `grp` fact 上一条关不掉的 warning，下一层不在手上）；只收"结论就是前提的结构项"（`pg` 与结论是关系的引理两个 attribute 都不收）；
+    由 `[concept_intro]` 自己认形状（结论不是 concept fact 的仍要 `[concept_extraction]`，向前用的规则于是有两个入口）；
+    不要向前用的规则、让用户往 `concept_entailment` 里补行（上面"用向前用的规则，不用 `concept_entailment` 里的行"）。
 - 声明这样一条规则时，已经存下的条目要补上它的结果
   【同一条：「为这类规则放宽 11-27 04:25 的「后来的声明不重做早先 fact 的激活」」】。别的东西仍照 2.3：存下的不重做。
-- 怎样不让它不停（如 `grp G ⟹ grp (center G)`）由小组迭代设计，他不逐项定
+- 怎样不让它不停（2026-11-28 那时的例子是 `grp G ⟹ grp (center G)`；这条引理现在只作 `[concept_intro]`）由小组迭代设计，他不逐项定
   【作者 2026-11-28 11:07:11 UTC，对"一条链上这类规则至多用一步"：「我感觉代价有点大，对功能性是有影响的；但我不确定。我不是很想做决定，
   我建议你启动 Opus agent team 去迭代设计与讨论，寻找最佳最优雅的方案」】。
   它并进了 assumption destruction 怎样结束的设计，归 concept B1。结果在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 5.7：
-  向前用的规则的步进循环探测的一段，转回自己身上的规则只转一圈（`assume "grp G"` 与 `center_comm` 得到 `cgrp (center G)` 后停）；
-  "一条链上这类规则至多用一步"不做。它的代价他批了【2026-12-01 05:52:59 UTC 直接对 concept B1，原话在那份文件 5.7】。
+  向前用的规则的步进循环探测的一段，转回自己身上的规则只转一圈；"一条链上这类规则至多用一步"不做。
+  它的代价他批了【2026-12-01 05:52:59 UTC 直接对 concept B1，原话在那份文件 5.7】。
+  规则的范围收窄之后，典型的循环是"规则加上列表的一条条目"：`hd: grp G ⟹ has_derived G`，`has_derived` 的定义给出 `grp (derived \<S>)`；
+  `assume "grp G"` 得到 `has_derived G` 与 `grp (derived G)`，探测在那里扣下 `hd`，`has_derived (derived G)` 不在手上，有一条 warning；
+  要下一圈，把 `grp (derived G)` 交给包【concept B1 2026-12-01 08:45:34 UTC 报给了他，他 12:28:54 UTC 交给它自决】。
+  `has_derived (derived G)` 证不证得出，看用户有没有给这一圈写倒着用的规则：没有时证不出；
+  有 `dr [concept_intro]: grp ?G ⟹ grp (derived ?G)` 时每一层都证得出：登记 `dr` 时它的结论被拆、向前用的规则开着，`hd` 在那里存下 `grp ?G ⟹ has_derived (derived ?G)`
+  【第二个小组的报告第 3 节，论证的；concept B1 2026-12-01 13:41:23 UTC：照它读是对的，要 5.7 的条件 3 照它当时的裁定改（那份文件 5.7），
+  做 5.7 时是必过的测试；没有跑过。13:40:53 UTC 报给了他】。
 - **概念上可以把激活列表与向前规则说成一件事：激活列表就是"定义给出的那些向前规则，预先算到头的结果"。实现上留着列表**
   【作者 2026-12-01 06:57:10 UTC：「赞同概念上可以把它们说成一件事：激活列表就是"定义给出的那些向前规则，预先算到头的结果"。实现上留着这张表」】。
 - **激活列表不因用户声明的向前规则而变**【concept B2 定，在他的委托下：2026-11-30 15:53:26 UTC「> 激活列表不因向前用的规则而变／交给你自决了，最好 run Opus agent team 讨论」。
@@ -578,8 +668,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   - 规则在 fact 出现的地方起作用（下面"一次激活里"）。
   - 理由：这类规则无论如何要在 fact 出现时用，有两种情形列表管不到。
     规则声明在 concept 之后时，它不补进早先的列表（2.3）。
-    规则只对得上实例上的形式时，列表里的条目在变量上对不上它：`qz: grp (quot ?G ?N) ⟹ cgrp (abel (quot ?G ?N))`，`X` 的列表里是 `grp (X.Q ?S)`；
-    到了实例 `x0`，`X.Q x0` 化成 `quot G0 N0`，才对得上。
+    规则只对得上实例上的形式时，列表里的条目在变量上对不上它：`pg: group (prod ?G ?H) ⟹ group ?G`，`X` 的列表里是 `group (X.P ?S)`；
+    到了实例 `x0`，`X.P x0` 化成 `prod G0 H0`，才对得上【那份报告的例子用的是一条结论以常量开头的规则，它现在只作 `[concept_intro]`；concept B2 换成了这一条】。
     既然 fact 出现时的那一步少不了，再把结果写进列表就是第二套机制（声明规则时与合并时补全每张列表、每张抄了它的列表、每条按旧列表存下的条目），用户什么都不多得；
     写进去的条目要么是重复的，要么让循环多转一圈；列表还会取决于规则与 concept 谁先声明。
 
@@ -590,35 +680,42 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   例外是 `context … begin … end` 这样的块：块里声明的规则登记到背景 theory（`register_extraction` 在 local theory 的各层什么都不做），
   块打开时由它的 `assumes` 放进上下文部分的东西不会补上这条规则的结果【方案评审读代码】。
 - 一个 concept 的激活列表只在它声明时写一次（2.3）。他 2026-11-20 16:53:37 UTC 的「赞同」（带一个 concept 前提的 `[concept_intro]` 规则不进激活）
-  只在上面"要做"的意义上重开：规则向前用，但不进列表。
+  照字面成立，没有例外：`[concept_intro]` 规则从不向前用，也不进列表；向前用的是 `[concept_intro]` 收不下的引理。
 
-**设计**【没有实现。委托给 concept B2 的只有上面"列表变不变"那一问。规则在哪里起作用、声明时与合并时怎样补全，出自那份报告，属于 concept B1 的设计：
+**设计**【没有实现。委托给 concept B2 的是两问：上面"列表变不变"，与结论不是 concept fact 的引理要不要向前用（上面）。
+规则在哪里起作用、声明时与合并时怎样补全，出自 2026-11-30 那份关于列表的报告，属于 concept B1 的设计：
 循环裁决以它为底（裁决 2.3 的第 3 处缺口）；concept B2 2026-12-01 06:38 UTC 告诉了 concept B1 它写在这里（"有错才需要回"），它 06:58 UTC 的回答没有提这一部分。
-怎样数、怎样停归 concept B1（`CONCEPT_DESTRUCTION_ENDING_PLAN.md`）。下面的代价作者还没有批】。
+怎样数、怎样停归 concept B1（`CONCEPT_DESTRUCTION_ENDING_PLAN.md`）。下面的代价，除了收窄的第一条（他 12:48:20 UTC 接受），作者还没有批】。
 
-走一遍的例子：`center_comm: grp G ⟹ cgrp (center G)`；concept `X` 的 header 里有 `grp (X.G \<S>)`；实例 `x0 : X`，`X.G x0` 化成 `G0`。
-1. 次序一：规则、concept、实例。声明 `X` 时算它的列表，向前用的规则关着：`X ?S ⟹ grp (X.G ?S)`。
-2. 声明 `x0` 时在 theory 层从 `X x0` 做一次遍历。激活把那条条目实例化、化成 `grp G0`、放进表；`grp G0` 是一个节点。
-3. 在这个节点上用 `center_comm`：产物 `cgrp (center G0)` 进表，用 `cgrp` 的列表激活。
-4. 在 `cgrp (center G0)` 上 `center_comm` 经蕴含表（`cgrp ?S ⟹ grp ?S`）还对得上；循环探测判定这一圈重复下去无穷变大，扣下它。
-   theory 里存下 `grp G0`、`cgrp (center G0)` 与 `cgrp` 的列表给出的。
-5. 次序二：concept、实例、规则。`X` 的列表与第 1 步的是同一张。声明 `x0` 存下 `grp G0` 等，没有 `center_comm` 的产物。
-6. 声明 `center_comm` 时对存下的条目做同一件事：在 `grp G0` 上做出 `cgrp (center G0)`，从它起做一次 theory 层的遍历，链上先放着 `center_comm`；同样被扣。存下的与次序一相同。
-7. 证明里 `assume "X y"`（交给了包）两种次序下都得到 `grp (X.G y)` 与 `cgrp (center (X.G y))`：列表相同，规则在 fact 出现时起作用。
+走一遍的例子【报告第 0 节，论证的】。`fin_domain` 与 `field` 是同一个类型上的两个 concept，谁也不给出谁；`fd [concept_extraction]: fin_domain R ⟹ field R`；
+concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 parent 是视图 `ofd.fin_domain`，列表里有带标记的条目 `fin_domain (ofd.fin_domain ?S)`。
+1. 声明 `fd`：它的结论说的是 `?R`，一个 schematic 变量，搜索没有键可以找到它，所以它是向前用的规则。写成 `[concept_intro]` 会被拒绝，文案提示 `concept_extraction`。
+2. 证明里 `assume "fin_domain R"`（交给了包）：`fd` 对上，`field R` 进表，用 `field` 的列表激活；它在手上。
+3. 声明 `ofd`：算它的列表时向前用的规则关着，列表里没有 `field` 的东西。登记它的视图规则 `ofd ?S ⟹ fin_domain (ofd.fin_domain ?S)` 时向前用的规则开着，
+   `fd` 做出条目 `ofd ?S ⟹ field (ofd.fin_domain ?S)`，存下。`fd` 若声明在 `ofd` 之后，声明 `fd` 时的补全存下同一条。
+4. 证明里 `assume "ofd S"`：带标记的条目在闸后面，不实例化，`fd` 什么都看不见。目标 `field (ofd.fin_domain S)` 仍证得出：
+   它的键是 `ofd.fin_domain`，照字面对上第 3 步存下的条目，前提 `ofd S` 在手上。它证得出，但不在手上。
+5. 实例 `x0 : ofd` 接在 family 成员 `zp : fin_domain` 上，`ofd.fin_domain x0` 化成 `zp`：激活 `ofd x0` 把带标记的条目实例化、化成 `fin_domain zp`，
+   它是一个节点（存不存都是）；`fd` 在那里做出 `field zp`，连同它的列表存下。目标 `field (ofd.fin_domain x0)` 化成 `field zp`，表里有。
+6. `fd` 声明在 `x0` 之后时，声明 `fd` 的补全在存下的 `fin_domain zp` 上做出同样的东西。
 
 **一次激活里**（各处一样）。对一条放进表的、新的 fact `C t`，`C` 的列表的每一条：
 - 不带标记的条目：照旧；它的结果是一个节点。
 - 带标记的条目，而条目或 `t` 里有实例常量：实例化、化成形式。存不存照 defining-context 计划第 2.3 节的比较；不管存不存，它化成的形式是一个节点。
-- 带标记的条目在闸后面（条目与 `t` 里都没有实例常量）：只在这种时候实例化——有一条向前用的规则，它的前提的 concept 是这条条目的 concept，或是它在同一个项上的祖先。
-  不化成形式（那里形式就是实例本身，这正是闸的理由）。它是一个不放进表的节点。别的闸后面的带标记条目照旧什么都不做。
-  它改动作者 2026-11-30 13:35:23 UTC 批的一条代价（`assume "ring R"` 时带标记的条目什么都不做）；concept B1 同意，前提是那份文件 5.7 条件 1 的约定；在问他（下面第 1 项）。
+- 带标记的条目在闸后面（条目与 `t` 里都没有实例常量）：照作者 2026-11-30 13:35:23 UTC 批的，什么都不做；有没有向前用的规则都一样。
+  向前用的规则在那里看不见它。结论是 concept fact 的规则，它的结论在那里证得出而不在手上（上面例子的第 3、4 步；论证的，要跑才定）。
+  结论是关系的规则，那条关系在那里既不在手上也证不出：搜索不证关系，登记视图的规则时存下的只是 extraction rule 从它接着拆出来的 concept fact
+  【第一个小组的报告 5.4 第 3 项，论证的】。
+  为向前用的规则放松闸（把这样的条目实例化成一个不放进表的节点）不做【concept B1 定，同上】。
 - 每个节点上，对得上的那一批向前用的规则都用，产物是下一轮第一阶段的节点。表里已有一模一样的条目的节点不做这一批（那条条目已经得到过它们）；
   一次遍历的根是例外，它总是做（那份文件 5.7 的修补；根是用户再要一次这条 fact 的结论的地方）。
 - 一批只在有规则对得上时才开始；没有规则对得上的列表的条目什么都不开始，它的代价只是列表条数里的那一条。
 - 不放进表的节点不是新的种类：关系 fact 本来就是节点而从不是条目。
 - 算列表之外，向前用的规则还在两处关着：selector Simpset 里面；落在一条登记的规则自己的变量上的 fact。
 - 声明 concept 时登记的各个视图（2.2）经 `add_system_entries` 进表，那里向前用的规则开着：
-  `X` 有一个到 `grp` 的视图 `X.q` 时，条目 `X ?S ⟹ cgrp (center (X.q ?S))` 存下，不管 `center_comm` 声明在 `X` 之前（登记时得到）还是之后（声明规则时补上）。
+  条目 `ofd ?S ⟹ field (ofd.fin_domain ?S)` 存下，不管 `fd` 声明在 `ofd` 之前（登记时得到）还是之后（声明规则时补上）。
+- 层次上的检查（2026-11-28 那版设计的，留着）：一条规则不用在 fact `D′ t` 上，若它的结论是同一个结构项上的 `E t`，而 `E` 就是 `D′` 或 `D′` 的祖先。
+  没有它，`fdc: domain R ⟹ finite (carrier R) ⟹ field R` 会在每条 `field t` 上放一条更弱的 `finite (carrier t) ⟹ field t`，并在它之下把 `field` 的整张列表再激活一遍。
 
 **声明一条向前用的规则时**（补全存下的条目）：
 - 在一次 `register_theory` 调用里做完，算在调用之前的 theory 上（2.1）。
@@ -633,7 +730,9 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - theory 开头的一个钩子（`Theory.at_begin`）为每个 parent 的条目补上别的 parent 的向前规则的结果；做的是声明规则时的同一件事。
   它读一项新的 theory 数据："哪些向前规则的结果，每条存下的条目都已经得到过"：声明时加进规则的键，合并时取交。记录里有了全部规则，钩子就什么都不做。
   先例：Isabelle 的 `Plugin`，与内核在 `Theory.at_begin` 里补全 class relation 的做法。
-- 不在合并时补的话：C 导入 A（规则 `opp_grp`）与 B（实例 `zb : grp`），C 里 `assume "grp zb"` 碰到存下的一模一样的条目、不再拆，C 里的证明永远得不到 `grp (opp zb)`。
+- 不在合并时补的话：C 导入 A（规则 `fd`）与 B（实例 `zb : fin_domain`）；`field zb` 在哪个 parent 里都没有存下，
+  C 里的目标 `field zb` 证不出，除非用户把 `fin_domain zb` 再交给包一次（遍历的根总是做那一批向前用的规则，上面）
+  【那份报告的例子用的是一条结论以常量开头的规则，它现在只作 `[concept_intro]`；concept B2 换成了这一条，论证的】。
 
 **结果随声明的次序变不变**。自己会停、没有碰到上限的运行：不变，下面头四种除外。碰到上限或有循环被剪时：可以变。哪里都不会存下错的 fact。
 - 实例处的形状：先于实例声明的规则的产物带着实例的 `of_concept` 的前提，后于实例声明的带着实例的条件；两者都对。
@@ -642,17 +741,41 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - `concept_instance` 判断宿主前提用的是那一刻的规则：后来的向前规则本可让某条宿主前提变得多余，那条前提仍留着。
 - 碰到上限时：声明规则时的补全是每条存下的条目一个计数，实例自己的那次运行是每条陈述一个计数，所以"规则后声明"可以存得更多。
 - 有循环被剪时：存下的条目不带链，从一条向前规则造出的条目起做的补全可以多转一圈。
-  `cz: grp G ⟹ grp (center G)` 先于实例 `zx`、`ow: grp G ⟹ grp (opp G)` 后于它时，比两条规则都先声明多存一条 `grp (center (opp (center zx)))`。在问他（下面）。
+  例【concept B2 推的，小组没有走过这个例子】：`hd: grp G ⟹ has_derived G`（列表里有 `grp (derived ?S)`）先于实例 `zx`，
+  `ho: grp G ⟹ has_opp G`（列表里有 `grp (opp ?S)`）后于它。声明 `ho` 时从存下的 `grp (derived zx)` 起补全，那次遍历的链上只有 `ho`，不知道 `grp (derived zx)` 是 `hd` 造的；
+  于是 `hd` 在 `grp (opp (derived zx))` 上被当成第一次用，比两条规则都先声明多存 `has_derived (opp (derived zx))` 与 `grp (derived (opp (derived zx)))`。在问他（下面）。
 所以哪份计划都不该不带这些限定地说"结果不随次序变"。
 
-**代价**【没有量，作者没有批】：
+**代价**【没有量】：
 - 每次激活，每个结果查一次有没有对得上的向前规则。一条只做弱化的规则（`cgrp G ⟹ kc G`）在每条对得上的 fact 上付一批与一个产物；写进列表的话只是列表的一条。
 - 每声明一条这样的规则：从它够得着的每条存下的条目起各做一次遍历，外加把每条存下的条目的列表里相关的带标记条目实例化、化成形式。激活口子的裁决要求先数这一项。
 - 每个 theory 开头的钩子：各 parent 一致时便宜；parent 的向前规则不同时，等于为每个 parent 的条目各做一次声明的工作。多一项 theory 数据。
 - 上面随次序变的各种。
+- 第二个小组点出的三条【它的报告 8.4，论证的；2026-12-01 13:40:53 UTC 报给了他，没有请他批】：
+  - 没有带向前规则的遍历跑过的地方，`fd` 这种规则的结论证不出：前提之下化成形式时与 selector Simpset 里面（向前用的规则在那里关着）；
+    被 theory 层上限拦下的工作，在"接着做被拦下的工作"（3.3 第 4 项）做出来之前。
+  - 带条件的产物（`cring ?R ⟹ maximal ?I ?R ⟹ field (quot ?R ?I)`，由 `fd` 在一条 `[concept_intro]` 规则登记时做出）把那些条件直接记成 `field` 的条件，
+    `fin_domain` 到 `field` 的那一步不计进 leap；带条件的方案的排序因此可以与他的「每一个 gap 都是一个 leap」（搜索计划）有出入。
+  - xOF 不会用一条 `fin_domain` 的 fact 去填 `field` 的前提；用户写 `[OF fd[OF h]]`。
+- 把向前用的规则收窄到"倒着用不了的引理"让用户少得到的（第一个小组的报告 5.4）。
+  这一收窄放宽了他 2026-11-29 06:25:09 UTC 的「停机检查尽力而为但不能牺牲功能」（那份报告 5.2）；"这是放宽那一句"本身在问他（下面"在问作者的"）。
+  - 结论以常量开头的引理从不给出手上的 fact：它的结论不是 `blast`、`auto` 的 safe introduction rule；用户要它在手上时，把它陈述出来并标 `[extract_concepts]`。
+    作者 2026-11-28 08:51:53 UTC 说过向前用 `grp G ⟹ grp (center G)` 这类规则「很强大」，同时要求拦住它无意义的循环；照现在的设计它不能向前用，那个循环也就不会有。
+    **他接受了**【2026-12-01 12:48:20 UTC：「接受结论以常量开头的引理（center_comm 这类）不会自动在手上」】；他 13:32:08 UTC 定回继续报错之后，这条代价仍在。
+  - theory 层的这类引理若写在视图上，或写在某个实例的 `rewrites` 等式会改写掉的常量上，在形式挪动的实例上对不上
+    （`units_group` 在有 `units int.monoid = int_units` 的实例上证不出 `group int_units`）。concept 的块里的引理由 E 区在自动导入处抄，不受影响。
+    这要等激活口子的裁决第 8 节第 4 项那个没有定的方向做出来才没有。
+    它比报告写的窄：作者 2026-12-01 12:50:20 UTC 在会话 concept 0 里定了「采用目标也按它写出来的样子查表」
+    （`CONCEPT_NO_EXTENSION_PLAN.md`；通知 `ai-artifacts/concept_no_extension_2026-11-29/notice_7.txt`；本会话在那边的记录里核了原话）。
+    所以目标照原样写成 `group (units int.monoid)` 时按 `units` 查得到规则，证得出；
+    对不上的只剩目标到达时已经是改写后的样子：用户直接写 `group int_units`，或它是 simp 已经化简过的一个条件。
+    在 `simp`、`auto` 里条件到达时通常已经被改写，所以在起了别名的实例上这是常态，不是少数情形（concept B2 12:58:18 UTC 对他这样更正过）。
+  - 闸后面：结论是 concept fact 的规则，结论证得出而不在手上；结论是关系的规则，那条关系既不在手上也证不出（"一次激活里"）。
+  第一条他接受了（上面）。第二条他 12:48:20 UTC 说「讲一下」；讲过之后他没有说接受与否，13:13:20 UTC 要一个小组讨论"声明时补全"（下面"在问作者的"第 2 项）。
+  第三条没有单独问他。经过列表条目的循环只转一圈（上面 `hd`）是 concept B1 报给他的，他 12:28:54 UTC 交给它自决。
 
 2026-11-28 的那版设计（报告 `ai-artifacts/concept_forward_rule_composition_design_2026-11-28.md`）里留下来的只有框架：
-向前用的规则是 concept fact 上的一步；声明时与合并时补全存下的条目；层次上的检查；同时登记成 introduction rule 这一问。
+向前用的规则是 concept fact 上的一步；声明时与合并时补全存下的条目；层次上的检查。
 它的"一条链上至多一步"的标记、规则形式上的检查、存下的条目的那个字段都不做（它们拒掉规则本来给得出的推导，与作者 2026-11-29 06:25:09 UTC 的"不牺牲功能"不合）。
 
 **列表的条目与向前用的规则，在 assumption destruction 里哪里一样、哪里不一样**
@@ -662,33 +785,29 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   两种步都进循环探测的一段。
 - 不一样的，都出自"列表是预先算到头的"：列表的结果不再激活，规则的产物是一条全新的 fact；到了上限整张列表照样用完，规则的一批可以被拦下；
   探测到循环时列表的条目从不被扣、从不被问，规则可以被扣；后来声明的规则给存下的条目补结果，列表从不改。
-- 眼下还不一样、要他批了才一样的一处：闸（下面第 1 项）。
+- 闸：带标记的条目在闸后面不实例化，向前用的规则在那里看不见它（不放松，上面）。
 
-**在问作者的**（2026-12-01 07:20 UTC 的状态；他 2026-12-01 的话在本会话）：
-1. 闸为向前用的规则放松（上面"一次激活里"第三条），它改动他 2026-11-30 13:35:23 UTC 批的一条代价。
-   2026-11-30 16:44 UTC 提过一次，16:49 UTC 搁下（concept B1 指出那时的循环探测管不住这一步）；循环裁决之后 concept B1 同意。
-   2026-12-01 06:58:18 UTC 用 `units_group: monoid M ⟹ group (units M)` 与 `assume "group G"` 重新问了他，建议批。
-   他 07:16:03 UTC 反问这个例子（下面第 3 项）；concept B2 换了例子：`fd: fin_domain R ⟹ field R`，concept `ofd` 以 `fin_domain` 为 parent，
-   列表里有带标记的条目 `fin_domain (ofd.fin_domain ?S)`。不放松的话 `assume "ofd S"` 时 `fd` 看不见这条条目，`fd` 又不能倒着用，
-   `field (ofd.fin_domain S)` 得不到，而直接写 `assume "fin_domain (ofd.fin_domain S)"` 却得得到。他还没有答。
-2. 上面"有循环被剪时多转一圈"：他 05:54:02 UTC 问背景，concept B2 用 `cz`、`ow`、`zx` 讲了一遍，建议接受；他还没有答。
-   不接受的话，要给每条存下的条目加一份"它是哪些规则造的"的记录，并定出合并两个 theory 时它怎样合；小组认为这比多一条真的 fact 贵。
-3. **哪些规则才需要向前用**。他 07:16:03 UTC，对 `units_group`：「这条规则为什么是前向规则？为什么需要是？我感觉作为普通的 intro rule 就够用了？看见 units 就作用此规则然后找 monoid？」；
-   07:16:32 UTC：「在我们放弃了 record extension 后还有任何前向规则的必要吗？」
-   concept B2 的建议（自己的推理，没有小组查过；设计归 concept B1；他还没有答）：
-   - 结论的结构项以常量开头的规则（`units M`、`center G`）不需要向前用，`[concept_intro]` 就够。
-   - 倒着用不了的只有一种形状：结论的结构项就是第一个前提的结构项，如 `fd: fin_domain R ⟹ field R`；`[concept_intro]` 拒绝这种结论（3.4 末的第二句）。
-     它相当于 locale 里事后证明的 `sublocale`。
-   - 取消 record extension 之前还有一种：结论说结构的 parent 那一部分，剥掉截断就是那个变量本身；取消之后 parent 是视图（`ring.monoid R`），以常量开头，可以是普通的 intro rule。
-   - 所以建议向前用的规则只收那一种形状，把 `units_group`、`center_comm` 这类声明成向前规则时拒绝、提示改用 `[concept_intro]`。
-     循环仍然可能（规则 `grp G ⟹ has_derived G`，而 `has_derived` 的列表里有部件 `derived G` 又是 `grp`），所以 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 5.7 仍要；
-     代价是 `grp G ⟹ grp (center G)` 这类规则不再能向前用（他 2026-11-28 08:51:53 UTC 提过它）。本节的例子 `center_comm` 若采纳这条就不再是向前规则。
+**在问作者的**（2026-12-01 13:56 UTC 的状态；他 2026-12-01 对 concept B2 的话在本会话）：
+1. 上面"有循环被剪时多转一圈"：concept B2 建议接受；他 05:54:02 UTC 问了背景，还没有答。要用现在的例子（`hd`、`ho`、`zx`）从头再讲一遍。
+   不接受的话，要给每条存下的条目加一份"它是哪些规则造的"的记录，并定出合并两个 theory 时它怎样合；小组认为这比多出的真的 fact 贵。
+2. 上面"代价"里收窄让用户少得到的第二条（theory 层的这类引理在会改写结论里的常量的实例上对不上）：12:49:36 UTC 讲给了他。
+   他的概括【13:12:23 UTC】：「这不就是相当于 `group int_units` 自动证明不了，用户得手动证明吗？」；13:12:37 UTC：「我有办法不接受吗？」。
+   concept B2 列了三条路（声明 `rewrites` 等式时包自己补一份；搜索把等式倒过来用；重新允许这类引理向前用），他 13:13:20 UTC：「run Opus agent team 讨论一下 声明时补全」。
+   小组在跑（Workflow `wf_b59e9987-c54`；任务书与报告在 `ai-artifacts/concept_rewrites_completion_2026-12-01/`）；等它回来再请他定。
+   "重新允许这类引理向前用"：他 13:32:08 UTC 定了继续报错，concept B2 读作这条路也就不走。
+   "搜索把等式倒过来用"：他 2026-11-30 03:35:35 UTC 在会话 concept 0 里否过（「确认三问都不做」，三问是"搜索里留多少按等式接"分成的）。
+3. 不让用户往 `concept_entailment` 里补行（上面"用向前用的规则，不用 `concept_entailment` 里的行"）：concept B2 13:40:53 UTC 报了第二个小组的结论，
+   问他"现在不做，以后在实际使用里碰到它能补的损失再重开"同意与否；他问了这张表是什么、做与不做各有什么好处与代价，concept B2 答了，建议直接定"不做"；他还没有答。
+4. 收窄放宽了他 2026-11-29 06:25:09 UTC 的那一句（上面"代价"）：内容他已经定了（12:48:20、13:32:08 UTC），"这是放宽那一句"没有单独对他说过。
 
 没有定的：
 - 上面的代价。
 - 小组读不出来、没有人定的【那份报告第 7 节】：合并处的钩子用哪个 `concept_extraction_limit` 的值、warning 印在哪里、被上限拦下的工作怎样；
   前提里写着 selector Simpset 会改写的常量的规则（`grp (X.G ?S)`）要不要也对着条目化成形式之前的实例去匹配（激活口子的裁决要为这类规则建一份索引）；
-  `concept_instance` 判断宿主前提时用不用向前规则；声明规则时的工作量、闸后面那次实例化的时间、真实的库上后声明的规则多出多少条目，都没有量。
+  `concept_instance` 判断宿主前提时用不用向前规则；声明规则时的工作量、真实的库上后声明的规则多出多少条目，都没有量。
+- 第二个小组读不出来的【它的报告第 10 节】：上面 `dr` 的补救要跑一次才定（做 5.7 时的测试）；那一批匹配规则的前提时要查 sort
+  （`fdf` 在 `int ring` 上什么都不该给；做那一批时的一个单元测试，concept B1 记下了）；
+  让用户往 `concept_entailment` 里补行能补的那些损失在实际使用里有多常见、五种形状的引理各有多少，没有人数过。
 - 一个没有定的方向（小组留给 concept B1 与 concept E，现在不问作者；裁决第 8 节第 4 项）：把这份设计做成也补全陈述在视图上的 `[concept_intro]` 规则的那一个机制，
   这样 E 区在实例处做的 `[concept_intro]` 副本与 `import_concept` 对 intro table 的那一半以后可以去掉。
   它要改作者的三条决定（2026-11-20 16:53:37 UTC 对用户的规则；2026-11-22 11:30、11:59 对 `[concept_intro]` 那一类，这两个时刻照裁决写，
@@ -697,9 +816,9 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   是一个机制，不按时间与 E 区分成两半；也要用在没有存下的带标记条目的实例上；
   凡是前提的变量落在 selector Simpset 会改写的常量之下的规则都要建索引（`rewrites` 的在内）。
   声明规则时的那一半还得读一份"每个实例的各个视图节点"的记录，只读存下的条目做不到。
-- 向前用的规则要不要自动同时成为 introduction rule；attribute 是否仍是 `[concept_extraction]`（改用自己的 attribute 的话，上面与他 2026-11-21 09:44 那句字面上的不合就没有了）；
-  视图与 local theory 的层次；对用户说的话与 trace 的文案。
-- 3.4 的拒绝文案第 4 句随之改或去掉。
+- 对用户说的话：3.4 的三句草稿与循环提示的新例子（`hd`），由 concept B1 做声明时的检查时报给作者；trace 的文案；选项的文档里要说向前用的规则用 `concept_extraction` 声明。
+- 激活口子的裁决第 8 节第 4 项的方向（上面"一个没有定的方向"一条）现在与两个 attribute 对得上：在那个机制里，向前用的规则的结果总是存下，
+  陈述在视图上的 `[concept_intro]` 规则只在化简与实例化不可交换的地方才存（裁决的原话：One framework, two storage policies）。
 - concept 的不带前提的子句的结论要不要成为手上的 fact（条件计划第 8 节第 1 项），与这里一起问。
 
 ---
@@ -765,48 +884,44 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 
 ---
 
-## 5. 代码的状态（2026-12-01 07:00 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
+## 5. 代码的状态（2026-12-01 08:35 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
 
-**提交了的**（`contrib/concept`，HEAD `7230937`；2026-11-30 的 `c82988f` 是 concept A1 的搜索一侧那一批，它经 concept B1 同意改了 concept B1 的两个文件；
-`7230937` 只改 `concept_search.ML`）：
+**提交了的**（`contrib/concept`，HEAD `40f3dd0`）：
 - Pure 的钩子与那一行：concept 的私有树 `66b51ce`。`C_axiom` 的加法：`a4a860d`。
-- `8086e4c`：挂在钩子上的函数，连同 `auto_concept_extraction`、`concept_extract`；带前提的 fact 往下拆、激活，各处不筛；
+- `8086e4c`：挂在钩子上的函数；带前提的 fact 往下拆、激活，各处不筛；
   extraction rule 的新形状与 `bspec`、`mp`；theory 层只经一个函数写（`register_theory`、`fact_context`、`add_instance_entries`、`add_system_entries`）；
   simp 的处理器与 4.2 的条目；`take_in`。
 - `b588dfe`：3.4 的拒绝文案；extraction rule 的每个产物都留着；便宜判断按 β-η 范式读。
 - `f08eeb9`：查找表（条件计划 4.3）。
+- `c82988f`（2026-11-30，concept A1 搜索一侧的那一批，经 concept B1 同意改了它的两个文件）【它的提交说明；后三样 2026-11-30 校对时读提交了的代码核过，没有跑】：
+  目标数的两个上限、删掉 `concept_fact_user_limit`（3.2）；消条件用的 simpset 不再删本包的 simproc 与处理器；标记 `making_form`，算形式或样子时处理器只告诉、不拆；
+  一次消条件里 solver 假设下来的前提被拆开（4.2）；`concept_condition` 明写它的 `closing`。`7230937` 只改 `concept_search.ML`。
+- `40f3dd0`（2026-12-01，concept B1 的那一批）【各条是它 08:33 UTC 报的；本会话只核了这个提交在树里、文件已改名，没有读它的代码】：
+  - 结构改名 `Concept_Reasoner`，文件 `concept_reasoner.ML`。
+  - 1.3 的各条：选项 `auto_concept_extraction` 默认关（`Concept_Package.auto_extraction`）；函数与 attribute `extract_concepts`，theory 层的定理在内；
+    concept 的块总是拆自己的那条假设。
+  - 登记这条路带着前提走；激活列表照 `C S ⟹ …` 带着前提算（此前两份代码在 13 个 session、127 个 concept 声明、155 个条目上逐项比对，每一份列表都一样）。
+  - "产物是自己的 concept 前提时什么都不产出"，按实际会放进表的东西比（2.2；`given_by_premise`）。
+  - 视图的规则在声明 concept 时登记（它实测：有 fact `kv2 svv` 时证得出 `kc (kv2.vw svv)`）。
+  - 条目在自己的前提之下化成形式（`hold_premises`，做的先后由测试钉住）。
+  - assumption destruction 拆出来的结果进查找表、concept fact 不进；查找表做样子时与搜索取 simpset 时都调 `Concept_Type.contextual_simpset`
+    （上下文的 simpset；在 selector Simpset 的一次运行里面，是最外层那次运行换掉的那一个），所以两处用的是同一个 simpset（条件计划 4.3）。
+  - concept_fact 的 simproc：一个有自己名字的 simproc，不设自己的 simplifier 步数上限，步数记在它所在的那次化简上（条件计划 4.5 末、4.6）。
+  - 测试九套；21 处故意改错里 20 处被具名的检查抓到；测试照例不提交。代码评审与复评在 `ai-artifacts/concept_B_batch_review_2026-11-30/`；
+    评审之后它自己定的、不需要跟作者讨论的改法，他交给了它【2026-11-30 15:54:48 UTC 直接对 concept B1：「> 代码评审后我自己定的那几处改法／不需要跟我讨论的我就交给你了」】。
 
-**提交过的代码与现行设计的差别**：
-- 在 theory 里登记时，前提是在临时上下文里假设下来的（`activation_entries` 经 `fact_context`）；算激活列表时同样假设 `C S`。现行设计是带在定理上（3.1）。
-- "产物是自己的 concept 前提时什么都不产出"（2.2）没有。
-- 视图的规则与 `concept (C.q ?S)` 不在 intro table 里（`add_system_entries`、`add_instance_entries` 在 `contrib/concept` 里没有调用者）：
-  上下文里有 fact `kv2 svv` 时 `concept_fact` 证不出 `kc (kv2.vw svv)`。
-- 条目化成它的形式时不假设自己的前提（`Form.of_thm` 只固定变量）。
+**提交了的代码与现行设计的差别**：
 - `concept_condition` 只在搜索不留条件时交回：作者 2026-11-27 03:20 UTC 定的带条件的改写从来没有做（3.2）。
-- theory 层的上限（2026-11-29 定，`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节）没有：theory 层的遍历不设上限（`Theory_Level => NONE`）；concept B1 的草稿里也还没有，随停机的真实实现来。
-- 上面头五条是对 `68bd9a9` 写的；`c82988f` 没有动它们说的地方（照它的提交说明；第三条的"没有调用者"2026-11-30 在 `b359cd6` 上检索过）。
-- 随 `c82988f` 提交了的【它的提交说明；后三样 2026-11-30 校对时读提交了的代码核过，没有跑】：目标数的两个上限、删掉 `concept_fact_user_limit`（3.2）；
-  消条件用的 simpset 不再删本包的 simproc 与处理器；标记 `making_form`，算形式或样子时处理器只告诉、不拆；
-  一次消条件里 solver 假设下来的前提被拆开（4.2）；`concept_condition` 明写它的 `closing`。
-- 3.2 定了、提交了的代码里没有的【同一次校对读 `concept_search.ML`】："每个目标都记打平的解法"（代码只在距离大于 0 时记）与距离 0 上收集并列的解法
+- theory 层的上限（2026-11-29 定，`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节）没有：theory 层的遍历不设上限（`Theory_Level => NONE`），随停机的真实实现来【concept B1 2026-12-01 06:58 UTC】。
+- 3.2 定了、提交了的代码里没有的【2026-11-30 校对读 `c82988f` 的 `concept_search.ML`】："每个目标都记打平的解法"（代码只在距离大于 0 时记）与距离 0 上收集并列的解法
   （代码在第一个距离 0 的解法处停下）。
+- 头是 schematic 变量的 concept fact：代码里哪里都不放（遍历把它当作什么都没有，登记时不导出，`[concept_intro]` 拒绝），而搜索仍为每个目标取那个"每个目标都取"的键；
+  `CONCEPT_B_FACT_PLAN.md` 与搜索计划里说这样的 fact 放在那个键下。哪一边过时，concept B1 与 concept A1 做取消 record extension 的设计时定【concept B1 2026-12-01】。
 
-**在 concept B1 的工作副本里、没有提交的**（叠在 `7230937` 之上；各条是它报的；草稿在 `ai-artifacts/concept_B_prototype/hook/fix/concept/`，较早的稳定的一份在 `…/hook/bound/concept/`。
-代码评审之后它自己定的、不需要跟作者讨论的改法，他交给了它【2026-11-30 15:54:48 UTC 直接对 concept B1：「> 代码评审后我自己定的那几处改法／不需要跟我讨论的我就交给你了」】；
-复评的结论是改完所列的几处就可以提交（`ai-artifacts/concept_B_batch_review_2026-11-30/rereruling_batch.md`）。
-复评要的那个测试例子做出来了；这一批先于 concept A1 的"给规则变量取值"那一批进 `contrib/concept`【concept B1 2026-12-01 06:58 UTC】。
-经 concept A1 同意，它的提交加一个 `Concept_Type.contextual_simpset`（上下文的 simpset；在 selector Simpset 的一次运行里面，是最外层那次运行换掉的那一个），
-查找表做样子时与搜索取 simpset 时都调它，所以"查找表用的 simpset 就是搜索用的那一个"由构造成立）：
-- 登记这条路带着前提走；激活列表带着前提算（前后两份代码在 13 个 session、127 个 concept 声明、155 个条目上逐项比对，每一份列表都一样）。
-- "产物是自己的 concept 前提时什么都不产出"。
-- 视图的规则经 `Concept_Package.Declared` 上的函数登记（它实测：有 fact `kv2 svv` 时证得出 `kc (kv2.vw svv)`）。
-- 条目在自己的前提之下化成形式（`hold_premises`）。
-- assumption destruction 拆出来的结果进查找表、concept fact 不进（条件计划 4.3）。
-- concept_fact 的 simproc：一个有自己名字的 simproc，不设自己的 simplifier 步数上限，步数记在它所在的那次化简上（条件计划 4.5 末、4.6）。
-- T9（规则的前提带自己的参数）在 concept A1 的候选代码上：登记时与证明里同样是 8 个条目。
-- 1.3 的各条：选项默认关与"关"的含义、`[extract_concepts]`（证明里与 theory 层）、函数 `extract_concepts`、concept 的块总是拆 `C_axiom`、改名 `Concept_Reasoner`；
-  "产物是自己的 concept 前提"按实际会放进表的东西比（2.2）。九套测试都过；20 处故意改错里 18 处被具名的测试抓到【它 2026-11-30 18:21 UTC 报】。
-  提交了的代码里选项仍默认开，函数仍是 `concept_extract`，结构仍叫 `Concept_Intro_Table`。
+**没有提交的**：
+- concept A1 的"给规则变量取值"那一批（条件计划第 8 节）；T9（规则的前提带自己的参数）在它的候选代码上：登记时与证明里同样是 8 个条目。
+  concept B1 的那一批先于它提交了【concept B1：concept A1 的查找 solver 在重新设计，它让 concept B1 不必等】。
+- concept B1 做上限与计数的工作副本 `ai-artifacts/concept_B_prototype/hook/ending2/`（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2、11 节）。
 
 **还没有做的**：
 - Minilang 一侧（经自己的钩子调 `extract_concepts`，1.3）：由 concept B1 的一个 fork 做，还没有做。

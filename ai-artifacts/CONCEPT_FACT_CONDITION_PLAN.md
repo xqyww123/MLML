@@ -623,9 +623,9 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
    两份方案评审都建议不进：这些前提现在已经是子目标的前提，进表之后剩下的作用只是用自己的规则把那条前提抹掉（第 7 项）。
    等第 7 项的修法定了再问他；concept B1 先在现在的 solver 上跑去掉它的对照测试（还没有请它跑）。
 
-## 9. 代码的状态（2026-11-30 13:06 UTC）
+## 9. 代码的状态（2026-12-01 08:35 UTC）
 
-**提交了的**（`contrib/concept`，HEAD `7230937`）：
+**提交了的**（`contrib/concept`，HEAD `40f3dd0`）：
 - `c82988f`（2026-11-30，concept A1 的那一批）是现行设计的搜索一侧的大部分【下面各点出自它的提交说明与对提交了的文件的检索，没有逐行对照设计】：
   - 条件连同起作用的假设作为子目标交给 solver（`closing = {solver, bound}`，四个现成的值）；入口假设下来的前提交给搜索；`close_by_premises` 去掉。
   - 一个目标按它的形式连同它那里起作用的假设来认；一次搜索之内记着各次消条件的结果。
@@ -636,13 +636,16 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
   - 标记 `making_form`：算形式或样子时 handler 只告诉、不拆，别处（一次消条件里 solver 假设下来的前提）拆开（第 2 节）【读 `simp_handler`，没有跑】。
   - `concept_condition` 明写它的 `closing`（带上限的 `simplifier`）。
 - `b359cd6`：concept 的私有树的指针（Pure 里给"一整次 simp 外面那张表"留的位置）。
-- `7230937`（2026-11-30）：不带自己上限的消条件，步数记在它所在的那次化简上（4.5 末）。提交了的代码里还没有哪个调用点传这样的消条件。
+- `7230937`（2026-11-30）：不带自己上限的消条件，步数记在它所在的那次化简上（4.5 末）。
+- `40f3dd0`（2026-12-01，concept B1 的那一批；`CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）【它 08:33 UTC 报；本会话只核了提交在树里，没有读它的代码】：
+  concept_fact 的 simproc，一个有自己名字的 simproc，不设自己的上限（4.6）；assumption destruction 拆出来的结果进查找表、concept fact 不进（4.3）；
+  `hold_premises`，做的先后由测试钉住；`Concept_Type.contextual_simpset`，查找表做样子时与搜索取 simpset 时都调它；视图的规则在声明 concept 时登记；
+  结构改名 `Concept_Reasoner`（文件 `concept_reasoner.ML`）。
 - 搜索上定了、提交了的代码里没有的两条【2026-11-30 校对时读 `concept_search.ML` 得到，没有跑】：
   距离 0 上收集并列的解法（代码在第一个距离 0 的解法处停下）；每个第一个解法留条件的目标都记打平的解法（代码只在距离大于 0 时记）。
   concept A1 的计划（`CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项）写的是还没有设计、也没有动代码。
-- 提交了的代码里还没有的：用户 simpset 里的 concept_fact 的 simproc（4.6）；`hold_premises`；Sledgehammer 的 trigger；
-  视图的规则进 intro table（`add_system_entries`、`add_instance_entries` 仍没有调用者）。它们在 concept B1 没有提交的那一批里（下面）。
-- 提交了的代码与现行设计逐条的差别没有人列过；此前这里针对 `68bd9a9` 的那张差别清单不再适用，去掉了。
+- 提交了的代码里还没有的：Sledgehammer 的 trigger；给规则留下的变量取值（第 8 节第 3 项）。
+- 提交了的代码与现行设计逐条的差别没有人列过。
 
 各提交：
 - simplifier 的步数的数法：`generic_mksimps` 的私有树 `efe13d7`、feature 仓库 `7b0e285`；concept 的私有树 `b7ad005`。
@@ -653,12 +656,8 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 - 修补：`df83eec`（类型层的 `cached` 在自己的证明又来要同一个 key 时交回"没有"，此前无止境地嵌套）。不改行为的：`3468942`、`68bd9a9`。
 
 **在工作副本里、没有提交的**（会随时变，以那个会话的为准）：
-- concept B1 的那一批，叠在 `7230937` 之上【它 2026-11-29 11:21、11:45、11:58 UTC 与 2026-11-30 10:34 UTC 报】：
-  concept_fact 的 simproc，一个有自己名字的 simproc，不设自己的上限（4.6）；assumption destruction 拆出来的结果进查找表、整批拆完才进、concept fact 不进（4.3）；
-  `hold_premises`；手上有等式时现在的行为的测试（`G = H`、`define`）。
-  这一批没有提交；复评的结论是改完所列的几处就可以提交，它先于 concept A1 的"给规则变量取值"那一批进 `contrib/concept`，
-  并加一个 `Concept_Type.contextual_simpset`（`CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节；concept B1 2026-12-01 06:58 UTC）。
-  草稿在 `ai-artifacts/concept_B_prototype/hook/fix/concept/`，较早的稳定的一份在 `…/hook/bound/concept/`。`bound` 那一份里视图的规则被登记成了不安全，是那一份的缺陷，草稿里改对了。
+- concept A1 的"给规则留下的变量取值"那一批；它的查找 solver 在重新设计【concept B1 2026-12-01 报的，本会话没有核】。
+- concept B1 的测试（照例不提交），其中有手上有等式时现在的行为的测试（`G = H`、`define`）。
 
 **还没有做的**：
 - 给规则留下的变量取值（第 8 节第 3 项）。
