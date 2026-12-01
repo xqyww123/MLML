@@ -241,7 +241,8 @@ end
     它既关最底下那一项，也证带条件的等式的 `concept _` 前提（由 simplifier 的 prover 调到它，5.2"带条件的 selector 等式"、5.3；例见 5.4 的 `id_hom`、5.6）。
   - **selector Simpset 的每一次调用有步数上限**（规则在 B 区文件 `CONCEPT_B_FACT_PLAN.md` 7.1"selector Simpset 的一次调用有步数上限"，concept B 2026-11-22 16:40 UTC 写入，以那里为准；限的是步数，不是时间）。
     阶段一的改写、"沿来源走一步"的那条规则、5.6"命令怎么用它"第 4 步的化简，都经那个带上限的入口用。
-    上限是 1000 步【已定，作者 2026-11-23 14:36 UTC 对 concept A1：「好的，定 1000」，concept C 在它的转录里核过】；命令不设、不改这个数。
+    上限由配置项 `concept_selector_simp_step_limit` 给，默认 150 步【已定，作者 2026-11-28 04:04:40 UTC：「selector Simpset 的上限要留，但降低到 150」；
+    2026-11-29 10:33:12 UTC 定为配置项并命名：「可以。建议命名：concept_fact_conditio_solver_step_limit, concept_selector_simp_step_limit」；concept C 在转录里核过；`CONCEPT_FACT_CONDITION_PLAN.md` 第 331 行】；命令不设、不改这个数。
     入口在类型层（concept C 与 concept A1 2026-11-23 约定，名字是它定的；代码在 `contrib/concept` 的提交 `bb907cb`）：
     `Concept_Type.selector_simp_tac : Proof.context -> thm list -> int -> tactic` 化简第 i 个子目标，子目标自己的 `⟹` 前提照 `asm_full_simp_tac` 收进来，
     定理表是只在这一次调用里加的改写规则（"沿来源走一步"的那条就这样加），到达上限时子目标原样留下、不失败；
@@ -255,8 +256,11 @@ end
 - **第 5 步：阶段二，对每个剩下的 concept 子目标分别调 `concept_fact`**【作者 2026-11-20 03:53 UTC 在 concept A1 的会话里：「阶段二对每个残余的 concept subgoal 分别调用 concept_fact，如果某个 subgoal 失败，就把它留在那里不动。」；`CONCEPT_FACT_SEARCH_PLAN.md` 4.1 与第 5 节】。
   - `concept_fact` 要么把这个子目标的 concept 前提全部闭合，要么失败，没有部分进展；失败的子目标原样留下。
   - 成功时留下的是所用规则的非 concept 条件（如实例的 `if` 条件），不去证。
-  - 留下的条件可能带"或"：方案的生效距离大于 0 时，每个目标留下的是几个距离最小的方案的条件的"或"，个数上限是配置项 `concept_fact_max_solution_number`，默认 10
+  - 留下的条件可能带"或"：每个目标留下的是几个距离最小的方案的条件的"或"，个数上限是配置项 `concept_fact_max_solution_number`，默认 10
     （那份文件 4.2、6.2 第 11 项；concept A1 2026-11-20 通报，concept C 没有复核）。
+    最小的生效距离是 0 时也取"或"；有不留条件的方案时搜索就此停下、只取它，队列里不留条件的分支优先
+    【作者 2026-11-27 03:34 UTC 对 concept B：「赞同 距离 0 也取或，但如果有无条件的 solution 那么可以 early cut，于是在优先队列中，无条件会更优先一点」，concept C 在它的转录里核过；搜索归 concept A1】。
+    所以义务里距离 0 上也可能出现带"或"的条件。
   - 碰到搜索的次数上限 `concept_fact_user_limit` 时出 warning，告诉用户【已定，作者 2026-11-24 对 concept B：04:04 UTC「在命令的 warning 里说一句」，
     04:16 UTC「干脆做成 concept_fact 的参数好了，然后 the users' concept_fact tactic 以及 concept_instance 用的都始终开启」；concept B 转来，原话 concept C 在它的转录里核过】。
     做法：B 区的 tactic 函数带一个参数管这件事，命令调它时始终开着（传 `warn_user_limit = true`）。它的类型是
@@ -273,7 +277,7 @@ end
     做出 destruction lemma（`ambient` 在内）与 `of_concept` 也在交蕴含、绑定裸名上的 iff、登记 intro rule 之前（2026-11-23，5.2"体内实例的宿主前提"）：
     iff 与规则由 `of_concept` 做出，`of_concept` 经 destruction lemma 做出，`super = \<S>` 的蕴含用 `ambient`。
     绑定裸名上的 fact 与登记 intro rule 在自动导入之前（E 区的要求）。
-    登记 intro rule 与激活是 B 区的同一个调用（下面"激活"一条，2026-11-27），两者之间没有先后要定；
+    登记 intro rule 与激活是 B 区的同一个调用（下面"激活"一条），两者之间没有先后要定；
     绑定裸名上的 fact 或 iff、声明 intro rule 的 classical attribute 都不碰 intro table，放在做出规则之后、自动导入之前的哪里都可以。
   - 这一步做出的东西都绑在、声明在 theory 层，不经宿主 concept 的 target，命令写在宿主的块里时也是
     【concept E 定，2026-11-22 16:18 UTC 通知；依据是作者对它的授权，14:30 UTC「这里你可以自主设计，最好跟 Opus agent team 讨论一下看有没有你没想到的问题」、14:38 UTC「交给小组一并设计」，concept C 在它的转录里核过；
@@ -335,34 +339,43 @@ end
     "用户给单条等式起的名字（5.3，作者 2026-11-10）照旧"是 concept maintain 的读法，作者没有单独说。
     等式存下的同一刻也加进 selector Simpset【已定，作者 2026-11-22 15:17 UTC 对 concept E：「赞同 rewrites 等式放进 selector Simpset」，concept C 在 concept E 的转录里核过；E 区文件 5.3"selector Simpset"一段的最后一条】。
   - **激活**（机制以 concept B 的 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.4 节为准，那份文件 2026-11-21 02:18 UTC 定稿）：
-    声明时在实例的上下文里把实例的 fact 交给 assumption destruction，它的最后一步是激活（2026-11-27 起这件由 B 区的函数做，命令只调它，见下）；激活出的 fact 带着实例的原前提导出到 intro table 的 theory 数据【已定，作者 2026-11-20 16:11 UTC 对 concept B 的这个读法答「确认」】。
-    "原前提"指实例上下文的那一条假设 `concept (实例项)`，不是 5.2 说的实例的前提表（2026-11-23 写明）。
-    声明时用的这个实例上下文从 theory 建起，不嵌在宿主的块里（2026-11-27 起由 B 区的函数从 theory 建，下面）：嵌在块里的话，导出时会经过块的 `C_axiom`，把 `C ?S` 加回前提【concept C 定，2026-11-23；讨论小组 `wf_fefdbde2-f6a` 指出此前没有写明】。
-    实例的隐藏字段是 `True` 时上下文什么都不假设（分册第 1 节 assumes 一条，2026-11-23 定），激活出的条目就是不带前提的 fact，如 `int_mod` 的条目不带 `concept (int_mod ?n)`。
+    声明时把实例的 fact 交给 assumption destruction，它的最后一步是激活（这件由 B 区的函数做，命令只调它，见下）；激活出的 fact 带着实例的原前提导出到 intro table 的 theory 数据【已定，作者 2026-11-20 16:11 UTC 对 concept B 的这个读法答「确认」】。
+    "原前提"指 `x.of_concept` 的那一条前提 `concept (实例项)`，不是 5.2 说的实例的前提表。拆的时候只看结论，这条前提留在定理上（B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2、3.1）。
+    声明时用的这个实例上下文从 theory 建起，不嵌在宿主的块里（由 B 区的函数从 theory 建，下面）：嵌在块里的话，导出时会经过块的 `C_axiom`，把 `C ?S` 加回前提【concept C 定，2026-11-23；讨论小组 `wf_fefdbde2-f6a` 指出此前没有写明】。
+    实例的隐藏字段字面是 `True` 时，这条前提当场消掉，激活出的条目就是不带前提的 fact，如 `int_mod` 的条目不带 `concept (int_mod ?n)`（与分册第 1 节 assumes 一条用同一个判断）。
     导出什么（concept B 2026-11-23 定，是论证的、没有实测；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.4 节"2026-11-22 停机的设计对这一节的三处"的第三项。
     concept B 同日告知它的复审 `ai-artifacts/concept_destruction_plan_rereview_2026-11-23.md` 判这条线成立；concept C 没有通读那份报告）：
-    上下文什么都不假设时，除了激活出的 fact，还导出这次拆放进 intro table 的全部条目；上下文有假设时只导出激活出的 fact，不多导出。
+    前提当场消掉时，除了激活出的 fact，还导出这次拆放进 intro table 的全部条目。
+    前提 `concept (实例项)` 留在定理上时同样全部导出，每条带着这条前提【作者 2026-11-27 04:06 UTC 对 concept B：「1. A：挡，并且登记时全存。可以」，04:07 UTC「接受表的大小」「接受构建时间」「接受存下的东西会过时」，concept C 在它的转录里核过；
+    用到带条件的实例声明上，作者 2026-12-01 08:06:44 UTC 对 concept C：「这个按照 B2 B1 A 等 agents 的决策来，你照着做就好／我建议走标准的 concept extraction (a.k.a. assumption destruction) 机制」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2"导出什么"】。
+    带条件的实例因此在表里多留许多条目（讨论小组的模型里一次登记 87 或 141 条）。
+    全部导出有两处收窄，声明实例与登记规则、导入副本一样【已定，作者 2026-11-27 06:04:04 UTC 对 concept B discussion：「赞同有 concept 前提的 fact 也处处拆、激活；赞同这两处小改」，
+    concept C 在它的转录里核过；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2"对'全存'的两处收窄"】：
+    第一处，这次拆的根放进表的条目不导出。实例的根的条目是它的 `of_concept`，所以它照旧不进表（上面"绑定 destruction lemma"一条，2026-11-21 定的）。
+    第二处，结构项剥掉截断之后、头是临时上下文固定下来的变量的条目，放进临时上下文的表，但不激活。
+    例：声明体内实例 `X.cen` 时拆 `group (X.cen S)` 得到宿主 `X S`，它放进表，不对它算 `X` 的激活列表，那些结果也不存在 `concept (X.cen ?S)` 之下。
     **命令在这里只调 B 区的一个函数**【concept B 与 concept C 2026-11-27 约定，是两个会话之间的接口；讨论小组报告 `ai-artifacts/concept_registration_and_activation_order_discussion_2026-11-26.md` 6.1、6.7；
     作者 2026-11-26 14:39:45 UTC 对 concept B：「赞同这是实现上的问题。建议过一轮 Opus 讨论小组」，concept C 在它的转录里核过；代码还没有写】：
     `Concept_Intro_Table.add_instance_entries : {rule: thm, theorem: thm} -> theory -> theory`。
     `rule` 是由实例的前提表做出的 intro rule（5.2）；`theorem` 是存下的 `x.of_concept`，不论隐藏字段是什么。不定义常量的成员两者都是它自己的 fact。
-    它一次做完两件：把 intro rule 写进 intro table 的 theory 部分（`Safe_By_System`，不算用户登记的，规则本身不激活）；在实例上下文里激活实例的 fact 并导出，连同下面那条声明时的判断。
-    实例上下文由这个函数自己从 theory 建起（`Concept_Intro_Table.fact_context`，做法就是分册第 1 节"假设不假设，看实例有没有条件"），命令不为激活建上下文。
+    它一次做完两件：把 intro rule 写进 intro table 的 theory 部分（`Safe_By_System`，不算用户登记的，规则本身不激活）；激活实例的 fact 并导出，连同下面那条声明时的判断。
+    做这件的临时上下文由这个函数自己从 theory 建起（`Concept_Intro_Table.fact_context`）：固定定理自己的变量；实例的隐藏字段字面是 `True` 时消掉前提 `concept t`，别的前提不假设、留在定理上。命令不为激活建上下文。
     它在写入之前的 theory 上算，再一次写进去。所以有一种丢失不会发生：没有参数也没有条件的全局实例、不带参数的不定义常量的成员，它们的 fact 与规则是同一条命题，规则先进表会让激活被跳过。命令也不用记着这两件的先后。
     调用的位置：在 `add_instance_facts`、`add_implication`、存下 `rewrites` 等式之后，自动导入之前（上面"先后"一条；报告 6.7 列的十步与本节定下的各个先后一致，concept C 核过）。
     每种实例只交一条规则，命令也不要它交回什么（结束提示只印常量与裸名上的 fact 或 iff，A 区 2.2）。
-    `fact_context` 也导出给命令用：`context x` 打开实例上下文时可以用它，两处就不会走样；固定下来的变量名要正好是实例上下文要的（宿主叫 `\<S>`，`for` 变量用原名），这取决于 `of_concept` 里的变量名，原型时核。
-    此前这里是 concept B 2026-11-24 的提案 `instance_entries` 与 `add_system_entries`（类型 `system_entry`），已撤回。
+    `fact_context` 也导出给命令用：`context x` 打开实例上下文时取它交回的定理，再自己假设剩下的至多一条前提 `concept t`（不经钩子，分册第 1 节），两处就不会走样；固定下来的变量名要正好是实例上下文要的（宿主叫 `\<S>`，`for` 变量用原名），这取决于 `of_concept` 里的变量名，原型时核。
     激活做的事：把实例所属 concept 的激活列表（header 里说别的结构的假设拆出的 concept fact）对这个实例实例化、用 selector Simpset 化简。
     作者 2026-11-20 15:52 UTC 对 concept A1 的"theory 数据那部分也要做激活"答：「是的，在定义 concept_instance 时候做」（concept C 核过转录）。
     激活出的条目不起名，条目本身留在 intro table【已定，作者 2026-11-21 02:48 UTC 对 concept B：「赞同声明实例时激活出的条目不起名，条目本身留在 intro table」】；用户要用时自己拿 concept 的 `X.q` 和实例的规则拼。
-    激活与登记 intro rule 是同一个调用（上面），那份文件第 8 节第 3 项的问题由此了结（2026-11-27）。
   - 激活出的每条带前提的条目，声明时再做一次判断，定出它在搜索里的标记（`CONCEPT_FACT_SEARCH_PLAN.md` 2.1"第六类"、2.3 表后第五条、6.2 第 12 项；
     concept A1 2026-11-20 17:20 通报，依据是作者 17:14 UTC 对它报的六处说「先全部按你建议来吧。我逐步把这边的设计交给你来做好了」）：
     只知道条目结论里的结构项是合法的结构时，能得到条目的全部前提，就记 `Safe_By_System`，与实例自己的规则同样对待；否则记 `Unsafe`。不报错不警告。判断在项上查，不做证明。
-    两种条目不进 intro table，也什么都不留（条目 2026-11-21 02:48 起不起名，`CONCEPT_FACT_SEARCH_PLAN.md` 2.1；此前这里写的"以名字导出""只绑名字"已过时）：前提里的变量在化简后的结论里不出现的；
+    一种条目不进 intro table，也什么都不留（条目不起名，`CONCEPT_FACT_SEARCH_PLAN.md` 2.1）：
     化简后结论的结构项剥掉外面的截断之后是变量的带前提的条目（如 `comm_group ?K ⟹ comm_group ?K`，它是讲任意结构的规则，与 B 区 7.3 第 (3) 类不许用户登记的同类）。
-    后一种是 concept A1 2026-11-20 18:16 UTC 补的（评审 `wf_6fc70650-2ab` 的意见，它照作者 17:16 的授权定，已报作者；那份文件 2.1、6.2 第 12 项）；
+    前提里的变量在化简后的结论里不出现的条目照样进 intro table，如视图被一个已有实例整块填上时的 `P ?a ⟹ lattice int.order`
+    【作者 2026-11-27 05:13 UTC 对 concept B：「赞同"各处都不筛"，因为各处必须一样」「可以推翻 前提里的变量在化简后的结论里不出现的那种不进 intro table」，concept C 在它的转录里核过；
+    B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节】。
+    不进表的那一种是 concept A1 2026-11-20 18:16 UTC 补的（评审 `wf_6fc70650-2ab` 的意见，它照作者 17:16 的授权定，已报作者；那份文件 2.1、6.2 第 12 项）；
     其中"剥掉外面的截断之后"出自作者 2026-11-21 02:16 UTC 对 concept A1 提的"用户规则的限制扩到截断之后"答的「按你建议来」（那份文件 6.1 第 2 项）：激活得到的条目与用户规则用同一个判断。
     实例的 `where super` 后面就是它自己的第 i 个参数时，声明时把 i 记在实例上，供查表用（那份文件 2.5 末尾，concept A1 定）。
     激活与这个判断由 concept B 做成函数，命令在这里调用（文件开头"实现由谁写"，作者 2026-11-21）。
@@ -380,11 +393,13 @@ end
   - **family 里不定义常量的成员**（不带任何条件的 refinement 成员，5.6）只做其中几件：绑定它的 fact、登记这条规则、做激活、打印 A 区 2.2 的第三种结束提示
     （先一行 `Defined no new constant: …`，再是 `Proved the concept fact` 与这条 fact）。
     不建类型层的记录，不交蕴含，不绑 `of_concept`，没有 destruction lemma，`a.P` 的记录不动（评审 `wf_70ae1214-43d` 的 K4；不绑 `of_concept` 与没有 destruction lemma 这两点是与 concept B 之间的约定）。
-    登记这条规则与做激活是上面"激活"一条里的同一个调用，`rule` 与 `theorem` 都是它的 fact；声明时没有现成的实例上下文，由那个函数临时开一个（concept B 2026-11-21 指出要开，2026-11-27 起由它开）。
+    登记这条规则与做激活是上面"激活"一条里的同一个调用，`rule` 与 `theorem` 都是它的 fact；声明时没有现成的实例上下文，由那个函数临时开一个。
     这种成员可以用 `context` 打开、可以带 `rewrites`（5.6"不定义常量的成员，它的名字能做什么"）；带了 `rewrites` 时还要存下 `rewrites` 等式。
     它做的这几件依上面"先后"一条的次序；带 `rewrites` 时，存下等式在激活之前（复审 `wf_a9bd937b-0fd` 的 S1）。
-    已知的缺口（讨论小组报告第 9 节问题 1；归 E 区文件 11.5 的未决项，作者还没有答，concept B 转告他的答复）：这种成员的 fact 已经在 theory 里时（更早的实例放进去的），声明时不再激活，
+    **接受的限制**【已定，作者 2026-11-27 04:25:48 UTC 对 concept B：「2. 是的 后来的声明不重做早先 fact 的激活」，concept C 在它的转录里核过；讨论小组报告第 9 节问题 1；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.3】：
+    这种成员的 fact 已经在 theory 里时（更早的实例放进去的），声明时不再激活，
     它自己的 `rewrites` 碰不到已存的条目。例：更早的实例已放进 `comm_monoid int.monoid` 与 `group (Units int.monoid)`，之后 `concept_instance int: comm_monoid rewrites e: "Units int.monoid = int_units"`，`group int_units` 不会存下。
+    作者 2026-11-28 看过 concept C 举的这个例子后：「好的，接受」。
     它不带参数时是否自动导入，是 concept E 的提案，还没有定（5.6 同一条）。
 - **几个例子里各步怎样走。**
   - `int: group` 沿用已有 `int.monoid`：`monoid (monoid.truncate int.group)` 经 truncate 等式变 `monoid int.monoid`，不再是 `selectors X`，表里有 `monoid int.monoid`，阶段二一步。
@@ -514,7 +529,10 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       它从不查它所在的证明上下文里的 concept fact（intro table 与 simp 的本地假设）。
     - 其余的前提都留在返回的等式上，由 simplifier 的 prover 去证，与任何条件改写规则一样。
       在用户的 `simp`、`auto` 里，证 `concept _` 前提的是一般的 `concept_fact` simproc，它跑完整的搜索；用户自己有一条左边匹配 `concept t` 的规则时，那条规则先改写前提。
-      在 selector Simpset 里，证它的是那里针对 `concept _` 的 simproc（5.3），它跑的搜索不展开带条件的规则。
+      在 selector Simpset 里，证它的是那里针对 `concept _` 的 simproc（5.3）。它与别的 concept 目标用同一个搜索、同样的上限，推导留条件时交回 `R₁ ⟹ … ⟹ (concept t ≡ True)`，条件由 simplifier 去证，证不出就不改写
+      【作者 2026-11-27 03:20 UTC 对 concept B：「赞同允许条件，不另设 0 的限制」，concept C 在它的转录里核过；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2；代码要等 concept A1 手头的搜索改动提交之后】。
+      C 区靠它消 `concept _` 条件的几处（5.1 第 4 步，5.6"命令怎么用它"第 4 步，11 节对视图项的分析）都不靠它拒绝带条件的推导：
+      结论不变，只在 simplifier 证得出所留条件时多消掉一些（concept C 2026-11-27 核）。
       两处的搜索看到的，都是前提被当时生效的 simpset 改写之后的样子。
     - selector Simpset 只经 `Simplifier` 的 conversion 与 tactic 使用（`Simplifier.rewrite`、`simp_tac`、`asm_full_simplify` 之类），它们的 prover 会去证前提。
       不用 `Raw_Simplifier.rewrite0`、`Raw_Simplifier.rewrite0_rule`：它们的 prover 只拿已有的前提去消，带条件的等式在那里用不上。
@@ -537,7 +555,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     这两句是对上面"这时上下文里还没有宿主的 fact"的说明，2026-11-22 答 concept B 时写明，不是新的决定。
     concept B 的停机设计里判断的做法就是这一种（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3 表后"判断宿主前提用的上下文"一条；concept B 照授权定，作者没有单独表态；
     那份设计写进计划是作者 2026-11-22 17:14 UTC 准的：「可以把停机方案写进计划」，concept C 在 concept B 的转录里核过）：
-    用户写的每条条件照写的先后各作为一次拆，由 `Thm.assume` 交进去，不经 `note_thmss`；然后对 `C \<S>` 跑从不展开带条件规则的那个搜索。
+    用户写的每条条件照写的先后各作为一次拆，由 `Thm.assume` 交进去，不经 `note_thmss`；然后对 `C \<S>` 跑从不展开带条件规则的那个搜索（与 selector Simpset 里针对 `concept _` 的 simproc 不同，这里只用不留条件的推导，B 区为它留着那个入口）。
     这几次拆的上限固定为 50【已定，作者 2026-11-23。先对 concept A1 定为 30：11:56 UTC「建议仅在此处，固定 the 宽度 limit 为 30，这样对于用户（默认 300）会更加安全」，12:11 UTC「定」；
     14:35 UTC 对 concept B 改成 50：「那里的 limit 我原本说的是 30，现在也建议调整到 50」。两处 concept C 都在转录里核过】。
     数的东西与 `concept_extraction_limit` 相同，每条条件各自算；它不可配置；到了就停，不报错、不出 warning（这三点是 concept A1 报给作者的读法；怎样数归 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3）。
@@ -600,7 +618,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.4、2.5、4A.3 与第 5 节第 1、3 项；B 区文件 7.1、7.3 里 `name_of` "填宿主前提"的说法。
       公共文件第 0 节 `ambient` 一行与第 9 节讲 xOF 的一条，concept C 已各加一句。
     - 照计划推的，没有实测。实现前要做的探针：判断交回的定理正好以所假设的条件为前提；隐藏字段的合取与 Pure 形式的前提来回转换；
-      第 7 步那个函数作用在带着块里 `C_axiom` 的 `D X` 上（块内与 `(in C)` 两种）；声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`（这一项 2026-11-27 起是 concept B 的测试 R3）。
+      第 7 步那个函数作用在带着块里 `C_axiom` 的 `D X` 上（块内与 `(in C)` 两种）；声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`（这一项是 concept B 的测试 R3）。
     一个 Opus 小组 2026-11-21 做过设计（workflow `wf_6e476249-993`）。它的判断办法只沿 `ambient` lemma 走，作者认为太弱（「我感觉太弱了」），没有采用；
     全文在 `ai-artifacts/concept_unary_C_probes/host_premise_design_team_final_2026-11-21.md`（不提交）。它关于"判为推得出之后改什么"的主张里，被采用的是隐藏字段、iff、规则照同一张表造，以及 `ambient` 的名字与陈述不变；
     它另写一个专门的导出函数、`of_concept` 照旧法做的两点没有采用。
@@ -1562,10 +1580,8 @@ reader（2026-11-22）主张留着它：10.1 那一句的两行函数类型里�
 
 "随 3.5 开头与 3.7 而来的待定事项"那一条在 A 区文件 11.2 的开头，其中第 2、7、9、11、12 项与 C 区有关（第 12 项与第 9 项的第二点是 concept C 提的）。
 
-别的文件里已定、而本文件正文尚未跟着改的两处（这里只指路）：
+别的文件里已定、而本文件正文尚未跟着改的一处（这里只指路）：
 - B 区文件 11.2 的 B14 一条：作者已定实例上下文只假设实例自己的 fact（第 (1) 项）。它现在写在专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节。5.6"命令怎么用它"第 1 步与分册第 1 节（assumes、notation、导出、"和手写一个 light locale 的差别"）已照它改（2026-11-20）。
-- `CONCEPT_TRUNCATE_CONG_PLAN.md` 6.1 第 4 项：作者 2026-11-19 11:30 定的"登记实例的 fact 时，往它的有名截断所化成的祖先实例上也写条目"同日已被取代，改成查的时候搜索（12:13 提出、13:49 定下；`CONCEPT_FACT_SEARCH_PLAN.md` 开头"来由"）。
-  本文件正文不用跟着改：一个实例只往 intro table 交一条规则（5.1 第 7 步"激活"一条）。2026-11-27 核到，此前这里写的是"作者与 concept A1 还在讨论"。
 
 B 区文件 11.2 里有两条要改 5.2 的文字。
 B19（selector simproc 消条件的第 1 步是否去掉）2026-11-22 已定：去掉（concept B 定，`Q05_resolution_v5.md`）；5.1、5.2 的文字已跟着改。
@@ -1740,8 +1756,8 @@ concept C 认为可以不看的十二条：「那我就不看了」。它们是�
 - **讨论小组第二批留给作者的几点**：
   header 的字段现在只查 major chain 上祖先的字段与带名字的 parent（A 区 10.1，作者 2026-11-18 定）；祖先的体内 definition 与体内实例不查。
   例：monoid 体内有 `definition double`，再写 `concept 'a group = "'a monoid" + double :: …` 现在通过，group 的字段盖住 monoid 的 `double`。小组建议与体内实例用同一个检查；这要改 A 区已定的那一条。
-  【2026-11-23：作者对 concept A1 定了「赞同 A 区照旧不许同名」「字段不能放开」（3.6）。那句话说的是字段与继承来的字段、带名字的项同名；
-  字段与祖先体内的 `definition` 同名的这一种他没有说到，A 区现在的检查不查它。concept C 读作照旧、不加这项检查，07:2x UTC 报过他，他没有表态。】
+  作者 2026-11-23 对 concept A1 定的「赞同 A 区照旧不许同名」「字段不能放开」（3.6）说的是字段与继承来的字段、带名字的项同名。
+  字段与祖先体内的 `definition` 同名时照旧不查、不报错，group 的字段盖住 monoid 的 `double`；小组"与体内实例用同一个检查"的建议不采用【已定，作者 2026-12-01 08:06:44 UTC 对 concept C 的这个读法：「好，按你们建议来吧」】。
   不带条件的 refinement 成员在两个 theory 里各证一次（都是 `int.comm_monoid : comm_monoid int.monoid`），现在定为合并时报错；
   作者 2026-11-22 09:19 UTC 答了：「fact 本身可以放过，但 concept_instance int: comm_monoid 定义不能」，照报，已写进 5.6。
   导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。

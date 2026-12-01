@@ -44,6 +44,8 @@
   实现上要守的一点（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项"陷阱"，以那里为准；实现归 concept C）：假设的 `concept (\<S>.sub H)` 进上下文时带"assumption destruction 已经处理过"的 tag，
   或者根本不经 `note_thmss`（用 `Assumption.add_assumes`，不用末尾会调 `note_thmss` 的 `Proof_Context.add_assms`），免得钩子把它当作进来的 fact 先拆一遍。
   走 assumption destruction 的只是绑在 `sub_axiom` 上的那一条 `group (\<S>.sub H)`，绑名字时也带 tag。
+  配置项 `auto_concept_extraction` 默认关着【作者 2026-11-30 15:16:15 UTC 对 concept B1：「钩子留着，auto_concept_extraction 默认关，在 TAT 上不启用」，concept C 在它的转录里核过】，关着时钩子不拆进来的 fact。
+  所以绑 `sub_axiom` 时不论用户怎样设这个选项都要拆：照 concept 块的做法，只在这一次 note 前后把选项置开再复原（concept B1 2026-11-30 告知的写法）；用户在实例上下文里自己陈述的 fact 照用户的设置。
   对它走标准的 assumption destruction（第 2 节）。**拆出的部分不起名**【已定，作者 2026-11-23 对 concept B：16:14 UTC「那我现在建议干脆一个都不绑定了，直接统一走 `[of_concept]`」，
   16:23 UTC「确认 实例上下文里的短名也不绑」；concept B 转来，原话 concept C 在它的转录里核过】。
   拆出的 concept fact 照旧进 intro table、照旧激活，只是没有名字；各条 destruction lemma 的先后（`ambient` 第一，然后各条条件）仍然管拆的次序。
