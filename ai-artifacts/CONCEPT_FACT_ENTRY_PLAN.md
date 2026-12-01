@@ -663,6 +663,11 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     每次搜索的目标数、候选数与单次的时间只用来解释这个总数，不代替它。所以例子里要有用户实际会写的证明（假设结构，再用 `simp`、`concept_fact`），不只是单独计时的调用。
     计时的办法照 concept A1 当天量条件 solver 时的：单线程，两种做法交替构建、跑几轮，取中位数并报最小最大，同样的代码两份拷贝之间的差（那天约一成）一并报。
     一套测量架子：concept A1 给 concept B1 一份带计数的搜索文件，搜索一侧的数从同一批运行里读。
+    做好了的【concept B1 2026-12-01 16:25:46 UTC、concept A1 16:26:09 UTC 报，都不提交】：concept B1 的测量用拷贝 `ai-artifacts/concept_B_prototype/hook/measure/concept/`
+    （现在的做法，加两个只供测试的函数：`put_only` 只把 fact 放进表、不拆，`all_entries` 列出全部条目）；
+    concept A1 的计数 `ai-artifacts/concept_A_prototype/measure_r1/concept_search.ML`（`measure_reset`、`measure_read`：搜索次数、目标数、候选数、搜索里的 cpu 时间）。
+    concept B1 的第一个核对：header 说 `grp (tag \<S>)` 的 concept，fact `kt sv`；只放不拆时表里 1 条、`grp (tag sv)` 证不出；拆开时 2 条、证得出。
+    还没有的：带新做法的第二份拷贝（concept B1 在做）；例子的草稿在照 concept B1 的检查意见与上面的标准改。
     同一个库写两遍（为 extraction 写；写成 introduction rule），同一批目标两边都跑；七个例子；四条判定标准与阈值在跑之前定下（design.md 2.3），它们是用来解释总时间的。
     已有的数：cslh19 上小例子里 extraction 一次 0.035 毫秒、占 tactic 时间的 4%，搜索占 23%（会话 concept fact cache 量的，他 15:01:26、15:06:44 UTC 批的构建）；
     concept B1 的用例里一条子群的 fact 配一库照 HOL-Algebra 写的规则造出 16 到 65 条条目、6.5 到 28 毫秒，手上 1300 条同键的条目时一次搜索 4 到 9 毫秒。
