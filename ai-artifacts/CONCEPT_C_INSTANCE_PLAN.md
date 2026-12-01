@@ -356,10 +356,10 @@ end
     例：声明体内实例 `X.cen` 时拆 `group (X.cen S)` 得到宿主 `X S`，它放进表，不对它算 `X` 的激活列表，那些结果也不存在 `concept (X.cen ?S)` 之下。
     **命令在这里只调 B 区的一个函数**【concept B 与 concept C 2026-11-27 约定，是两个会话之间的接口；讨论小组报告 `ai-artifacts/concept_registration_and_activation_order_discussion_2026-11-26.md` 6.1、6.7；
     作者 2026-11-26 14:39:45 UTC 对 concept B：「赞同这是实现上的问题。建议过一轮 Opus 讨论小组」，concept C 在它的转录里核过；代码还没有写】：
-    `Concept_Intro_Table.add_instance_entries : {rule: thm, theorem: thm} -> theory -> theory`。
+    `Concept_Reasoner.add_instance_entries : {rule: thm, theorem: thm} -> theory -> theory`（文件 `contrib/concept/concept_reasoner.ML`）。
     `rule` 是由实例的前提表做出的 intro rule（5.2）；`theorem` 是存下的 `x.of_concept`，不论隐藏字段是什么。不定义常量的成员两者都是它自己的 fact。
     它一次做完两件：把 intro rule 写进 intro table 的 theory 部分（`Safe_By_System`，不算用户登记的，规则本身不激活）；激活实例的 fact 并导出，连同下面那条声明时的判断。
-    做这件的临时上下文由这个函数自己从 theory 建起（`Concept_Intro_Table.fact_context`）：固定定理自己的变量；实例的隐藏字段字面是 `True` 时消掉前提 `concept t`，别的前提不假设、留在定理上。命令不为激活建上下文。
+    做这件的临时上下文由这个函数自己从 theory 建起（`Concept_Reasoner.fact_context`）：固定定理自己的变量；实例的隐藏字段字面是 `True` 时消掉前提 `concept t`，别的前提不假设、留在定理上。命令不为激活建上下文。
     它在写入之前的 theory 上算，再一次写进去。所以有一种丢失不会发生：没有参数也没有条件的全局实例、不带参数的不定义常量的成员，它们的 fact 与规则是同一条命题，规则先进表会让激活被跳过。命令也不用记着这两件的先后。
     调用的位置：在 `add_instance_facts`、`add_implication`、存下 `rewrites` 等式之后，自动导入之前（上面"先后"一条；报告 6.7 列的十步与本节定下的各个先后一致，concept C 核过）。
     每种实例只交一条规则，命令也不要它交回什么（结束提示只印常量与裸名上的 fact 或 iff，A 区 2.2）。
