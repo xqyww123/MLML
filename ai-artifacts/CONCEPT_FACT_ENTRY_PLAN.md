@@ -638,6 +638,15 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 
 定了的：
 - 要做【作者 2026-11-28 10:54:46 UTC 直接对 concept B1：「"向前用规则"要推进」】。
+- **尽量少用 concept extraction，能避免的话要认真考虑避免**【作者 2026-12-01 14:54:52 UTC 对 concept B2：
+  「你现在必须记一条记忆：尽量少用 concept extraction，能避免的话要认真考虑避免」；他 14:53:52 UTC：
+  「我们要尽量减少 concept extraction 的量，这个非常慢的！性能非常糟糕的！滥用的话最后就会像 locale 一样 don't scale!
+  我们不能设计了 concept 机制一个月最后回到了 locale！求你记住我们为何要来做 concept！」】。
+  - 起因：他问登记规则 `prime p ⟹ fin_domain (zmod p)` 时把"每个有限整环都是域"接上去、多存一条 `prime p ⟹ field (zmod p)` 的那一步是不是 concept extraction 做的。是。
+  - 这条原则没有写进 2026-12-01 那两个小组的任务书。本节与 2.5 里凡是选了"fact 出现时、规则登记时或声明时向前推出来存下"而没有选"到目标处现查"的地方，
+    都要照它重看，**还没有重看**：`fin_domain ?R ⟹ field ?R` 这种形状用向前用的规则而不用 `concept_entailment` 的行（下面）；
+    登记规则时与声明向前用的规则时对存下的条目做的补全；结论是关系的引理向前用；声明时补全（2.5）把补出来的条目拆开、激活。
+  - concept B2 14:55 UTC 对他撤回了"不让用户往 `concept_entailment` 里补行"的建议：照这条原则，这种形状该到目标处查表，不该在每条 fact、每次登记上向前推。
 - **哪些引理向前用**【concept B1 定，在作者的委托下。他 2026-12-01 12:28:54 UTC 直接对 concept B1，引着它 08:45:34 UTC 的报告里那一节的标题：
   「> 要你知道的四件事／好的，请你自决／请继续」。那一节的第 1 件的原文：「我现在同意小组的建议：向前用的规则留着，但只给倒着用不了的那一类，
   方向由一条判据决定。最终由你定，concept B2 会把报告报给你。」concept B1 与 concept B2 把他那句读作也管这第 1 件；
@@ -650,7 +659,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
     （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收，照旧：
     一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。）
-  - **用向前用的规则，不用 `concept_entailment` 里的行**。另一种做法是允许用户事后往 `concept_entailment`（搜索计划 2.2；每个 concept 给出哪些祖先的那张表）里
+  - **用向前用的规则，不用 `concept_entailment` 里的行**：这是第二个小组的结论，2026-12-01 14:53:52 UTC 起重开（上面"尽量少用 concept extraction"），
+    下面的理由没有把少做 extraction 当标准。另一种做法是允许用户事后往 `concept_entailment`（搜索计划 2.2；每个 concept 给出哪些祖先的那张表）里
     补一行"每个 `fin_domain` 都是 `field`"，由 `fd` 作证，让搜索倒着查到；concept B1 2026-12-01 上午提过，读了第一个小组的反例后撤回。
     作者 12:34:48 UTC 对 concept B2，引着"真正要你选的是剩下那几种形状怎么办"：「提交 Opus agent team 进行讨论／也请向我讲一下」。
     第二个小组（三个分析、三个攻击、一个裁判；报告 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md`，不提交）的结论是不改：
@@ -871,7 +881,10 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 1. 上面"有循环被剪时多转一圈"：concept B2 建议接受；他 05:54:02 UTC 问了背景，还没有答。要用现在的例子（`hd`、`ho`、`zx`）从头再讲一遍。
    不接受的话，要给每条存下的条目加一份"它是哪些规则造的"的记录，并定出合并两个 theory 时它怎样合；小组认为这比多出的真的 fact 贵。
 2. 不让用户往 `concept_entailment` 里补行（上面"用向前用的规则，不用 `concept_entailment` 里的行"）：concept B2 13:40:53 UTC 报了第二个小组的结论，
-   问他"现在不做，以后在实际使用里碰到它能补的损失再重开"同意与否；他问了这张表是什么、做与不做各有什么好处与代价，concept B2 答了，建议直接定"不做"；他还没有答。
+   问他"现在不做，以后在实际使用里碰到它能补的损失再重开"同意与否；他问了这张表是什么、做与不做各有什么好处与代价。
+   他 14:41:39 UTC 指出这张表本来就让结论是 `comm_monoid G` 的规则用在目标 `monoid G` 上；14:53:52、14:54:52 UTC 定了"尽量少用 concept extraction"（上面）。
+   concept B2 撤回了"不做"的建议。重开的问题：这种形状的引理怎样记进 `concept_entailment` 而不添 extraction
+   （`field` 的 header 假设在构造上给出的东西怎样得到；读这张表的各处读不读用户的行；合并）。还没有设计，也还没有问他。
 3. 收窄放宽了他 2026-11-29 06:25:09 UTC 的那一句（上面"代价"）：内容他已经定了（12:48:20、13:32:08 UTC）；
    "这是放宽那一句"concept B2 14:01:12 UTC 对他说了（"你若因此想改，告诉我"），他没有另说。
 
