@@ -678,6 +678,21 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     块里证引理是跑得通的【concept B1 跑了 `…/measure/incheck/In_Check.thy`】；一处与 locale 不同：concept 的具名假设在块里是带着前提 `monoid \<S>` 的规则，
     `simp`、`blast` 自己消掉这个前提，`rule` 会多留一个子目标，`metis` 要把块的 fact 给它。照搬真实证明时每处因此改动的步骤要数出来。
     现在的代码里一次 simp 调用里的各次搜索之间不共享结果（跨搜索的缓存设计了没有做）；量出来的是没有它的数，它做出来之后要重量。
+    **照搬 Group.thy 的那一份**（`…/concept_extraction_examples_2026-12-01/group_port/Ex_Group_Port.thy`；Group.thy 第 48 至 352 行连续的 39 条引理连同 Isar 证明；
+    表在 design.md 4.5）【concept B1 2026-12-01 跑的，两份拷贝上都整份加载】：
+    - 36 条搬得过来；3 条不行（`monoidI`、`groupI`、`group_l_invI`：`monoid G` 这个谓词还要基本事实 `concept G`，引理的假设给不出）。
+    - 36 条里 21 条、53 步里 22 步要改，都因为块里的引理是带着前提的全局形式、没有实例化到块自己的结构上：
+      6 步是给 `metis`、`blast` 补上块的 fact；16 步是把引理实例化（块自己的引理 `[OF group_axiom]`，parent 的块里的引理 `[OF monoid[OF group_axiom]]`）。
+      `simp`、`auto` 把引理当改写规则用时不用改；用 `using` 串进去的要改。除此之外只有运算的写法不同（notation 没有做，写成 `monoid.mult \<S> x y`）。
+    - 漏了实例化的一步 `blast` 不是失败而是不结束（`using assms l_inv by blast`，`l_inv` 是 `⟦group ?𝒮; …⟧ ⟹ …`：跑了九分钟被停掉）。
+      块该不该把引理实例化好再交给用户，是块怎样打开的设计，归 concept A1、concept C；concept B2 报给了作者，问了要不要整理成一个问题，他还没有答。
+    - 新做法上跑一遍写下的数（一次运行，不是计时）：整个 theory 4.45 秒；搜索 245 次、128 次失败、共 14 毫秒 cpu；
+      激活共约 6 毫秒（44 次调用，42 条 concept fact 被激活，实例化的条目 0 条）。包自己的工作约 20 毫秒，不到这个 theory 的半个百分点。
+    - 这一份的两个 concept 的激活列表是空的（实例化的条目 0 条），所以它量得出包在真实文本里占多少，量不出两种做法的差别；
+      要看差别，得照搬一段列表不空的文本（Ring.thy、Coset.thy 里的）。还没有做。
+    - 计时在跑（五轮，单线程，每轮：现在的做法、新做法、再一次现在的做法）。
+    核对【concept B1 跑的】：`[simp]` 的关系引理让带上限的消条件证得出 `group (sub G (normalizer G H))`（一次约 1.4 毫秒）；
+    开着 trace、带一条明知会印的对照，两种写法的库里九行都没有拆不动的 fact。
     同一个库写两遍（为 extraction 写；写成 introduction rule），同一批目标两边都跑；七个例子；四条判定标准与阈值在跑之前定下（design.md 2.3），它们是用来解释总时间的。
     已有的数：cslh19 上小例子里 extraction 一次 0.035 毫秒、占 tactic 时间的 4%，搜索占 23%（会话 concept fact cache 量的，他 15:01:26、15:06:44 UTC 批的构建）；
     concept B1 的用例里一条子群的 fact 配一库照 HOL-Algebra 写的规则造出 16 到 65 条条目、6.5 到 28 毫秒，手上 1300 条同键的条目时一次搜索 4 到 9 毫秒。
