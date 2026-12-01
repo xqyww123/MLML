@@ -667,7 +667,17 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     （现在的做法，加两个只供测试的函数：`put_only` 只把 fact 放进表、不拆，`all_entries` 列出全部条目）；
     concept A1 的计数 `ai-artifacts/concept_A_prototype/measure_r1/concept_search.ML`（`measure_reset`、`measure_read`：搜索次数、目标数、候选数、搜索里的 cpu 时间）。
     concept B1 的第一个核对：header 说 `grp (tag \<S>)` 的 concept，fact `kt sv`；只放不拆时表里 1 条、`grp (tag sv)` 证不出；拆开时 2 条、证得出。
-    还没有的：带新做法的第二份拷贝（concept B1 在做）；例子的草稿在照 concept B1 的检查意见与上面的标准改。
+    两份测量用的拷贝都做好了【concept B1 2026-12-01 17:11:35 UTC 报；`ai-artifacts/concept_B_prototype/hook/measure/` 下 `base/concept`（现在的做法）与 `new/concept`（新做法）】：
+    两份都带 concept A1 的计数（它加了一栏失败的搜索）、`put_only`、`all_entries`，以及激活的计数（按入口分：simp 假设的前提、证明里的 fact、proof method、登记，各有次数与 cpu 时间）。
+    新做法在它的小例子上的结果在 defining-context 计划第 2.2 节。
+    **证明段要重写**【concept A1 17:01:08 UTC 的评判，`…/concept_extraction_examples_2026-12-01/judgement_of_the_proof_blocks_by_A1.md`】：每一步都是用户会写的，合起来还不算典型用法。
+    它数了 HOL-Algebra 的四个 theory：425 条引理里 291 条是 `lemma (in C)`（块的假设在打开时拆一次，各步讲块自己的结构），证明段里没有这种形态；
+    步骤几乎都在构造上，而真实证明里 simp 要证的条件多数在结构自己上；每次调用只改写一下；每个目标前都摆全部假设；没有 `blast`、`metis`、`rule` 这类不经过包的步骤
+    （它数到 561 处对 271 处）；几乎没有失败的搜索。它提议以真实的文本作锚：Group.thy 里 `monoid`、`group` 之后连续的一段引理连同 Isar 证明照搬，整个 theory 计总时间。
+    都接受了，草稿在改。比值只在两种做法结果相同的目标上算，两种形式各报各的。
+    块里证引理是跑得通的【concept B1 跑了 `…/measure/incheck/In_Check.thy`】；一处与 locale 不同：concept 的具名假设在块里是带着前提 `monoid \<S>` 的规则，
+    `simp`、`blast` 自己消掉这个前提，`rule` 会多留一个子目标，`metis` 要把块的 fact 给它。照搬真实证明时每处因此改动的步骤要数出来。
+    现在的代码里一次 simp 调用里的各次搜索之间不共享结果（跨搜索的缓存设计了没有做）；量出来的是没有它的数，它做出来之后要重量。
     同一个库写两遍（为 extraction 写；写成 introduction rule），同一批目标两边都跑；七个例子；四条判定标准与阈值在跑之前定下（design.md 2.3），它们是用来解释总时间的。
     已有的数：cslh19 上小例子里 extraction 一次 0.035 毫秒、占 tactic 时间的 4%，搜索占 23%（会话 concept fact cache 量的，他 15:01:26、15:06:44 UTC 批的构建）；
     concept B1 的用例里一条子群的 fact 配一库照 HOL-Algebra 写的规则造出 16 到 65 条条目、6.5 到 28 毫秒，手上 1300 条同键的条目时一次搜索 4 到 9 毫秒。
