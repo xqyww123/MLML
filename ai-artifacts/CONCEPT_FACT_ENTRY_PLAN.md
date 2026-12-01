@@ -691,6 +691,15 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     - 这一份的两个 concept 的激活列表是空的（实例化的条目 0 条），所以它量得出包在真实文本里占多少，量不出两种做法的差别；
       要看差别，得照搬一段列表不空的文本（Ring.thy、Coset.thy 里的）。还没有做。
     - 计时在跑（五轮，单线程，每轮：现在的做法、新做法、再一次现在的做法）。
+    **两种做法在哪里才有差别，量到的大数是什么的代价**【concept B2 的推断，concept B1 2026-12-01 对照它的用例文件与读 `declare_activation` 确认；列表是空的这一点它还要跑一次印出来】：
+    - 视图的 fact 现在的代码已经是到目标处现查：它不进列表，声明 concept 时登记视图的规则。所以 `group_hom`（G、H 是视图）的列表也是空的，
+      第二份照搬的文本（`…/hom_port/Ex_Hom_Port.thy`，Group.thy 与 Coset.thy 里 `(in group_hom)` 的引理，30 条里起草了 10 条，没有跑）同样量不出两种做法的差别，只量得出包占多少。
+      把 G、H 写成普通的结构字段加 header 假设 `group G`、`group H` 才有条目，但那是设计叫人不要写的声明，不拿它当典型。
+    - 两种做法有差别的只是不是视图的条目：header 里直接说一个构造的 concept fact 的（`group (units \<S>)`、`group (quot …)`），与 header 的关系 fact 由 extraction rule 拆出来的。
+      量它的地方是人造的例子 1 与列表 3、30、264 条的那几个，不是照搬 Group.thy。
+    - 到现在量到的大数（一条子群的 fact 造 65 条条目、28 毫秒；循环探测之前的 151 条；手上 1300 条、之后一次搜索约 5 毫秒）全都来自 extraction rule 拆关系 fact，即第一阶段；
+      那些用例里的激活列表是空的或只有 2 到 4 条。新做法一个都不改这些数；改过它们的是循环探测（151 变 65），
+      还能改它们的是库怎样声明关系引理（`[concept_extraction]`，还是 `[concept_intro]`、`[simp]`），就是例子里"同一个库写两遍"的那组对照。
     核对【concept B1 跑的】：`[simp]` 的关系引理让带上限的消条件证得出 `group (sub G (normalizer G H))`（一次约 1.4 毫秒）；
     开着 trace、带一条明知会印的对照，两种写法的库里九行都没有拆不动的 fact。
     同一个库写两遍（为 extraction 写；写成 introduction rule），同一批目标两边都跑；七个例子；四条判定标准与阈值在跑之前定下（design.md 2.3），它们是用来解释总时间的。
