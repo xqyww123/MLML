@@ -791,7 +791,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
     `concept_instance int_add: group …` 得到 `int_add.group`；`concept_instance int_add: ocg where le = …` 得到 `int_add.ocg`，接在 `int_add.group` 上。
     1. 声明 `ocg`：规则 `ocg ?S ⟹ comm_group (ocg.comm_group ?S)` 进 intro table。
        列表里留着 `comm_group (ocg.comm_group ?S)`，它是 ocg 的视图规则的结论、前提就是 `ocg ?S`：带标记，跨 1 层视图。
-       列表里还有 `monoid (group.monoid (ocg.comm_group ?S))`，它是 group 的视图规则在 `ocg.comm_group ?S` 上的结论，前提由上一条经蕴含表给出：带标记，跨 1 层。
+       列表里还有 `monoid (group.monoid (ocg.comm_group ?S))`，它是 group 的视图规则在 `ocg.comm_group ?S` 上的结论，前提由上一条经 `concept_entailment` 给出：带标记，跨 1 层。
     2. 声明 `int_add.ocg`，激活 `ocg int_add.ocg`（类型层已把等式 `ocg.comm_group int_add.ocg = int_add.group` 放进 selector Simpset）：
        - 第一条的形式是 `comm_group int_add.group`；规则的结论照原样在 `int_add.ocg` 上是 `comm_group (ocg.comm_group int_add.ocg)`。两者不同：存下。
        - 第二条的形式是 `monoid (group.monoid int_add.group)`；规则的前提说的子项 `ocg.comm_group int_add.ocg` 的形式是 `int_add.group`，
@@ -805,7 +805,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       同一个参数也把向前用的规则关掉：列表不因它们而变（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5；concept B2 在作者的委托下定，他 2026-12-01 06:57:10、07:16:03 UTC 的话在那里）。
     - 打标记：列表算完之后，只带前提 `C ?S` 的每一条，照字面去对"声明登记在视图上的规则"。
       有这样一条规则以它为结论，并且规则的前提 `E w` 由 `C ?S` 给出（`w` 就是 `?S`，`C` 是 `E` 或蕴含 `E`），
-      或由列表里说 `w` 的另一条经蕴含表给出，这一条就带标记。标记是这条规则跨过的视图的层数：
+      或由列表里说 `w` 的另一条经 `concept_entailment` 给出，这一条就带标记。标记是这条规则跨过的视图的层数：
       视图的 fact 是 1，跨 major parent 视图的 header 假设是那条链的长度；几条规则都合格时取层数最少的。
       从带标记的条目的结构项上剥掉这么多层视图，得到的正是 `w`，下面叫**规则的前提说的子项**。
     - 不带标记的：别的条目（每次激活照旧都存）；带别的前提的条目；在声明时视图就已经被化简改写掉的条目（它不是任何规则的结论）。
