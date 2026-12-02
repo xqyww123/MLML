@@ -1021,9 +1021,10 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 
 ---
 
-## 5. 代码的状态（2026-12-02 03:37 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
+## 5. 代码的状态（2026-12-02 08:24 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
 
-**提交了的**（`contrib/concept`，HEAD `e9f068f`；`e9f068f` 是 concept A1 对条件的 solver 的六处改动，见条件计划第 9 节）：
+**提交了的**（`contrib/concept`，HEAD `96e1a22`；它下面的 `05cb50c` 是 concept C 的 `concept_instance` 命令，
+`e9f068f` 是 concept A1 对条件的 solver 的六处改动，见条件计划第 9 节）：
 - Pure 的钩子与那一行：concept 的私有树 `66b51ce`。`C_axiom` 的加法：`a4a860d`。
 - `8086e4c`：挂在钩子上的函数；带前提的 fact 往下拆、激活，各处不筛；
   extraction rule 的新形状与 `bspec`、`mp`；theory 层只经一个函数写（`register_theory`、`fact_context`、`add_instance_entries`、`add_system_entries`）；
@@ -1048,17 +1049,21 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
     评审之后它自己定的、不需要跟作者讨论的改法，他交给了它【2026-11-30 15:54:48 UTC 直接对 concept B1：「> 代码评审后我自己定的那几处改法／不需要跟我讨论的我就交给你了」】。
 - `68505d2`（2026-12-02，concept A1 搜索一侧的那一批：给规则留下的变量取值、条件的 solver 的加强；条件计划第 9 节）【它的提交说明；本会话没有读它的代码】：
   经 concept B1 同意，`Concept_Reasoner` 多出 `lookup_candidates`、`fact_parts`、`instantiate_matched`；查找表存的东西没有变。
+- `96e1a22`（2026-12-02，concept B1：assumption destruction 怎样结束）【它的提交说明与报告；本会话只核了提交在 origin 上、动的是哪三个文件、各处的上限在代码里】：
+  对一串步子的检查（`Concept_Check`）、它的第二遍与放到一边的 fact 去掉，每条 extraction rule 在对得上的地方都用；
+  每一处都有上限，theory 层在内；内部调用读新选项 `concept_extraction_limit_in_nested`；
+  循环探测在新文件 `forward_loop_detection.ML`（结构 `Forward_Loop_Detection`）。设计与状态在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md`（第 11 节）。
 
 **提交了的代码与现行设计的差别**：
 - `concept_condition` 只在搜索不留条件时交回：作者 2026-11-27 03:20 UTC 定的带条件的改写从来没有做（3.2）。
-- theory 层的上限（2026-11-29 定，`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节）没有：theory 层的遍历不设上限（`Theory_Level => NONE`），随停机的真实实现来【concept B1 2026-12-01 06:58 UTC】。
 - 3.2 定了、提交了的代码里没有的【2026-11-30 校对读 `c82988f` 的 `concept_search.ML`】："每个目标都记打平的解法"（代码只在距离大于 0 时记）与距离 0 上收集并列的解法
   （代码在第一个距离 0 的解法处停下）。
 - 头是 schematic 变量的 concept fact：代码里哪里都不放（遍历把它当作什么都没有，登记时不导出，`[concept_intro]` 拒绝），而搜索仍为每个目标取那个"每个目标都取"的键；
   `CONCEPT_B_FACT_PLAN.md` 与搜索计划里说这样的 fact 放在那个键下。哪一边过时，concept B1 与 concept A1 做取消 record extension 的设计时定【concept B1 2026-12-01】。
 
 **没有提交的**：
-- concept B1 做上限与计数的工作副本 `ai-artifacts/concept_B_prototype/hook/ending2/`（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2、11 节）。
+- 遍历收尾处的一处修补（比较被拦下的工作用的键只算一次），concept B1 单独评审、单独提交（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 11 节"次序"）。
+- 两个上限选项的文档：在包里还没有地方放（那份文件第 6 节第 3 项）。
 
 **还没有做的**：
 - Minilang 一侧（经自己的钩子调 `extract_concepts`，1.3）：由 concept B1 的一个 fork 做，还没有做。
