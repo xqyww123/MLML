@@ -238,8 +238,17 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 目标到手时已写在来源上、或已被 simp 化成形式的（simproc 收到的都是），它补不上；激活时存下与 base 事实照旧要。它不把等式反过来用。
 它也补不上这样一个按写出来的样子定键的目标：在它被告诉的那个情形里形式算不出来，因为为形式的一个条件起的搜索放弃了（4.2）。
 目标到手时已是形式的，用户自己登记一条从它引回另一种写出来的样子的规则也补不上：那条规则的前提与正在证的目标形式相同，等着、不展开（4.5）。
-- 没有查的（设计第 6 节留给本文件的）：simp 交来的目标能不能经 Isabelle 的 congruence simproc（`Congproc`，在参数化简之前调）照写出来的样子交给搜索；
-  改写规则的条件它帮不上。由 concept A1 看，采用前报作者（第 11 节）。
+- **经 simp 到的目标能不能照写出来的样子交给搜索：查下来可行**【2026-12-02 读 Isabelle 源码查的，没有跑。提案：采用，做在搜索重写的时候；采用要作者同意（第 11 节）】。
+  Isabelle 的 simplifier 在一个应用 `h t1 … tn` 上先问 congruence simproc（`Simplifier.Congproc`），之后才化简各个参数、再在这个结点上试普通的 simproc
+  （`Pure/raw_simplifier.ML` 的 `app_congprocs` 与调用它的 `app_cong`）。它交回一条不带条件的等式时，这个结点就算化简完了。
+  - 做法：在 concept 谓词的原子上另登记一个 congruence simproc。它拿到的是 `C t` 还没有被化简的样子；
+    `t` 的形式与它相同时立刻交回"没有"（一次 `Concept_Type.may_rewrite` 的预检查），留给现有的 simproc；
+    不同时照写出来的样子起一次只要不留条件的搜索，证出就交回 `C t ≡ True`，证不出交回"没有"，simplifier 照常化简参数，现有的 simproc 再按形式试。
+  - 它补上的：直接写在目标或假设里的 concept 原子（`shows "comm_group (ocg.comm_group (osub (osub G K1) K2))"` 用 `simp`、`auto` 证），
+    这是设计 2.11 各项末尾说"经 `simp`、`auto` 到的照旧证不出"的那一类里的一种。
+  - 它补不上的：条件改写规则的条件。simplifier 自底向上，规则触发时它的实例里的结构项已经化成形式了。
+  - 代价：形式与写出来的样子不同、照写出来的样子又证不出的原子多一次搜索；其余的原子多一次预检查。没有量。
+  - 现有的两个 simproc 在 concept B1 的 `concept_fact.ML` 里，这一个也会放在那里，要与 concept B1 商定。
 
 ## 5. 距离
 
@@ -350,10 +359,18 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 - 各入口（方法、attribute `[[concept_fact "…"]]`、两个 simproc、`host_premise`）怎样调搜索：照旧。simproc `concept_condition` 的模式要随 base 类型改（第 9 节）。
   `of_concept` 的 attribute 代码里还没有（7.3）。
 
-**随之要变的用户可见文字**（都还没有拟，拟好要作者批，第 11 节）：
-- `concept_fact_trace` 里"规则对不上目标"那一句印的目标，今天是形式的命题，以后是这个目标自己的命题；它的两个说截断的原因随截断没有了。
-- 通到形式那个目标的那一步在 trace 里、在测试的打印里怎样印。旧计划 6.2 第 6 项本来就留着一句"`concept_fact_trace` 在新的搜索下印什么也要重看"。
-- 旧计划 6.1 第 2 项批过的那句报错（`The ?G in your "comm_group (group.truncate ?G)" must not be a variable`）带着截断，要重拟（设计 5.10）。
+**随之要变的用户可见文字**：
+- `concept_fact_trace` 里"规则对不上目标"那一行（`concept_fact: the rule ‹规则›‹位置› does not apply to ‹目标›: ‹原因›`，B 区计划第 11 节，四种原因由 concept B 在作者的委托下定）：
+  不用新拟。印的目标今天是形式的命题，以后是这个目标自己的命题；四种原因里说截断的两种随截断没有了，另两种一字不改。
+- 旧计划 6.1 第 2 项批过的那句报错（例子里带着 `group.truncate`）：不归本文件。它在 B 区（`CONCEPT_FACT_ENTRY_PLAN.md` 3.4），
+  设计 5.10 已写明它只在结构项本身是变量时发、引号里不出现视图，句子不变。
+- trace 里新添的两行【草稿，concept A1 拟，2026-12-02 报批，作者还没有批】。今天的 trace 不印目标之间的关系；
+  新搜索里一个目标可以有"它自己"与"它的形式"两个样子，不印的话，读 trace 的人看不出后一个是哪里来的，也看不出一条规则的前提为什么没有被展开（4.5 那条写明的限制）。
+  - 告诉一个形式与写出来的样子不同的目标时印一行：
+    `concept_fact: the goal "‹目标写出来的样子›" is also tried in its simplified form "‹形式›"`
+  - 一个目标因为形式与本分支上正在解的目标相同而等着（4.5）时印一行：
+    `concept_fact: the goal "‹这个目标›" is not tried: simplified, it is the same as "‹正在解的目标›", which is being proved`
+- 测试里推导的打印（不是用户可见的）：通到形式那个目标的那一步印成一个没有条目的步，写测试时定。
 
 ## 7. 等别处定的，本文件还没有并入
 
@@ -438,8 +455,8 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 ## 11. 没有定的
 
 **要作者定的**：
-1. 第 6 节末列的三处用户可见文字，拟好之后报批。
-2. `Congproc` 那条路（4.10）若查下来可行，采用前报他。
+1. 第 6 节末 trace 里新添的两行文字（草稿，等他批）。
+2. 采用不采用"经 simp 到的目标照写出来的样子交给搜索"的那个 congruence simproc（4.10）。
 
 **作者交给 concept A1 定、还没有定的**：
 1. concept 距离更根本的数法（5.2 末）：数"`N` 给得出、而 `t` 没有预设、`C` 也给不出的 concept"的个数，不数最短的一路。
