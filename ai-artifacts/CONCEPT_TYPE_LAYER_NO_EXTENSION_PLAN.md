@@ -5,9 +5,10 @@
 代码的行号：`concept_type.ML` 的（`T:n`）在 `contrib/concept` 的 `05cb50c` 与 `96e1a22` 两个提交上相同；`concept_reasoner.ML` 的指 `96e1a22`。
 本文件接替 `CONCEPT_OWN_TYPE_PLAN.md`（下面叫"旧计划"）。旧计划冻结，不再改；它的哪一节还有效、哪一节由本文件接替、哪一节作废，见第 12 节。
 状态：方案评审 `wf_5f4d839d-62a`（2026-12-02）的裁定是"照所列各处改完即通过"，裁定里没有要作者定的；所列各处已改，改过的各节复看过一遍，复看查出的也已改。另有一件等作者，见第 13 节末。
-代码：第 15 节的第 1、2 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）。
-读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写了，还没有构建过。
-其余各步（实例、节点的等式）没有写，本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
+代码：第 15 节的第 1、2 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）；
+读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写出来并构建通过；
+实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
+没有写的：从 `others = t` 认出的来源与 `名字: "t"` 的来源和入口（6.3、6.4）；读 `rewrites` 时假设蕴含的入口（6.4 末条）；节点的等式与 6.5；别的文件还没有接回来。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
 
 ## 0. 用词
 
@@ -164,7 +165,10 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - `名字: "t"` 的结果类型只能是所声明的 concept 的类型【作者 2026-12-01 13:34:45 UTC】：`t` 是后代类型时来源是套上视图之后的 `V t`；`t` 是祖先的类型时是普通的类型错误。
 - family 的成员接在已有成员 `a.P` 上，就是 major 链上那个节点的字段整个取自 `a.P 参数`；隐藏字段是新成员自己的【设计 2.7】。
   成员的参数是结构时，每个参数套上它自己的那串视图再交给来源：`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`。今天是类型匹配之后直接搭 `a.P 参数`（`member_at`，T:3957-3985），现在搭的时候加上视图。
-- 接在哪个成员上先按 concept 与 family 定，不看类型；定了之后类型对不上就报错，不换一个成员【作者 2026-11-21】。这现在就是套上视图之后那个项的普通的类型检查；专门的报错文案归 C 区重拟（C 区计划 10.2）。
+- 接在哪个成员上先按 concept 与 family 定，不看类型；定了之后类型对不上就报错，不换一个成员【作者 2026-11-21】。这现在就是套上视图之后那个项的普通的类型检查。
+  报错文案由类型层印，全文在 C 区计划 10.1【作者 2026-12-02 10:04:14 UTC 给的首行、10:09:21 UTC「好，可以定稿了」，在 concept C 的会话里，concept A1 在它的转录里核过；取代他 2026-11-21 批的那一句】：
+  首行 `Cannot define "z.ring"⌂: its monoid part must equal z.monoid, but:`，下面两行各是"名字 :: 类型"，末行 `Check your type declarations`。
+  第一行的类型是被沿用的成员作为函数的类型；第二行是把 `a.P` 作用在新成员的参数上时各个参数实际交进去的类型（结构参数是套上视图之后的类型，没有那串视图时是参数自己的类型）与新成员在所接节点上的类型。
 - `define_instance` 收到的参数都已有类型：没写类型的参数由 C 区的命令连同 `where` 的各条一起推断【设计 2.7】。
 - `super = t` 只设置字段，不带 `t` 的条件，实例的隐藏字段不放进 `concept t`【作者 2026-11-30 12:28:17 UTC「确认 super = t 仍只设置字段，不要这个变体」】。
   所以来源那个节点下面的叶子照今天逐个取：实例在那里的每个叶子的值是"这个叶子的 accessor 作用在来源（外面套着到那个叶子所在节点的视图）上"。不把来源整个存作第一个分量：那样实例的隐藏字段就成了来源的。
@@ -204,7 +208,9 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   隐藏字段那一半要 `concept X ⟹ concept (V t)`。第 7 步之前记录里没有它，类型层也推不出（由 `名字` 那一条推出它要用包的谓词定义），所以这时交回的是 `concept X ⟹ concept (V t) ⟹ X = V t`，
   第二个条件由 C 区在第 3 步的上下文里用 `名字` 那一条假设消掉（concept C 2026-12-02：交回的等式带着这一条也无妨，它消得掉）。写了几条 `名字: "t"` 时用第一条。
 - **整个带 qualifier 的视图由一个项 `K` 给出时**照今天：`concept K ⟹ C.q (实例) = K`，`K` 的隐藏字段是 `True` 时不带条件（`whole_equation`，T:2251-2295）。
-- 正在声明的实例，它的这些等式从常量定义出来那一刻起就由 selector simproc 从记录现算，在它自己的证明义务里就能用。这与今天相同。
+- 正在声明的实例，它的这些等式在常量定义出来的那一刻（`define_instance` 里）证出，以两边各带条件的形式 `concept (N X) ⟹ concept s ⟹ N X = s` 存在记录里；
+  selector simproc 用的时候只代入、照上面的规矩消条件，所以在实例自己的证明义务里就能用。
+  今天整个带 qualifier 的视图那一种是用到时现证、经缓存的（`whole`）；现在它与 major 链上的来源同样在声明时证，不经缓存。
 - C 区读 `rewrites` 子句时要这些等式"只带 `concept X` 一个条件"的形式【设计 5.12】。那时蕴含还没有交给类型层，所以类型层这样给：
   C 区读子句之前把它在第 7 步要交的全部蕴含的命题作一张表交给类型层，类型层在这个证明上下文里把它们假设成定理（`Thm.assume`），只当作这个实例的"实例成立则来源成立"用；
   沿来源走一步时先看实例的记录，记录里没有再看上下文。这样得到的等式带着这些假设，只用来比较项，不存。family 的成员、`名字: "t"`、体内实例的 `super = \<S>` 三种走同一条路。
@@ -456,6 +462,24 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 带 qualifier 的视图：`ordered_group` 的 `ord: 'a order where carrier = carrier`，`order` 的 `le` 存成匿名叶子；`concept (ordered_group.ord ?S) = True` 不带前提；
   header 的读取上下文里继承来的字段名代表经 major 链视图读出来的项；`where` 的三种错（没有这个字段、给了两次、类型参数只出现在全部被 `where` 给出的视图里）。
 这一步没有试的：`where` 的右边是 major 链上后代的类型时套上视图的那一支；匿名叶子的 `C.equality`；实例；selector Simpset。
+
+读取结构的代码与 selector Simpset 的那一段（同一个副本，构建通过，2026-12-02）试到的：
+- 带匿名叶子的 `C.equality`：`ordered_group`（前提里是 `ordered_group.ord x = ordered_group.ord y`）；`pointed`（一个视图存下 `group` 的全部叶子，四个匿名叶子只列一条前提）；
+  `two`（两个到 `pointed` 的视图，第二个的 `g` 由第一个给：匿名叶子在 parent 里也是匿名的，要经两层视图读）；
+- 用户的 simp 把 `order.carrier (ordered_group.ord G)` 化成 `monoid.carrier (group.monoid (ordered_group.group G))`，
+  把 `monoid.carrier (group.monoid (pointed.g (two.q X)))` 化成经第一个视图的写法，把 `concept (group.monoid (ordered_group.group G))` 化成 `concept G`；
+  视图存下的叶子 `order.le (ordered_group.ord G)` 不被改写；`selector_rewrite` 给同样的结果；`may_rewrite` 在没有这些常量的项上是否。
+这一段没有试的：到达步数上限时的行为；缓存跨 theory 的取用；叶子是函数、值以模式开头的那一种 simproc；`closing_rewrite`。
+
+实例、来源与 family（同一个副本，构建通过，2026-12-02；`Instance_Test.thy`、`Family_Test.thy`）试到的：
+- 全局实例与带参数、带前提的实例；selector 在实例上给出值，`value` 算得出；`concept (实例)` 等于前提的合取；`concept_holds` 在 major 链视图下面也认；
+- `super = t`，`t` 是后代类型时套上视图（`grp.copy`）；整个带 qualifier 的视图由一个项给出（`ord = int.order`）；字段经 header 的映射从视图来；
+- 6.4 的各种条件：两边隐藏字段都是 `True` 时不带条件；只带来源的；两边各带各的；挂上蕴含（`add_implication`）之后只带实例的；来源的条件写在它头上的 major 链视图下面；
+  项里有 schematic 变量时它们留着；来源与实例同一个类型时（refinement 上的 `super = t`、refinement 的 family 成员）等式是 `X = s`，simp 不用它；
+- family：成员接在提供最近节点的成员上；带参数时结构参数套上视图（`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`）；不定义常量、只核对的那种调用；
+  `own_layer`、`covered_layer`；类型对不上时 6.2 的那一句，两种情形都逐字对上；给了与沿用的值不同的值时的那一句；`super` 取代所接的成员；
+- attribute `concept_selector` 的两种用法；缺字段、同一字段两个值、没有这个字段、类型不合的各一句。
+这一段没有试的：theory 合并时 family 的检查（`Families` 的合并函数照今天原样搬来）；Sledgehammer 的 trigger；`agreed`（两个值比较后相同而写法不同）走到的那一支；带 qualifier 的视图下面再有 `super` 的子句。
 
 代码写出来之后的测试：
 - `contrib/concept` 现有的类型层测试改写成不带 `C_scheme` 的写法后全部通过；
