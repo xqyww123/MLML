@@ -8,7 +8,8 @@
 代码：第 15 节的第 1、2 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）；
 读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写出来并构建通过；
 实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
-没有写的：从 `others = t` 认出的来源与 `名字: "t"` 的来源和入口（6.3、6.4）；读 `rewrites` 时假设蕴含的入口（6.4 末条）；节点的等式与 6.5；别的文件还没有接回来。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
+`concept_package.ML` 已接到新类型层上并构建通过（`concept` 命令能声明带谓词的 concept；A 区声明计划）；`concept_reasoner.ML` 与它后面的各文件还没有接。
+没有写的：从 `others = t` 认出的来源与 `名字: "t"` 的来源和入口（6.3、6.4）；读 `rewrites` 时假设蕴含的入口（6.4 末条）；节点的等式与 6.5。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
 
 ## 0. 用词
 
