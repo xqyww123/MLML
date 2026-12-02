@@ -411,7 +411,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 次序：类型层与 B 区的表先改，搜索最后。
 做到哪里了（2026-12-02）：目录 `ai-artifacts/concept_A_prototype/noext_search/`（不提交）里有类型层与 package 的工作副本、concept B1 的 `concept_reasoner.ML` 与 `concept_fact.ML`、移植的 `concept_search.ML`，会话构建通过。
 搜索文件里写了的：下面"搜索文件"那一项的各条（`has_applicable_rule` 的新签名在内）与 5.3、5.4；内核没有改。
-没有写的：concept B1 的代码评审（裁定 C5）之后 `match_rule` 的参数次序与惰性的 `concept_distance`（取它的新文件时改）；第 10 节的测试除头几条之外；4.5 末条留给写代码时定的两点还照最简单的做法（等的是本分支上正在解的目标）。
+没有写的：第 10 节的测试除头几条之外；4.5 末条留给写代码时定的两点还照最简单的做法（等的是本分支上正在解的目标）。
 
 - **搜索文件 `concept_search.ML`（concept A1）**：
   - 目标的记录多一位"是不是形式那个目标"；`tell` 对它不再算形式；`key_term`、`served`、`solved`、`stands_under` 读这个目标自己的命题（4.3）。
@@ -428,7 +428,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     【concept A1 定，2026-12-02；"有可用的规则"的读法归 concept A1，作者 2026-11-20 17:16 UTC「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
     它管不到的：前提不在构造路径上而证不出的规则照样算可用，那条子目标留给阶段二，失败时原样留给用户（作者 2026-11-20 03:53 UTC 定的行为）。
 - **`concept_reasoner.ML`（concept B1）**：`entries_for` 去掉相连的键两处、能拿目标写出来的样子；`match_rule` 去掉转换的一支、照字面对给它的命题匹配；
-  两者拿的是目标自己的命题，一个 β-η 正规的 term（`entries_for: Proof.context -> term -> entry list`，`match_rule: Proof.context -> entry -> term -> matched option`）：
+  两者拿的是目标自己的命题，一个 β-η 正规的 term（`entries_for: Proof.context -> term -> entry list`，`match_rule: Proof.context -> term -> entry -> matched option`）。
+  `match_rule` 先收目标、再收条目：对一个目标只调一次，由目标算出来的东西各条目共用；`matched` 里的 `concept_distance` 是惰性的，只有 `leap` 在规则不是系统标安全的时候才取
+  【concept B1 的代码评审 2026-12-02 的裁定 C5；搜索已照此改】。
   按写出来的样子定键的目标传它写出来的样子，形式那个目标传它的形式的命题。`Form.form` 仍只由给出形式的函数造，按形式认的地方（4.5、4.6）只接它；写出来的样子不是 `Form` 的另一个构造子
   【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 5.1；签名与 concept B1 2026-12-02 定】；
   `concept_distance` 照 5.2；`key_of` 照第 2 节；`Form` 去掉"截断之下"的读法、给两样有名字的项（设计 2.3）；`Goal` 去掉 `form`，`goal_thm`、`derivation_terms`、`map_derivation` 只是不再处理 `form`（4.8）。
