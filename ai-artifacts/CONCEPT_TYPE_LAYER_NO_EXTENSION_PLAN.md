@@ -233,23 +233,38 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   交的就是第 7 步要交的那一张表，所以读子句时假设的正是第 7 步证出的。
   【方案评审推荐的做法；concept C 2026-12-02 同意，C 区计划 5.1 第 3 步照它对齐。没有采用的：C 区在读子句的上下文里直接假设 `concept s`，它会把 `s` 自己的视图等式上的条件也消掉，与第 7 步存下的形式不一样】
 
-证法照今天：等式左边经第 3 节的第一类定理化成一个规范项，右边经第二类定理写成规范项，两边逐个叶子相同，隐藏字段在所带的条件下相同。
+证法：每一条来源都由它逐叶子的等式拼出。逐叶子的等式是不带条件的一组等式，每个叶子一条：这个叶子的 accessor 作用在等式左边（实例套着视图）上与作用在右边（来源）上相等。
+各层的 `equality` 定理把它们与两边的隐藏字段（在所带的两个条件 `concept _` 下都是真）拼成整条等式（`source_of_leaves`）。
+- 子句或 family 的成员给出的来源，逐叶子的等式照今天读实例得到：左边经第 3 节的第一类定理读到实例存的值，右边读到来源的值，两边是同一个项，或由定义时的比较定理（`agreed`）接上。
+- 节点的等式派生出的来源，逐叶子的等式见 6.5。
+- 一个实例的全部来源在同一个证明目标里一起证（`prove_sources`）：目标是各条等式的平衡合取，像别的证明一样放到后台；读实例、派生、拼装都在这个目标里做，声明时主线程只在项上列出各条来源。
 
 ### 6.5 节点的等式在实例上要的来源
 
-视图 `C.q` 下面的节点有节点的等式时（第 7 节），实例把整个 `C.q` 交给一个项 `K`，节点的等式从 `C.q X` 下面化到的每一个节点，类型层各记一条来源，是 `K` 下面对应的那个节点；带什么条件照 6.4，`K` 带条件时这些来源也带 `K` 的条件【设计 2.5、2.8；concept 0 定，作者 2026-12-02 03:10:56 UTC 委托】。
+视图 `C.q` 下面的节点有节点的等式时（第 7 节），实例把整个 `C.q` 交给一个项 `K`，节点的等式从 `C.q X` 下面化到的每一个节点，类型层各记一条来源，是 `K` 下面对应的那个节点；带什么条件照 6.4：
+从 `K` 到那个节点的那串视图里有带 qualifier 的视图时，等式两边的隐藏字段都是字面上的 `True`，不带条件（`ee.od (ee.of G H) = ordered_group.ord G`）；那串视图都是 major 链的视图时（hom 塔）带 `K` 的条件
+【设计 2.5、2.8；concept 0 定，作者 2026-12-02 03:10:56 UTC 委托。怎样证、因而带什么条件：作者 2026-12-02 16:23:41 UTC 交给研究小组定，裁定在 `concept_derived_source_study_2026-12-02_ruling.md`】。
 例：`X: group_hom where GA = K` 时，`MA (monoid_hom X)` 的来源是 `group.monoid K`，再下一层 `SA (semigroup_hom (monoid_hom X))` 的是 `monoid.semigroup (group.monoid K)`。离 hom 第 j 层的视图记 j 条。
 实例接在 family 的成员上、那一层已有来源时，那一层的视图先化成所接的成员，这些来源不触发。
-- 存的形状：`concept (R X) ⟹ concept K ⟹ R X = N K`，`R X` 是节点的等式化到的那个节点，`N K` 是 `K` 下面对应的节点；条件是 `K` 的，正是上面说的"带 `K` 的条件"。
-  为此来源的记录多一项 `condition`：等式右边要的是哪个结构的谓词。别的来源的 `condition` 就是它的 `term`；这一种的是它所从出的那条来源的 `condition`（逐层传下去，始终是最初那个 `K` 的）。
-  用的时候照 6.4 的规矩消条件，`add_implication` 也按 `condition` 认蕴含是不是这条来源的。
-- 它不按叶子证，由两条现成的定理推理得出：上一级来源 `concept (C.q Y) ⟹ concept K ⟹ C.q Y = K`（`Y` 是实例套着路径前面那些视图）与节点的等式 `N (C.q ?S) = R ?S`。
-  对上一级来源套上 `N` 的同余，接上节点的等式，`concept (C.q Y)` 由带 qualifier 的视图的隐藏字段消掉（`derived_source`）。
-  所以它不会失败，也不取决于实例各个值的写法。
-  按叶子证的那种做法试过，放弃了：同一个叶子另有子句给了写法不同的值时，实例存的是那一个值，两边读到底也不是同一个项，证明失败，本来能定义的实例被拒绝
-  （第二次代码评审查出、实测：`int.ee2` 再写一条 `od.le = "λx y. x ≤ y"`，`gh.of2` 再写一条 `MA.mult = "λx y. monoid.mult (group.monoid G) x y"`）。
-  代价：`N` 穿过带 qualifier 的视图时，这条等式本来不带条件也成立（`ee.od (ee.of G H) = ordered_group.ord G`），现在带着 `concept G`；它与同一个视图上的来源等式 `concept G ⟹ ee.v (ee.of G H) = G` 条件相同，两条路化出同一个项所要的就是这么多。
-- 6.5 没有经过方案评审；一层的情形、`ee` 的各种（`K` 是实例、`K` 是参数、另有子句给了同一个叶子）与 hom 塔上另有子句给了同一个叶子的情形试过（第 14 节），两层以上没有试。
+- 存的形状与别的来源相同：`concept (R X) ⟹ concept (N K) ⟹ R X = N K`，`R X` 是节点的等式化到的那个节点，`N K` 是 `K` 下面对应的节点。
+  来源的记录里没有另外一项说条件是谁的：条件就是等式右边那个项的。用的时候照 6.4 的规矩消条件；`add_implication` 看右边的项去掉头上 major 链的视图之后是不是蕴含的结论，来认蕴含是不是这条来源的。
+- 它逐叶子的等式由上一级来源逐叶子的等式经节点的等式带过来（`pulled_equations`），不读实例的值。
+  上一级来源在视图 `C.q Y` 上（`Y` 是实例套着路径前面那些视图），节点的等式是 `N (C.q ?S) = R ?S`。对节点的每个叶子，它的 accessor 记作 `f`，一串四步：
+  - `f (R Y) = f (N (C.q Y))`：节点的等式，套在 `f` 下面；
+  - `= acc (C.q Y)`：`f (N z)` 在一个变量 `z` 上经 `N` 那些视图的定义读下去，读到 `C.q` 的 parent 的一个叶子的 accessor `acc`，再代入 `C.q Y`；
+  - `= acc K`：上一级来源在这个叶子上的等式；
+  - `= f (N K)`：第二步的读法代入 `K`，反过来用。
+  第二步读得到一个叶子，靠的是 header 把节点的每个叶子都交成了视图的 parent 的叶子（别的 header 被 `already_given` 拒绝）。
+  所以上一级来源证出来它就证得出，也不取决于实例各个值的写法。在 hom 塔上 `N` 只是 major 链的视图，第二步什么也不读。
+- 没有采用的两种做法：
+  - 由上一级来源与节点的等式推理得出（一次同余、一次传递）：不会失败，但 `N` 穿过带 qualifier 的视图时多带一个 `K` 的条件，记录要多一项说条件是谁的。
+  - 重新读实例的值按叶子证：同一个叶子另有子句给了写法不同的值时证明失败，本来能定义的实例被拒绝
+    （实测：`int.ee2` 再写一条 `od.le = "λx y. x ≤ y"`，`gh.of2` 再写一条 `MA.mult = "λx y. monoid.mult (group.monoid G) x y"`）。
+- 同一个节点由两条节点的等式各派生出一条来源时（`v: pair_order where o1 = od, o2 = od`）只记第一条；节点自己、或通往它的路上的节点已有来源时不记。
+- 耗时（50 个实例，各量十二遍取中位数；对照是推理得出的那种做法）：三层 hom 塔的实例（每个 4 条派生来源）在默认的并行证明下声明占 384 ms，对照 455 ms；`parallel_proofs=0` 下 643 ms，对照 583 ms。
+  `ee.of`（1 条派生来源）两种做法相差在噪声之内。拼装放在主线程里时并行证明下比对照慢一成到两成半，所以放进了后台的目标。
+- 6.5 的证法由研究小组比较了上面三种做法后定下（四份研究、两份反驳、一份裁定）。试过的（第 14 节）：一层的情形，`ee` 的各种（`K` 是实例、`K` 是参数、另有子句给了同一个叶子、一个叶子给了三次），
+  hom 塔上另有子句给了同一个叶子的情形，两层派生的两种（三层的 hom 塔；先穿过带 qualifier 的视图、再只穿过 major 链视图的一串），节点的等式的三种 header 形状。三层以上的派生没有试。
 
 ## 7. header 的 `where` 与节点的等式
 
@@ -263,6 +278,9 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - 它由 selector simproc 现场合成（与实例上"整个视图由一个项给出"同一种做法），有对应的 fact trigger【旧计划 0.1 第 67、75 项；作者 2026-11-18「任何走 simproc 的，都必须有 fact trigger 对应」】。
   今天的 `whole`（T:2297-2330）只管头是实例的项；现在要添头是视图常量的一种。能不能这样合成没有试过（第 13 节）。
   视图的条目记下它 header 的 `where` 里落在整节点上的各条（节点在视图下面的路径与右边的项 `r`），节点的等式由它合成；今天视图的条目只记逐叶子的 slot（T:146-148）。
+- header 的 `where` 给一个叶子的值，是结构自己某个叶子的读法时，这个 slot 就是那个叶子，不论读法经过的是持有这个叶子的哪一个视图（`leaf_reads` 列出一个叶子的每一种读法）。
+  三层的塔里 `OA: ordered_group where super = GA` 给 `OA.carrier` 的值是 `monoid.carrier (group.monoid (GA …))`，这是叶子 `MA.carrier` 经 `GA` 的读法，不是经第一个持有它的视图 `MA` 的读法。
+  只认第一个视图的读法时，这个 slot 被当成"header 已经给了值"，实例写 `OA = G` 被拒绝（实测；`Corner_Test` 里 `ord3` 由 `order.le ord2` 给出的那一条因此一步读到 `order.le (og3.ord X)`）。
 - 一个叶子被两条嵌套的 `where` 映射两次时类型层是否拒绝，没有核（第 13 节）。
 
 ## 8. selector Simpset
@@ -326,7 +344,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 |---|---|
 | `view` | `qualifier` 可有可无；major parent 的视图在里面，没有 qualifier（第 5 节） |
 | `info` | 去掉 `more`；`scheme` 是 concept 自己的类型；`owner` 不变 |
-| `source` | 去掉 `kind`；`layer` 换成节点的路径（一串视图常量，6.3）；`fields` 换成 6.4 的等式要的东西（6.3）；添 `condition`，等式右边要的是哪个结构的谓词（6.5） |
+| `source` | 去掉 `kind`；`layer` 换成节点的路径（一串视图常量，6.3）；`fields` 换成 6.4 的等式要的东西（6.3） |
 | `instance` | `source` 变成来源的表（6.3）；`name`、`concept`、`family` 不变 |
 | `covering`、`own_layer`、`covered_layer` | "层"读作 major 链上的节点 |
 | `item` | `View` 里去掉 `more`（row variable） |
@@ -487,9 +505,18 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 1. 节点的等式（第 7 节）：它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里（自动导入的代码还没有接上）；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
    前一问的一个旁证，concept A1 自己没有测：concept B1 2026-12-02 把它的 `concept_reasoner.ML`（草稿，没有经过代码评审）接在工作副本 18:45 的两个文件上，
    在小 theory 上看到 `ring`、`module`、`module_hom` 与 hom 塔的激活列表的大小与清点报告相同（3、6、10；2、5、8、11），即造列表时节点的等式已经生效。
-2. 6.5 的各层来源：两层以上没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
+2. 6.5 的各层来源：三层以上的派生没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
 3. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
 4. 第 11 节的行数是清点时的估计。
+
+已经知道、还没有补的两处（同一个节点有两种化不到一处的写法；都在节点的等式上，实测）：
+1. 子句给的不是整个视图、而是视图下面正好是节点的等式的那个节点时，节点的等式化到的那个节点没有来源。
+   `ee` 的实例 `int.ee7` 写 `v.ord = int.order`（另给 `v` 的其余叶子）：`ordered_group.ord (ee.v int.ee7) = int.order` simp 证得出，`ee.od int.ee7 = int.order` 证不出，`ee.od int.ee7` 没有来源。
+   6.5 的派生只看来源路径上最后一个视图。补法用得上同一个函数：来源的路径是"前面的视图、带 qualifier 的视图 `c`、`c` 下面的一串 `M`"，节点的等式的节点是 `M` 接上一串 `N'` 时，
+   用 `N'` 与这条来源自己逐叶子的等式（`M` 就是那个节点时什么也不读）。来源比节点的等式的节点更深时，要把来源改记在节点的等式化到的那个节点下面，是另一件事。
+2. header 的 `where` 写的节点路径，不是 parent 自己的节点的等式化简之后的写法时，这个 header 的节点的等式不触发。
+   `pl = ord: order + h: lat where order = ord` 有 `lat.order (pl.h ?S) = pl.ord ?S`；`el = od: order + v: pl where h.order = od` 的节点的等式左边是 `lat.order (pl.h (el.v ?S))`，
+   它先被 `pl` 的那条化成 `pl.ord (el.v ?S)`，于是 `lat.order (pl.h (el.v S)) = el.od S` simp 证不出。写成 `where ord = od` 就没有这个问题。实例上的派生来源不受影响（`el.od (el.of G H) = pl.ord G` 证得出）。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
@@ -506,14 +533,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
 
-要作者定的，两件：
+要作者定的，一件：
 - 见第 12 节"3.11 的文案"开头：改他批过的句子的措辞、或把它用到新的情形上（A 区声明计划 10.1 的两处），算不算在他交给 concept A1 定的文案之内。
-- 6.5 的派生来源怎样证、因而带什么条件（复看的裁定第 4 节；2026-12-02 报给作者，等答复）。两种干净的做法：
-  - 由上一级来源与节点的等式推理得出（6.5 现在写的，工作副本里是这一种；第一次裁定建议的、作者同意过的改法）：不会失败；等式带 `K` 的条件，记录多一项 `condition`。
-    `N` 穿过带 qualifier 的视图、`K` 的谓词又不知道成立时（`ee.of G H`），等式是 `concept G ⟹ ee.od (ee.of G H) = ordered_group.ord G`。
-  - 仍按叶子证，但让证明用上"两种写法的值相同"的那些比较定理，左边读到存的值、经比较定理跳一步、再读到底（复看的裁判建议的）：记录的形状不变，上面那条等式不带条件；
-    它不失败靠的是一个论证（子句 `C.q = K` 给了那个节点下面的每个叶子，每个别的值都与它比过），不是靠形状；与第一次裁定"不要逐叶子证"的话相反。
-  - 两种在 hom 塔上给出同一条等式，只在节点的等式穿过带 qualifier 的视图时不同。无论哪种，设计 2.5（"带什么条件照上面"）与 2.8（"也带 `K` 的条件"）有一句要跟着改，那是 concept 0 的文件。
 
 还没有量、量了之后可能向作者提的一件：把值的缓存整个去掉。`value_equation` 只是几步内核推理；缓存没命中时还要找键的 home theory，缓存本身带着全局的可变状态、弱引用与清扫。
 验证缓存记账那一条的 agent 提的；第 8 节点名写了"合成的等式经弱引用缓存"，去掉它是改设计，要先量出有没有缓存差多少（会话的总时间，与反复调用 `selector_conv` 的时间），再报作者。
@@ -568,7 +589,6 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   6.5 一层的情形：实例 `gh.of G H` 写 `GA = G`，`monoid_hom.MA (group_hom.monoid_hom (gh.of G H))` 的来源是 `group.monoid G`；
 - `concept` 命令在新类型层上声明带谓词的 concept：谓词与它们的规则，`C.equality`（声明成 `intro?`），block 与查找链，`presupposed` 与 `given_along_parent_edges`，声明印出的各行；
   写错的 header 的各句报错逐字对上（`command_errors.expected`）。
-这一段没有试的：6.5 两层以上（第 13 节第 2 项）。
 
 代码评审的十一条改完之后添的测试（同一个副本，`noext43.log`，2026-12-02）：
 - 祖先的视图用裸 qualifier 写：header 的 `where ord = od`（`v: "'a og3"`，`og3` 的 major parent 是 `ordered_group`）与实例的 `ord = int.order`；
@@ -576,10 +596,26 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 来源与实例同类型时 major 链视图上的等式：`group.monoid z.comm_group = z.monoid`，`concept G ⟹ group.monoid (cg.of G H) = group.monoid G`，由 simp 与 `source_equation` 各一处；
 - 蕴含的三种情形：`og.r G H`（前提 `concept G` 与 `H ⊆ order.carrier G`，`ord = G`）交了蕴含之后等式仍是 `concept G ⟹ ordered_group.ord (og.r G H) = G`，simp 照样证得出；
   隐藏字段是 `True` 的实例加上蕴含之后不带条件；major 链上的来源只带实例的条件；
-- 6.5 的 `ee`：`ee.od int.ee = ordered_group.ord int.og`，`concept G ⟹ ee.od (ee.of G H) = ordered_group.ord G`，来源记在 `[ee.v]` 与 `[ee.od]`，两条的 `condition` 都是 `G`；
-  同一个叶子另有子句给了写法不同的值时派生来源照样有（`int.ee2`、`gh.of2`；`noext50.log`）；
+- 6.5 的 `ee`：`ee.od int.ee = ordered_group.ord int.og`，`ee.od (ee.of G H) = ordered_group.ord G`（不带条件），来源记在 `[ee.v]` 与 `[ee.od]`，项是 `G` 与 `ordered_group.ord G`；
+  `source_equation` 给出的等式在 `ee.od (ee.of G H)` 上没有前提，在 `ee.v (ee.of G H)` 上有一个；
+  同一个叶子另有子句给了写法不同的值时派生来源照样有（`int.ee2`、`gh.of2`）；
 - `名字: "t"` 的项是同一个 concept 而类型参数不同时，family 内外都是平常的 "Type unification failed"，报错里没有表示层的名字；
 - 保留名 `\<S>`；缓存外面的上限数到的步数，现造与取现成的相同（`Step_Bound_Test`）。
+
+6.5 的证法定下之后添的测试（`Node_Test`；默认的并行证明与 `parallel_proofs=0` 各构建一遍，`noext58.log`、`noext59.log`，2026-12-02）：
+- 一个叶子给了三次、三种写法（`int.ee3`：`v.ord.le = "λa. (≤) a"`、`od.le = "λx y. x ≤ y"`、`v = int.og`）：视图上的来源靠"存的值与它自己的子句给的值"这一对的比较定理接上；
+- 两层派生，三层的 hom 塔（`og_hom` 在 `group_hom` 上，`OA: ordered_group where super = GA`；实例 `oh.of G H` 写 `OA = G`、`OB = H`，另把底层的 `MA.mult` 再写一遍）：
+  六条来源的路径是 `[OA]`、`[OB]`、`[group_hom, GA]`、`[group_hom, GB]`、`[group_hom, monoid_hom, MA]`、`[group_hom, monoid_hom, MB]`，
+  `concept G ⟹ monoid_hom.MA (group_hom.monoid_hom (og_hom.group_hom (oh.of G H))) = group.monoid (ordered_group.group G)`，带一个前提；
+- 两层派生，先穿过带 qualifier 的视图、再只穿过 major 链的视图（`hw = h: group_hom`，`he = mh: monoid_hom + d: group_hom where super = mh + v: hw where h = d`，实例 `he.of K` 写 `v = K`）：
+  `he.d (he.of K) = hw.h K` 与 `he.mh (he.of K) = group_hom.monoid_hom (hw.h K)` 都不带条件；
+- 节点的等式的三种 header 形状：节点不是经第一个持有它叶子的视图读的（`el`，第 13 节"还没有补的"第 2 处的那个 header）；视图的 parent 的两个视图共用一个叶子（`eo2`）；
+  视图的两个节点交给同一个节点（`eo3`：全局实例上那个节点只记一条来源；用参数给视图时照"同一个字段给了不同的值"拒绝，报错逐字对上）。
+- 变异检查，每个变异体都被上面的测试抓到：推理得出的证法（`ee.of` 的等式带上了条件；去掉这一条之后两层的那条也带上了）；派生时重新读实例（`int.ee2`、`gh.of2` 被拒绝）；
+  `pulled_equations` 的第二步不读（`int.ee`、`ee.of`、`int.ee2`、`he.of` 被拒绝，hom 塔上的照样定义）；比较定理只按左边找（`int.ee3` 被拒绝）；
+  header 只认第一个视图的读法（`oh.of` 被拒绝）；同一个节点的两条派生来源都留下（`int.eo3` 的路径断言失败）。
+- 另跑过、没有留作测试的两个实验：值写成 beta redex 且写在给整个节点的子句之前（`ord.le = "(λf. f) (≤)"` 在 `ord = int.order` 之前）照样定义、`ordered_group.ord int.og9 = int.order` 证得出；
+  `int.ee7`（第 13 节"还没有补的"第 1 处）。
 
 类型层自己面向用户的检查的报错（`Type_Layer_Errors_Test.thy`，与 `type_layer_errors.expected` 逐行对拍；构建通过，2026-12-02）试到的十六句：
 - `where` 的路径：没有这个字段的五种（视图下面、`super` 下面、叶子下面、没有 major parent 的 concept 的 `super`、节点有 major parent 时第二行带 `"super" stands for its … part` 的半句）；一个字段给了两次（整体与局部）；
