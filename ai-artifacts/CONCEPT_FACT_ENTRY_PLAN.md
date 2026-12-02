@@ -177,11 +177,15 @@
 - TAT 上不启用这个选项【作者 15:16:15 UTC，上面的原话】。选项默认就是关的，所以 `TAT_Std` 里不用再关什么；
   他 2026-11-29 11:13:24 UTC 的"在 TAT 的 boot 阶段、the preliminary theory 中全部关闭"因此没有要做的事。
   他 11:21:17 UTC 的「让 TAT_Std 也导入 Concept」当时是为了让那句关掉选项的声明写得进去；这个理由没有了，
-  但 `TAT_Std` 还要不要导入 `Concept`（为别的用途）没有人说过，他的这一句没有被收回【前半是 concept B2 的推断，没有对他说过】。
+  现在 `TAT_Std` 仍要导入 `Concept`：为打开 strict mode 的那一句声明（3.6）。
 - Minilang 在选项关着时，经它自己的钩子，在得到 fact 的各条命令之后调 `extract_concepts`。做法是作者提的
   【15:08:47 UTC 直接对 concept B1：「我说错了，我的意思是在 HAVE, OBTAIN 等之后加钩子，然后在 Concept 机制启用时（用 the ML compilation trick 去判定）
   去对每个 obtained fact 做 contract extraction (aka. assumtion destruction) 你觉得如何？」；15:16:15 UTC 定，上面的原话】。
   定理陈述自己的假设不是哪条 Minilang 命令得到的，要在证明开头交过来【concept B1】。
+  `Intro` 也算得到 fact 的命令，AoA 自己插的与 agent 写的都算：它把目标的前提记成 fact，留下一个不带前提的目标
+  【照他的「对每个 obtained fact」；缓存的方案评审的裁判指出计划没有写明，`ai-artifacts/concept_extraction_cell_review_2026-12-02/ruling.md` (D8)，不提交】。
+  AoA 在 agent 见到一个目标之前、以及每一步成功之后，都自己插 `Intro`（那份裁决读的 `contrib/Isa-Mini` 的代码，本会话没有核）；
+  所以在 AoA 的路径上，agent 见到的目标的前提都是交过来的 fact，`simp` 的处理器（第 4 节）见不到它们。
   这一侧由 concept B1 的一个 fork 做，不由 concept B1 做【作者 15:16:15 UTC】。给 fork 的几点【concept B1】：
   - Minilang 不导入 `Concept`，叫不出包的名字；用它现有的试编译的办法接，而且要在证明所在的 theory 里试（`Minilang.thy` 加载时看不见包的结构）。
   - Minilang 读选项：开着就不调（Pure 的钩子已经做了），关着才调。

@@ -353,8 +353,15 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
    检查查出之后怎么办（strict mode 与 flex mode）；关系之间的蕴含（`normal ?N ?G ⟹ subgroup ?N ?G` 这样的引理）证条件时是 simplifier 的事，包不为它加表。
    包不另存结论是关系的定理（入口计划 3.6 的同名一段）：那份设计里靠它的各处（`[concept_intro]` 收关系的结论、simproc、补全）都不做。
    没有定的在入口计划 3.6"没有定的"里；其中第 2 项（concept 自己的 header 里的关系假设怎样到 condition solver 手上）要 concept A1 与 concept B1 给办法。
-   simp 的前提只拆一次的缓存：只有那份设计第 4 节与 concept B1 测量用的原型，没有进计划、没有代码；
-   它单独的方案评审在跑（`ai-artifacts/concept_extraction_cell_review_2026-12-02/`，不提交），评审过、作者同意之后写进入口计划第 4 节。
+   simp 的前提只拆一次的缓存：只有那份设计第 4 节与 concept B1 测量用的原型，没有进计划、没有代码。
+   它单独的方案评审（2026-12-02，`ai-artifacts/concept_extraction_cell_review_2026-12-02/ruling.md`，不提交）的裁决是没有通过：
+   - 做不做，要一次运行来定。在 AoA 的路径上，agent 见到的目标的前提都由 `Intro` 记成 fact、经 Minilang 的钩子交给包（入口计划 1.3），处理器见不到它们；
+     量过的命中全是把 fact 留在目标前提里的手写形状，交过来的形状下处理器一次都没有被调。缓存只管得到没有哪条命令得到的前提：
+     一次 `auto` 里面新生出来的前提、Sledgehammer 的各个 method 插进目标的库引理、TAT 的 `Define` 证 termination 时的条件、同一个目标上的重试。
+     这些地方省下的若不抵它的机制，就不做；concept B1 排这次运行。
+   - 要做的话的形状（裁决定的）：键是这条前提加它读的东西（theory；包的三项数据与 selector Simpset，按指针；这次调用的 simpset；simplifier 的前提；
+     整张选项表，按值），值是三项数据；只包住"真的去拆"的那一步，排在已有的"拆过了就跳过"之后；任何一个步数或目标数的计数器开着时不用它。
+     它要 Pure 里两处导出（`raw_simplifier.ML` 的规则网、`config.ML` 的选项表），要 concept 的树 rebase 到 extended_cong 上才有 `Generation_Cache`。
    缓存还有一处没有任何设计：每写一条 `lemma (in C)` 打开 concept 的块时重做的那一遍（本会话 2026-12-02 04:35:21 UTC 对作者说过它可以缓存）。
 5. 闸的第二个条件要的那一问（一个视图常量下面有没有节点的等式）：类型层计划第 10 节添了 `has_node_equation`，没有实现。E 区 5.3 要同一个答案。
 6. Sledgehammer trigger 取哪些条目与祖先（B 区计划 7.1，1115–1122，说的是沿 major 链在同一个结构项上试祖先）：trigger 没有实现，concept B1 写它时定。
