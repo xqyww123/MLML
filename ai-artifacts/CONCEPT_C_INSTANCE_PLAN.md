@@ -1153,7 +1153,25 @@ Its fields are "carrier", "le"
 **`others` 右边用了没有定义的名字、有类型没定下来**：用 A 区 10.1 的原句（A5 的第二句与"needs a type annotation"两句），句中字段的位置写 `"others"`，`⌂` 指向 `others` 那条子句，短写 `= t` 时指向 `=` 后面的项。
 如 `The assignment of the field "others"⌂ uses undefined constant "foo"`。
 （句子不变；`others` 是保留的字段名，已批的 `The field "others" of "int.ring" is specified twice⌂` 就这样称呼它；类型层的读法，concept A1 2026-12-02 报，concept C 同意。）
-`名字: "t"` 的项出同样两种错时印什么，在 10.2 待批。
+作者 2026-12-02 10:52:32 UTC 对这一段与上一段"路径在一个普通字段的下面还往下写"：「2. 好」。
+
+**`名字: "t"` 的项用了没有定义的名字、有类型没定下来**【已定，作者 2026-12-02 10:52:32 UTC 对 concept C 拟的三句：「1. 按你建议来」】。
+子句的名字不是字段，所以不套 A 区那两句的主语，改为称呼这条子句本身，写法照"`名字: "t"` 与别的子句同写"那一句（`submonoid: "sub.monoid G H"⌂`）；后半句与 A 区的原句相同。`⌂` 指向这条子句。
+例：`concept_instance (in group) normal: group where subgroup: "sub foo"`，`foo` 没有定义。
+
+```
+subgroup: "sub foo"⌂ uses undefined constant "foo"
+```
+
+```
+subgroup: "sub (f {})"⌂ needs a type annotation on the term "{}"
+```
+
+```
+subgroup: "sub (f {} [])"⌂ needs type annotations on the terms "{}", "[]"
+```
+
+这三句由类型层印。
 
 **实例没给全字段**【已定，作者 2026-11-18「可以了」】。体内实例（2.5：未给的字段一律报错）、不在 family 里的全局实例、family 里没有成员可沿用的字段，都报这一句。
 清单放在句末，一行一个字段，带这个实例的实际类型，行的格式同 2.2 `concept_instance` 结束提示里常量那一行；视图里的字段印路径（`ord.le`）。单复数按个数算。
@@ -1456,23 +1474,7 @@ The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
-**`名字: "t"` 的项用了没有定义的名字、有类型没定下来**【待作者批；concept C 2026-12-02 拟，已报】。
-类型层现在印的是 A 区那两句、把子句的名字写在字段的位置上（`The assignment of the field "subgroup"⌂ uses undefined constant "foo"`），而 `subgroup` 不是字段。
-拟的三句照已批的"`名字: "t"` 与别的子句同写"那一句称呼这条子句的写法（`submonoid: "sub.monoid G H"⌂`），后半句与 A 区的原句相同：
-
-```
-subgroup: "sub foo"⌂ uses undefined constant "foo"
-```
-
-```
-subgroup: "sub (f {})"⌂ needs a type annotation on the term "{}"
-```
-
-```
-subgroup: "sub (f {} [])"⌂ needs type annotations on the terms "{}", "[]"
-```
-
-作者批之前，类型层照现在的样子印。
+现在没有待提的文案。
 
 不设文案的：带参数的实例成环（作者 2026-11-18「赞同」：`where` 与 `if` 子句写下时本实例的常量还不存在，只能提到在它之前定义的实例，不可能成环）。
 
