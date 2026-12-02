@@ -679,22 +679,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     只在搜索的匹配判断"条目的 concept 给不给出目标的 concept"的那一处读；距离是经定义的行与用户的行的最短路，每步 1；别的读 `concept_entailment` 的地方只读定义的行。
     此前反对它的主要理由（`field` 的列表里的条目没有倒着用的规则）在第 1 件之下不成立：那条条目自己就是一条规则。
     没有定的：怎样声明（报告提议在 `C ?S ⟹ D ?S` 上写 `[concept_intro]`）；许不许成环；行声明在实例之后时补不补；实例的声明用不用经行够得着的 concept 的列表。
-    下面这一段是此前"用向前用的规则，不用行"的结论与理由，方向改了之后不再是现行的设计，等第 3 件的细节定了再删；它没有把少做 extraction 当标准。
-    另一种做法是允许用户事后往 `concept_entailment`（搜索计划 2.2；每个 concept 给出哪些祖先的那张表）里
-    补一行"每个 `fin_domain` 都是 `field`"，由 `fd` 作证，让搜索倒着查到；concept B1 2026-12-01 上午提过，读了第一个小组的反例后撤回。
-    作者 12:34:48 UTC 对 concept B2，引着"真正要你选的是剩下那几种形状怎么办"：「提交 Opus agent team 进行讨论／也请向我讲一下」。
-    第二个小组（三个分析、三个攻击、一个裁判；报告 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md`，不提交）的结论是不改：
-    五种形状（`fd`、`fdc`、`pg`、结论是关系的 `fr`、只对某些类型成立的 `fdf: fin_domain (R :: ('a::finite) ring) ⟹ field R`）都作向前用的规则；
-    不让用户往表里补行，既不代替规则，也不与规则并用。concept B1 没有异议（13:41:23 UTC 的回信）。理由【报告第 0、3、6 节，论证的】：
-    - 行只装得下 `fd` 一种；另外四种改用行就得用户每次手写，与他 2026-11-29 06:25:09 UTC 的「停机检查尽力而为但不能牺牲功能」不合。
-    - 装得下的那一种，行也省不掉向前的那一半：`field` 的 header 假设在一个构造上的东西（`abel (units \<S>)`）只在 `field` 的激活列表里，没有倒着用的规则给出它；
-      所以补了行，包仍要在 `fin_domain t` 出现时用 `field` 的列表，循环的问题原样还在（三种做法各有代价，报告第 3 节）。
-    - 两样都做，比只用规则多得到的只在三处：循环被扣之后的下一层（一条倒着用的规则就补上，下面 `hd`）；没有带向前规则的遍历跑过的地方（下面"代价"）；
-      被 theory 层上限拦下的工作（他定了以后要接着做）。多付的是第二项 theory 数据与它的闭包、每个目标多几个候选、一种要他定的声明方式，
-      并且"第一个前提是 concept fact 的引理没有一条两个 attribute 都收"不再成立。
-    - 以后若重开，报告第 4 节给出了不破坏任何不变式的那一种形式：用户补的行另存一项 theory 数据，只在搜索的匹配判断"条目的 concept 给不给出目标的 concept"时读；
-      `concept_entailment` 本身、沿 parent 边的那一个函数、向前的一侧全都不变。
-    （"现在不补行"这一问被他 2026-12-01 16:21:29 UTC 对第 3 件的话取代了。）
+    此前反对行的理由在 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md` 第 0、3、6 节（它没有把少做 extraction 当标准）；
+    补行而不破坏任何不变式的形式在它的第 4 节，就是上面的做法。
   - **怎样声明**【作者定】：向前用的规则用 `[concept_extraction]`【2026-12-01 12:39:27 UTC，对"向前规则用哪个 attribute 声明"：「赞同 [concept_extraction]」】；
     `[concept_extraction]` 写在本该是 introduction rule 的引理上时报错并提示改用 `concept_intro`，不悄悄把它登记成 introduction rule
     【他同一条问：「且 `[concept_extraction]` 会自己决定是作为前向规则还是不需要，普通的 intro rule 即可，对吗？」；
