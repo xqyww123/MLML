@@ -997,7 +997,7 @@ The assignment of the field "ord.carrier"⌂ uses "ord" itself, which is a circu
 Illegal field name "super" in concept "foo": this name is reserved
 ```
 
-保留的字段名现在是 `super` 与 `others`（`others` 是作者 2026-11-22 07:06 定的：「28. 保留的字段名，与 more、super 一样」，`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节）。
+保留的字段名现在是 `super`、`others` 与 `\<S>`（`others` 是作者 2026-11-22 07:06 定的：「28. 保留的字段名，与 more、super 一样」，`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节；`\<S>` 见 2.6）。
 `more` 与 `truncate`（后者是 2026-11-18 加的）是为 more 槽与 `C.truncate` 保留的，随这两样作废（设计第 1 节第 2 项，作者确认；类型层计划第 11 节），不再保留。这一句管的是字段和 parent 的名字。
 major parent 的名字也不能用作字段名，报的是下面"名字相撞的另外三句"里的第一句，不是这一句。
 
