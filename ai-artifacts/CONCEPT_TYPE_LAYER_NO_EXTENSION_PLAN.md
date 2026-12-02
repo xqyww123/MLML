@@ -133,8 +133,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   refinement 的 major parent 与它同一个类型，没有视图，那条合取说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（方案评审的裁定写的是"`Major` 并进 `View`"，没有分出这一种；concept A1 对着 `concept_package.ML:219-224`、`:388` 补的）。
   concept B1 登记视图条目时，规则取自包的各个 `View` 分量（major parent 的在内），事实 `concept (C.q ?S)` 取自类型层的 `views`、跳过没有 qualifier 的那一个。
   `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处，随之把 major parent 的合取与别的视图的合取同样对待。
-  怎样对待归 concept B1，不归本文件：今天的代码把视图的规则管得到的合取留在列表外（concept B1 2026-12-02 核过，对 major parent 的也成立）；
-  设计 5.13 要视图的合取（major parent 的在内）留在列表里、带标记，激活时只在形式被挪动的地方存下；激活最终怎么做由新类型层上量到的时间定（第 13 节）。
+  怎样对待不归本文件：`declare_activation` 与 `activate` 归 concept B1 写，照设计 2.3、5.13：视图的合取（major parent 的在内）留在列表里、带标记，激活时只在形式被挪动的地方存下
+  （今天的代码是把它们留在列表外；方案评审的裁定说照旧留在外面"是对的"，与设计不合，concept 0 指出，concept B1 同意）。激活里两种候选做法不同的那一部分由新类型层上量到的时间定（第 13 节）。
   今天 `add_view_entries`（`concept_reasoner.ML:2582-2593`）把每个视图的定理都做成 `concept (C.q ?S)` 的安全条目，对没有 qualifier 的那一个不能这样做；这一处归 concept B1 改。
 
 **读取结构的代码里的 major parent 的视图**：它与带 qualifier 的视图是同一种常量（设计 2.2），在 `Kinds` 里记作同一种，`dest_head`、`dest_view`、`skeleton`、`whole`、`hidden_field` 照样认得它。
@@ -200,9 +200,10 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - **整个带 qualifier 的视图由一个项 `K` 给出时**照今天：`concept K ⟹ C.q (实例) = K`，`K` 的隐藏字段是 `True` 时不带条件（`whole_equation`，T:2251-2295）。
 - 正在声明的实例，它的这些等式从常量定义出来那一刻起就由 selector simproc 从记录现算，在它自己的证明义务里就能用。这与今天相同。
 - C 区读 `rewrites` 子句时要这些等式"只带 `concept X` 一个条件"的形式【设计 5.12】。那时蕴含还没有交给类型层，所以类型层这样给：
-  C 区读子句之前把它在第 7 步要交的那条蕴含的命题交给类型层，类型层在这个证明上下文里把它假设成定理（`Thm.assume`），只当作这个实例的"实例成立则来源成立"用；
-  沿来源走一步时先看实例的记录，记录里没有再看上下文。这样得到的等式带着这条假设，只用来比较项，不存。family 的成员、`名字: "t"`、体内实例的 `super = \<S>` 三种走同一条路。
-  这个做法是评审推荐的，要与 concept C 对过才算定（C 区计划 5.1 第 3 步那一段照它对齐）。
+  C 区读子句之前把它在第 7 步要交的全部蕴含的命题作一张表交给类型层，类型层在这个证明上下文里把它们假设成定理（`Thm.assume`），只当作这个实例的"实例成立则来源成立"用；
+  沿来源走一步时先看实例的记录，记录里没有再看上下文。这样得到的等式带着这些假设，只用来比较项，不存。family 的成员、`名字: "t"`、体内实例的 `super = \<S>` 三种走同一条路。
+  交的就是第 7 步要交的那一张表，所以"读子句时假设的正是第 7 步证出的"是一句话的不变式。
+  【方案评审推荐的做法；concept C 2026-12-02 同意，C 区计划 5.1 第 3 步照它对齐。没有采用的：C 区在读子句的上下文里直接假设 `concept s`，它会把 `s` 自己的视图等式上的条件也消掉，与第 7 步存下的形式不一样】
 
 证法照今天：等式左边经第 3 节的第一类定理化成一个规范项，右边经第二类定理写成规范项，两边逐个叶子相同，隐藏字段在所带的条件下相同。
 
@@ -408,13 +409,15 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 2. 读取结构的代码与 selector simproc 在新存法上没有写，没有跑（第 5 节末）。
 3. 节点的等式（第 7 节）：selector simproc 能否在视图头上合成；它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
 4. 6.5 的各层来源：沿用 `whole_equation` 能否证出；带条件的 `K` 的那一种设计的第六轮评审没有走过。
-5. 6.4 末条：读 `rewrites` 时由证明上下文给蕴含的做法没有写，没有试过；C 区计划 5.1 第 3 步那一段要照它对齐（concept C）。
+5. 6.4 末条：读 `rewrites` 时由证明上下文给蕴含的做法没有写，没有试过。
 6. 第 11 节的行数是清点时的估计。
 7. 类型层的 `cached` 里证的等式可能碰到带条件的 `rewrites` 等式（设计 2.11），等 C 区的代码有了再核。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
-- 6.4 末条的做法（读 `rewrites` 时的蕴含）：评审推荐了一种，要与 concept C 对过。
+- 别的区向类型层要、还没有定的两样查询（那两份设计还在评审里，concept B2 管）：一个常量是不是某个 concept 的字段或视图（`Kinds` 里的一次查表）；
+  selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
+  后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
 
 没有定、不归本文件定的：
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
