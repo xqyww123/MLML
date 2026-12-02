@@ -383,7 +383,7 @@ concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 f
 - 【实测，探针 `ai-artifacts/concept_unary_B_probes/tag_survives_note/Tag_Survives_Note_Probe.thy`，2026-11-21 经 isabelle-mcp 在 `HOL` 上跑；不提交】
   tag 经 `Proof_Context.note_thms`、按名字取出、再 note 一次、`Thm.transfer'`，都还在；
   经 `RS`、`[symmetric]`、`have … by (rule b)` 重新证出、`Thm.assume` 新造同一条命题的假设，都没有。
-- 【实现】打 tag 的入口是 `Concept_Reasoner.mark_handled`，tag 的名字是 `concept_handled`；钩子里的判断是 `is_handled`（`contrib/concept` `96e1a22` 的 `concept_reasoner.ML` 890–894、2720）。
+- 【实现】打 tag 的入口是 `Concept_Reasoner.mark_handled`，tag 的名字是 `concept_handled`；钩子里的判断是 `is_handled`（`contrib/concept` `834a9db` 的 `concept_reasoner.ML` 890–894、2721）。
 
 ### 2.2 第二阶段：激活
 

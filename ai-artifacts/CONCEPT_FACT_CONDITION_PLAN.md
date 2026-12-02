@@ -644,10 +644,10 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
    两份方案评审都建议不进：这些前提现在已经是子目标的前提，进表之后剩下的作用只是用自己的规则把那条前提抹掉（第 7 项）。
    等第 7 项的修法定了再问他；concept B1 先在现在的 solver 上跑去掉它的对照测试（还没有请它跑）。
 
-## 9. 代码的状态（2026-12-02 08:24 UTC）
+## 9. 代码的状态（2026-12-02 10:03 UTC）
 
-**提交了的**（`contrib/concept`，HEAD `96e1a22`；`e9f068f` 之后的两个提交没有动搜索一侧的文件：
-`05cb50c` 是 concept C 的 `concept_instance` 命令，`96e1a22` 是 concept B1 的 assumption destruction 怎样结束，见 `CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）：
+**提交了的**（`contrib/concept`，HEAD `834a9db`；`e9f068f` 之后的三个提交没有动搜索一侧的文件：
+`05cb50c` 是 concept C 的 `concept_instance` 命令，`96e1a22` 与 `834a9db` 是 concept B1 的 assumption destruction 怎样结束，见 `CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）：
 - `c82988f`（2026-11-30，concept A1 的那一批）是现行设计的搜索一侧的大部分【下面各点出自它的提交说明与对提交了的文件的检索，没有逐行对照设计】：
   - 条件连同起作用的假设作为子目标交给 solver（`closing = {solver, bound}`，四个现成的值）；入口假设下来的前提交给搜索；`close_by_premises` 去掉。
   - 一个目标按它的形式连同它那里起作用的假设来认；一次搜索之内记着各次消条件的结果。
