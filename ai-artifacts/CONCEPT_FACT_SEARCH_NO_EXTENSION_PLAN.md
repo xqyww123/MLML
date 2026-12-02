@@ -423,12 +423,21 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     【concept A1 定，2026-12-02；"有可用的规则"的读法归 concept A1，作者 2026-11-20 17:16 UTC「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
     它管不到的：前提不在构造路径上而证不出的规则照样算可用，那条子目标留给阶段二，失败时原样留给用户（作者 2026-11-20 03:53 UTC 定的行为）。
 - **`concept_reasoner.ML`（concept B1）**：`entries_for` 去掉相连的键两处、能拿目标写出来的样子；`match_rule` 去掉转换的一支、照字面对给它的命题匹配；
+  两者拿的是目标自己的命题，一个 β-η 正规的 term（`entries_for: Proof.context -> term -> entry list`，`match_rule: Proof.context -> entry -> term -> matched option`）：
+  按写出来的样子定键的目标传它写出来的样子，形式那个目标传它的形式的命题。`Form.form` 仍只由给出形式的函数造，按形式认的地方（4.5、4.6）只接它；写出来的样子不是 `Form` 的另一个构造子
+  【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 5.1；签名与 concept B1 2026-12-02 定】；
   `concept_distance` 照 5.2；`key_of` 照第 2 节；`Form` 去掉"截断之下"的读法、给两样有名字的项（设计 2.3）；`Goal` 去掉 `form`，`goal_thm`、`derivation_terms`、`map_derivation` 只是不再处理 `form`（4.8）。
 - **类型层 `concept_type.ML`（concept A1；`CONCEPT_OWN_TYPE_PLAN.md`）**：`Links`、`linked_keys`、`super_param` 去掉；`key_of` 照第 2 节第 2 项定下来的办；截断的全部代码随 extension 去掉；添设计 2.3 管 major 链视图的那个函数。
 - **parent 边的函数**：在 `concept_package.ML` 里，紧挨着 `concept_entailment` 的表，concept A1 写【与 concept B1 2026-12-02 定：它读的都是包的分量与行、类型层的视图与实例，不读 `concept_reasoner.ML` 的东西；查找链、xOF、E 区不经 B 区的文件也用得上】。两个函数，已写出来并构建通过：
   - `presupposed: theory -> term -> (string * term) list`：一个结构项照它的头预设的（concept，结构）各对，沿视图一层一层往下（5.1），只是直接的那一部分；
   - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
     第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义的行的那一个，搜索里（5.2、5.3）传也读用户的行的那一个（第 7 节第 1 项），所以它不管行存在哪里。
+  第三个函数没有写，与前两个放在一处：
+  - `view_rules: theory -> string -> {rule: thm, concept: string, views: string list} list`：一个 concept `C` 声明时登记在视图上的各条规则 `C ?S ⟹ D (V ?S)`。
+    每个 `View` 分量一条，`views` 是那一个视图常量（带 qualifier 的或 major parent 的）；每个视图列表非空的 `Edge (D, views)` 分量一条。
+    `concept` 是结论的 concept `D`；`views` 里先作用的在头上；跨过的层数是 `views` 的长度。
+    `given_along_parent_edges` 走的就是这张表，它只读 `concept` 与 `views`，不取规则；B 区登记视图条目（`add_view_entries`）与打标记读同一张表，所以"走到的"与"登记了的"是一张表，不是两处各列一遍。
+    【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 1.2 要这个函数由 concept A1 写在这里；签名与 concept B1 2026-12-02 定】
   `concept_distance`（5.2）留在 `concept_reasoner.ML`，由这两个函数拼出来；搜索里"前提的距离保持"（5.3）同样。
 - **`concept_fact.ML`（concept B1）**：各入口不变；simproc `concept_condition` 的模式今天按 base 谓词的类型写，base 类型没有了之后要改（设计 5.1）。
 

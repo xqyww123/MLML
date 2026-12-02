@@ -10,7 +10,9 @@
 实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
 `concept_package.ML` 已接到新类型层上并构建通过（`concept` 命令能声明带谓词的 concept；A 区声明计划）；`concept_reasoner.ML` 与它后面的各文件还没有接。
 `others = t` 与从它认出的来源、`名字: "t"` 的来源与入口、读 `rewrites` 时假设蕴含的入口（6.3、6.4）也写出来并构建通过。
-没有写的：节点的等式与 6.5。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
+节点的等式（第 7 节）与 6.5 的各层来源也写出来并构建通过；6.5 只试过一层的情形，路径穿过映射了叶子的视图的那种来源现在证不出（第 13 节第 2 项）。
+代码评审 `wf_1eaf8c59-d15`（2026-12-02）的裁定是没有通过验收：成立的意见 11 条，一条等作者（第 13 节末），其余十条由 concept A1 改完送回复看，还没有改；
+裁定在 `ai-artifacts/concept_noext_code_review_2026-12-02_ruling.md`（不提交）。
 
 ## 0. 用词
 
@@ -119,7 +121,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 1. **两个 concept 的类型之间的那串视图。** 给一个类型 `T` 与 major 链上的一个 concept（或它的类型）`U`，交回把 `T` 的值变成 `U` 的值的那串视图；`U` 不在 `T` 的 major 链上时交回"没有"。
    用它的：`where` 与 family（第 6 节）、xOF、D 区的标记与下标、读取时的插入、E 区沿查找链取规则。
 2. **一个结构项去掉头上那串 major 链视图之后的项。**
-   用它的是问"条件记在哪个结构的隐藏字段里"的地方：补强与 base 事实要的实例，assumption destruction 的 `parts`、第一阶段的判断、`changed`/`apart`、环的检测里的种类；`add_implication` 判断一条蕴含是不是来源的（6.4）。
+   用它的是问"条件记在哪个结构的隐藏字段里"的地方：补强与 base 事实要的实例，assumption destruction 的 `parts`、第一阶段的判断、`changed`/`apart`；`add_implication` 判断一条蕴含是不是来源的（6.4）。
+   经过 concept fact 的循环的判断里结构项的头那个条件不用它：它照项本身读（设计 2.3）。
    键、匹配、`[concept_intro]` 拒绝的形状不用它，照项本身读。
 3. **定理 `concept (V t) ≡ concept t`**，`V` 是任意一串 major 链的视图，由每个视图的 `concept (C.P ?S) = concept ?S` 用内核推理接起来。
    用它的：`concept t` 的形式（设计 2.3：β-η、去掉、selector Simpset、β-η、去掉；代码在 concept B1 的 `Form.fixed_form`，取代那里的 `truncation_equation` 与 `dest_truncation`）；
@@ -310,7 +313,9 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 第 5 节的函数三样（`views_to`、`below_major_views`、`concept_below_views`）；
 - 查询：一个类型归哪个 concept（`owner_of_type`）、一个 concept 的类型构造子（`type_constructor`）、一个常量是哪个 concept 的 major parent 的视图（`major_view`）、是哪个 concept 声明的视图（`view_concept`）；把一串视图常量作用在一个结构上（`apply_views`）；
 - 给写了 `名字: "t"` 的实例（family 内外）交回 `concept X ⟹ concept (V t) ⟹ X = V t` 的入口（`whole_equation`，6.4）；
-- 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）。
+- 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）；
+- 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。没有写。
+  激活的闸的第二个条件对激活的项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
 别的区向类型层要、还没有定的两样查询见第 13 节。
 
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
@@ -426,14 +431,15 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 ## 13. 没有核实的，没有定的
 
 没有核实的：
-1. 第 2 节的存法只在手写的 theory 里用假的 concept 试过（第 14 节），没有接 `concept_type.ML`；
-   没有试的：带 qualifier 的视图在新存法上、refinement 作为 `typedef` 造出的类型的缩写、类型参数的 sort 不是 `type` 时实例的 arity。
-2. 读取结构的代码与 selector simproc 在新存法上没有写，没有跑（第 5 节末）。
-3. 节点的等式（第 7 节）：selector simproc 能否在视图头上合成；它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
-4. 6.5 的各层来源：沿用 `whole_equation` 能否证出；带条件的 `K` 的那一种设计的第六轮评审没有走过。
-5. 6.4 末条：读 `rewrites` 时由证明上下文给蕴含的做法没有写，没有试过。
-6. 第 11 节的行数是清点时的估计。
-7. 类型层的 `cached` 里证的等式可能碰到带条件的 `rewrites` 等式（设计 2.11），等 C 区的代码有了再核。
+1. 节点的等式（第 7 节）：它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里（自动导入的代码还没有接上）；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
+2. 6.5 的各层来源：一层的情形构建通过（`Node_Test`）。
+   路径穿过映射了叶子的视图时证不出：`ee = od: "'a order" + v: "'a ordered_group" where ord = od` 的实例写 `v = int.og`，报 "Tactic failed"（代码评审时实测）。
+   原因是这种来源逐个叶子比较着证；要改成由节点的等式与已存的来源做一次同余推出，没有试。
+   带条件的 `K` 的那一种设计的第六轮评审没有走过。
+3. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
+4. 第 11 节的行数是清点时的估计。
+5. 类型层的缓存（`cached`）现在只存"selector 读一个结构得到什么"的等式，它们只用固定规则证出，不运行 selector Simpset，所以碰不到 `rewrites` 等式（代码评审时读代码得出）。
+   它的步数记账因此总是记 0，留不留见本节末"要作者定的"。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
@@ -445,7 +451,12 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
 
-要作者定的：一件，见第 12 节"3.11 的文案"开头：改他批过的句子的措辞、或把它用到新的情形上（A 区声明计划 10.1 的两处），算不算在他交给 concept A1 定的文案之内。
+要作者定的，两件：
+- 见第 12 节"3.11 的文案"开头：改他批过的句子的措辞、或把它用到新的情形上（A 区声明计划 10.1 的两处），算不算在他交给 concept A1 定的文案之内。
+- 缓存里的步数记账与"正在证的等式"的名单留不留（第 8 节写的是"机制不变"）。
+  缓存命中时补记的是当初证明花的步数；现在缓存里的等式都只用固定规则证出，记的总是 0，那份名单也碰不到自己（本节第 5 项）。
+  concept A1 与代码评审的裁判的建议：删掉这两样，把缓存收进读结构的等式的那一个函数，使它只能存固定规则证出的等式；以后要缓存得运行 selector Simpset 才证得出的等式时，连同测得出它的测试一起加回来。
+  另一种：照第 8 节留着，写明是为以后的证明留的；`Step_Bound_Test` 里那条测试改成只检查看得见的规则。2026-12-02 报给作者，等答复。
 
 ## 14. 探针与测试
 
@@ -487,10 +498,23 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - family：成员接在提供最近节点的成员上；带参数时结构参数套上视图（`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`）；不定义常量、只核对的那种调用；
   `own_layer`、`covered_layer`；类型对不上时 6.2 的那一句，两种情形都逐字对上；给了与沿用的值不同的值时的那一句；`super` 取代所接的成员；
 - attribute `concept_selector` 的两种用法；缺字段、同一字段两个值、没有这个字段、类型不合的各一句。
-这一段没有试的：theory 合并时 family 的检查（`Families` 的合并函数照今天原样搬来）；Sledgehammer 的 trigger；`agreed`（两个值比较后相同而写法不同）走到的那一支；带 qualifier 的视图下面再有 `super` 的子句。
+这一段没有试的：theory 合并时 family 的检查（`Families` 的合并函数照今天原样搬来）；Sledgehammer 的 trigger；带 qualifier 的视图下面再有 `super` 的子句。
+
+`others`、`名字: "t"`、节点的等式、`concept` 命令（同一个副本，构建通过，2026-12-02；`Instance_Test.thy`、`Family_Test.thy`、`Node_Test.thy`、`Command_Test.thy`、`Command_Errors_Test.thy`）试到的：
+- `others = t`：只给别处没给的叶子；最近的、叶子全都照 `t` 存的节点以 `t` 的那一部分为来源；每个叶子都写了时 `t` 不是来源；有一个叶子不同时也不是；
+  两个值比较后相同而写法不同的那一支（`int.og2`：`carrier` 经 `ord` 的映射来，与 `int.group` 的相同而写法不同）；
+- `名字: "t"` 的入口与 `whole_equation`（family 内外）；`assume_implications`：上下文假设的蕴含与记录里存的蕴含用法相同；
+- 节点的等式：`group.monoid (group_hom.GA h) = monoid_hom.MA (group_hom.monoid_hom h)`，用户的 simp、selector Simpset、attribute `concept_selector` 三处都给出它；header 只映射一个叶子的视图没有自己的一条；
+  6.5 一层的情形：实例 `gh.of G H` 写 `GA = G`，`monoid_hom.MA (group_hom.monoid_hom (gh.of G H))` 的来源是 `group.monoid G`；
+- `concept` 命令在新类型层上声明带谓词的 concept：谓词与它们的规则，`C.equality`（声明成 `intro?`），block 与查找链，`presupposed` 与 `given_along_parent_edges`，声明印出的各行；
+  写错的 header 的各句报错逐字对上（`command_errors.expected`）。
+这一段没有试的：6.5 两层以上与路径穿过映射了叶子的视图的情形（第 13 节第 2 项）；类型层自己面向用户的检查的报错（代码评审查出：header 的 `where` 的循环引用与"还没有定义"、用了没有定义的常量、`where` 子句的类型定不下来、同一处给两次、"stands for its … part"、`others` 的类型错误、"Not a concept fact"）。
+
+旧类型层的测试在 `ai-artifacts/concept_A_prototype/`（`contrib/concept` 里没有测试 theory）。已搬到新类型层并通过的：`Type_Layer_Test`、`Instance_Test`、`Family_Test`、`Step_Bound_Test`、`Reading_Test`、`Abstraction_Test`、`Selector_Handler_Test`、`Corner_Test`。
+没有搬的：`type_layer_errors.expected` 的对拍、`Selector_Name_Test`、`Cost_Test`，以及只属于旧设计的（截断、`more`、diamond 的各份）。
 
 代码写出来之后的测试：
-- `contrib/concept` 现有的类型层测试改写成不带 `C_scheme` 的写法后全部通过；
+- 旧类型层的测试（见上）改写成不带 `C_scheme` 的写法后全部通过；
 - 新添：第 5 节的函数三样各一组；6.2 套视图的各种写法；6.4 三种条件各一例与同类型的 `X = s`；
   体内实例 `dual` 写 `super = \<S>` 时只带实例一个条件：`concept (ordered_group.dual S) ⟹ ordered_group.group (ordered_group.dual S) = ordered_group.group S`；
   从 `others = t` 认出的来源；`super.q = K` 的等式（路径里有 major 链的视图）；字段叫 major parent 的名字时报的那一句；
