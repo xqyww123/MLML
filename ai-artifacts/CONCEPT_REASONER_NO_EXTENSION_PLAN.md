@@ -115,7 +115,10 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
   第二种怎样判【concept B1 2026-12-02 从查算法的裁定 `ai-artifacts/concept_no_extension_2026-11-29/algorithm_check_ruling.md` 5.1 读出】：
   `given_along_parent_edges` 只从一条 fact 往前走，答不了"一起推得出前提"；那是关于 `C` 的定义的一问。
   记 `E ?S` 为 `V` 最里面那个视图预设的 fact。判法：`E ?S` 与 `D (V ?S)` 两条 fact 沿 parent 边给得出 `C` 的每一条 header 合取，一直到 `E`，每条合取问一次。
-  用包的话说：`C` 与它在 `E` 之下的各个 major parent 的每个分量都是 `Major`、`View` 或 `Edge`，没有 `Plain`，而且各由这两条 fact 之一给出。
+  用包的话说：`C` 与它在 `E` 之下的各个 major parent 的每个分量都是 `Major`、`View` 或 `Edge`，没有 `Plain`，而且各由这两条 fact 之一给出
+  （"没有 `Plain`"是推论：两条 fact 沿 parent 边都给不出一条 `Plain` 合取）。
+  带着一个由 `where` 给出的带 qualifier 的视图的 refinement，它的 `View` 合取也要由这两条 fact 之一给出；给不出时规则不安全，这是保守的一边
+  【concept 0 2026-12-02 核对这句话时添的】。
 - **一个函数说出"声明登记在视图上的规则"**（每个视图的规则，与每条跨 major parent 视图的 header 假设的规则，连同它跨的层数）；登记与打标记（第 7 节）都读它。
   钩子里先登记，再算列表；视图的条目经 `add_system_entries`（2564）进表，写 theory 部分的仍只有 `register_theory`（429）这一个函数（入口计划 2.2）。
   要有一个测试钉住：规则先进表之后，算列表的那次遍历自己的 fact 不被表里的规则挡成"不是新的"。
@@ -139,9 +142,14 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 - **不带前提的 base 事实沿用条目自己的标记**【提案，concept 0 2026-12-02 认可并写进了设计】。旧搜索计划说不带前提的条目的标记不影响任何东西。
 - 给 concept B1 的一处提醒【concept 0 2026-12-02 读代码】：今天 `strengthened` 在 `C = D` 或 `entailment C D` 时把 fact 原样交回。
   新的类型层上 `V` 非空时 `C` 与 `D` 属于不同的类型，那个判断只能在同一个结构项上读；`V` 非空时要看的是 `D u` 沿 parent 边给不给得出 `C (V u)`。
-- **【提案，concept B1 2026-12-02；新的，concept 0 还没有看过】base 事实不是激活列表的项。** 列表由那次遍历放进表的东西做成，base 事实也是放进去的：
+- **base 事实不是激活列表的项**【提案，concept B1 2026-12-02；concept 0 同日认可并写进了设计 2.3】。列表由那次遍历放进表的东西做成，base 事实也是放进去的：
   项 `monoid (group.monoid (Y.g ?S))`（`Y.g` 是普通字段）会带出 `concept (Y.g ?S)` 作为另一项，没有别的项盖住它；
-  每次激活都要把它实例化、化成形式，而补强第一项时又会做出它。不把它算作项不少任何结果（论证的）。
+  每次激活都要把它实例化、化成形式，而补强第一项时又会做出它。
+  不把它算作项不少结果，concept 0 在三种情形上核过（论证的，没有跑）。记 `u = Y.g t`，在 `Y t` 上激活：
+  那一项存在 `V u` 上时，补强再做出 `concept u`；那一项带标记而没有存时，它的规则的前提在同一个结构项上有东西给出，那个前提经到谓词 `concept` 的行给出 `concept u`；
+  那一项的视图被挪到来源 `s` 上时，补强做出的是 `concept s`，而挪动它的等式要么带条件 `concept u`（那里证得出），要么因 `u` 的隐藏字段字面上是 `True` 而不带条件（`u` 自己的规则给出它）。
+  留着的一个角落：用户的 `rewrites` 等式的左边本身是一个项的 major parent 视图（`group.monoid (f int.x) = foo`），它不带条件 `concept (f int.x)`；
+  左边许不许有这样的视图在 E 区计划里没有定。
 - 补充激活：今天代码里的注释说"条目与它的伙伴在同一个结构上"，有了视图就不是了（`D u` 在 `C (V u)` 旁边）。
   两张列表给出的东西是按命题比的，两边在化成形式之前给出同一条命题的地方照旧成立。base 事实不引起补充激活：谓词 `concept` 的列表是空的，它计 0。
 - 【实现，为了时间；concept B1】`strengthened` 为一条 fact 最多跑五次（`count_fact`、`put_entries`、`status_of`、`entries_of`、`given_by_premise`）。
@@ -275,7 +283,8 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
 
 1. 第 7 节"还没有定的"五项。
 2. 提案：第 2、5、6、7 节的四处（实例从哪里读；三种标记的判断不读用户的行；不带前提的 base 事实的标记；补充激活里带标记的项）
-   concept 0 与 concept B1 2026-12-02 都认可了，concept 0 已写进设计。第 6 节"base 事实不是激活列表的项"是 concept B1 新提的，concept 0 还没有看过。
+   与第 6 节"base 事实不是激活列表的项"（concept B1 提的）：concept 0 与 concept B1 2026-12-02 都认可了，concept 0 已写进设计。
+   留着的是第 6 节那一条末尾的角落（`rewrites` 等式的左边是一个项的 major parent 视图）。
 3. 用户的行（恰好是 `C ?S ⟹ D ?S` 的引理记成"`C` 给出 `D`"，入口计划 3.5）怎样存、它够得着的列表在哪里用：在迭代小组手里。
    定下来之后，"在一个 fact 上用一张列表"这一个函数要能再接上行够得着的列表。
 4. 关于关系的引理、副本、`[concept_extraction]` 的检查、simp 的前提只拆一次的缓存：在合并小组手里
