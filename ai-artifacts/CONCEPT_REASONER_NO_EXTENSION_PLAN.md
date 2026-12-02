@@ -248,6 +248,17 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 
 - 结论写在视图上的规则可以登记：`… ⟹ monoid (group.monoid ?G)` 的结构项的头是常量 `group.monoid`【设计 2.3、5.11】。
   用户的 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 给得出 `comm_monoid (group.monoid G)`，给不出 `concept G`（base 事实的头是变量，不进表；设计 2.11 第 6 项）。
+- **由此而来、不存的一种情形**【已定：作者 2026-12-02 14:57:07 UTC 在 concept B1 的会话里：「赞同按你建议来」。
+  他 14:45:00 UTC 先问「为什么不进表？有什么难处吗？有什么代价吗？」；concept B1 量过之后仍建议不存，他答的是这个建议。本会话在它的转录里核过】：
+  规则 `concept ?G ⟹ P ⟹ yg (mk.yg ?G)`，其中 `mk.yg` 是把整个结构 `G` 当作部件 `g` 的值的实例，`yg` 的 header 说 `group g`。
+  它带来的两条都不在表里：`concept ?G ⟹ P ⟹ group ?G` 说的是任意结构，照上一条不进表；
+  `concept ?G ⟹ P ⟹ monoid (group.monoid ?G)` 是带标记的项，它的规则本该从前一条够得着它，所以也不存。
+  于是手上有 `concept K` 与 `P` 时，`yg (mk.yg K)` 证得出，`group K` 与 `monoid (group.monoid K)` 证不出。
+  用户的补救：把具体的 `yg (mk.yg K)` 标 `[extract_concepts]`，两条都证得出。
+  不存的理由：存第二条，每条这样的规则在 `group.monoid` 的键下多一条不安全的条目，每个 `monoid (group.monoid X)` 的目标都要多试它一次；
+  手上只有 `concept X` 时 `concept_fact` 会留下子目标 `P`，而原来它说证不出。声明过的、把整个结构当参数的实例也带来这种条目。
+  量到的【concept B1，一个存它的变体，不提交、没有评审，机器不空闲】：一个这样的目标多花约 0.25 至 0.5 毫秒，50 条这样的规则时约 25 毫秒。
+  用例与输出在 `ai-artifacts/concept_B_prototype/port/corner/`（`Corner.thy`、`corner.out`，不提交）。theory 里与证明里一样；代码不改。
 - 结构项的头是 schematic 变量的（`… ⟹ comm_group ?G`）照旧拒绝。已批的那一句文案不变（入口计划 3.4），它只在结构项本身是变量时印；
   B 区计划 10.1 里带 `group.truncate` 的例子与它的填法随截断没有了，没有东西要重拟。
 - **另拒绝**：结构项在 major 链视图下面是"schematic 变量作用在参数上"的【已定的设计：设计 2.11 末条】。只有这一处拒绝是新的，它的文案：
