@@ -179,8 +179,11 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
   concept B1 的读法（对他说了）：它管的是 `Internal_Call` 这一处，调用者只有两个：拆 simp 假设下来的前提的那个处理器，与 `concept_fact` 拆子目标的前提。
   此前这一处与别处共用 `concept_extraction_limit`。新选项叫 `concept_extraction_limit_in_nested`
   【作者 2026-12-02 07:16:29 UTC 直接对 concept B1：「concept_extraction_limit_in_goal 建议改名为 concept_extraction_limit_in_nested」】；
-  它的文档归 concept B1（文档的委托）。没有实现。
-  100 这个数是对着有 record extension 的实现量出来的数定的；取消 record extension 之后激活列表变长、计数涨得更快，要在那份设计上重新量。
+  它的文档由 concept B1 在文档的委托下定了，给他看过（`ai-artifacts/concept_B_ending_review_2026-12-01/option_documentation_2026-12-02.txt` 末段，不提交）。
+  在工作副本里，带一个专门的测试，没有提交。
+  100 这个数是对着有 record extension 的实现量出来的数定的；取消 record extension 之后激活列表变长、计数涨得更快。
+  **两个默认值（300 与 100）都是暂定的，等新的类型层写出来之后用在它上面量到的时间定**
+  【作者 2026-12-02 08:06:16 UTC 直接对 concept B1：「等新类型层出来用时间定」；它答的那一问在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
   它不管 concept 的块：块用的激活列表是声明 concept 时照 theory 层的上限做的。
 - **撞上限的那一行印几次**，规矩只有一句：每次把 fact 交给包，上限拦下了工作就印一行
   【concept B1 定，作者 2026-12-02 02:24:32 UTC 在它的会话里交给它：「这条交给你自决了」；
@@ -411,7 +414,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 
 1. **上限数什么：定了（第 2 节）。** 进来的那条 fact 与它的各部分怎样数、五处细则，都是 concept B1 定的；
    各部分的数法与头三处细则他 2026-12-01 12:28:54 UTC 交给了它，第四处没有单独对他说，第五处 2026-12-02 concept B1 定、他没有回应（第 2 节）。
-   在动的：这个数法只在工作副本里；本文件里的条数与时间要重量；默认值量过之后再报。
+   在动的：这个数法只在工作副本里；本文件里的条数与时间要重量；默认值等新的类型层上量到的时间定（第 4 节）。
 2. **撞上限时的提示：文字定了（第 7 节），trace 下那两处第一行的文字他 2026-12-02 02:34:53 UTC 也批了（第 7 节 (a)、(b)）。**
    - 长稿里的细节（一直在造新 fact 的规则那一行；被拦下的那条链）不印，开着 `concept_extraction_trace` 时也不印；默认只印那一行
      【concept B1 2026-12-02 定，在同一句委托下：作者 2026-11-30 15:54:48 UTC「这个交给你自决了」；这一处还没有报给他】。
@@ -538,7 +541,10 @@ concept extraction did not continue 1 piece of work that the limit had stopped: 
 concept extraction did not continue ‹n› pieces of work that the limit had stopped: the fact that reached them is at its limit (‹N›)
 ```
 
-- (c) 声明 concept 时的循环提示：`  fact: ‹F›` 一行换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述；一圈的各行不带包加在前面的前提（`C \<S>`）。他批的例子：
+- (c) 声明 concept 时的循环提示：`  fact: ‹F›` 一行换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述；一圈的各行不带包加在前面的前提（`C \<S>`）。
+  "用户写的陈述"读作：不带包加在前面的那个前提，变量照包存的样子印。用户的陈述里有自由变量时（`assumes "x ∈ sb (fi 𝒮) ⟹ gr x"`），
+  这一行印的是 `?x`，与下面"the round"各行、"in general"一行一致；不为这一行把变量改回 `x`
+  【concept B1 定，作者 2026-12-02 07:27:33 UTC 直接对它：「你自决」】。他批的例子：
 
 ```
 concept extraction stopped a loop of rules after one round: repeated, the round below would make larger and larger facts without end
@@ -685,7 +691,8 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
     代码评审的裁决是改了就通过（`ai-artifacts/concept_B_ending_review_2026-12-01/round1/ruling.md`，不提交）：代码上的改动做了；
     评审要的测试写了并通过，它没有采用的那个补法的两条除外；评审之后的 47 个变异体全被抓到，应当通过的两个变体通过
     （`ai-artifacts/concept_B_prototype/hook/mutants_end/results_2026-12-02.txt`）；
-    第二轮代码评审在跑，裁决将在 `ai-artifacts/concept_B_ending_review_2026-12-01/ruling.md`。数字的出处与经过在记录文件。
+    第二轮代码评审的裁决是改了就通过，不必再评审（`ai-artifacts/concept_B_ending_review_2026-12-01/ruling.md`）；它要的改动做了，其后的 53 个变异体全被抓到。
+    内部调用自己的上限（第 4 节的 `concept_extraction_limit_in_nested`）在工作副本里，带一个专门的测试。数字的出处与经过在记录文件。
   - 没有的：`[concept_extraction]` 的新拒绝文案（要报他批）；计时；被上限拦下的工作接到 theory 层；5.7（随向前用的规则一起做）。
 - 探测的原型在小组的拷贝里：`ai-artifacts/concept_loop_detection_2026-11-29/iteration/work/final_reporter3/final_concept_intro_table.ML`，只在 cslh19 上构建、跑过。
   它相对原型加了 1846 行，其中很多是只为测量与变异检查用的开关。与不开探测比时间的测试不进回归测试。

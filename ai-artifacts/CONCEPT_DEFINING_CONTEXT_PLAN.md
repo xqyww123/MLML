@@ -391,6 +391,8 @@ concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 f
 第 1 件是：激活列表的每一条条目登记成一条倒着用的规则，激活时只存下被 selector Simpset 的化简改写了的，带上 concept B1 的修正
 （"会改写的常量"照 selector Simpset 本身判：往里加等式的那一个函数记下各条等式左边的常量；2026-12-01 16:13:16 UTC 讲给了他）；
 第 2 件是为此先量；第 3 件在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
+**最终由新的类型层上量到的时间定**【作者 2026-12-02 08:06:16 UTC 直接对 concept B1：「等新类型层出来用时间定」；原话与它答的那一问在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
+在那之前，下面的方向与迭代小组在它上面的结果都是候选；已经量到的数出自有 record extension 的实现，不作依据。
 - 依据：他的原则"尽量少用 concept extraction"（那份文件 3.5）；做法出自 `ai-artifacts/concept_less_extraction_2026-12-01/report.md` 2.1（不提交）。
 - 方向：声明 concept 时，列表的每一条条目登记成 intro table 里一条倒着用的规则，登记一次；别的已登记的规则照字面够得着的条目、与作不了规则的条目除外
   （结构项的头是 schematic 变量的，或结论里没有 `?S` 的：这两种照旧每次激活）。每次激活，每一处：条目与结构项里都没有 selector Simpset 会改写的常量时，
@@ -846,7 +848,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       登记（`add_view_entries`）与打标记都读它；钩子里先登记 `C` 自己的规则，再算列表
       （这个次序不改变别的东西是论证的；concept B1 实现时用一个测试钉住：视图的规则先进表之后，算列表的那次遍历自己的 fact 不被它挡成"不是新的"）。
       这样"带标记的正好是登记了的规则从列表的其余部分够得着的"由构造成立，不是要人记住的一条规矩。
-    - header 假设说的是带 qualifier 的视图时（`semigroup (hom.A \<S>)`），没有规则为它登记，它不带标记，每次激活都存；
+    - header 假设说的是带 qualifier 的视图时（`X` 有视图 `G: "'a group"` 时的 `comm_group (X.G \<S>)`），没有规则为它登记，它不带标记，每次激活都存；
       它的 concept 的各条经闭包并进来，各照自己的规则打标记。
     - 列表仍只在声明时写一次，之后不改。
   - **一次激活**。各处都一样：声明实例、登记规则、导入副本、证明里的 fact、simp 的本地假设、判断宿主前提。对 fact `C t` 用 `C` 的列表：
@@ -940,7 +942,8 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       带条件的 family 成员叠在一起时有冗余的条目（不改变任何结果，没有数过）。
       节点的等式之下还有两种【`CONCEPT_NO_EXTENSION_PLAN.md` 5.13】：节点上的 concept 比等式右边的说得多时，那一条在变量上也存
       （`ab_hom` 的 `comm_monoid (monoid_hom.MA …)`）；激活说在带节点的等式的视图上的 fact 时，被挪动的带标记条目都存下
-      （`assume "comm_group (group_hom.GA h)"` 存 `monoid`、`comm_monoid`、`semigroup`、`carrier` 四条，`group_hom h` 在手时其中三条重复）。
+      （`assume "comm_group (group_hom.GA h)"` 存 `comm_monoid`、`semigroup`、`carrier` 三条，`group_hom h` 在手时后两条重复；
+      `monoid` 那一条不在 `comm_group` 的列表里：同一个结构项上的 `comm_monoid` 盖住了它，上面"去重"一条）。
   - 没有采用的（理由与反例在裁决第 3 节）：按结构项的头判；在第二份表里另记；激活时沿每个 concept 自己的规则走一遍；不改写同类型来源的视图；
     搜索里沿来源接；声明实例时为每个节点登记一条规则；激活时读实例的记录；带标记的每次都存；在来源的条件没有消掉时带着条件存；按蕴含筛掉冗余的；
     更细的闸（只在条目或项里提到"视图会被改写的"实例常量时才做；它要为每个常量另记一份记录，省下的只是没有任何来源的实例声明时的那几次化简）。
