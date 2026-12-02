@@ -335,7 +335,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 | `add_implication` | 判断蕴含是不是来源的时，拿参数与来源去掉头上 major 链视图之后的项比（第 5 节第 2 样）；来源的条件写在来源头上的视图下面（6.4） |
 | `declare` | 第 2、3 节；登记 coercion（第 9 节） |
 | `header_context` | 第 9 节 |
-| `define_instance` | 第 6 节；没有 `more` 的子句。`where` 的参数是 `wheres`：`Clauses`（原来的子句列表，路径只有 `others` 一段的那一条就是 `others = t`，`= t` 由命令转成它）或 `Named`（一列（名字与位置，项））；`名字: "t"` 在 family 之外另记一种来源（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项） |
+| `define_instance` | 第 6 节；没有 `more` 的子句。`where` 的参数是 `wheres`：`Clauses`（原来的子句列表，路径只有 `others` 一段的那一条就是 `others = t`，`= t` 由命令转成它）或 `Named`（一列（名字与位置，项））；`名字: "t"` 在 family 之外另记一种来源（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项）。交回 `{instance, term} * theory`：`term` 是这条声明在它的参数上代表的结构，带类型——定义了常量时是新常量作用在参数上；不定义常量时是被沿用的那个成员，作用在它接收的参数上，并套上到这个 concept 的节点的类型的视图 |
 
 **新添的**（括号里是代码里的名字）：
 - 第 5 节的函数三样（`views_to`、`below_major_views`、`concept_below_views`），与连同视图常量一起交回的 `strip_major_views: theory -> term -> string list * term`（`concept_package.ML` 认 `Edge` 分量时用它，不另写一遍）；
@@ -352,6 +352,12 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   给 `D`（不知道的类型参数传新的 schematic 类型变量）与 `t` 的类型 `T`：`D` 的每个在 `t` 里按同一条路径找得到的叶子给一对（`D` 的那个叶子在这些类型参数下的类型，从类型 `T` 的值读出的那个叶子的类型）。
   找叶子用的就是定义实例时 `others = t` 用的那一个函数（`same_paths`），所以 `t` 在 `D` 的 major 链上面、下面，或两个 concept 只是有相同的字段路径，都是同一种情形。
   命令把各对与别的子句的约束一起合一；合一不了的一对略过，由 `define_instance` 照已批的那一句报类型错误。`T` 不是 concept 的类型时是空表。
+- 给实例命令的两样【concept C 2026-12-02 要的，形状与它定】。写了，测试过（`Family_Test`）：
+  - 一个 concept 的 major 链上拥有类型的各个 concept，从它自己往根数（`layers_of: theory -> parent -> string list`，原来只在文件里用）。
+  - 一个实例的参数交到它的 family 的某个成员手上时是什么样子（`passed_to: theory -> string -> term list -> term list`，成员按它的常量给）：
+    成员的那个参数是 concept 的类型时，是实例的参数套上到那个类型的视图，否则是参数自己。例：`sub.monoid` 的参数是幺半群，实例的参数 `G` 是群，交过去的是 `group.monoid G`。
+    成员的参数个数与实例的不同时原样交回（类型对不上，由 `define_instance` 报错）。`define_instance` 自己也调它。
+    命令做类型推断要的不带类型的项是"`covered_layer` 给的成员常量作用在 `passed_to` 给的各项上"，所以没有另添"连成员一起挑出来"的函数。
 - 定理"存的时候去掉 theory、用的时候再取"的抽象类型 `stored`（`store`、`stored_in`）：`concept_package.ML` 的三张表用它，与类型层自己的记录同一种存法。
 - selector Simpset 的 solver 是 `HOL_basic_ss` 的那两个，不是加载这个文件的 theory 的：后者里有线性算术，会把条件与事实顺手证掉
   （concept C 2026-12-02 实测：`concept_instance zint: monoid …` 的结合律与两条单位律在阶段一被算术证没了）。mksimps、subgoaler、同余规则照旧。
