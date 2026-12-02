@@ -1,10 +1,11 @@
 # concept 的类型层：不带 record extension 的设计下的计划
 
 维护：concept A1（A 区）。作者 2026-12-02：「类型层由谁你来写」。
-依据：`CONCEPT_NO_EXTENSION_PLAN.md`（下面叫"设计"，引它时写节号）。代码的行号都指 `contrib/concept` `05cb50c`。
+依据：`CONCEPT_NO_EXTENSION_PLAN.md`（下面叫"设计"，引它时写节号）。
+代码的行号：`concept_type.ML` 的（`T:n`）在 `contrib/concept` 的 `05cb50c` 与 `96e1a22` 两个提交上相同；`concept_reasoner.ML` 的指 `96e1a22`。
 本文件接替 `CONCEPT_OWN_TYPE_PLAN.md`（下面叫"旧计划"）。旧计划冻结，不再改；它的哪一节还有效、哪一节由本文件接替、哪一节作废，见第 12 节。
-状态：没有评审，没有代码。第 2 节的存法在一个手写的 theory 里试过（第 14 节），其余都是照设计与今天的代码写出来的，没有跑。
-代码的次序见第 15 节：本文件评审通过之后才写代码。
+状态：方案评审 `wf_5f4d839d-62a`（2026-12-02）的裁定是"照所列各处改完即通过"，没有要作者定的；所列各处已改，第 5、6.3、6.4、7、10、12、13 节改过之后等复看。没有代码。
+第 2 节的存法在一个手写的 theory 里试过（第 14 节），其余都是照设计与今天的代码写出来的，没有跑。代码的次序见第 15 节。
 
 ## 0. 用词
 
@@ -43,10 +44,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 
 类型的大小不随 major 链的深度增长：`'a ring` 的表示类型是 `'a group × …`，里面只提到 `'a group` 这个类型构造子。
 
-**这个存法与设计 2.5 末"存法"一条写的不同**（那一条标着"实现，concept 0 定"，不是作者的决定）。
-设计写的是"隐藏字段配上它自己的那一层，那一层把 major parent 的那一层整个作为一个分量存，层仍是内部的类型"。照那样做，每个 concept 要两个类型（层的类型与 concept 的类型），视图要先取出分量再配上隐藏字段重建一个值。
-本文件的存法每个 concept 只要一次 `typedef`，major parent 的视图是纯的取分量，今天"实例照规范项逐个叶子给出"的逻辑原样搬得过来（第 6 节）。
-两种存法给出的类型同构，设计对类型层的其余要求（第 3 至 9 节）两种都满足。设计里那一条由 concept 0 改。
+这就是设计 2.5 末"存法"一条现在写的存法（那一条照本节改过，concept 0 同意）。它与此前写在那里的存法（隐藏字段配上一个内部的"层"类型，视图取出分量再配上隐藏字段重建一个值）给出同构的类型；每个 concept 只要一次 `typedef`，major parent 的视图是纯的取分量。
+"实例照规范项逐个叶子给出"照旧（第 6 节）；读取结构的代码要添一步，见第 5 节末。
 
 ### 2.2 refinement
 
@@ -59,11 +58,13 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 ### 2.3 type class `concept`
 
 - class `concept` 只有一个操作 `concept :: 'a ⇒ bool`，就是谓词 `concept`【设计 2.1；作者 2026-11-30 02:22:37 UTC「赞同不留，class 叫 concept，谓词沿用 concept」】。
-  它在 `Concept.thy` 里、ML 文件之前声明。今天的 `declare_base`（T:3541-3554）随 base 那一层一起没有了；它做的事里只剩"把谓词登记给打过补丁的 Pure"（`Concept.add_predicate`）这一件，挪到 class 声明之后的一次 setup 里。
+  它在 `Concept.thy` 里、ML 文件之前声明。今天的 `declare_base`（T:3541-3554）随 base 那一层一起没有了，它做的事里留下来的有三件：
+  把谓词登记给打过补丁的 Pure（`Concept.add_predicate`），挪到 class 声明之后的一次 setup 里；`base_name` 直接交回 class 的操作 `concept` 的名字，`Data.base` 去掉；
+  把 `concept` 记作 `Kinds` 里的 `Predicate`，使 `concept _` 上的 selector simproc 装在系统的 simpset 与 selector Simpset 两边，这一件照旧，内容换成第 8 节第 4 项。
 - 每个拥有类型的 concept 的类型，由类型层在同一次调用里做成这个 class 的实例：`typedef` 之后接一次 `instantiation`。
   这个类型上 `concept` 的定义：`C` 有 major parent 时是 `concept r = concept (C.P r)`；没有时是读第一个分量。
 - 这条定义照今天 `concept_def` 的做法封死，用户引用不到【旧计划 0.1 第 49 项，作者 2026-11-17；现在每个类型一条，同样封】。
-  `instantiation` 另留下一个辅助常量（`concept_C_inst.concept_C`），同样藏起来。
+  `instantiation` 另留下一个辅助常量（`concept_C_inst.concept_C`），用 `Sign.hide_const` 藏起来（探针试过，第 14 节）。
 - 类型参数的 sort 照声明的写进实例的 arity。
 - "一个类型是不是 concept 的类型"就是它是不是 sort `concept`。对一切 concept 类型说话的 lemma 写 `'s::concept`。
 
@@ -79,15 +80,22 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   一个结构的规范项就是沿它的 major 链一层套一层的 constructor：`group.constructor (monoid.constructor h c m e) i`，隐藏字段 `h` 在最里面。
   每个 concept 一个 constructor、嵌套着用【旧计划 3.15，作者 2026-11-24 07:19 委托 concept A1 定】；今天是外层装着 base、越往里越靠后代，现在反过来。
 - **叶子的 accessor**：带名字的叶子是 `C.f`（名字前面是 concept 的名字【作者 2026-11-17】），没有名字的叶子的 accessor 藏起来。accessor 只作用在 `C` 自己的类型上。
+- constructor 与没有名字的叶子的 accessor 照今天放在封死的定义所在的那一段内部名字之下（T:3403-3413 的 `in_extension`；那一段叫什么见第 12 节第 18 项下的注）：
+  本文件写的 `C.constructor` 是省去那一段的简写，旧计划叫它构造常量。所以类型层在 `C.` 之下占的常量名只有带名字的叶子、带 qualifier 的视图与 major parent 的视图
+  （旧计划 3.5 实测的理由：解析不到的名字全名仍占着）。
 - **major parent 的视图**：`C.P`，就是第一个分量的 accessor，`P` 是 major parent 的名字【设计 1.6；作者 2026-11-30 02:24:52 UTC「赞同用 parent 的名字」】。
   major parent 是 refinement 时（`"'a comm_group" + …`），名字用写出来的那个 refinement 的名字，类型是它展开之后的类型。
   major parent 的名字因此成了这个 concept 的一个保留的字段名（设计 5.2）。
+  这一条在声明任何常量之前查：`check_declaration` 查字段名时一起查（它已经在声明之前查保留名、重名与沿 major 链继承来的名字，手里有 major parent 的名字），报第 12 节"3.11 的文案"里说的那一句；
+  不查的话字段的 accessor 与 major parent 的视图同名，先撞上 Isabelle 自己的 `Duplicate constant declaration`。包里今天的那一处检查（`concept_package.ML:531-544`）只留 `equality` 一种。
 - **带 qualifier 的视图**：`C.q`，与今天相同：它照 parent 的规范项重建一个值，隐藏字段是 `True`，叶子取自存着的没有名字的叶子与 `where` 的映射。
 
 抽象层照旧【旧计划 3.15；作者 2026-11-23 16:40「你应该像 record 那样做抽象层出来」】：
 声明一个 concept 时证出两类定理，之后的证明只用它们，不再展开 `Rep`、`Abs` 与定义式：
 - accessor 作用在 constructor 上取出对应的参数（视图也是一条：`C.P (C.constructor p x…) = p`）；
 - 一个值等于拿它的各个分量重新搭起来的项：`C.constructor (C.P r) (C.f r) … = r`。
+
+没有 major parent 的 concept，第一个分量由 `concept` 自己读出（2.3），上面两类定理里的 `C.P` 在那里就是 `concept`。
 
 ## 4. 隐藏字段与谓词 `concept`
 
@@ -105,7 +113,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 1. **两个 concept 的类型之间的那串视图。** 给一个类型 `T` 与 major 链上的一个 concept（或它的类型）`U`，交回把 `T` 的值变成 `U` 的值的那串视图；`U` 不在 `T` 的 major 链上时交回"没有"。
    用它的：`where` 与 family（第 6 节）、xOF、D 区的标记与下标、读取时的插入、E 区沿查找链取规则。
 2. **一个结构项去掉头上那串 major 链视图之后的项。**
-   用它的是问"条件记在哪个结构的隐藏字段里"的地方：补强与 base 事实要的实例，assumption destruction 的 `parts`、第一阶段的判断、`changed`/`apart`、环的检测里的种类。
+   用它的是问"条件记在哪个结构的隐藏字段里"的地方：补强与 base 事实要的实例，assumption destruction 的 `parts`、第一阶段的判断、`changed`/`apart`、环的检测里的种类；`add_implication` 判断一条蕴含是不是来源的（6.4）。
    键、匹配、`[concept_intro]` 拒绝的形状不用它，照项本身读。
 3. **定理 `concept (V t) ≡ concept t`**，`V` 是任意一串 major 链的视图，由每个视图的 `concept (C.P ?S) = concept ?S` 用内核推理接起来。
    用它的：`concept t` 的形式（设计 2.3：β-η、去掉、selector Simpset、β-η、去掉；代码在 concept B1 的 `Form.fixed_form`，取代那里的 `truncation_equation` 与 `dest_truncation`）；
@@ -119,8 +127,17 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   第一样是一次查表（今天的 `Data.owners`，T:252-254，键从 extension 的类型构造子换成 concept 自己的）；第二样记在 `Kinds` 里（今天只记带 qualifier 的视图）。
 - concept B1 登记视图条目的函数要两样【设计 2.3】：major parent 的视图列在 `info` 的 `views` 里；并标出这个视图没有不带条件的事实 `concept (C.P ?S)`。
   做法：`view` 记录的 `qualifier` 改成可有可无的，major parent 的视图是没有 qualifier 的那一个；它的 `concept_eq` 是 `concept (C.P ?S) = concept ?S`。
-  声明用的 `item` 里不为 major parent 另设一种：major parent 照旧由 `declare` 的 `parent` 参数给。设计 2.3 留给实现定的"`Major` 与 `View` 并成一种还是两种都读"照此定：读的人只看 `views`。
-  今天 `add_view_entries`（`concept_reasoner.ML:2769-2770`）把每个视图的定理都做成 `concept (C.q ?S)` 的安全条目，对没有 qualifier 的那一个不能这样做；这一处归 concept B1 改。
+  声明用的 `item` 里不为 major parent 另设一种：major parent 照旧由 `declare` 的 `parent` 参数给。
+  设计 2.3 留给实现定的"`Major` 与 `View` 并成一种还是两种都读"照此定：两层都并成一种。类型层的 `views` 里列着 major parent 的视图（没有 qualifier）；
+  包的分量的种类 `Major` 并进 `View`，`View` 的 qualifier 同样可有可无（A 区声明计划里写）。
+  concept B1 登记视图条目时，规则取自包的各个 `View` 分量（major parent 的在内），事实 `concept (C.q ?S)` 取自类型层的 `views`、跳过没有 qualifier 的那一个。
+  `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处随之把 major parent 的合取当作视图的那一条，由视图的规则管；这一处归 concept B1 核。设计 2.3 那一句由 concept 0 照此改。
+  今天 `add_view_entries`（`concept_reasoner.ML:2582-2593`）把每个视图的定理都做成 `concept (C.q ?S)` 的安全条目，对没有 qualifier 的那一个不能这样做；这一处归 concept B1 改。
+
+**读取结构的代码里的 major parent 的视图**：它与带 qualifier 的视图是同一种常量（设计 2.2），在 `Kinds` 里记作同一种，`dest_head`、`dest_view`、`skeleton`、`whole`、`hidden_field` 照样认得它。
+它的条目没有"视图等于它的规范项"的定义式，换成第 3 节的 `C.P (C.constructor p x…) = p`：读 `C.P w` 时先把 `w` 化成规范项再取第一个分量，一串 major 链视图逐层这样做。
+祖先拥有的叶子在后代的值上读时，先套上到那个祖先的那串视图（第 1 样）；今天 `read_leaf`、`define_view`、`accessed` 直接把 accessor 作用在值上，靠的是 scheme 类型。
+按视图常量记的路径（`where` 子句经 `resolve`、6.3 的来源的表）都把 major 链的视图算进去：`resolve` 走过 `super` 时记下 `C.P`。
 
 ## 6. 实例
 
@@ -149,9 +166,15 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 
 ### 6.3 实例的记录里的来源
 
-一个实例至多在 major 链上有一个来源【作者 2026-11-22 06:37】，另外每个由一个项整个给出的带 qualifier 的视图各有一个。
-记录里对每个来源记着：它在哪个节点、来源的项（已套上视图）、下面 6.4 的等式、"实例成立则来源成立"的蕴含（有的话）。
+一个实例至多在 major 链上有一个来源【作者 2026-11-22 06:37】；另外每个由一个项整个给出的带 qualifier 的视图各有一个，6.5 的各层来源也是来源。
+一个节点由从实例走到它所经过的那串视图常量指出，major 链的视图也算在内：major 链上的节点就是一串 major 链视图，带 qualifier 的视图下面的节点是从实例到它的那串视图（如 `[group_hom.monoid_hom, monoid_hom.MA]`）。
+实例的记录里来源是一张按这个路径定键的表；整个带 qualifier 的视图由一个项给出的那些（今天的 `wholes`）就是表里的项，不另存。
+每项记着：来源的项（已套上视图）、6.4 的等式要的东西、"实例成立则来源成立"的蕴含（有的话）。`add_implication` 把蕴含挂在项对得上的那一项上（第 10 节）。
 今天 `source` 记录里的 `kind`（`Family | Super`）只有 `super_param` 与 `Links` 读；它们没有了（第 10 节），`kind` 随之去掉。
+
+**从 `others = t` 或 `= t` 认出的来源**【作者 2026-11-22 12:40「赞同 others = 项 也由类型层认出来源」、16:12「建议不认那个项是来源」；规则在 `CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项，本文件不重抄】：
+实例在 major 链上没有别的来源（没有 `super`，在 family 里也没有接在成员上）、`others`（或 `= t`）至少补上了一个字段时，类型层找 major 链上最靠上的节点 Q，使 Q 及以下每个字段存下的值都与在 `t` 上读出的相同（比较用 C 区 5.4 的那个函数），
+把 `t` 在 Q 上的部分记作 Q 上的来源；`t` 是后代类型时这一部分由第 5 节第 1 样套上视图。之后与 `super = t` 的来源相同。
 
 ### 6.4 视图等于来源
 
@@ -160,16 +183,23 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 
 - 记录里只存 N 上的那一条；更深的节点由同余得到，等式两边是同一个类型，不需要 truncate congruence rule。
 - 带什么条件照 A 区声明计划 3.5 的规矩：
-  - 两边的隐藏字段都是字面上的 `True` 时不带条件：`ring.monoid int.ring = int.monoid`。
+  - 哪一边的隐藏字段字面上是 `True`，那一边的条件当场消掉：两边都是时不带条件（`ring.monoid int.ring = int.monoid`），带 qualifier 的视图节点那一边总是。
   - 存着"实例成立则来源成立"的蕴含时（`add_implication`；family 里总有）只带实例的：`concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`。
   - 其余两边各带各的：`concept X ⟹ concept s ⟹ …`。
-- 类型层陈述来源的条件时写在来源头上的视图下面（用第 5 节第 3 样）：体内实例写 `super = \<S>` 时来源是 `ordered_group.group \<S>`，条件是 `concept \<S>`。这样命令交来的蕴含 `concept (实例项) ⟹ concept S` 照旧对得上 `add_implication`。
+- 类型层陈述来源的条件时写在来源头上的视图下面（用第 5 节第 3 样）：体内实例写 `super = \<S>` 时来源是 `ordered_group.group \<S>`，条件是 `concept \<S>`。
+  这样命令交来的蕴含 `concept (实例项) ⟹ concept S` 对得上：`add_implication` 判断蕴含是不是来源的时，拿参数 `S` 与来源去掉头上那串 major 链视图之后的项比（第 5 节第 2 样）。
+  来源是一个参数套上视图时（`名字: "G"`，`G` 是后代类型）同样。
 - **来源与实例同一个类型时**（带条件的 refinement 成员、refinement 的 concept 上的 `super = t`、`名字: "t"`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`，条件照同样的规矩。
   它不进 selector Simpset，simp 不用它，搜索也不沿它走【作者 2026-11-30 03:22:39、03:35:39 UTC】；`X` 的各个视图上的等式照上面在里面。
   类型层经 `source_equation` 把它交给 C 区的命令（C 区计划 5.1 第 4 步只在一处用它）。
+  family 的成员写了 `名字: "t"` 时，来源仍是所接的成员（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项末条）；C 区在阶段一之前要的 `concept X ⟹ X = V t` 由类型层的另一个入口给：
+  用定义时字段比较得到的定理（今天记录里的 `agreed`）在类型层里证出，那些定理不交出去（C 区计划 5.1 第 3 步、5.4）。写了几条 `名字: "t"` 时用第一条。
 - **整个带 qualifier 的视图由一个项 `K` 给出时**照今天：`concept K ⟹ C.q (实例) = K`，`K` 的隐藏字段是 `True` 时不带条件（`whole_equation`，T:2251-2295）。
 - 正在声明的实例，它的这些等式从常量定义出来那一刻起就由 selector simproc 从记录现算，在它自己的证明义务里就能用。这与今天相同。
-- C 区读 `rewrites` 子句时要这些等式"只带 `concept X` 一个条件"的形式（那时蕴含还没有交给类型层，`concept X` 已在上下文里）【设计 5.12】；类型层给得出这个形式。
+- C 区读 `rewrites` 子句时要这些等式"只带 `concept X` 一个条件"的形式【设计 5.12】。那时蕴含还没有交给类型层，所以类型层这样给：
+  C 区读子句之前把它在第 7 步要交的那条蕴含的命题交给类型层，类型层在这个证明上下文里把它假设成定理（`Thm.assume`），只当作这个实例的"实例成立则来源成立"用；
+  沿来源走一步时先看实例的记录，记录里没有再看上下文。这样得到的等式带着这条假设，只用来比较项，不存。family 的成员、`名字: "t"`、体内实例的 `super = \<S>` 三种走同一条路。
+  这个做法是评审推荐的，要与 concept C 对过才算定（C 区计划 5.1 第 3 步那一段照它对齐）。
 
 证法照今天：等式左边经第 3 节的第一类定理化成一个规范项，右边经第二类定理写成规范项，两边逐个叶子相同，隐藏字段在所带的条件下相同。
 
@@ -189,8 +219,9 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   `N_p` 是从 `C.q ?S` 沿路径 `p` 往下的那串视图（`super` 是 major 链的视图，走进 refinement 的那一步不加视图，qualifier 是那个视图）；`r` 里的 `\<S>` 换成 `?S`。
   例：`group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`。
   右边的隐藏字段不是字面上的 `True` 时（右边是 `\<S>` 套着视图，或带条件的实例）没有这条等式，只按叶子接。
-- 它由 selector simproc 现场合成（与实例上"整个视图由一个项给出"同一种做法），有对应的 fact trigger【旧计划 0.1 第 67 项；作者 2026-11-18「任何走 simproc 的，都必须有 fact trigger 对应」】。
+- 它由 selector simproc 现场合成（与实例上"整个视图由一个项给出"同一种做法），有对应的 fact trigger【旧计划 0.1 第 67、75 项；作者 2026-11-18「任何走 simproc 的，都必须有 fact trigger 对应」】。
   今天的 `whole`（T:2297-2330）只管头是实例的项；现在要添头是视图常量的一种。能不能这样合成没有试过（第 13 节）。
+  视图的条目记下它 header 的 `where` 里落在整节点上的各条（节点在视图下面的路径与右边的项 `r`），节点的等式由它合成；今天视图的条目只记逐叶子的 slot（T:146-148）。
 - 一个叶子被两条嵌套的 `where` 映射两次时类型层是否拒绝，没有核（第 13 节）。
 
 ## 8. selector Simpset
@@ -205,6 +236,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 2. 被 header 的 `where` 映射的叶子朝子 concept 的写法改写；节点的等式（第 7 节）。
 3. 实例的视图，节点有来源时，等于来源（6.4、6.5）。**这一项同时装在系统的 simpset 里**【作者 2026-11-30 02:24:52 UTC】：导入的副本必须是用户的 simp 化出来的那种形式，两边要一致。
 4. `concept (C.P t) = concept t`，朝右改写。今天对截断做这件事的是 `predicate_proc`（T:1976-1981）；现在是每个 major 链视图的一条规则，声明 concept 时加进去。
+   与 `predicate_proc` 一样同时在系统的 simpset 里：用户的 simp 照旧把 `concept (group.monoid G)` 化成 `concept G`。
 5. 各实例的 `rewrites` 等式（C 区还没有实现）。存下之前只把左边头上那个常量的各个参数用有上限的 `selector_conv` 化一遍，用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个【设计 2.8、5.12】。
 
 里面没有的：截断的合并与恒等两条；统一规则 `C (P.truncate t) ⟷ C t`（它的位置由 intro table 里视图的规则接替）；truncate congruence rule；"more 相等按层拆开"；来源与实例同类型时的 `X = s`。
@@ -238,33 +270,37 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 |---|---|
 | `view` | `qualifier` 可有可无；major parent 的视图在里面，没有 qualifier（第 5 节） |
 | `info` | 去掉 `more`；`scheme` 是 concept 自己的类型；`owner` 不变 |
-| `source` | 去掉 `kind`；`layer` 读作节点；`fields` 是 6.4 的等式 |
-| `instance` | 只有 `source` 变；`name`、`concept`、`family` 不变 |
+| `source` | 去掉 `kind`；`layer` 换成节点的路径（视图常量的表，6.3）；`fields` 是 6.4 的等式 |
+| `instance` | `source` 变成来源的表（6.3）；`name`、`concept`、`family` 不变 |
 | `covering`、`own_layer`、`covered_layer` | "层"读作 major 链上的节点 |
 | `item` | `View` 里去掉 `more`（row variable） |
 | `item_types` | 不再有视图的 more 类型 |
 | `base_name` | 指谓词 `concept`，现在是 class `concept` 的操作 |
 | `equality` | 第 9 节的形状 |
 | `key_of` | 第 9 节 |
-| `dest_scheme_type` | 变成"这个类型构造子归哪个 concept，连同类型参数"（第 5 节的查询），名字随之改 |
+| `dest_scheme_type` | 变成"这个类型构造子归哪个 concept，连同类型参数"（第 5 节的查询），名字随之改（`96e1a22` 起文件外没有用它的） |
 | `concept_holds` | 在 major 链视图下面看（第 5 节第 3 样） |
 | `selector_equation` | 截断那边的调用者没有了；留给 attribute `concept_selector` 与 Sledgehammer 的 trigger |
 | `source_equation` | 交回 6.4 的等式 |
-| `add_implication` | 不变；来源的条件写在来源头上的视图下面（6.4） |
+| `add_implication` | 判断蕴含是不是来源的时，拿参数与来源去掉头上 major 链视图之后的项比（第 5 节第 2 样）；来源的条件写在来源头上的视图下面（6.4） |
 | `declare` | 第 2、3 节；登记 coercion（第 9 节） |
 | `header_context` | 第 9 节 |
-| `define_instance` | 第 6 节；没有 `more` 的子句 |
+| `define_instance` | 第 6 节；没有 `more` 的子句。`where` 的参数是原来的子句列表或一列（名字，项），另收 `others = t` 或 `= t` 的项；`名字: "t"` 在 family 之外另记一种来源（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项） |
 
-**新添的**：第 5 节的函数（三样）与三样查询。
+**新添的**：第 5 节的函数（三样）与三样查询；给写了 `名字: "t"` 的实例交回 `concept X ⟹ X = V t` 的入口（6.4）；读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（6.4 末条）。
+别的区提出、还没有核的：一个常量是不是字段或视图的查询（今天只有不导出的 `get_kind`；concept B2 2026-12-02 转来标记检查小组的要求）。
 
 **不变的（35 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
 `making_form`、`replaced_simpset`、`contextual_simpset`、`trace`、`restoring`、`with_restoring`；`selector_rewrite`、`selector_conv`、`selector_simp_tac`、`selector_simplify`、`map_selector_simpset`、`may_rewrite`；
 `closing_simpset`、`selector_simp_step_limit`、`condition_solver_step_limit`、`put_closing_simpset`、`closing_rewrite`；`holds`、`plural`、`commas_and`；`dest_view`、`extra_type_variables`、`substitute`。
 
 别的文件跟着改的地方：
-- `concept_reasoner.ML`（concept B1）：调 `truncation_equation`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys`、`truncate_eq`、`mk_truncate` 的地方；`add_view_entries`（第 5 节）；`match_rule` 靠截断转换的一支整个删去。
-- `concept_package.ML`（A 区声明计划）：`dest_written` 里认 `_scheme` 的一支；`View.more` 的填法（`:155`）；谓词的定义；`C.equality`。
-- `concept_instance.ML`（concept C）：只读 `instance` 的 `name`、`concept`、`family` 与 `instances`、`get_info`、`the_info`，这些都不变。
+- `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
+  `key_of`、`concept_holds`、`header_context` 的调用处随上面那张表；`add_view_entries` 与 `declare_activation`（第 5 节）；`match_rule` 靠截断转换的一支整个删去。
+- `concept_package.ML`（A 区声明计划）：`dest_written` 里认 `_scheme` 的一支；`View.more` 的填法（`:155`）；分量的种类 `Major` 并进 `View`（第 5 节）；谓词的定义；`C.equality`；
+  随去掉的各项一起没有的：调 `add_derived_congs`（`:440`）、`mk_truncate`（`:448`）的地方，与它自己定义的 `truncation_equation`（`:344-345`）；字段名的检查只留 `equality` 一种（第 3 节）。
+- `concept_instance.ML`（concept C）：今天只读 `instance` 的 `name`、`concept`、`family` 与 `instances`、`get_info`、`the_info`，这些不变；
+  新的命令另要 `define_instance` 的两种参数与认出的来源（6.3）、`source_equation`、`名字: "t"` 的等式（6.4）与读 `rewrites` 时的那一步（6.4 末条）。
 - `concept_fact.ML`（concept B1）：simproc `concept_condition` 的模式今天从 base 谓词的类型取，改成 `'a::concept ⇒ bool`。
 
 ## 11. 没有了的东西
@@ -284,11 +320,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 **作者以前的决定里，说的是这些被撤掉的东西的，随对象一起作废**（设计撤的是对象，没有逐条点名；列在这里备查）：
 - 每一层的类型叫 `C.extension`；裸的 `'a C` 怎样读（旧计划 0.1 第 4、8、45 项）。
 - 以 `_scheme` 结尾的名字保留、major parent 不许写 `_scheme` 的全名，与它们的文案（第 6、7 项，第 15 项的一部分，第 80 项 (a) 的一半；2026-11-11、11-12、11-21）。
-  设计撤掉了 `_scheme` 类型，没有说这条检查去不去；它的理由没有了，本文件定为去掉。
+  这条检查由 `C_scheme` 推出（旧计划 3.4「`C_scheme`【已定】：普通类型缩写。因此 concept 名不许以 `_scheme` 结尾」），随 `C_scheme` 作废（设计第 1 节第 2 项，作者确认）。
 - 类型缩写读成 `('a, unit) C_scheme`、TAT 的 `{concept, extension}`（第 78 项里讲读法的部分；2026-11-21）。
 - 类型按模式打印（第 76、77 项 (3)、79 项 (c)；2026-11-18、11-19、11-21）。
 - row variable 的各条（第 79 项 (a)；`('a,'b) hom` 不合法；2026-11-19、11-21）。
-- `truncate` 的各条：解析不到、只有前缀写法、保留名、与体内名字相撞的报错（第 9、18、75、79 项 (e)；2026-11-11 至 11-23）。
+- `truncate` 的各条：解析不到、只有前缀写法、保留名、与体内名字相撞的报错（第 9、18 项，第 75 项讲 `truncate` 的部分，第 79 项 (e)；2026-11-11 至 11-23）。
 - `more` 的各条：`C.more` 的 accessor 定理与它的 `[simp]`、`_def`、点号字段 `more`、整个视图由带非平凡 more 的项给出时逐字段的等式、体内实例沿用宿主的 more 槽、selector simproc 读存在 more 槽里的叶子、不查实例传来的 more 类型、不出"截断是满射"的 lemma（第 11、17、28、61、85 项，第 79 项 (h)，第 80 项 (b)、(f)）。
 - 截断之下的字段等式由 simproc 合成（第 44 项）；`concept _` 的 simproc 去掉 `truncate`（第 65 项）；内部名字 `mk_extension`、`extension`、`scheme`、`truncate_conv`（第 16 项的一部分）。
 - base concept 的各条：`'e concept_scheme`、目标是 `concept` 的实例（第 47、52 项），第 50 项里讲 base 的 parent 规则没有名字的一句。
@@ -303,7 +339,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 | 0.2、0.3、4、5、7、8、10 | 是当时的探针、耗时、比较、里程碑与评审记录，不接替 |
 | 1 术语 | 本文件第 0 节；"层"读作 major 链上的节点 |
 | 2 concept 需要这一层提供什么 | 本文件第 1 节 |
-| 3.1 包的定位与边界 | 照旧有效 |
+| 3.1 包的定位与边界 | 边界（0.1 第 23、24、26 项）照旧有效；"本包做的"清单里第 2、3、4、6、7、10、11 项由本文件第 2 至 9 节接替或作废 |
 | 3.2 入口一 `declare`，3.3 入口二 `define_instance` | 本文件第 2、3、6、10 节接替 |
 | 3.4 类型 | 本文件第 2 节接替 |
 | 3.5 规范项与封死 | 封死照旧有效；规范项的形状由本文件第 3 节接替 |
@@ -317,10 +353,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 | 3.13、3.14 | 作废；固定 schematic 变量的工具留着 |
 | 3.15 抽象层 | 原则与"每个 concept 一个 constructor"照旧有效；嵌套的次序见本文件第 3 节；靠 more 槽与 truncate congruence rule 的部分作废 |
 | 6 测试 | 本文件第 14 节 |
-| 9 未定问题 | 本文件第 13 节 |
+| 文件头的各条（2026-11-23、11-24） | 步数上限 N = 1000、只计 selector Simpset 的运行、到上限时的两行 trace、比较的三种结果与它们的文案照旧有效（本文件第 8 节、3.9 那一行）；其余是当时的记录，不接替 |
+| 9 未定问题 | 第 1 至 15、20 条在旧计划里已了结；第 16 至 18 条是当时 unary concept 会话的事；第 19 条不属于类型层，留在旧计划里 |
 
 **0.1 的各项**（照清点逐项对过；清点是 agent 做的，本文件的评审要再核这张单子）：
-- 不受影响、照旧有效：第 1、2、3、10、12、13、14、20、21、22、23、26、27、29、30、31、32、34、36、37、38、39、40、41、42、53、56、58、60、62、63、67、68、69、70、71、72、73、74 项，第 79 项 (d)、(g)，第 80 项 (e)。
+- 不受影响、照旧有效：第 1、2、3、10、12、13、14、20、21、22、23、26、27、29、30、31、32、34、36、37、38、39、41、53、56、62、63、67、69、70、71、72、73、74 项，第 79 项 (d)、(g)，第 80 项 (e)。
   第 70 项里的"scheme 类型"读作 concept 自己的类型。第 19、35 项在旧计划里已被它的 3.15 接替。
 - 一部分照旧有效，另一部分随对象作废或由本文件接替：
   - 第 5 项：`the_info`、`info` 两个名字留着；`C_scheme`、`C.more` 作废。
@@ -336,19 +373,26 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   - 第 57 项：文件少、结构大的原则照旧；`concept_type.ML` 里有什么随本文件。
   - 第 64、80 项 (c)、82 项：截断等式的条件的规矩，现在管视图等于来源的等式（6.4）。
   - 第 65、66 项：`concept_condition` 留着，带 qualifier 的视图的事实 `concept (C.q ?c)` 留着；去掉 `truncate` 的一步换成第 8 节第 4 项。
+  - 第 40 项（本层不单独评审）：由本文件这次评审取代。
+  - 第 42 项：作者针对当时那次工作给的授权，不延续到本文件。
+  - 第 68 项：类型层自己放进 selector Simpset 的等式只带 `concept _` 条件，照旧；`rewrites` 等式带用户写的前提，是后来的决定（第 8 节末）。
+  - 第 75 项：凡是走 simproc 的等式都要有对应的 fact trigger，照旧（第 7、8 节）；讲 `truncate` 的部分作废。
   - 第 78 项：concept 的设计里原则上不做取巧的检查、这类检查挪到 TAT，照旧；讲 `unit` 读法的部分作废。
   - 第 79 项 (b)：由设计 5.16 取代（6.2）。第 79 项 (f)、81 项：截断的 simproc 与 `truncate_eq` 作废；实例记着来源，照旧（6.3）。
   - 第 80 项 (a)：header 的 `+` 项按写出来的类型名认 concept，照旧；不许写 `_scheme` 全名的一半作废。第 80 项 (d)：见 6.2。
-- 作废的：第 4、6、7、8、18、28、44、45、47、52、75、76、77、83、84、85 项，第 79 项 (a)、(c)、(e)、(h)，第 80 项 (b)、(f)。见第 11 节。
-  第 18 项里"封死的定义放在 `extension` 这一段名字下面"：这一段是解析不到的内部名字，代码里照今天的 `sealed_def` 做，叫什么由维护者定；它不是用户可见的 `C.extension`。
+- 作废的：第 4、6、7、8、18、28、44、45、47、52、76、77、83、84、85 项，第 79 项 (a)、(c)、(e)、(h)，第 80 项 (b)、(f)。见第 11 节。
+  第 18 项里"封死的定义放在 `extension` 这一段名字下面"：这一段是解析不到的内部名字，封死的定义、constructor 与没有名字的叶子的 accessor 都放在下面，
+  代码里照今天的 `sealed_def` 与 `in_extension` 做，叫什么由维护者定；它不是用户可见的 `C.extension`。
 
-**3.11 的文案**（文案作者已交给 concept A1 定）：
+**3.11 的文案**【作者 2026-12-02 06:56:52 UTC 对 concept A1：「> 用户可见的文字 ／ 全部交给你自决」。
+下面"去掉的"与"例子要换的"动的是他批过的句子，与 A 区声明计划 10.1 里标着待他批的几处是同一批；他那句话管不管这一种，2026-12-02 已问他，等他一句话】：
 - 不受影响的各条照旧计划 3.11 的原文，本文件不重抄。
 - 去掉的（说的东西没有了）：`Illegal concept name "ring_scheme": names ending with "_scheme" are reserved for the scheme types of concepts`；
   `Illegal concept name "foo": its scheme type needs the name "foo_scheme", but a type of that name already exists`；
   `Cannot assign the field "more"⌂ to int.group, a member of a family "int", because the field is determined by the further members in the family`；
   `No truncate congruence rule for …` 两条；`Not a truncate congruence rule: …` 一组。
-- 例子要换的：`Illegal field name "more" in concept "foo": this name is reserved` 这一句照留，保留名现在是 `super` 与 major parent 的名字，例子里的 `more` 换掉；
+- 例子要换的：`Illegal field name "more" in concept "foo": this name is reserved` 这一句照留，保留名现在是 `super` 与 `others`（`others` 是作者 2026-11-22 07:06 定的），例子里的 `more` 换成 `super`，与 A 区声明计划 10.1 相同。
+  字段叫 major parent 的名字时不报这一句，不论字段的类型，报 A 区声明计划 10.1"名字相撞的另外三句"的第一句：`You cannot name a field as "group"⌂ as the name "group" is reserved for the base of the concept "bigroup"`（作者 2026-11-23 11:06 UTC 改定）；
   `"super"⌂ of subog stands for its group part, of type "('a, 'm) group_scheme", but the assigned value "H" has type "'a set"` 里的类型印成 `"'a group"`；
   Ill-sorted 那一句里印 `_scheme` 的一种情形没有了。
 - 归别的文件的：`truncate` 相撞的报错、parent 类型的报错、命令印出的结果与例子在 A 区声明计划；family 类型对不上与 theory 合并的报错在 C 区计划。
@@ -356,18 +400,24 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 ## 13. 没有核实的，没有定的
 
 没有核实的：
-1. 第 2 节的存法只在手写的 theory 里用假的 concept 试过（第 14 节），没有接 `concept_type.ML`。
-2. 打过补丁的 Pure 里 `Concept.add_predicate` 对一个 class 的操作是否照旧可用；`instantiation` 留下的辅助常量怎样藏。
+1. 第 2 节的存法只在手写的 theory 里用假的 concept 试过（第 14 节），没有接 `concept_type.ML`；
+   没有试的：带 qualifier 的视图在新存法上、refinement 作为 `typedef` 造出的类型的缩写、类型参数的 sort 不是 `type` 时实例的 arity。
+2. 读取结构的代码与 selector simproc 在新存法上没有写，没有跑（第 5 节末）。
 3. 节点的等式（第 7 节）：selector simproc 能否在视图头上合成；它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
-4. 6.5 的各层来源：能否沿用 `wholes` 与 `whole_equation`；带条件的 `K` 的那一种设计的第六轮评审没有走过。
-5. 第 11 节的行数是清点时的估计。
-6. 类型层的 `cached` 里证的等式可能碰到带条件的 `rewrites` 等式（设计 2.11），等 C 区的代码有了再核。
+4. 6.5 的各层来源：沿用 `whole_equation` 能否证出；带条件的 `K` 的那一种设计的第六轮评审没有走过。
+5. 6.4 末条：读 `rewrites` 时由证明上下文给蕴含的做法没有写，没有试过；C 区计划 5.1 第 3 步那一段要照它对齐（concept C）。
+6. 第 11 节的行数是清点时的估计。
+7. 类型层的 `cached` 里证的等式可能碰到带条件的 `rewrites` 等式（设计 2.11），等 C 区的代码有了再核。
+
+没有定、归本文件定的：
+- 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
+- 6.4 末条的做法（读 `rewrites` 时的蕴含）：评审推荐了一种，要与 concept C 对过。
 
 没有定、不归本文件定的：
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
-- 激活那一部分（设计 2.3、2.11、5.13）在 concept B2 的"少用 concept extraction"迭代定下来之前不动；它不拦类型层。
+- 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
 
-要作者定的：现在没有。
+要作者定的：一件，见第 12 节"3.11 的文案"开头：改他批过的句子算不算在他交给 concept A1 定的文案之内。
 
 ## 14. 探针与测试
 
@@ -377,11 +427,15 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - `monoid.mult (G :: 'a group)` 是类型错误，报的是 `Clash of types "_ group" and "_ monoid"`；`concept (0::nat)` 报 `No type arity nat :: concept`；
 - 照 6.2 逐个叶子取来源的实例，`concept X ⟹ concept s ⟹ group.monoid X = s` 证得出；
 - constructor 作 code datatype 的构造子时 `value` 算得出 `concept` 与字段；
-- `instantiation` 里的定义用解析不到的 binding 就封得住。
+- `instantiation` 里的定义用解析不到的 binding 就封得住；它留下的辅助常量用 `Sign.hide_const` 藏起来之后读不到，`concept (x :: 'a foo)` 照常读；
+- `concept (x :: 'a foo)` 的头在每个类型上是同一个常量（class 的操作）。`Concept.add_predicate` 只按谓词常量的名字登记（`worktrees/Isabelle2026-concept/src/Pure/concept.ML:43-48`，读代码），所以登记一次就管所有 concept 的类型，不用改。
 
 代码写出来之后的测试：
 - `contrib/concept` 现有的类型层测试改写成不带 `C_scheme` 的写法后全部通过；
-- 新添：第 5 节的函数三样各一组；6.2 套视图的各种写法；6.4 三种条件各一例与同类型的 `X = s`；节点的等式与 6.5 的各层来源（hom 的三层）；`C.equality`；
+- 新添：第 5 节的函数三样各一组；6.2 套视图的各种写法；6.4 三种条件各一例与同类型的 `X = s`；
+  体内实例 `dual` 写 `super = \<S>` 时只带实例一个条件：`concept (ordered_group.dual S) ⟹ ordered_group.group (ordered_group.dual S) = ordered_group.group S`；
+  从 `others = t` 认出的来源；`super.q = K` 的等式（路径里有 major 链的视图）；字段叫 major parent 的名字时报的那一句；
+  节点的等式与 6.5 的各层来源（hom 的三层）；`C.equality`；
 - 变异检查作用在测试本身上。
 
 ## 15. 代码的次序
