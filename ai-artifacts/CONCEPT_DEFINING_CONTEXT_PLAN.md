@@ -881,7 +881,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
     到达时已经写在来源上、或已经被化简过的目标仍够不着，所以激活时的存仍然需要（细节在 `CONCEPT_NO_EXTENSION_PLAN.md`，那份设计整体还没有批）。
   - 各种情形：
     - 带参数或带 `if` 条件的实例：定理上留着 `concept (x ?a)`，条目带着它化成形式；存下的是一条带这个前提的规则，
-      如 `concept (sub.ocg ?G ?H) ⟹ comm_group (sub.group (ocg.comm_group ?G) ?H)`，在 concept A1 的"声明时的判断"写出来之前记不安全。
+      如 `concept (sub.ocg ?G ?H) ⟹ comm_group (sub.group (ocg.comm_group ?G) ?H)`，在"声明时的判断"（归 concept B1 写，`CONCEPT_NO_EXTENSION_PLAN.md` 第 6 节第 12 项）写出来之前记不安全。
       证明里 `assume "ocg (sub.ocg G H)"` 时，`concept (sub.ocg G H)` 由这条 fact 自己消掉，存下不带变量的 fact。
     - 由 `super = t` 或 `q = t` 给出的节点：视图被改写成 `t`，那条等式要 `concept t`。它在激活时证得出，条目就挪到 `t` 上并存下；
       `t` 是带 destruction 的实例项时接着被拆。证不出时不挪、不存（下面"仍然够不着的"第 1 种）。
