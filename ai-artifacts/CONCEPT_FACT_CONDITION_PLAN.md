@@ -208,11 +208,16 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
    simplifier 证一条条件改写规则的条件时没有它，所以 simplifier 怎样改写与没有它时完全一样。
 运行先把条件在写出来的合取处拆开，合取支各自作子目标，先关第一个。
 
-这一节的确切设计、各项的理由与实测在 `CONCEPT_FACT_CACHE_PLAN.md` 10.7，归 concept A1；在它的工作副本里实现了，没有提交。
+这一节的确切设计、各项的理由与实测在 `CONCEPT_FACT_CACHE_PLAN.md` 10.7，归 concept A1；已实现并提交（`contrib/concept` `68505d2`）。
 【作者 2026-11-29 05:22:28 UTC，对"消条件的'化简'一环带上 solver，像 simp 证一条规则的条件那样证"：「我觉得可以…」。
 查 fact 的这一步的加强：他 2026-12-01 07:24:58 UTC 在 concept A1 的会话里令一个 Opus 小组一口气定
-（「…你 run an Opus agent team 看一下 the solver 还应该被怎样强化…一口气讨论强化一下」），设计以小组的两轮裁决为准；
-实现层面的各项他 14:51:52 UTC 交 concept A1 自决；14:57:32 UTC 对"可否写进计划"（清单里点了本节与第 7 节的这两处）：「2. 允许」。本会话在那边的记录里核了这几句】
+（「…你 run an Opus agent team 看一下 the solver 还应该被怎样强化…一口气讨论强化一下」），设计以小组的两轮裁决为准
+（他 12:29:17 UTC，同一会话：「你不能替代 agent team 决策，必须 resume the agent teams」）；
+与实现相关的各项他 14:51:52 UTC 交 concept A1 自决（「这种与实现相关的不影响设计/需求的我交给你自决，最好 run Opus agent 讨论一下」）；
+14:57:32 UTC 对"可否写进计划"（清单里点了本节与第 7 节的这两处）：「2. 允许」】
+上面第 1 件里的四项（在哪些连接词处拆条件；等式反过来读一次；一条路径上至多两条规则；值只来自 fact）由 concept A1 在 14:51:52 那一句之下定，都照小组的裁决。
+这四项不需要作者同意【他 2026-12-02 03:22:45 UTC 对 concept B2，对"这四项 concept A1 按他'与实现相关的交给你自决'归了自己定"：
+「意思是不需要我同意，交给你自己定」】。
 用 `asm_full` 是 concept A1 与 concept B2 两半合读时定的：`asm_lr` 下后来的假设不改写先前的前提（`P y ⟹ y = x ⟹ P x` 留着，concept A1 的探针量到）。
 
 **手上的 fact 怎样参与。** 每条 fact 给消条件用的那一份 simpset 裸的"… ≡ True"的规则：它的原样，与它进来时在它所在的上下文里被化简成的样子
@@ -431,7 +436,7 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
   后果：用户的 `simp` 经这个 simproc 消得掉的条件，`by concept_fact` 可能因为它的上限而留着
   【concept B1 的测试：规则 `st 300 ⟹ grp G ⟹ cgrp (wl G)`，`st` 要 300 步展开；`by (simp add: st_rec)` 证得出，proof method 留下 `st 300`】。
 - 它改成一个有自己名字的 simproc `concept_fact`，不再是每个谓词上各一个没有共同名字的；这样 `simproc del: concept_fact` 管用
-  【concept B1 定，在它没有提交的那一批里；第 8 节第 9 项】。本节头一句"每个 concept 的谓词上一个"说的是此前的做法。
+  【concept B1 定，已提交（`40f3dd0`）；第 8 节第 9 项】。本节头一句"每个 concept 的谓词上一个"说的是此前的做法。
 - simp 规则的 concept 条件（`mon ?G ⟹ …`）由它证，与手上的普通 fact 无关。所以标了 `[simp]` 的 concept 子句能在消条件里起作用。
   例【concept B1 的探针 `ai-artifacts/concept_B_prototype/hook/lookup4/probe_block/Block_Probe.thy`】：concept `mon` 有子句 `unit: one ∈ carrier`；
   规则 `at_mon [concept_intro]: x ∈ mon.carrier G ⟹ mon G ⟹ mon (at G x)`；目标 `mon (at S (mon.one S))`，条件 `mon.one S ∈ mon.carrier S` 正是子句 `unit`。
@@ -486,11 +491,13 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 经过消条件的路也在那条限制管到的路之内。
 
 要去掉的：
-- 规则留下的变量（只出现在前提里、结论里没有的）不由手上的 fact 或起作用的假设取值：设计过了评审，还没有实现（第 8 节第 3 项）。
-  用户因此失去的【concept B1 实测】：规则 `sb h g ⟹ grp (kk h)`、手上有 `sb ta tb`、目标 `grp (kk ta)`，`concept_fact` 留下子目标 `sb ta ?g`；
-  凡是有一个变量只出现在前提里的规则都是这样。
 - 起作用的假设是等式时，intro table 那一侧不在这些假设之下归一（第 8 节第 4 项）。
 - 用户 `using` 递进来的本地 fact 被它自己的规则抹掉，算术与等式改写都用不上它（第 8 节第 7 项；修法没有定）。
+
+已经去掉的：
+- 规则留下的变量（只出现在前提里、结论里没有的）不由手上的 fact 或起作用的假设取值：给规则留下的变量取值已实现并提交
+  （`contrib/concept` `68505d2`；第 8 节第 3 项）。选项 `concept_fact_instantiate_rule_variables` 关着时仍是这条限制：
+  规则 `sb h g ⟹ grp (kk h)`、手上有 `sb ta tb`、目标 `grp (kk ta)`，`concept_fact` 留下子目标 `sb ta ?g`【concept B1 在此前的代码上实测】。
 
 作者接受了的：
 - 手上的等式不改写别的项；手上的算术与序的 fact 不交给算术过程（4.2）【2026-11-29 08:36:02 UTC】。
@@ -550,7 +557,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 - selector Simpset 里针对 `concept _` 的过程（`concept_condition`）仍只在搜索不留条件时交回，不再做带条件的改写：
   他 2026-11-27 03:20 UTC 定的"允许条件"的目的由消条件做到（`CONCEPT_FACT_ENTRY_PLAN.md` 3.2、3.3 第 1 项）。
   带条件的改写多得出的只有"条件带一个规则留下的变量"的情形【concept B1 2026-11-29 11:58 UTC，由两件实测的事推出，那个例子本身没有跑】；
-  下面第 3 项的设计实现之后这种情形也消得掉（取值可以来自 simplifier 手里假设着的前提）。
+  照下面第 3 项的设计（已提交，`68505d2`）这种情形也消得掉（取值可以来自 simplifier 手里假设着的前提）；那个例子在提交了的代码上本会话没有跑。
   它与他 2026-11-30 03:22:39 UTC 在会话 concept 0 里说的「我们假设 `concept _` 都能被消除」一致。
 - 本包自己算形式或样子的两处只把假设下来的前提告诉搜索，不拆（第 2 节）。concept B1 定的，依据他 11:34:23 UTC 同一条里的
   「求你有一点主动性，不要把一切都推给我，求你自己多想一想」；它已把这一句报给他。
@@ -564,7 +571,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
   `∀` 打开成带变量的规则（`∀x. x ∈ A` 给出 `?x ∈ A ≡ True`）。2026-11-29 13:28 UTC 与 2026-11-30 08:17 UTC 问了他，他没有答。
 - 他 2026-11-29 06:05:24 UTC 的「赞同只加在消条件用的那一份里」是对当时的"查 fact 的 solver"说的；它沿用到取代那个 solver 的 fact 规则上（4.2）。
 
-设计定了、过了评审、还没有实现的：
+设计定了、过了评审、已实现并提交的（`contrib/concept` `68505d2`）：
 3. **给规则留下的变量取值**（规则的前提里有、结论里没有的变量；规则 `?i ∈ I ⟹ group K` 碰到 fact `a ∈ I`）。
    设计归 concept A1，在 `CONCEPT_FACT_CACHE_PLAN.md` 第 10 节（英文全文 `ai-artifacts/concept_fact_instantiation_design2_2026-11-30.md`）。
    - 用 Isabelle 自己的办法【作者 2026-11-30 在 concept A1 的会话里，10:14:05 UTC：「为什么不用 simp/auto 中自带的 heuristic？你自己搞出来的就比 Isabelle 已有的更好吗？」；
@@ -580,10 +587,11 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
    - 目标自己的 schematic 变量在哪个入口都不取值。
    - 一个选项 `concept_fact_instantiate_rule_variables`，布尔，默认开，由最外层的搜索读一次；关掉就是今天的做法。
    - 它改 4.2 第一步里"查"的方式，不改查的是什么：用 resolution 代替匹配，这样规则的没有固定的变量在查的时候得到值。
-     每个变量都固定的子目标（今天的每一次消条件）上，它消掉的应当正好是今天匹配消掉的；concept A1 提交之前在它与 concept B1 的两套测试上跑这一点。
+     每个变量都固定的子目标上，它消掉的应当正好是匹配消掉的。
+     `68505d2` 的提交说明：concept B1 的各套测试在选项关着时通过，开着时一个钉住的例子照设计变了【本会话没有跑】。
    - 计数上它与他的一句话不同【concept A1 的计划里这样标着；它有没有单独报给他，本会话没有核】：他 02:57:12 UTC 定的是"在给目标定形式处计数"（4.5），
      这份设计另把两样各算一个目标：运行里每从 solver 取一个解；每做一个带取值的步。这样一次运行取多少个解、几组解怎样组合，都在目标数的上限之内。
-   - 设计评审与复评都通过了【concept A1 报】；没有实现。
+   - 设计评审与复评都通过了【concept A1 报】；已实现并提交（`68505d2`）。
 
 还没有设计的：
 4. **起作用的假设是等式时 intro table 那一侧的归一**：假设 `a = b`、手上有 `grp a`、条件 `mon a`。
@@ -610,7 +618,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      但一个探针的九个例子变差：条件是 `grp (nn G) ⟶ mark (nn G) ∧ cgrp (center (nn G))` 这种蕴含式之下带 concept fact 的，
      有 simproc 时消得掉（靠第 2 节"假设下来的前提先拆开"），只有 solver 时消不掉（`ai-artifacts/concept_B_prototype/hook/solver/`）。
    - 它对他先答赞成 solver，量过之后改报"只有 solver 不够"，裁决之后报"留着 simproc"；他之后没有再说。
-9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；在 concept B1 没有提交的那一批里。
+9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
    它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题
    【本会话在 concept B1 的记录里核过这两条消息】。
@@ -636,9 +644,9 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
    两份方案评审都建议不进：这些前提现在已经是子目标的前提，进表之后剩下的作用只是用自己的规则把那条前提抹掉（第 7 项）。
    等第 7 项的修法定了再问他；concept B1 先在现在的 solver 上跑去掉它的对照测试（还没有请它跑）。
 
-## 9. 代码的状态（2026-12-01 08:35 UTC）
+## 9. 代码的状态（2026-12-02 03:37 UTC）
 
-**提交了的**（`contrib/concept`，HEAD `40f3dd0`）：
+**提交了的**（`contrib/concept`，HEAD `68505d2`）：
 - `c82988f`（2026-11-30，concept A1 的那一批）是现行设计的搜索一侧的大部分【下面各点出自它的提交说明与对提交了的文件的检索，没有逐行对照设计】：
   - 条件连同起作用的假设作为子目标交给 solver（`closing = {solver, bound}`，四个现成的值）；入口假设下来的前提交给搜索；`close_by_premises` 去掉。
   - 一个目标按它的形式连同它那里起作用的假设来认；一次搜索之内记着各次消条件的结果。
@@ -654,10 +662,14 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
   concept_fact 的 simproc，一个有自己名字的 simproc，不设自己的上限（4.6）；assumption destruction 拆出来的结果进查找表、concept fact 不进（4.3）；
   `hold_premises`，做的先后由测试钉住；`Concept_Type.contextual_simpset`，查找表做样子时与搜索取 simpset 时都调它；视图的规则在声明 concept 时登记；
   结构改名 `Concept_Reasoner`（文件 `concept_reasoner.ML`）。
-- 搜索上定了、提交了的代码里没有的两条【2026-11-30 校对时读 `concept_search.ML` 得到，没有跑】：
+- `68505d2`（2026-12-02，concept A1 的那一批）【出自它的提交说明；本会话只核了提交在树里，没有读它的代码】：
+  给规则留下的变量取值（第 8 节第 3 项），选项 `concept_fact_instantiate_rule_variables` 默认开；
+  查 fact 的那一步的加强与现成的 solver `simplifier` 的两件事（4.2；`CONCEPT_FACT_CACHE_PLAN.md` 10.7）；
+  `Concept_Reasoner` 多出 `lookup_candidates`、`fact_parts`、`instantiate_matched`。
+- 搜索上定了、提交了的代码里没有的两条【2026-11-30 校对时读 `concept_search.ML` 得到，没有跑；`68505d2` 之后没有重读】：
   距离 0 上收集并列的解法（代码在第一个距离 0 的解法处停下）；每个第一个解法留条件的目标都记打平的解法（代码只在距离大于 0 时记）。
   concept A1 的计划（`CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项）写的是还没有设计、也没有动代码。
-- 提交了的代码里还没有的：Sledgehammer 的 trigger；给规则留下的变量取值（第 8 节第 3 项）。
+- 提交了的代码里还没有的：Sledgehammer 的 trigger。
 - 提交了的代码与现行设计逐条的差别没有人列过。
 
 各提交：
@@ -669,11 +681,10 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 - 修补：`df83eec`（类型层的 `cached` 在自己的证明又来要同一个 key 时交回"没有"，此前无止境地嵌套）。不改行为的：`3468942`、`68bd9a9`。
 
 **在工作副本里、没有提交的**（会随时变，以那个会话的为准）：
-- concept A1 的"给规则留下的变量取值"那一批；它的查找 solver 在重新设计【concept B1 2026-12-01 报的，本会话没有核】。
+- concept A1 的测试（`68505d2` 的提交说明：测试不提交）。
 - concept B1 的测试（照例不提交），其中有手上有等式时现在的行为的测试（`G = H`、`define`）。
 
 **还没有做的**：
-- 给规则留下的变量取值（第 8 节第 3 项）。
 - Sledgehammer 的 trigger。
 - 第 8 节的各项。
 - `with_concept_cache`（`WITH_CONCEPT_CACHE_PLAN.md`）。
@@ -681,5 +692,5 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 起因的例子（第 1 节）除消条件之外还要的：
 - 钩子上的函数（或 `[concept_intro]`），这样那条假设的条目才存在；带前提的 fact 的激活。两样已提交（`8086e4c`）。
 - 经过条目自己的化简那条路：带前提的条目化成它的形式时把自己的前提假设上
-  （`CONCEPT_FACT_ENTRY_PLAN.md` 3.1；作者 2026-11-28 13:13 UTC：「赞同，要假设自己的前提」；在 concept B1 的工作副本里，没有提交）。
+  （`CONCEPT_FACT_ENTRY_PLAN.md` 3.1；作者 2026-11-28 13:13 UTC：「赞同，要假设自己的前提」；已提交，`40f3dd0`）。
 - 经过用户的 simp 那条路：concept_fact 的 simproc（上面）。
