@@ -5,7 +5,9 @@
 代码的行号：`concept_type.ML` 的（`T:n`）在 `contrib/concept` 的 `05cb50c` 与 `96e1a22` 两个提交上相同；`concept_reasoner.ML` 的指 `96e1a22`。
 本文件接替 `CONCEPT_OWN_TYPE_PLAN.md`（下面叫"旧计划"）。旧计划冻结，不再改；它的哪一节还有效、哪一节由本文件接替、哪一节作废，见第 12 节。
 状态：方案评审 `wf_5f4d839d-62a`（2026-12-02）的裁定是"照所列各处改完即通过"，裁定里没有要作者定的；所列各处已改，改过的各节复看过一遍，复看查出的也已改。另有一件等作者，见第 13 节末。
-代码：第 15 节的第 1 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）；其余各步没有写，本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
+代码：第 15 节的第 1、2 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）。
+读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写了，还没有构建过。
+其余各步（实例、节点的等式）没有写，本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
 
 ## 0. 用词
 
@@ -60,7 +62,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - class `concept` 只有一个操作 `concept :: 'a ⇒ bool`，就是谓词 `concept`【设计 2.1；作者 2026-11-30 02:22:37 UTC「赞同不留，class 叫 concept，谓词沿用 concept」】。
   它在 `Concept.thy` 里、ML 文件之前声明。今天的 `declare_base`（T:3541-3554）随 base 那一层一起没有了，它做的事里留下来的有三件：
   把谓词登记给打过补丁的 Pure（`Concept.add_predicate`），挪到 class 声明之后的一次 setup 里；`base_name` 直接交回 class 的操作 `concept` 的名字，`Data.base` 去掉；
-  把 `concept` 记作 `Kinds` 里的 `Predicate`，使 `concept _` 上的 selector simproc 装在系统的 simpset 与 selector Simpset 两边，这一件照旧，内容换成第 8 节第 4 项。
+  把 `concept` 记作 `Kinds` 里的 `Predicate`，这一件照旧：读取结构的代码靠它认出 `concept w`。
+  今天因此装在 `concept _` 上的 selector simproc 只做"去掉截断"一件事，随截断没有了；接替它的是第 8 节第 4 项的规则，每个 major parent 的视图一条，不是 simproc。
 - 每个拥有类型的 concept 的类型，由类型层在同一次调用里做成这个 class 的实例：`typedef` 之后接一次 `instantiation`。
   这个类型上 `concept` 的定义：`C` 有 major parent 时是 `concept r = concept (C.P r)`；没有时是读第一个分量。
 - 这条定义照今天 `concept_def` 的做法封死，用户引用不到【旧计划 0.1 第 49 项，作者 2026-11-17；现在每个类型一条，同样封】。
@@ -447,6 +450,13 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 第 12 节讲的声明前的检查与它们的文案（保留名 `super`、`others`；字段叫 major parent 的名字报的那一句；重名；沿 major 链继承来的名字；多余的与没用上的类型参数；parent 的三种错），`more`、`truncate` 作字段名与以 `_scheme` 结尾的 concept 名被接受。
 这一步没有试的：带 qualifier 的视图、实例、selector Simpset、code 的求值、coercion 打开之后的读取。
 
+第 2 步的代码（同一个副本，同一个会话构建通过，2026-12-02）试到的：
+- 第 5 节的三样：`views_to`（`'a ring` 到 `monoid` 是 `ring.comm_group`、`group.monoid` 两个视图；不在 major 链上的交回"没有"）、`below_major_views`、`concept_below_views`（一条不带假设的等式）；
+- 只有带名字的叶子的 concept 的 `C.equality`（`monoid`、`group`、`ring`；refinement 没有自己的一条）；
+- 带 qualifier 的视图：`ordered_group` 的 `ord: 'a order where carrier = carrier`，`order` 的 `le` 存成匿名叶子；`concept (ordered_group.ord ?S) = True` 不带前提；
+  header 的读取上下文里继承来的字段名代表经 major 链视图读出来的项；`where` 的三种错（没有这个字段、给了两次、类型参数只出现在全部被 `where` 给出的视图里）。
+这一步没有试的：`where` 的右边是 major 链上后代的类型时套上视图的那一支；匿名叶子的 `C.equality`；实例；selector Simpset。
+
 代码写出来之后的测试：
 - `contrib/concept` 现有的类型层测试改写成不带 `C_scheme` 的写法后全部通过；
 - 新添：第 5 节的函数三样各一组；6.2 套视图的各种写法；6.4 三种条件各一例与同类型的 `X = s`；
@@ -460,7 +470,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 
 设计第 7 节给的次序：先计划，然后一次协同的改动（类型层，连同 `concept_package.ML` 里随它改的各处（第 10 节，A 区声明计划）；concept B1 的 `concept_reasoner.ML`；concept A1 的搜索；用 `C_scheme` 写的测试 theory），再之后是 C、E、D 区。
 类型层这一段在副本 `ai-artifacts/concept_A_prototype/noext_work/` 里做，每一步都能构建。副本里新的 `concept_type.ML` 从头长，旧的留在 `old/` 作参照；
-`Concept.thy` 先只加载到类型层，`concept_package.ML` 与后面各文件随类型层长到够它们用时逐个接回来。第 1 步已做完（第 14 节）：
+`Concept.thy` 先只加载到类型层，`concept_package.ML` 与后面各文件随类型层长到够它们用时逐个接回来。第 1、2 步已做完（第 14 节）：
 
 1. `declare`：第 2、3 节的类型、constructor、accessor、major parent 的视图、class 的实例、抽象层的两类定理。到这一步能声明 `monoid`、`group` 并写出 `monoid.mult (group.monoid G)`。
 2. 第 5 节的函数与查询；`C.equality`；带 qualifier 的视图与 header 的 `where`（叶子）。
