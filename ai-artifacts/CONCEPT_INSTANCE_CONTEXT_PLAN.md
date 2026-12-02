@@ -1,98 +1,108 @@
 # 实例作为上下文、`if` 子句的展开、结构项作命题
 
-本文件是 `CONCEPT_UNARY_PLAN.md` 的分册，记 2026-11-11/12 定下的三件相互关联的事：把一个 `concept_instance` 当上下文打开；header 的 `assumes` 里 concept 前提的 `if` 子句展开；把结构项直接写在命题位置。术语以公共文件 `CONCEPT_PLAN_INDEX.md` 的术语表为准（`CONCEPT_UNARY_PLAN.md` 已冻结；文中的"主计划 n.m"现在指收着那一节的分区文件）；标记同主计划：【已定】作者已批，【提案】我提出、作者未表态。
+本文件是 `CONCEPT_UNARY_PLAN.md` 的分册，记三件相互关联的事：把一个 `concept_instance` 当上下文打开（第 1 节，C 区）；concept fact 的 `if` 子句展开，即 assumption destruction（第 2 节，B 区）；把结构项直接写在命题位置（第 3 节，C 区）。
+术语以公共文件 `CONCEPT_PLAN_INDEX.md` 的术语表为准；文中的"主计划 n.m"指收着那一节的分区文件。标记：【已定】作者已批，【concept C 定】作者授权之下由 concept C 定。时刻都是 UTC。
+第 1、3、4 节照取消 record extension 的设计写（`CONCEPT_NO_EXTENSION_PLAN.md`），只写现行的设计；怎样走到这里的经过在讨论记录 `ai-artifacts/concept_unary_C_probes/ancestor_constants_discussion_2026-11-21.md`，
+2026-12-02 重写之前的全文在同一目录的 `CONCEPT_INSTANCE_CONTEXT_PLAN_before_no_extension_2026-12-02.md`（都不提交）。第 2 节由 B 区维护。
 
 ---
 
 ## 1. 打开一个 `concept_instance`（实例上下文）【已定，作者 2026-11-12】
 
-**本质**：每个 `concept_instance` 自动得到一个可以打开的上下文，名字就是这个实例的名字（`group.sub`、`sub.group`、`int.group`；family 里不定义常量的成员也有上下文，名字是 `int.comm_monoid` 这样的实例名，C 区文件 5.6），可以像 locale 一样打开。**它不是 locale**【2026-11-17 改，随主计划 A 区评审 A1：concept 不注册成 locale；此前这里写的是"自动得到一个 light locale"】：它和 concept 的块是同一种命名 target（主计划第 9 节），即一个 theory target，底层 context 里固定了下面列的变量、假设了下面列的假设，名字加上实例名的前缀。
-与 concept 的块相同的：是同一种命名 target；固定变量、至多一条假设；导出用 stock 的；可以重开。
-与 concept 的块不同的【2026-11-23 照评审 `wf_c20d5d96-07b` 的 K3 写明；规则是 concept E 2026-11-22 照作者给它的授权定的，E 区文件 5.3，C 区文件 5.1 第 7 步】：
-里面做出的东西都声明在 theory 层、名字在实例名之下，不经宿主 concept 的 target；所以它们不进宿主的体内 fact 登记表，不随宿主被导入，标 `[concept_export]` 没有效果（这个 attribute 2026-11-22 17:10 UTC 之前叫 `[export]`，E 区文件 5.3）。
-里面的 definition 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.8"评审之后的更正"第 2 条）。
-里面的 `notation` 同样写这个实例自己的表：条目是符号的 key 加 type pattern，项以实例的 `for` 变量与宿主 `\<S>` 为参数
-【concept D 2026-11-23 定，按作者 2026-11-22 给它的授权自决，不是作者逐条批的；D 区文件 6.10 里 (4) 之前的一段，以那里为准】。
-例：`context group.sub begin notation smul (infixl "*" 70) end` 之后，里面的 `x * y` 是 `group.sub.smul \<S> H x y`，宿主的乘法写 `x *⇘\<S>⇙ y`。
-实现上，这种命名 target 带着"它写哪个 concept 的登记表"一项，实例上下文的这一项是空的：上面的规则由构造保证，不靠人记住（评审的建议，concept C 采用）。
-上下文里至多假设一条，所以导出用 stock 的，直接得到至多一条前提（实例没有任何条件时不假设、lemma 不带前提，见下面 assumes 一条）。2026-11-21 起真正假设的是 `concept (C.x \<S> a)`，导出的前提随之是 `concept (C.x ?S ?a) ⟹ …`，见下面 assumes 一条；此前写的是 `D (C.x ?S ?a) ⟹ …`【2026-11-20 改；作者 2026-11-18/19 在 concept B 的会话里定，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节。此前这里写的专门的导出规则、"宿主 fact 与各条 `if` 子句在同一次 `add_assms` 里引入"都不再需要】。
-下文"它是什么样的 locale""和手写一个 light locale 的差别"两处沿用作者当时的说法，说的是用起来像什么，不是实现。它取代了 HOL-Algebra 里 `locale subgroup`、`locale normal`、`locale ideal` 这类"关系 locale"的用法（`(in subgroup)` 在 HOL-Algebra 有 22 处）。
+**本质**：每个 `concept_instance` 自动得到一个可以打开的上下文，名字就是这个实例的名字（`group.sub`、`sub.group`、`int.group`；family 里不定义常量的成员也有上下文，名字是 `int.comm_monoid` 这样的实例名，C 区文件 5.6），可以像 locale 一样打开。
+**它不是 locale**：它和 concept 的块是同一种命名 target（主计划第 9 节），即一个 theory target，底层 context 里固定了下面列的变量、假设了下面列的假设，名字加上实例名的前缀。
+它取代了 HOL-Algebra 里 `locale subgroup`、`locale normal`、`locale ideal` 这类"关系 locale"的用法（`(in subgroup)` 在 HOL-Algebra 有 22 处）。
 
-**例子里的名字**【作者 2026-11-18「确认」】：本节的 `sub.group`、`int.group` 是 family 里的名字，前提是已声明 `concept_family sub`、`concept_family int`。不在 family 里的全局实例，常量就叫 `sub`，它的上下文是 `context sub`（主计划 5.1、5.6）。
+- 与 concept 的块相同的：是同一种命名 target；固定变量、至多一条假设；导出用 stock 的；可以重开。
+- 与 concept 的块不同的【规则是 concept E 2026-11-22 照作者给它的授权定的，E 区文件 5.3；C 区文件 5.1 第 7 步】：
+  里面做出的东西都声明在 theory 层、名字在实例名之下，不经宿主 concept 的 target；所以它们不进宿主的体内 fact 登记表，不随宿主被导入，标 `[concept_export]` 没有效果。
+  里面的 definition 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.8）。
+  里面的 `notation` 同样写这个实例自己的表：条目是符号的 key 加 type pattern，项以实例的 `for` 变量与宿主 `\<S>` 为参数【concept D 2026-11-23 定，按作者 2026-11-22 给它的授权自决；D 区文件 6.10，以那里为准】。
+  例：`context group.sub begin notation smul (infixl "*" 70) end` 之后，里面的 `x * y` 是 `group.sub.smul \<S> H x y`，宿主的乘法写 `x *⇘\<S>⇙ y`。
+  实现上，这种命名 target 带着"它写哪个 concept 的登记表"一项，实例上下文的这一项是空的：上面的规则由构造保证，不靠人记住。
+- 上下文里至多假设一条，即 `concept (C.x \<S> a)`，所以导出用 stock 的，直接得到至多一条前提 `concept (C.x ?S ?a) ⟹ …`；实例没有任何条件时不假设、lemma 不带前提（下面 assumes 一条）
+  【作者 2026-11-18/19 在 concept B 的会话里定，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节】。
 
-**语法**【2026-11-18 改，作者「C1 赞同评审建议」，C 区评审 C1】：`concept_instance (in group) sub: group where … if … for H :: "'a set"` 只交证明目标，后面跟证明，不带 `begin`（主计划 5.1）。证明结束后用 `context group.sub begin … end` 打开，可以反复打开。
-`命令 (in group.sub) …` 的意思就是 `context group.sub begin 命令 … end`（C 区文件 11.2 末尾，2026-11-22）。
-打开和 concept 的块一样，不给 lemma 造本地副本（A 区 2.3 的标题把这叫"打开时不激活"），靠全局形式与查找链。
-这里的"不激活"是旧的用词，和 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.2 节定义的"激活"（assumption destruction 的最后一步，往 intro table 里放事实）不是一回事；后者在打开实例上下文时照常做。
-此前这里写的是"`… begin … end` 定义并打开；`context group.sub begin … end` 重开"，前一种在 Isar 里做不出来：一条命令不能既交证明目标又开块。
+**例子里的名字**【作者 2026-11-18「确认」】：本节的 `sub.group`、`int.group` 是 family 里的名字，前提是已声明 `concept_family sub`、`concept_family int`。不在 family 里的全局实例，常量就叫 `sub`，它的上下文是 `context sub`（C 区文件 5.1、5.6）。
 
-**它是什么样的 locale**（作者原话：「这相当于一个 locale，concept_instance 中的 for variables 为 local variables，`group.sub G H` 为 the locale axiom，G 的上下文被打开（跟 `context G` 的效果一样），但额外把此 concept_instance 的 if clauses 导入（binding name 覆盖 G 中已有的），其下定义出来的 entities 都会进 group.sub 这个命名子空间」）。
-这句话里有两处已被后来的决定取代：「G 的上下文被打开（跟 `context G` 的效果一样）」，宿主的上下文不再另外打开，宿主的 fact 只是从实例的 fact 拆出来的一条（下面 fixes 一条）；
-「把此 concept_instance 的 if clauses 导入」，现在叫展开 `if` 子句，不叫导入（第 2 节）。现行的规定是下面各条：
+**语法**【作者 2026-11-18「C1 赞同评审建议」】：`concept_instance (in group) sub: group where … if … for H :: "'a set"` 只交证明目标，后面跟证明，不带 `begin`（C 区文件 5.1）。证明结束后用 `context group.sub begin … end` 打开，可以反复打开。
+`命令 (in group.sub) …` 的意思就是 `context group.sub begin 命令 … end`（C 区文件 5.1"`命令 (in N) …`"）。
+打开和 concept 的块一样，不给 lemma 造本地副本，靠全局形式与查找链。assumption destruction 的最后一步（激活，往 intro table 里放事实；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.2 节）在打开实例上下文时照常做。
+
+**它用起来像什么样的 locale**（作者原话：「这相当于一个 locale，concept_instance 中的 for variables 为 local variables，`group.sub G H` 为 the locale axiom，G 的上下文被打开（跟 `context G` 的效果一样），但额外把此 concept_instance 的 if clauses 导入（binding name 覆盖 G 中已有的），其下定义出来的 entities 都会进 group.sub 这个命名子空间」）。
+这句话里有两处由后来的决定取代：宿主的上下文不另外打开，宿主的 fact 只是从实例的 fact 拆出来的一条（下面 fixes 一条）；"导入 if clauses"现在叫展开 `if` 子句（第 2 节）。现行的规定是下面各条：
 
 - **fixes**：`for` 列出的全部变量，体内实例再加宿主 `\<S>`。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
-  宿主一侧现在怎么做，以 `CONCEPT_DEFINING_CONTEXT_PLAN.md`（2026-11-21 定稿）第 3 节与第 5 节第 6 项为准：宿主的 `group \<S>` 就是从 `sub_axiom` 拆出来的一条普通 concept fact（2026-11-23 起它没有本地名字，见下面 assumes 一条"拆出的部分不起名"），和别的拆出的 concept fact 一样进 intro table、照常走 assumption destruction 的最后一步（那份文件第 2.2 节）。不另为宿主做什么：不打开宿主 concept 的上下文。宿主只作为从实例的 fact 拆出来的 depth 1 的来源参与裸写的读法，同名同 type pattern 时让给实例（下面 notation 一条）。
-- **assumes**【2026-11-20 改，照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节，那里引了作者的原话】：至多假设实例自己的 fact 一条（实例没有任何条件时不假设，见下面"假设不假设，看实例有没有条件"），名字是 `sub_axiom`（作者当时批的是「5. 赞同 sub_axioms」；2026-11-24 改名，见下一行）。
-  **这条 fact 的名字是实例名的最后一节加 `_axiom`**【已定，作者 2026-11-24 04:59 UTC：「实例上下文里的 _axioms 要随块里的改名改成 _axiom」】：
-  此前是加 `_axioms`（他 2026-11-23 约 04:05 UTC：「1. 同意 实例名最后一节加 _axioms」；评审 `wf_c20d5d96-07b` 的 K1 指出更早只有 `group.sub` 有名字）；
-  concept 的块里那一条 2026-11-23 16:30 UTC 由 `C_axioms` 改名 `C_axiom`（他对 concept A1：「group_axioms 要改名 group_axiom」），这里随它改。
-  `context group.sub` 里是 `sub_axiom : group (\<S>.sub H)`；`context sub.group` 里是 `group_axiom : group (sub.group G H)`；`context int.group` 里是 `group_axiom : group int.group`；
-  `context int.comm_monoid` 里是 `comm_monoid_axiom : comm_monoid int.monoid`。它是本地的名字，不带前缀。
-  **真正假设的是 `concept (\<S>.sub H)`，名字 `sub_axiom` 绑的是由它推出的 `group (\<S>.sub H)`**【已定，作者 2026-11-21 05:35 UTC 对 concept B：「建议在块中最初假设的就是 concept (\<S>.sub H)，但绑定的是 group (\<S>.sub H)」；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项】。
-  做法（concept B 向作者讲的，没有试过，实现归 concept C）：块假设 `concept (\<S>.sub H)`，接上实例存着的那条 `concept (实例项) ⟹ group (实例项)`（主计划 5.1）得到 `group (\<S>.sub H)`，绑在 `sub_axiom` 上；交给 assumption destruction 的是这条 `group (\<S>.sub H)`，下面拆出的部分不变。
-  它改的是 2026-11-18 定的"假设的是 `group (\<S>.sub H)`"。
-  实现上要守的一点（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项"陷阱"，以那里为准；实现归 concept C）：假设的 `concept (\<S>.sub H)` 进上下文时带"assumption destruction 已经处理过"的 tag，
-  或者根本不经 `note_thmss`（用 `Assumption.add_assumes`，不用末尾会调 `note_thmss` 的 `Proof_Context.add_assms`），免得钩子把它当作进来的 fact 先拆一遍。
-  走 assumption destruction 的只是绑在 `sub_axiom` 上的那一条 `group (\<S>.sub H)`，绑名字时也带 tag。
-  配置项 `auto_concept_extraction` 默认关着【作者 2026-11-30 15:16:15 UTC 对 concept B1：「钩子留着，auto_concept_extraction 默认关，在 TAT 上不启用」，concept C 在它的转录里核过】，关着时钩子不拆进来的 fact。
-  所以绑 `sub_axiom` 时不论用户怎样设这个选项都要拆：照 concept 块的做法，只在这一次 note 前后把选项置开再复原（concept B1 2026-11-30 告知的写法）；用户在实例上下文里自己陈述的 fact 照用户的设置。
-  对它走标准的 assumption destruction（第 2 节）。**拆出的部分不起名**【已定，作者 2026-11-23 对 concept B：16:14 UTC「那我现在建议干脆一个都不绑定了，直接统一走 `[of_concept]`」，
-  16:23 UTC「确认 实例上下文里的短名也不绑」；concept B 转来，原话 concept C 在它的转录里核过】。
-  拆出的 concept fact 照旧进 intro table、照旧激活，只是没有名字；各条 destruction lemma 的先后（`ambient` 第一，然后各条条件）仍然管拆的次序。
-  此前这里写的是：拆出的部分起不带前缀的本地名字，宿主的 fact 叫 `ambient`，各条 `if` 子句叫 `closed`、`conj`，concept 形状的子句 `foo` 往下是 `foo.closed`、`foo.ambient`。
-  **假设不假设，看实例有没有条件**【concept C 2026-11-23 定。它是评审 `wf_c20d5d96-07b` 的裁判提的放宽；作者 04:13 UTC：「建议 run an Opus agent team 检查会不会有问题，若验证通过则准许你自决」；
-  核查小组 `wf_05f96e85-445` 三人与挑毛病一方的结论都是带修正通过，这里写的是带上修正之后的规则。它放宽的是此前"带参数而没有任何条件的全局实例也假设 `concept (实例项)`"的规定，别的各种实例不变】：
-  - 记 `t` 为实例项（不定义常量的成员是所接成员的 `a.P 参数`）。上下文取实例存着的那条从 `concept t` 到 `D t` 的定理：有自己常量的是 `x.of_concept`，不定义常量的成员是它自己的 fact。
-  - 这条定理带前提 `concept t`、而 `t` 的隐藏字段是字面的 `True` 时：用类型层的那个判断当场消掉前提，上下文什么都不假设。
-    这条定理带前提、隐藏字段不是 `True` 时：假设 `concept t`，用它消掉前提。这条定理本来就不带前提时（成员所接的 `a.P` 的隐藏字段是 `True`）：什么都不假设。
-  - 得到的 `D t` 绑在 `<最后一节>_axiom` 上，交给 `destruct_assms`。导出仍是 stock 的：上下文假设了 `concept t`，lemma 就带这一条前提；没有假设，lemma 就不带前提。
-  - "隐藏字段是字面的 `True`"与截断等式带不带条件、`rewrites` 等式带不带前提、成员的 fact 带不带前提用的是同一个判断（类型层的 `concept_holds`，要 concept A1 把它放进接口），四处由此不会走样。
-    它看的是字面，不是证不证得出：`if p: "prime (37::nat)"` 证得出，但仍算有条件。隐藏字段里放的是：没有任何条件时 `True`；否则是各条条件照写的先后的合取，只有一条时就是那一条。
-    体内实例在用户写的条件推不出宿主谓词时，最前面先是宿主谓词（concept C 定，2026-11-23；C 区文件 5.2"体内实例的宿主前提"）。
-    体内实例没有条件时存的是宿主谓词（没有条件就没有东西可以推出它），有条件时至少存一条用户写的条件，所以它的隐藏字段从不是 `True`。
-  - 各种实例照这条规则的结果：
-    体内实例（`group.sub`）、带条件的全局实例（带不带参数都一样，如 `f: field … if p: "prime (37::nat)"`）：假设 `concept t`，lemma 导出成 `concept (…) ⟹ …`。与此前相同。
-    既没有参数也没有条件的全局实例（`int.group`）：不假设。与此前相同。
-    带参数而没有任何条件的全局实例（`concept_instance int_mod: ring … for n`）：不假设，`int_mod_axiom : ring (int_mod n)`，lemma 导出时不带前提。**这是唯一变了的一种**，此前它假设 `concept (int_mod n)`、lemma 带着这条恒成立的前提。
-    family 里不定义常量的成员（`int.comm_monoid`、带参数的 `frac.field`）：固定它自己的 `for` 变量；所接成员带条件时假设 `concept (a.P 参数)`，不带时不假设。与 C 区文件 5.6 已有的规则相同。
-    它的查找链是 `[int.comm_monoid, int.monoid]`：自己的名字在前，后面是同一个结构项上、concept 是它祖先的那些成员（concept B 2026-11-22 定）。
-  - 一种边角：唯一的条件就是字面的 `True`（`if c: "True"`）的实例算没有条件。不为它另设检查。
-  - 证明结束时的激活在同一个上下文里做，所以没有条件的实例激活出的条目是不带前提的 fact（C 区文件 5.1 第 7 步）。
-  - 这条规则归 B 区的专题文件；concept B 2026-11-23 已照此改了 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1、4 项与 2.4、2.5，两处一致。
-  它取代作者 2026-11-12 的裁定"实例自己的 fact 不作 assumption，假设宿主的 `C \<S>` 加各条 `if` 子句"（作者 2026-11-18「我建议：删除"实例上下文要假设宿主的 group \<S>"，三种打开方式无论哪种都是对 group.sub 进行 destruction 走标准的 assumption destruction」）。
-- **notation**【2026-11-20 改，照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 7 项】：按 fact 写出来的样子读（D 区 6.3 的 syntactic destruction）。读的是绑在 `sub_axiom` 这类名字上的那条 fact，如 `group (\<S>.sub H)`（真正假设的 `concept (…)` 不带 notation）。所以实例的结构项（`\<S>.sub H`、`sub.group G H`、`int.group`）depth 0，宿主 `\<S>` 是从它拆出来的、depth 1。
-  同类型同符号时实例胜，`x * y` 指实例的运算，`\<S>` 的运算写 `x *⇘\<S>⇙ y`。
-  **名字与符号一样，先读实例的**【已定：由上面的规则推出；作者 2026-11-23 约 04:05 UTC 对 concept C 报的这个后果答「2. 认可」；评审 `wf_c20d5d96-07b` 的 K2】：
-  `context group.sub` 里裸写的 `carrier` 是子群的 carrier，即 `H`；宿主的写 `carrier⇘\<S>⇙`。裸写的 `sub K` 是 `H` 的子群。
-  后果：HOL-Algebra 里 `(in subgroup) subset: "H ⊆ carrier G"` 这类 lemma 搬过来时，右边要写成 `carrier⇘\<S>⇙`。此前这里为同一个结果设的例外"打开的那个实例的结构项级别比宿主深一层"（作者 2026-11-12）不再需要。对 `sub` 的运算两者无差别（carrier 不同，见上）（`mult (\<S>.sub H) = mult \<S>` 由 simp 得到；2026-11-17 起它不是存着的 simp 等式，由 selector simproc 现场合成，主计划 5.2），对 `quotient` 类型不同本来就分得开，对 `opp`（乘法反过来）这种才真有区别。后果：`context int.group` 里 `x * y` 是 `group.mult int.group x y`，simp 后 `x + y`。原则："打开一个实例就是在这个结构里面工作"，与 `context group` 里 `*` 指 `\<S>` 同一原则。
-- **名字**：体内 `definition foo` 得全局常量 `group.sub.foo`，参数是 `\<S>`、`H` 里右边用到的那些（2026-11-17 起照 stock 的规则，主计划第 9 节；只用到 `H` 时是 `group.sub.foo ?H`）（全局实例同理，是 `for` 变量里右边用到的那些；`int.group.foo` 没有参数）；lemma 导出为 `group.sub.bar : concept (group.sub ?G ?H) ⟹ …`（2026-11-21 改，上下文真正假设的是 `concept (…)`，见上面 assumes 一条；此前写的是 `group (group.sub ?G ?H) ⟹ …`），只有**这一条** concept 前提（上下文里唯一的假设，stock 的导出直接给出；2026-11-20 改，此前写的是"全部假设按 4.1 的 iff 折成这一条"），和体内 lemma 的 `group ?S ⟹ …` 一样是单条前提，`rule`、`concept_fact` 照旧。查找链（`default_fact_qualifiers`）是 `[group.sub, group, monoid, …]`。
-  短名照查找链读（2026-11-23 16:23 UTC 起，上面 assumes 一条"拆出的部分不起名"）：块里的 `closed` 落到查找链上的全局形式，即 4.1 的 destruction lemma `group.sub.closed`，它的前提是 `concept (group.sub ?G ?H)`。
-  要不带前提的本地形式，写 `closed[of_concept _]`，与 concept 的块里 `assoc` 的规矩一致：实例上下文里 `_` 指这个实例的结构项 `t`。
-  规则要的前提是 `concept t` 时（destruction lemma，如 `closed`），用上下文假设的那一条；要的是 `D t` 时（如 `inv_inv[of_concept _]` 要 `group t`），用由它推出、绑在 `<最后一节>_axiom` 上的那条。
-  实例没有任何条件时上下文什么都不假设：`D t` 是实例自己的 fact，`concept t` 由 `Concept_Type.concept_holds` 给出。
-  出处与状态：`closed[of_concept _]` 这个写法是 concept B 2026-11-23 16:1x UTC 向作者列"实例上下文里的短名也不绑"那一项时带的，作者 16:23 UTC 确认的是那一整项，没有单独说过 `_`。
-  上面三行说的它怎样做，是 concept E 的读法，写在 E 区文件 `CONCEPT_E_IMPORT_PLAN.md` 5.3"导入处与触发"末条。
-  它查不查登记表还没有定：concept E 2026-11-23 提议 `r[of_concept _]` 就是省去写项的 `r[of_concept "D t"]`、连同查登记表（实例上下文可以本身是一个导入处，现做一条与取回存下的一条会不同），列在 E 区 11.5 等作者。
-  要指别的结构时写 concept fact 的项，如 `group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF，如 `group.sub.closed[xOF s]`
-  【已定，作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」；concept E 转来，原话 concept C 在它的转录里核过】。
-  此前这里写的是"短名先按上下文自己的 fact 读，再按查找链试"，块里的 `closed` 首先是从 `sub_axioms` 拆出的本地 fact（2026-11-23 早些时候照评审的 K2 写的）；现在上下文里没有这条有名字的本地 fact 了。
-  group 自己若有同名的 fact，要写 `group.closed`——这就是作者说的"binding name 覆盖 G 中已有的"，是 fact 名字空间的遮蔽（作者 2026-11-12 确认），不复制任何 fact：查找链上 `group.sub` 排在 `group` 的前面。
-  2026-11-21 起 destruction lemma 的前提写成 `concept (实例项)`：`group.sub.closed : concept (group.sub ?G ?H) ⟹ …`（作者 2026-11-21 对 concept B，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.5 节；此前这里写的是 `group (group.sub ?G ?H) ⟹ …`）。块里真正假设的也是 `concept (\<S>.sub H)`（上面 assumes 一条），所以块里的 lemma 导出后前提同样是 `concept (group.sub ?G ?H)`，与 `group.sub.closed` 的前提一致。
+  宿主一侧以 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 3 节与第 5 节第 6 项为准：宿主的 `group \<S>` 就是从 `sub_axiom` 拆出来的一条普通 concept fact（没有本地名字），和别的拆出的 concept fact 一样进 intro table、照常激活。
+  不另为宿主做什么：不打开宿主 concept 的上下文。宿主只作为从实例的 fact 拆出来的 depth 1 的来源参与裸写的读法，同名同 type pattern 时让给实例（下面 notation 一条）。
+- **assumes**（照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节，那里引了作者的原话）：至多假设一条，绑一个名字。
+  - **名字是实例名的最后一节加 `_axiom`**【已定，作者 2026-11-24 04:59 UTC：「实例上下文里的 _axioms 要随块里的改名改成 _axiom」】：
+    `context group.sub` 里是 `sub_axiom : group (\<S>.sub H)`；`context sub.group` 里是 `group_axiom : group (sub.group G H)`；`context int.group` 里是 `group_axiom : group int.group`；
+    `context int.comm_monoid` 里是 `comm_monoid_axiom : comm_monoid int.monoid`。它是本地的名字，不带前缀。
+  - **真正假设的是 `concept (\<S>.sub H)`，名字 `sub_axiom` 绑的是由它推出的 `group (\<S>.sub H)`**【已定，作者 2026-11-21 05:35 UTC 对 concept B：「建议在块中最初假设的就是 concept (\<S>.sub H)，但绑定的是 group (\<S>.sub H)」】。
+    做法（实现归 concept C，没有试过）：块假设 `concept (\<S>.sub H)`，接上实例存着的那条 `concept (实例项) ⟹ group (实例项)`（C 区文件 5.1 第 7 步的 `of_concept`）得到 `group (\<S>.sub H)`，绑在 `sub_axiom` 上；交给 assumption destruction 的是这条 `group (\<S>.sub H)`。
+  - 实现上要守的一点：假设的 `concept (\<S>.sub H)` 用 `Assumption.add_assumes` 放进上下文，钩子见不到它，不会把它当作进来的 fact 先拆一遍
+    【concept C 2026-11-30 提、concept B1 同意；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 1.3】。绑在 `sub_axiom` 上的那一条不带"已经处理过"的 tag：它照 concept 的块里 `C_axiom` 的做法经钩子去拆。
+    走 assumption destruction 的只是绑在 `sub_axiom` 上的那一条 `group (\<S>.sub H)`。
+    配置项 `auto_concept_extraction` 默认关着【作者 2026-11-30 15:16:15 UTC 对 concept B1：「钩子留着，auto_concept_extraction 默认关，在 TAT 上不启用」】，关着时钩子不拆进来的 fact。
+    所以绑 `sub_axiom` 时不论用户怎样设这个选项都要拆：照 concept 块的做法，只在这一次 note 前后把选项置开再复原；用户在实例上下文里自己陈述的 fact 照用户的设置。
+  - **拆出的部分不起名**【已定，作者 2026-11-23 对 concept B：16:14 UTC「那我现在建议干脆一个都不绑定了，直接统一走 `[of_concept]`」，16:23 UTC「确认 实例上下文里的短名也不绑」】。
+    拆出的 concept fact 照旧进 intro table、照旧激活，只是没有名字；各条 destruction lemma 的先后（`ambient` 第一，然后各条条件）仍然管拆的次序。
+  - **假设不假设，看实例有没有条件**【concept C 2026-11-23 定；作者 04:13 UTC：「建议 run an Opus agent team 检查会不会有问题，若验证通过则准许你自决」；核查小组的结论是带修正通过，这里写的是带上修正之后的规则】：
+    - 记 `t` 为实例项（不定义常量的成员是所接成员的 `a.P 参数`）。上下文取实例存着的那条从 `concept t` 到 `D t` 的定理：有自己常量的是 `x.of_concept`，不定义常量的成员是它自己的 fact。
+    - 这条定理带前提 `concept t`、而 `t` 的隐藏字段是字面的 `True` 时：用类型层的那个判断当场消掉前提，上下文什么都不假设。
+      这条定理带前提、隐藏字段不是 `True` 时：假设 `concept t`，用它消掉前提。这条定理本来就不带前提时（成员所接的 `a.P` 的隐藏字段是 `True`）：什么都不假设。
+    - 得到的 `D t` 绑在 `<最后一节>_axiom` 上，交给 assumption destruction。导出仍是 stock 的：上下文假设了 `concept t`，lemma 就带这一条前提；没有假设，lemma 就不带前提。
+    - "隐藏字段是字面的 `True`"与视图等式带不带条件、`rewrites` 等式带不带前提、成员的 fact 带不带前提用的是同一个判断（类型层的 `concept_holds`），四处由此不会走样。
+      它看的是字面，不是证不证得出：`if p: "prime (37::nat)"` 证得出，但仍算有条件。隐藏字段里放的是：没有任何条件时 `True`；否则是各条条件照写的先后的合取，只有一条时就是那一条。
+      体内实例在用户写的条件推不出宿主谓词时，最前面先是宿主谓词（C 区文件 5.2"体内实例的宿主前提"）。
+      体内实例没有条件时存的是宿主谓词，有条件时至少存一条用户写的条件，所以它的隐藏字段从不是 `True`。
+    - 各种实例照这条规则的结果：
+      体内实例（`group.sub`）、带条件的全局实例（带不带参数都一样，如 `f: field … if p: "prime (37::nat)"`）：假设 `concept t`，lemma 导出成 `concept (…) ⟹ …`。
+      既没有参数也没有条件的全局实例（`int.group`）：不假设。
+      带参数而没有任何条件的全局实例（`concept_instance int_mod: ring … for n`）：不假设，`int_mod_axiom : ring (int_mod n)`，lemma 导出时不带前提。
+      family 里不定义常量的成员（`int.comm_monoid`、带参数的 `frac.field`）：固定它自己的 `for` 变量；所接成员带条件时假设 `concept (a.P 参数)`，不带时不假设（C 区文件 5.6）。
+      它的查找链是 `[int.comm_monoid, int.monoid]`：自己的名字在前，后面是同一个结构项上、concept 是它祖先的那些成员（concept B 2026-11-22 定）。
+    - 一种边角：唯一的条件就是字面的 `True`（`if c: "True"`）的实例算没有条件。不为它另设检查。
+    - 证明结束时的激活在同一个上下文里做，所以没有条件的实例激活出的条目是不带前提的 fact（C 区文件 5.1 第 7 步）。
+    - 这条规则归 B 区的专题文件（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1、4 项与 2.4、2.5），两处一致。
+  - 实例自己的 fact 不作 assumption、另假设宿主的 `C \<S>` 加各条 `if` 子句的做法不用【作者 2026-11-18「我建议：删除"实例上下文要假设宿主的 group \<S>"，三种打开方式无论哪种都是对 group.sub 进行 destruction 走标准的 assumption destruction」】。
+- **notation**（照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 7 项）：按 fact 写出来的样子读（D 区 6.3 的 syntactic destruction）。读的是绑在 `sub_axiom` 这类名字上的那条 fact，如 `group (\<S>.sub H)`（真正假设的 `concept (…)` 不带 notation）。
+  所以实例的结构项（`\<S>.sub H`、`sub.group G H`、`int.group`）depth 0，宿主 `\<S>` 是从它拆出来的、depth 1。同类型同符号时实例胜，`x * y` 指实例的运算，`\<S>` 的运算写 `x *⇘\<S>⇙ y`。
+  - **名字与符号一样，先读实例的**【已定：由上面的规则推出；作者 2026-11-23 约 04:05 UTC 对 concept C 报的这个后果答「2. 认可」】：
+    `context group.sub` 里裸写的 `carrier` 是子群的 carrier，即 `H`；宿主的写 `carrier⇘\<S>⇙`。裸写的 `sub K` 是 `H` 的子群。
+    后果：HOL-Algebra 里 `(in subgroup) subset: "H ⊆ carrier G"` 这类 lemma 搬过来时，右边要写成 `carrier⇘\<S>⇙`。
+  - 对 `sub` 的运算两者无差别（实例的乘法就是宿主的乘法，由 simp 得到；carrier 不同，见上），对 `quotient` 类型不同本来就分得开，对 `opp`（乘法反过来）这种才真有区别。
+    `context int.group` 里 `x * y` 是 `int.group` 的乘法，simp 后是 `x + y`。原则："打开一个实例就是在这个结构里面工作"，与 `context group` 里 `*` 指 `\<S>` 同一原则。
+- **名字**：体内 `definition foo` 得全局常量 `group.sub.foo`，参数是 `\<S>`、`H` 里右边用到的那些（照 stock 的规则，主计划第 9 节；只用到 `H` 时是 `group.sub.foo ?H`；全局实例同理，是 `for` 变量里右边用到的那些；`int.group.foo` 没有参数）；
+  lemma 导出为 `group.sub.bar : concept (group.sub ?G ?H) ⟹ …`，只有**这一条** concept 前提（上下文里唯一的假设，stock 的导出直接给出），和体内 lemma 的 `group ?S ⟹ …` 一样是单条前提，`rule`、`concept_fact` 照旧。
+  查找链（`default_fact_qualifiers`）是 `[group.sub, group, monoid, …]`。
+  - 短名照查找链读：块里的 `closed` 落到查找链上的全局形式，即 destruction lemma `group.sub.closed : concept (group.sub ?G ?H) ⟹ …`（作者 2026-11-21 对 concept B，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.5 节），它的前提与块里 lemma 导出后的前提一致。
+  - 要不带前提的本地形式，写 `closed[of_concept _]`，与 concept 的块里 `assoc` 的规矩一致：实例上下文里 `_` 指这个实例的结构项 `t`。
+    不写参数的 `closed[of_concept]` 与 `closed[of_concept _]` 等价
+    【已定，作者 2026-12-02 05:27:47 UTC：「此外要允许 one_in_Units[of_concept] 这种写法，效果上等价于 `one_in_Units[of_concept _]`」】。
+    规则要的前提是 `concept t` 时（destruction lemma，如 `closed`），用上下文假设的那一条；要的是 `D t` 时（如 `inv_inv[of_concept _]` 要 `group t`），用由它推出、绑在 `<最后一节>_axiom` 上的那条。
+    实例没有任何条件时上下文什么都不假设：`D t` 是实例自己的 fact，`concept t` 由 `Concept_Type.concept_holds` 给出。
+    `closed[of_concept _]` 这个写法是 concept B 2026-11-23 向作者列"实例上下文里的短名也不绑"那一项时带的，作者 16:23 UTC 确认的是那一整项，没有单独说过 `_`。
+    上面"规则要的前提是 `concept t` 时……"与"实例没有任何条件时……"两句说的它怎样做，是 concept E 的读法，写在 E 区文件 `CONCEPT_E_IMPORT_PLAN.md` 5.3"导入处与触发"末条。
+  - 它先查导入处登记表：`r[of_concept _]` 就是省去写项的 `r[of_concept "D t"]`，`D t` 是实例上下文自己的那条 concept fact；存着 `r` 在 `t` 上的副本时交回存着的那一条，没有才现做
+    【concept C 定，采纳 concept E 2026-11-23 的提案；作者 2026-12-02 05:27:47 UTC 对"`_` 查不查登记表"：「交给你自决」】。
+    理由：实例上下文可以本身是一个导入处（`context int.monoid`）。副本存下之后 selector Simpset 多了等式时，现做的一条与存下的一条不同；取回存下的，`simp del: r[of_concept _]` 才删得掉声明过的副本。
+    查的结果分三种实例上下文（concept E 2026-12-02 照"结构项要一模一样"的查法推的；E 区文件 5.3"导入处与触发"末条，以那里为准）：
+    本身是导入处、没有条件的（`context int.group`）：取回声明过的那一条。
+    带参数的（`context group.sub`）：登记表存的是带 schematic 变量的那一条，查不到，现做；得到的是固定的项 `\<S>.sub H` 上、不带前提的形式。
+    带条件而没有参数的全局实例（`context f`）：取回存着的那一条，它开头带着前提 `concept f`，用的时候由上下文的假设消掉。
+  - 要指别的结构时写 concept fact 的项，如 `group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF，如 `group.sub.closed[xOF s]`
+    【已定，作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」】。
+  - group 自己若有同名的 fact，要写 `group.closed`——这就是作者说的"binding name 覆盖 G 中已有的"，是 fact 名字空间的遮蔽（作者 2026-11-12 确认），不复制任何 fact：查找链上 `group.sub` 排在 `group` 的前面。
 - **`if` 里别的 concept 参数**（`if K: "group K"` 的 K）：不导入任何东西。它是一条 assumption，K 因此成为 notation 候选、`concept_fact` 能关 `group K`；通用 lemma 以 `?S := K` 直接作用于它。导入只对有名字的实例做（主计划 5.3），K 不是。
-- **和手写一个 light locale 的差别**（作者的说法：「跟其直接写成的 locale 形式的区别就只在于 group.sub 这个 default qualifier」；我数出三处，前两处是同一件事的两面）：谓词不是新造的 `subgroup G H` 而是已有的 `group (group.sub G H)`；查找链带着宿主的链；实例结构项的 notation 胜过宿主的（见上面 notation 一条）。其余（fixes、唯一的假设即作者说的 the locale axiom、体内 definition 以右边用到的固定变量为参数、名字落在 `group.sub.` 下）和 locale 一样。开销是常数的：没有任何 fact 被复制。
-- **常量的短名**（作者问；11-14 改）：块内裸写 `foo`。块外写带下标的 `foo⇘sub⇘G⇙ H⇙`，或全名 `group.sub.foo G H`；实例项是 notation 的来源的地方也可以裸写（D 区文件 6.3、6.4）。
+- **和手写一个 light locale 的差别**（作者的说法：「跟其直接写成的 locale 形式的区别就只在于 group.sub 这个 default qualifier」；数出来三处，前两处是同一件事的两面）：
+  谓词不是新造的 `subgroup G H` 而是已有的 `group (group.sub G H)`；查找链带着宿主的链；实例结构项的 notation 胜过宿主的（见上面 notation 一条）。
+  其余（fixes、唯一的假设即作者说的 the locale axiom、体内 definition 以右边用到的固定变量为参数、名字落在 `group.sub.` 下）和 locale 一样。开销是常数的：没有任何 fact 被复制。
+- **常量的短名**：块内裸写 `foo`。块外写带下标的 `foo⇘sub⇘G⇙ H⇙`，或全名 `group.sub.foo G H`；实例项是 notation 的来源的地方也可以裸写（D 区文件 6.3、6.4）。
   实例自己的条目按名字盖住 concept 的同名条目（D 区文件 6.10 的 (4)）。
-  （2026-11-23 照评审 `wf_c20d5d96-07b` 的 K4 改：此前这里写的"块外不行、写全名"是带下标的写法采纳之前的状态。）实现不是 abbreviation（abbreviation 已整体取消，主计划 6.2）：短名 `foo` 走 notation 机制——实例自己的表里一条 `foo ↦ group.sub.foo ?S ?H`（参数按上一条，用到哪些就带哪些），按可见实例 fact 的实例项匹配实例化（主计划 6.3"实例的表"，作者 2026-11-15 已接受）。dot 写法：**没有**——dot_syntax 按类型选字段，`foo` 只属于 `sub`、不属于所有 group（已定，D 区文件 6.5）。
+  实现不是 abbreviation（abbreviation 已整体取消，主计划 6.2）：短名 `foo` 走 notation 机制——实例自己的表里一条 `foo ↦ group.sub.foo ?S ?H`（参数用到哪些就带哪些），按可见实例 fact 的实例项匹配实例化（主计划 6.3"实例的表"，作者 2026-11-15 已接受）。
+  dot 写法：**没有**——dot_syntax 按类型选字段，`foo` 只属于 `sub`、不属于所有 group（已定，D 区文件 6.5）。
 
 **与 2.4 判据的关系**（主计划 2.4）：子群、正规子群、理想、商群都写成宿主体内的带参数实例，于是 HOL-Algebra 的 `(in subgroup)`、`(in normal)`、`(in ideal)` 全部对应 `context group.sub`、`context group.normal`、`context ring.ideal`。
 
@@ -290,44 +300,37 @@
 
 **本质**：`assumes "G.sub H"` 读作 `assumes "group (G.sub H)"`；一般地，`Trueprop e` 里 `e` 的头是由 `concept_instance` 命令定义出的常量或视图的常量时，`e` 读作 `C e`。
 `C` 是定义这个头常量的那条 `concept_instance` 里写的 concept；头是视图的常量时，是视图的 parent concept（D 区文件 6.11 末段）。
-例：`int.monoid` 上后来又声明了不定义常量的成员 `int.comm_monoid`，`Trueprop int.monoid` 仍读作 `monoid int.monoid`（2026-11-23 照评审 `wf_c20d5d96-07b` 的 K6 写准，此前写的是"结果 concept 为 C"）。作者原话：「某个 term check 把 `Trueprop e`, if the head of e is a concept instance function of the return concept `C` 那么就 check 为 `Trueprop (C e)`」。只看头，不看类型（作者 2026-11-12：「只看头就已经完成我们的任务了」；按类型不行：`comm_monoid.sub G H` 的类型是 monoid 的 scheme，refinement 共用类型，类型给不出 comm_monoid）。变量（`assumes "K"`）不在范围内，要写 `group K`。
+例：`int.monoid` 上后来又声明了不定义常量的成员 `int.comm_monoid`，`Trueprop int.monoid` 仍读作 `monoid int.monoid`。
+作者原话：「某个 term check 把 `Trueprop e`, if the head of e is a concept instance function of the return concept `C` 那么就 check 为 `Trueprop (C e)`」。
+只看头，不看类型（作者 2026-11-12：「只看头就已经完成我们的任务了」；按类型不行：`comm_monoid.sub G H` 的类型是 monoid 的类型，refinement 与它共用类型，类型给不出 comm_monoid）。变量（`assumes "K"`）不在范围内，要写 `group K`。
 
 **机制**，两种情形：
 
 1. 头已经明确是 `concept_instance` 命令定义出的常量或视图的常量的（`Trueprop (group.sub G H)`、`Trueprop int.group`、`Trueprop (X.G \<S>)`）：主计划 6.4 第一步的 −200 check 当场包上谓词。
-   - 【2026-11-22 加】头是一个有候选的名字或符号时（短写 `assumes "sub K"`，带下标的 `sub⇘G⇙ K` 也算）也读作命题，不另设占位：
-     给每个候选分别判断，带齐参数的 `concept_instance` 常量或视图常量的候选包上它的 concept 谓词，别的候选不动，然后照常由类型在候选之间挑。
-     方向是 concept C 定的（作者 2026-11-22 06:59 UTC 授权，讨论小组 `wf_69f6f583-b0a` 的 Q8；C 区文件 11.2 的 C9）；做法由 concept D 定稿，写在 D 区文件 6.11，以那里为准。
+   - 头是一个有候选的名字或符号时（短写 `assumes "sub K"`，带下标的 `sub⇘G⇙ K` 也算）也读作命题，不另设占位：
+     给每个候选分别判断，带齐参数的 `concept_instance` 常量或视图常量的候选包上它的 concept 谓词，别的候选不动，然后照常由类型在候选之间挑
+     【方向 concept C 定，作者 2026-11-22 06:59 UTC 授权；他 13:33 UTC 对这一条在内的十二条答「那我就不看了」；做法由 concept D 定稿，写在 D 区文件 6.11，以那里为准】。
      下面第 2 种情形的占位只留给 dot 形式；原型阶段不启用 dot syntax，所以原型里只有本种情形。
-2. dot 形式 `G.sub H`：此时它是 dot_syntax 的载体 `Pure.dot_access $ ⟨sub⟩ $ G`（dot_syntax 计划 §1），字段 `sub` 对应哪个 `concept_instance` 命令定义出的常量（`group.sub` 还是 `comm_monoid.sub`）要等 `G` 的类型推断出来才知道。
+2. dot 形式 `G.sub H`：此时它是 dot_syntax 的载体 `Pure.dot_access $ ⟨sub⟩ $ G`，字段 `sub` 对应哪个 `concept_instance` 命令定义出的常量（`group.sub` 还是 `comm_monoid.sub`）要等 `G` 的类型推断出来才知道。
    作者否决了我们自己解析载体的做法（「我觉得我们并不能把它做好」），定为**插占位、推断后再定**：−200 把 `Trueprop e` 换成 `Trueprop (占位 e)`，只对头是 `Pure.dot_access` 的 `e` 做，别的 `Trueprop` 一个不碰；
-   占位是带保留名的 schematic 变量 `Var (("_concept_prop", k), Type_Infer.param k ("'a", []) ⇒ bool)`——和主计划 6.4 的 notation 占位同一种东西，k 是在整张项列表上取 `maxidx` 加一、逐个出现处递增的新鲜 index，类型里的类型变量是推断参数（名以 `?` 开头、index k），`prepare_typ` 对它按 (名, k) 一致地换新参数，每个出现处因此各一套；
-   候选信息经 `term_check'` 记进 context，引擎只认记录里的 Var。
-   【2026-11-14 改】此前写的 `Type.mark_polymorphic` 做法不成立：`Type_Infer_Context.prepare`（`type_infer_context.ML:290-302`）先对全部类型跑 `Syntax.check_typs`，`_polymorphic_` 不是声明过的类型构造子、报错，`constrain_vars` 又把 Var 自带的类型挪到外层约束，`:98` 那条分支只有 context 里的 term binding 才到得了；
-   作者 2026-11-12 问「你确定 Var 的类型可以允许有 schematic variable 吗」时我只读了分支、答错了。
+   占位是带保留名的 schematic 变量 `Var (("_concept_prop", k), Type_Infer.param k ("'a", []) ⇒ bool)`——和主计划 6.4 的 notation 占位同一种东西，k 是在整张项列表上取 `maxidx` 加一、逐个出现处递增的新鲜 index，
+   类型里的类型变量是推断参数（名以 `?` 开头、index k），`prepare_typ` 对它按 (名, k) 一致地换新参数，每个出现处因此各一套；候选信息经 `term_check'` 记进 context，引擎只认记录里的 Var。
+   不能用 `Type.mark_polymorphic`：`Type_Infer_Context.prepare` 先对全部类型跑 `Syntax.check_typs`，`_polymorphic_` 不是声明过的类型构造子、报错。
    消去在 6.4 第三步"引擎的最后检查"：dot_syntax 此时已把载体换成 `group.sub G`；`e` 的类型是 `bool`（布尔字段，`Trueprop G.flag` 合法）就擦掉占位；头是 `concept_instance` 命令定义出的常量或视图的常量就换成本节开头说的那个 concept 的谓词；
-   都不是就擦掉占位，把 `Trueprop e` 交回 stock 的类型检查，报 stock 的类型错误，不另拟文案【已定，作者 2026-11-18「此时直接复用 Isabelle 原本的报错不好吗？为什么要新造？」，我答赞同后作者「好」】。
-   stock 的报错实测（探针 `ai-artifacts/concept_unary_C_probes/Trueprop_Type_Error_Probe.thy`，stock HOL，不提交）：`assumes "carrier G"`（`carrier G :: 'a set`）报 `Type unification failed: Clash of types "_ set" and "bool"`，后面是 `Type error in application: incompatible operand type`、`Operator: Trueprop :: bool ⇒ prop`、`Operand: carrier G :: 'a set`。
-   怎么交回是实现细节，原型里验证。此前这里写的是"都不是就报错（文案待拟，10.2）"；我拟过一句 `"G.carrier"⌂ cannot be used as a proposition: carrier is a field, not a concept instance`，不采用。
-   占位不是 syntax constant，不定义在任何地方，不进内核，不打印，名字 `_concept_prop`（与主计划 6.4 的 `_concept_placeholder` 同一族，前缀保留）是内部名【名字由我自决】。
+   都不是就擦掉占位，把 `Trueprop e` 交回 stock 的类型检查，报 stock 的类型错误，不另拟文案【已定，作者 2026-11-18「此时直接复用 Isabelle 原本的报错不好吗？为什么要新造？」】。
+   stock 的报错实测（探针 `ai-artifacts/concept_unary_C_probes/Trueprop_Type_Error_Probe.thy`，stock HOL，不提交）：`assumes "carrier G"`（`carrier G :: 'a set`）报 `Type unification failed: Clash of types "_ set" and "bool"`，
+   后面是 `Type error in application: incompatible operand type`、`Operator: Trueprop :: bool ⇒ prop`、`Operand: carrier G :: 'a set`。怎么交回是实现细节，原型里验证。
+   占位不是 syntax constant，不定义在任何地方，不进内核，不打印，名字 `_concept_prop`（与主计划 6.4 的 `_concept_placeholder` 同一族，前缀保留）是内部名【concept C 定】。
    不用 5.3 case 标记那种"临时 fix 变量并 `Local_Defs.define`"的做法：那里标记要进改写定理，这里占位只活在 check 阶段。
 
 **与第 2 节的关系**：`assumes sub: "G.sub H"` 先按本节变成 `group (G.sub H)`，再按第 2 节展开。
-`concept_instance` 的 `where 名字: "t"` 带来的那条条件用的也是这个读法（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
+`concept_instance` 的 `where 名字: "t"` 带来的那条条件用的也是这个读法（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节第 11 项、第 3 节第 1 项）。
 
 ---
 
-## 4. 待定与待拟
+## 4. 没有定的
 
-- 第 1 节实例上下文里定义的常量的 dot 写法：已定，没有 dot 写法，块内用短名（第 1 节"常量的短名"一条；D 区文件 6.5）。
-- 一条命令写在实例上下文之内（`context group.sub begin … end` 里）是什么意思，没有定（评审 `wf_c20d5d96-07b` 的 K3 列了三条，另两条已定，见下）：
-  `import_concept x`：`x` 相对于谁。归 E 区，已告 concept E。
-  评审同时列出的"不带 `(in …)` 的 `concept_instance`"已定：不能写在实例上下文之内，报错（作者 2026-11-23 05:33 UTC「赞同 报错并指路」，文案他随后定为只有一句；C 区文件 5.1 与 10.1）。
-  `r[of_concept _]` 2026-11-23 有了着落：实例上下文里可以写，`_` 指这个实例的结构项、用上下文的假设；concept 的块与实例上下文之外才报错（第 1 节"名字"一条；E 区文件 5.3）。
-  此前这里写的是"它只在 concept 的块里能用，别处是报错"。
-  评审同时列出的 `notation` 已定：写实例自己的表（第 1 节开头"与 concept 的块不同的"）。
-- 实例上下文假设不假设东西，改成看实例有没有条件：concept C 2026-11-23 照作者的授权定（不是作者逐条批的），写在第 1 节 assumes 一条"假设不假设，看实例有没有条件"。
-  核查小组留下的、不是这条规则引起的三处未定：不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明（B 区）；
-  打开实例上下文时印不印 fixes 与 assumes，印的话没有假设时不印 assumes 一行；C 区文件 5.6 里成员的 fact 带不带前提的规则是 concept C 定的，作者 2026-11-22 13:33 UTC 对它在内的十二条答「那我就不看了」。
-- ~~第 3 节：头既不是 `concept_instance` 命令定义出的常量、也不是视图的常量时的报错文案待拟。~~（已定，作者 2026-11-18：复用 stock 的类型错误，不另拟，第 3 节。）占位的保留名 `_concept_prop` 已由我自决（主计划 11.3）。
-- 作者 2026-11-12 另定：header 的 `+` 项统一为 `name (":" | "::") Type [mixfix]`，`fixes` 关键字去掉，见主计划 2.1。
+- `import_concept x` 写在实例上下文之内（`context group.sub begin … end` 里）时 `x` 相对于谁：归 E 区。
+  同在实例上下文里的另几件都已定：不带 `(in …)` 的 `concept_instance` 报错（C 区文件 5.1 与 10.1）；`r[of_concept _]` 可以写（第 1 节"名字"一条）；`notation` 写实例自己的表（第 1 节开头）。
+- 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
+- 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。
