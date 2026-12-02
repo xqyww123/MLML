@@ -170,10 +170,16 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 | 地方 | 上限 | 大小的上限 | 被拒绝的一步成为什么 | 用户看到什么 |
 |---|---|---|---|---|
 | 证明里的 fact（钩子；交给实例上下文的 fact；`concept_instance` 的证明义务；证明里的登记） | 那里的配置项，每条 fact 一个计数 | 它的 fact 加上限 | 上下文里被上限拦下的工作，后来的 fact 碰到条目时接着做；这条 fact 封顶 | 提示，作为 warning，只在上下文可见时；每次把 fact 交给包，上限拦下了工作就印一行（下面与第 7 节） |
-| 内部调用（`simp` 的前提、proof method、trigger） | 配置项，每条前提一个计数 | 它的前提加上限 | 这次调用自己的，调用完就丢；外层封顶的照样跳过，外层被拦下的工作不接着做 | 不印；只在开着 `concept_extraction_trace` 时印 |
+| 内部调用（`simp` 的前提、proof method、trigger） | 它自己的配置项，默认 100（下面），每条前提一个计数 | 它的前提加上限 | 这次调用自己的，调用完就丢；外层封顶的照样跳过，外层被拦下的工作不接着做 | 不印；只在开着 `concept_extraction_trace` 时印 |
 | `concept_instance` 判断宿主前提 | 常数 50 | 它的条件加 50 | 这次判断自己的，判完就丢 | 同上 |
 | theory 层（声明 concept 的每条 header 陈述；声明实例；在 theory 里登记规则；导入；标了 `[extract_concepts]` 的 theory 层定理） | 声明处的配置项，每条陈述一个计数 | 它的陈述加上限 | 丢掉；已经放进去的存下 | 提示，作为声明处的 warning，每次把 fact 交给包印一行（下面）；声明一个 concept 的各条陈述合起来一行 |
 
+- **内部调用有自己的上限，默认 100**【作者 2026-12-02 06:58:45 UTC 直接对 concept B1：「好的，using/simp 这边的默认上限改到 100」】。
+  别处仍是 `concept_extraction_limit`（默认 300），判断宿主前提仍是常数 50。
+  concept B1 的读法（对他说了）：它管的是 `Internal_Call` 这一处，调用者只有两个：拆 simp 假设下来的前提的那个处理器，与 `concept_fact` 拆子目标的前提。
+  此前这一处与别处共用 `concept_extraction_limit`。新选项的名字是用户看得见的文字，concept B1 拟的是 `concept_premise_extraction_limit`，在报他批；
+  它的文档归 concept B1（文档的委托）。没有实现。
+  它不管 concept 的块：块用的激活列表是声明 concept 时照 theory 层的上限做的。
 - **撞上限的那一行印几次**，规矩只有一句：每次把 fact 交给包，上限拦下了工作就印一行
   【concept B1 定，作者 2026-12-02 02:24:32 UTC 在它的会话里交给它：「这条交给你自决了」；
   不为"不重复印"另加机关，是他的话（02:22:26 UTC：「重复报警只是可有可无的小细节，我认为不值得为此 hack 如此多」）】。即：
