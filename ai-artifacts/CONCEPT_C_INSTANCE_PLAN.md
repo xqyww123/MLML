@@ -1266,6 +1266,26 @@ Use another name for the family
 concept_instance⌂ cannot be used inside the context of the instance "group.normal"
 ```
 
+**`concept_instance` 写在 locale、class 或不带名字的 context 里**（5.1"命令只有两种落脚处"）【已定，作者 2026-12-02 11:41:44 UTC 对 concept C 拟的四句：「全都批」】。
+句式照上一句，同样各只有一句。不带名字的 context 指 `context begin … end`、`context fixes … assumes … begin`、`context includes … begin`，写在 theory 层或 concept 的块里都算。
+第四句用于别的包做的目标，叫不出名字的。
+
+```
+concept_instance⌂ cannot be used inside the locale "foo"
+```
+
+```
+concept_instance⌂ cannot be used inside the class "foo"
+```
+
+```
+concept_instance⌂ cannot be used inside an unnamed context
+```
+
+```
+concept_instance⌂ cannot be used in this context
+```
+
 **在 family 里插入祖先**（5.6"不得插入祖先"）【已定，作者 2026-11-18；只点名提供那个节点的那一个成员、恒为单数，作者 2026-11-21 10:40 UTC「按你建议来」】。
 它只用于新实例的 concept 拥有自己类型的情形，如 `int.group` 之后写 `int: monoid`。refinement 的成员与分叉另有文案，见下面"common base 没有自己的常量"。
 
@@ -1490,27 +1510,7 @@ The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
-**`concept_instance` 写在 locale、class 或不带名字的 context 里**【待作者批；concept C 2026-12-02 拟，已报】。
-规则已有（5.1"命令只有两种落脚处"），缺的是文案。拟的四句照已批的"写在实例上下文之内"那一句的句式，同样只有一句；最后一句用于别的包做的目标，叫不出名字的：
-
-```
-concept_instance⌂ cannot be used inside the locale "foo"
-```
-
-```
-concept_instance⌂ cannot be used inside the class "foo"
-```
-
-```
-concept_instance⌂ cannot be used inside an unnamed context
-```
-
-```
-concept_instance⌂ cannot be used in this context
-```
-
-不带名字的 context 指 `context begin … end`、`context fixes … assumes … begin`、`context includes … begin`，写在 theory 层或 concept 的块里都算。
-作者批之前，原型里这几种情形报一句临时的错。
+现在没有待提的文案。
 
 不设文案的：带参数的实例成环（作者 2026-11-18「赞同」：`where` 与 `if` 子句写下时本实例的常量还不存在，只能提到在它之前定义的实例，不可能成环）。
 
