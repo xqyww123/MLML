@@ -220,11 +220,12 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 ### 4.8 推导与定理
 
 - 推导里的目标不再带"形式"这个字段（`Intro.Goal` 的 `form`）。4.4 的那一步是一个普通的解法：规则是 `F ⟹ W`，唯一的前提是形式那个目标，不带参数、不带假设
-  【评审定，2026-12-02；`Intro.Solution` 在 concept B1 的文件里，这个形状要它同意，2026-12-02 已告诉它，还没有回音】。
+  【评审定，2026-12-02；`Intro.Solution` 在 concept B1 的文件里，这个形状它同意了（它的接口清单 `search_interface_2026-12-02.md`）】。
 - 做定理（`goal_thm`）时，这一步与任何解法一样：规则 `F ⟹ W` 用在形式那个目标的定理上，得到按写出来的样子定键的目标。
 - 这一步没有 intro table 的条目。它与缓存计划 3.6 里"从这次调用的表里取来的"那一步一样，是一个没有条目的普通解法，
   所以 `derivation_terms`、`conditions_of`、`map_derivation`、`goal_thm` 与整理条件的函数都不用添分支。
-  `Intro.Solution` 去掉 `converted`；`entry` 是留作可选、还是因为没有人读它而去掉，由 concept B1 定（那个类型在它的文件里）。
+  `Intro.Solution` 去掉 `converted`；`entry` 留作可选（`entry: entry option`），没有条目的步是 `NONE`【与 concept B1 2026-12-02 定；它等 concept B2 对它文件的评审结束再并入，差别在 `noext_search/reasoner_solution_entry.diff`】。
+  读这个字段的是搜索的测试：一步是用了某条条目、还是取自这次调用里证出的事实，两种情形下定理的命题与假设都相同，只有这个字段分得开。
 - 调用的缓存（7.2）去掉那张表之前，"从表里取来的"那一步是第二种没有条目的解法；没有哪一处需要分清这两种。
 
 ### 4.9 谓词 `concept` 的目标
@@ -245,6 +246,21 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
   所以在 concept 谓词的原子上登记一个，能在 `t` 被化简之前把 `C t` 照写出来的样子交给搜索；证不出时它交回"没有"，simplifier 照常往下走。
   不采用的理由：搜索自己已经会把目标化成形式再试，形式与写出来的样子不同而又证不出的原子，化成形式的那一半要做两遍；
   它只补上直接写在目标或假设里的原子，条件改写规则的条件（simplifier 自底向上，那里的结构项已是形式）补不上。
+
+### 4.11 量到的：形式与写出来的样子不同的目标现在要多做什么
+
+【量的，2026-12-02：旧搜索测试搬到新搜索上跑出来的；例子里 `core G` 是一个要先证出 `cgrp (center G)` 才能改写成 `mon.carrier (grp.mon G)` 的项】
+都出自本节的设计，不是错；用户看到的条件与今天相同。
+- **在生效距离 0 上，先得到的是照字面的解，它的条件到读的时候才化简。**
+  例：目标 `grp (sub G (core G))`，规则 `sub_grp` 留下条件 `H ⊆ mon.carrier (grp.mon G)`。
+  今天目标先化成形式，规则留下的条件已经是 `mon.carrier (grp.mon G) ⊆ mon.carrier (grp.mon G)`。
+  新搜索里照字面的一步比经形式那个目标的一路少一步，先成；它留下的条件是 `core G ⊆ mon.carrier (grp.mon G)`，读给用户时由 selector Simpset 再化简一遍。
+  所以 selector Simpset 里证 `cgrp (center G)` 的那个过程多被调一次（1 次变 2 次；`grp (sub (sub G (core G)) (core G))` 上 2 次变 6 次）。
+  后面几次都是取这次调用里证出的事实，不重证。
+- **在生效距离 1 以上，这种目标有两个并列的解**：照字面的、经形式那个目标的。它们留下相同的条件，整理之后用户只看到一条。
+- **目标数**：每个这种目标多数形式那个目标与它的规则告诉的各个目标，读条件时起的搜索再各数一个。
+  例："刚好够的上限"在各用例上是 4 变 7、6 变 9、9 变 13、15 变 18、22 变 26。`concept_fact_goal_limit` 的默认值没有随之改；要不要改，等 concept B1 在库上量过再定。
+- **少做的一处**：嵌套的搜索告诉一个目标时先按它自己的命题在这次调用的表里查（4.3），查到就不再算它的形式。旧测试里"同一个目标的形式多算一次"的那一例现在只算一次。
 
 ## 5. 距离
 
@@ -366,6 +382,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     `concept_fact: the goal "‹目标写出来的样子›" is also tried in its simplified form "‹形式›"`
   - 一个目标因为形式与本分支上正在解的目标相同而等着（4.5）时印一行：
     `concept_fact: the goal "‹这个目标›" is not tried: simplified, it is the same as "‹正在解的目标›", which is being proved`
+  - 两行都写了（`trace_goal`）。第一行在目标被告诉、而且没有被放下之后印，每个目标一次；第二行在目标每次被放去等的时候印。
+    测试读它们（`S.forms`）：照字面的一步先解出目标时，推导里看不出形式算出来没有，trace 里看得出。
+    规则留下的变量在这两行里带着搜索给的下标（如 `?y5204824`），与 trace 别的行一样；留给代码评审看要不要改。
 - 测试里推导的打印（不是用户可见的）：通到形式那个目标的那一步印成一个没有条目的步，写测试时定。
 
 ## 7. 等别处定的，本文件还没有并入
@@ -450,11 +469,19 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ## 10. 测试
 
-写了的（`noext_search/Search_Smoke.thy`）：方法 `concept_fact` 沿 major 链视图往上、在带 qualifier 的视图上、同一个结构上的一步、视图下面的假设、谓词 `concept`；经 simp 的 simproc；`[simp]` 假设的条件 `monoid ?S` 在 simp 里被搜索消掉；不成立的目标证不出；
-4.9 的例子（只登记 `abelian G ⟹ comm_monoid (group.monoid G)` 时证 `abelian G ⟹ concept (group.monoid G)`），它在只按形式匹配的那一版文件上证不出（跑过）。
-其余没有写。要钉住的，至少：
+写了的（都在 `noext_search/`，构建通过，2026-12-02）：
+- `Search_Smoke.thy`：方法 `concept_fact` 沿 major 链视图往上、在带 qualifier 的视图上、同一个结构上的一步、视图下面的假设、谓词 `concept`；经 simp 的 simproc；`[simp]` 假设的条件 `monoid ?S` 在 simp 里被搜索消掉；不成立的目标证不出；
+  4.9 的例子（只登记 `abelian G ⟹ comm_monoid (group.monoid G)` 时证 `abelian G ⟹ concept (group.monoid G)`），它在只按形式匹配的那一版文件上证不出（跑过）。
+- 内核的测试（`Search_Kernel_Test.thy`）与整理条件的测试（`Search_Tidy_Test.thy`）：照旧，不依赖 concept 怎样存。
+- 旧搜索测试搬过来的八份：`Search_Test`、`Closing_Test`、`Search_Nested_Test`、`Facts_Test`、`Hypotheses_Test`、`Closing_Level_Test`、`Goal_Bound_Test`、`Search_Values_Test`。
+  旧测试是在 `auto_concept_extraction` 打开下跑的，新的照样。预期与旧的不同的地方逐条照本文件重推过，各处的注释写了理由；钉着目标数上限的用例都重量过（4.11）。
+  `Search_Test` 里新添的：隔着 major parent 视图的安全规则在距离 0 上就用得上（5.6）；只有形式证得出的目标（family 的成员带前提、等式的两个条件都在手上时）；
+  4.7 的目标数（形式与写出来的样子不同的目标数两个）；trace 的两行（第 6 节）。
+- 没有搬的一份：`Cached_Reentry_Test`。它测的是"靠截断转换匹配时重进类型层的缓存"，那一支随截断删掉了（第 3 节）；类型层新的缓存由类型层自己的 `Step_Bound_Test` 测。
+
+没有写的，要钉住的，至少：
 - 设计 2.3 的两个例子（`comm_group (osub (osub G K1) K2)`、`comm_monoid (group.center (ring.add R))`）照写出来的样子证得出，按形式证不出。
-- 4.9 的例子；4.3 的继承（形式那个目标带条件的解不传上去）；4.7 的目标数。
+- 4.3 的继承（形式那个目标带条件的解不传上去）。
 - 4.5 的两个例子（细节在评审的裁定 1.2 节）：
   例一，已是形式的目标加上那条引回没化成形式的样子的用户规则（osub）：证不出，钉住这条写明的限制；同一个目标照没化成形式的样子交来时证得出。
   例二，前提越写越大的那条规则（`pick`，手里有 `kc a`）：在第二个写出来的样子上就等着，钉住告诉的目标数。
