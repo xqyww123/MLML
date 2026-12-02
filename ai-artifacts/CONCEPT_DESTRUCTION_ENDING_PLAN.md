@@ -406,7 +406,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 1. **上限数什么：定了（第 2 节）。** 进来的那条 fact 与它的各部分怎样数、几处细则，都是 concept B1 定的；
    各部分的数法与头三处细则他 2026-12-01 12:28:54 UTC 交给了它，第四处没有单独对他说（第 2 节）。
    在动的：这个数法只在工作副本里；本文件里的条数与时间要重量；默认值量过之后再报。
-2. **撞上限时的提示：文字定了（第 7 节）。还没有批的只有 trace 下那几行细节的文字。**
+2. **撞上限时的提示：文字定了（第 7 节），trace 下那两处第一行的文字他 2026-12-02 02:34:53 UTC 也批了（第 7 节 (a)、(b)）。**
    - 长稿里的细节（一直在造新 fact 的规则那一行；被拦下的那条链）只在开着 `concept_extraction_trace` 时印，接在那一行之后；默认只印那一行
      【concept B1 定；作者 2026-11-30 15:54:48 UTC：「这个交给你自决了」】。这几行的文字没有批，concept B1 做停机的真实实现时报给他。
    - 提示说"缺的 concept fact 用 attribute `extract_concepts` 证出来"，与"被上限拦下的登记在证明里补不回来"（`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 4 项）不矛盾：
@@ -414,8 +414,8 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 3. **选项 `concept_extraction_limit` 的文档**：新稿还没有报给他。要写进去的：怎样得到下一圈（把一圈最后那条 fact 证出来并交给包，选项关着时要标 `[extract_concepts]`；这句话从循环的提示里挪过来）；
    撞上限之后怎么办；"调高上限也没用，就是规则不停"；数的是什么（第 2 节）；
    讲循环的那两句要说到"一圈里的步也可以是向前用的规则的步与 concept 的定义给出的步"（循环裁决 6.1 第 5 项）。
-4. **循环的提示还没有起草的三种样子**【代价表附录 C】：声明 concept 时的样子（`statement:` 代替 `fact:`）；变大只在类型里时怎样把类型印出来；
-   一圈最后那条 fact 带 schematic 变量或带用户不会说的条件时，文档里"把它陈述出来"那句话怎样写。
+4. **循环的提示的三种样子**【代价表附录 C】：声明 concept 时的样子与变大只在类型里时的样子，他 2026-12-02 02:34:53 UTC 批了（第 7 节 (c)、(d)）。
+   还没有起草的一种：一圈最后那条 fact 带 schematic 变量或带用户不会说的条件时，文档里"把它陈述出来"那句话怎样写（concept B1 的文档草稿里有一句）。
 5. warning 的文字算不算报错那一类（照报错文案的规矩写），他没有说过。
 6. 提示里超过 100 个字符的命题截断（第 7 节的约定）：他问过为什么有 100 这个数，concept B1 答了，他没有再说（记录文件第 5 节）。
 7. 包不印"给用户讲它怎样工作"的那一段：concept B1 撤掉了它（它与选项的文档重复），告诉了他；他没有明说撤，可以反对（记录文件第 5 节）。
@@ -511,8 +511,41 @@ concept extraction stopped at its limit (concept_extraction_limit = ‹N›): so
 - 因计数撞上限与因大小撞上限用同一行【concept B1】。判断宿主前提处（只在开着 trace 时印）这一行怎样写没有定；
   concept B1 早先的拟法是括号里写 `(50)`、不提选项名。
 
-**还没有批的**：trace 下那几行细节的文字（第 6 节第 2 项）；选项的文档（第 6 节第 3 项）；循环提示的三种还没有起草的样子（第 6 节第 4 项）。
-trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下；T1、T2 随检查去掉；T3 由撞上限的提示取代。
+**四处文字，作者批了**【2026-12-02 02:34:53 UTC 直接对 concept B1，对它 2026-12-01 17:57:12 UTC 逐字报的 (a) 至 (d)：
+「(a) 批准／(b) 批准／(c) 批准／(d) 批准」；本会话在它的记录里核了报的原文与这一句。四处都还没有实现】。`‹N›` 是那个地方的上限（判断宿主前提处是 50）。
+- (a) trace 下，一条 fact 的工作被上限拦下时那一段的第一行（取代 T3 的第一行；它下面的各行不变）：
+
+```
+concept extraction stopped the work on a fact at its limit (‹N›)
+```
+
+- (b) trace 下，后来的 fact 没能接着做被拦下的工作（取代 T7 的第一行；`  entry:` 与 `  fact:` 两行不变），单数与复数：
+
+```
+concept extraction did not continue 1 piece of work that the limit had stopped: the fact that reached it is at its limit (‹N›)
+concept extraction did not continue ‹n› pieces of work that the limit had stopped: the fact that reached them is at its limit (‹N›)
+```
+
+- (c) 声明 concept 时的循环提示：`  fact: ‹F›` 一行换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述；一圈的各行不带包加在前面的前提（`C \<S>`）。他批的例子：
+
+```
+concept extraction stopped a loop of rules after one round: repeated, the round below would make larger and larger facts without end
+  statement: gr (fi 𝒮)
+  the round:
+    gr (fi 𝒮)
+    by gr_step: gr (ff (fi 𝒮))
+  in general: "gr ?x" becomes "gr (ff ?x)"
+```
+
+- (d) 只在类型里变大的一圈（"in general"两边印出来一样）：在那一行下面，这一圈改了的每个类型变量一行。他批的例子：
+
+```
+  in general: "tn []" becomes "tn []"
+    the type "?'a" becomes "?'a list"
+```
+
+**还没有批的**：选项的文档（第 6 节第 3 项）；文档里"把一圈最后那条 fact 陈述出来"那句在那条 fact 带 schematic 变量或带条件时怎样写（第 6 节第 4 项）。
+trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第一行照上面 (b)；T1、T2 随检查去掉；T3 由撞上限的提示取代，trace 下它那一段的第一行照上面 (a)。
 
 ## 8. 代价
 
@@ -658,7 +691,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下；T1、T2 �
     "一步可不可以开始"合成一个测试（原来两个量的是不同的定理）；拒绝的理由不再留着；"能把 fact 变深"这一类在声明规则时算一次；
     用 `Pattern.first_order`、`Pattern.matches` 代替抄来的拷贝；补了测试（接着做的工作的大小上限、声明处的循环提示、没有名字的规则的文字）。
   - 在做：把工作副本连同这些改动挪到 concept A1 的提交 `68505d2` 上。
-  - 还在等作者一句话的四处文字：trace 下撞上限那一段的第一行、trace 的 "did not continue" 一行、声明 concept 时的 `statement:`、只在类型里变大的一圈的那一行。
+  - 四处文字他批了（第 7 节 (a) 至 (d)），都还没有实现；选项的文档还要报给他。
   - 还缺：计时；新文件的注释（12:51 UTC 时还是原型的历史注释，重写了没有它没有再报）；
     trace 下的细节文字、选项的文档、`[concept_extraction]` 的新拒绝文案（要报他批）；
     被上限拦下的工作接到 theory 层；5.7（随向前用的规则一起做）。
