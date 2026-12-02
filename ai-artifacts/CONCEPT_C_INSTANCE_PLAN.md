@@ -365,6 +365,8 @@ end
     命令交的判法【concept C 定，2026-12-02，原型里已照此做并测过】：premise 表里凡是"某个 concept 说在一个参数上"的一条，各交一条，由那一条的 destruction lemma 接上"`Q ?S ⟹ concept ?S`"得到。
     宿主谓词（`ambient`）、`if K: "类型"`、明写的 `if g: "group G"` 都是这种；上面"体内实例写 `super = \<S>`"的那一条也在其中，不必再看子句怎么写、来源是什么。
     写了 `名字: "t"` 时另交 `t` 的那一条（上一段），`t` 去掉头上的 major 链视图。
+    命令不预先筛：哪一条蕴含说的是实例某个来源的条件，只在类型层收蕴含的那个入口里判，说不到任何来源的那些它不留【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口】。
+    所以接在 family 的成员上又写了 `名字: "t"` 的实例，`t` 的那一条照样交进去、不起作用，起作用的是说所接成员的那一条。
     例：`concept_instance at_one: "'a pointed" where super = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K` 只带实例一个条件。
   - **存下 `rewrites` 等式**（5.3）【已定，作者 2026-11-20 对 concept maintain：15:18 UTC「1. 建议直接登记为 simp. 且需要给它们一个 name binding，请起草名字」，16:01 UTC「赞同 int.group.rewrites」】：
     留下的等式一律登记为 simp，不管用户写没写 `[simp]`；
