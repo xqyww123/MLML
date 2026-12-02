@@ -416,7 +416,12 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     这一层的 `datatype rule` 改成 `Rule of {entry, matched} | Theorem of thm lazy`（取代 `Outside`），
     `solution_of` 对两种都从步里取前提，并去掉 `converted`。
   - `inside` 与一层的 `under_way` 不变（4.6）；`tell` 里表的查找照 4.3。
-  - `has_applicable_rule` 留着，改成"照写出来的样子对得上，或经形式那一步对得上"：`concept_instance` 阶段一的"有规则可用"要问它（第 8 节；C 区）。
+  - `has_applicable_rule` 留着：`concept_instance` 阶段一的"有规则可用"要问它（第 8 节；C 区 5.1 第 4 步）。它多收一张表：`Proof.context -> term list -> term -> bool`，表里是阶段一此刻正在构造的目标（命题）。
+    一条规则算可用：它照写出来的样子对得上，或经形式那一步对得上，并且它实例化之后的前提没有一条是表里的。空表时只剩前一半。
+    一条前提与表里一项相同与否，照一次搜索里认目标的办法按形式认（4.5），形式在调用者给的上下文里算。形式不把一个实例与它同类型的来源认成一个，两种写出来的样子由调用者都放进表。
+    这是把"规则的某条前提就是目标自己时不用这条规则"用到阶段一的构造路径上：只比项，不搜索
+    【concept A1 定，2026-12-02；"有可用的规则"的读法归 concept A1，作者 2026-11-20 17:16 UTC「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
+    它管不到的：前提不在构造路径上而证不出的规则照样算可用，那条子目标留给阶段二，失败时原样留给用户（作者 2026-11-20 03:53 UTC 定的行为）。
 - **`concept_reasoner.ML`（concept B1）**：`entries_for` 去掉相连的键两处、能拿目标写出来的样子；`match_rule` 去掉转换的一支、照字面对给它的命题匹配；
   `concept_distance` 照 5.2；`key_of` 照第 2 节；`Form` 去掉"截断之下"的读法、给两样有名字的项（设计 2.3）；`Goal` 去掉 `form`，`goal_thm`、`derivation_terms`、`map_derivation` 只是不再处理 `form`（4.8）。
 - **类型层 `concept_type.ML`（concept A1；`CONCEPT_OWN_TYPE_PLAN.md`）**：`Links`、`linked_keys`、`super_param` 去掉；`key_of` 照第 2 节第 2 项定下来的办；截断的全部代码随 extension 去掉；添设计 2.3 管 major 链视图的那个函数。
