@@ -209,6 +209,7 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 运行先把条件在写出来的合取处拆开，合取支各自作子目标，先关第一个。
 
 这一节的确切设计、各项的理由与实测在 `CONCEPT_FACT_CACHE_PLAN.md` 10.7，归 concept A1；已实现并提交（`contrib/concept` `68505d2`）。
+提交之后的代码评审要的改动、其中要作者选的一处，在第 9 节 `68505d2` 那一条。
 【作者 2026-11-29 05:22:28 UTC，对"消条件的'化简'一环带上 solver，像 simp 证一条规则的条件那样证"：「我觉得可以…」。
 查 fact 的这一步的加强：他 2026-12-01 07:24:58 UTC 在 concept A1 的会话里令一个 Opus 小组一口气定
 （「…你 run an Opus agent team 看一下 the solver 还应该被怎样强化…一口气讨论强化一下」），设计以小组的两轮裁决为准
@@ -620,8 +621,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
    - 它对他先答赞成 solver，量过之后改报"只有 solver 不够"，裁决之后报"留着 simproc"；他之后没有再说。
 9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
-   它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题
-   【本会话在 concept B1 的记录里核过这两条消息】。
+   它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题。
 
 作者提过、没有谈完的一点【2026-11-30 15:08:47 UTC 直接对 concept B1，对"搜索消条件时，条件先被化简成标准写法再去查"：
 「但这是我不想支付的代价。我不想每次搜索时都去查，而最好是 O(1) 的」】。concept B1 15:14 UTC 答他：fact 进来时处理一次并存好；
@@ -668,6 +668,8 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
   `Concept_Reasoner` 多出 `lookup_candidates`、`fact_parts`、`instantiate_matched`。
   提交之后的代码评审裁定它照提交的样子不通过，照裁决改了之后通过（`ai-artifacts/concept_fact_solver_code_review_ruling_2026-12-02.md`，不提交）；
   其中一处：查 fact 的那一步在合法的输入上可以不终止。各处改法归 concept A1，在 `CONCEPT_FACT_CACHE_PLAN.md` 10.7。
+  有一处要作者在两种改法里选：条件里存在量词的见证只取自 fact，还是也取自用一次规则造出来的；提交了的代码取自规则、至多套两层
+  【concept A1 2026-12-02 03:24:42 UTC 在它的会话里问了他，建议只取自 fact；他还没有答】。4.2 第 1 件的"值只来自 fact"说的是给规则留下的变量取值的运行。
 - 搜索上定了、提交了的代码里没有的两条【2026-11-30 校对时读 `concept_search.ML` 得到，没有跑；`68505d2` 之后没有重读】：
   距离 0 上收集并列的解法（代码在第一个距离 0 的解法处停下）；每个第一个解法留条件的目标都记打平的解法（代码只在距离大于 0 时记）。
   concept A1 的计划（`CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项）写的是还没有设计、也没有动代码。

@@ -1566,6 +1566,7 @@ Your concept_extraction rule causes a loop on the input "A ?x", together with th
 **2026-11-24 批的四样**【已定，逐字。作者 2026-11-24 03:40 至 03:42 UTC；（一）的末两句是 04:08 UTC。
 （一）前两句、（三）、（四）的草稿与他 03:38 至 03:41 UTC 的话记在 `ai-artifacts/concept_B_texts_for_approval_2026-11-24.md`（不提交）；
 （二）的整句、（一）末两句的草稿与他 03:42、04:08 UTC 的两次批准不在那份文件里，他的话在导出文件 `concept_unary_partition_B_owner_messages_2026-11-19_after_fork.md` 里】。
+其中（三）现在不是 2026-11-24 批的那一版：它换成了 concept B1 2026-12-02 在作者的委托下定的新稿（见（三）处）。
 
 （一）后备 attribute `[[concept_fact "P"]]` 与 E 区的 `r[of_concept "P"]` 证不出 `P` 时的两句报错【作者 03:42 UTC：「批准」】。
 还剩条件时不报错（7.1"后备：attribute `concept_fact`"的 2026-11-24 一条），所以证不出 P 时只有这两种情形；P 的结论不是 concept fact 时另有两句，在本条末尾。
@@ -1604,7 +1605,8 @@ concept_fact stopped collecting alternative solutions after using concept_intro 
 ```
 
 【（四）的七种消息里 T1、T2 随检查去掉，T3 由撞上限的提示取代（一行，作者 2026-11-30 14:52:33 UTC 批了），
-T4 至 T7 照旧；另有探测到循环时的提示，作者 2026-11-30 13:20:52 UTC 批了。现行的都在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6、7、9 节。】
+T4 至 T7 照旧，只是 T3 与 T7 那两段的第一行照 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 7 节 (a)、(b)（作者 2026-12-02 02:34:53 UTC 批了）；
+另有探测到循环时的提示，作者 2026-11-30 13:20:52 UTC 批了。现行的都在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6、7、9 节。】
 （三）向用户讲 `concept_extraction_limit` 的文档【concept B1 2026-12-02 定，在作者的委托下：他 2026-11-26 05:43:13 UTC
 「与测试、文档相关的，在不改变需求、设计、与我的决策的前提下，你可以自决」。它取代作者 2026-11-24 03:40 UTC 批的那一版与 2026-11-26 的改字；
 作者 2026-12-02 03:06:23 UTC 允许 concept B2 把它写进本文件（「两处都可以写」）。没有实现】：
