@@ -316,7 +316,9 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）；
 - 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。没有写。
   激活的闸的第二个条件对激活的项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
-别的区向类型层要、还没有定的两样查询见第 13 节。
+- 一条 `where` 子句的路径所期望的类型（`clause_type: theory -> parent -> (string * Position.T) list -> typ`，`D` 的类型参数可以还是推断参数）。没有写。
+  实例命令读各条子句的右边时拿它作约束（C 区计划 5.1）。
+别的区向类型层要、还没有定的查询见第 13 节。
 
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
 `making_form`、`replaced_simpset`、`contextual_simpset`、`trace`、`restoring`、`with_restoring`；`selector_rewrite`、`selector_conv`、`selector_simp_tac`、`selector_simplify`、`map_selector_simpset`、`may_rewrite`；
@@ -446,6 +448,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 别的区向类型层要、还没有定的两样查询（那两份设计还在评审里，concept B2 管）：一个常量是不是某个 concept 的字段或视图（`Kinds` 里的一次查表）；
   selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
   后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
+- 从 `others = t`（与 `= t`）推断 `D` 的类型参数（concept C 2026-12-02 要的：`concept_instance zadd: comm_group = int_add.group` 里 `D` 的类型参数只能从 `t` 知道，`clause_type` 对 `others` 这条路径给不出一个类型）。
+  形状【与 concept C 2026-12-02 定】：`others_types: theory -> parent -> typ -> (typ * typ) list`。没有写。
+  给 `D`（不知道的类型参数传新的 schematic 类型变量）与 `t` 的类型 `T`：`D` 的每个在 `t` 里按同一条路径找得到的叶子给一对（`D` 的那个叶子在这些类型参数下的类型，从类型 `T` 的值读出的那个叶子的类型）。
+  找叶子用的就是定义实例时 `others = t` 用的那一种解析，所以 `t` 在 `D` 的 major 链上面、下面，或两个 concept 只是有相同的字段路径，都是同一种情形。
+  命令把各对与别的子句的约束一起合一；合一不了的一对略过，由 `define_instance` 照已批的那一句报类型错误。`T` 不是 concept 的类型时是空表。名字归 concept A1，还会改。
 
 没有定、不归本文件定的：
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
@@ -508,10 +515,18 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   6.5 一层的情形：实例 `gh.of G H` 写 `GA = G`，`monoid_hom.MA (group_hom.monoid_hom (gh.of G H))` 的来源是 `group.monoid G`；
 - `concept` 命令在新类型层上声明带谓词的 concept：谓词与它们的规则，`C.equality`（声明成 `intro?`），block 与查找链，`presupposed` 与 `given_along_parent_edges`，声明印出的各行；
   写错的 header 的各句报错逐字对上（`command_errors.expected`）。
-这一段没有试的：6.5 两层以上与路径穿过映射了叶子的视图的情形（第 13 节第 2 项）；类型层自己面向用户的检查的报错（代码评审查出：header 的 `where` 的循环引用与"还没有定义"、用了没有定义的常量、`where` 子句的类型定不下来、同一处给两次、"stands for its … part"、`others` 的类型错误、"Not a concept fact"）。
+这一段没有试的：6.5 两层以上与路径穿过映射了叶子的视图的情形（第 13 节第 2 项）。
+
+类型层自己面向用户的检查的报错（`Type_Layer_Errors_Test.thy`，与 `type_layer_errors.expected` 逐行对拍；构建通过，2026-12-02）试到的十六句：
+- `where` 的路径：没有这个字段的五种（视图下面、`super` 下面、叶子下面、没有 major parent 的 concept 的 `super`、节点有 major parent 时第二行带 `"super" stands for its … part` 的半句）；一个字段给了两次（整体与局部）；
+  parent 自己的 header 已经给了的叶子不能再给（直接给、经节点给）。header 把一个叶子映射到另一个叶子时（`ordered_group` 的 `ord.carrier`），两个名字指同一个叶子，`ord.carrier = …` 是合法的，不属于这一句；
+- 右边的类型：叶子的类型不合；`super` 的那一句；类型定不下来；
+- 右边用到的名字：后面才声明的视图、视图自己（循环引用）、没有定义的常量；
+- 实例：`others = t` 里一个叶子的类型不合；attribute `concept_selector` 用在不是 concept fact 的定理上。
 
 旧类型层的测试在 `ai-artifacts/concept_A_prototype/`（`contrib/concept` 里没有测试 theory）。已搬到新类型层并通过的：`Type_Layer_Test`、`Instance_Test`、`Family_Test`、`Step_Bound_Test`、`Reading_Test`、`Abstraction_Test`、`Selector_Handler_Test`、`Corner_Test`。
-没有搬的：`type_layer_errors.expected` 的对拍、`Selector_Name_Test`、`Cost_Test`，以及只属于旧设计的（截断、`more`、diamond 的各份）。
+旧的 `type_layer_errors.expected` 的对拍里 `Type_Layer_Test` 还没有断言过的各句，搬成了上面的 `Type_Layer_Errors_Test`。
+没有搬的：`Selector_Name_Test`、`Cost_Test`，以及只属于旧设计的（截断、`more`、diamond 的各份）。
 
 代码写出来之后的测试：
 - 旧类型层的测试（见上）改写成不带 `C_scheme` 的写法后全部通过；
