@@ -991,7 +991,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 
 ## 5. 代码的状态（2026-12-02 03:37 UTC；只说 concept B1 管的代码，搜索一侧见条件计划第 9 节）
 
-**提交了的**（`contrib/concept`，HEAD `68505d2`）：
+**提交了的**（`contrib/concept`，HEAD `e9f068f`；`e9f068f` 是 concept A1 对条件的 solver 的六处改动，见条件计划第 9 节）：
 - Pure 的钩子与那一行：concept 的私有树 `66b51ce`。`C_axiom` 的加法：`a4a860d`。
 - `8086e4c`：挂在钩子上的函数；带前提的 fact 往下拆、激活，各处不筛；
   extraction rule 的新形状与 `bspec`、`mp`；theory 层只经一个函数写（`register_theory`、`fact_context`、`add_instance_entries`、`add_system_entries`）；

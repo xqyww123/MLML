@@ -665,7 +665,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
 ## 11. 代码与测试的状态，与没有人检查过的
 
 【状态出自 concept B1 的报告，截至 2026-12-02；各次报告的时间与数字在记录文件】
-- 提交了的代码（`contrib/concept` HEAD `68505d2`；concept B1 的那一批是 `40f3dd0`，`CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）里还是带检查的旧做法，theory 层不设上限。
+- 提交了的代码（`contrib/concept` HEAD `e9f068f`；concept B1 的那一批是 `40f3dd0`，`CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）里还是带检查的旧做法，theory 层不设上限。
 - 停机的真实实现在工作副本 `ai-artifacts/concept_B_prototype/hook/ending2/` 里：叠在那一批之上，没有提交，可以用脚本重放；已挪到 concept A1 的提交 `68505d2` 上（带着评审的改动，六个测试会话在最后的工作副本上通过）。
   - 有的：每一处的上限（theory 层也有）与大小的上限；第 2 节的数法；撞上限时第 7 节的那一行，照第 4 节印；默认值在用非空的列表量过之前保持 300。
     第 7 节 (a) 至 (d) 四处文字，有测试钉住。
