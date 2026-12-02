@@ -599,7 +599,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - 钩子上的便宜判断（1.2）：`⟶`、`Ball` 开头的命题都对得上规则，所以在项上把规则的结论代出来再往里看（深到 10 层，按 β-η 范式读），不做推理；
   否则证明里每条蕴含式都进遍历【作者 05:05 UTC：「4. 接受」；按 β-η 范式读是 2026-11-28 09:24:04 UTC：「便宜判断的那一个词的修补可以并入」】。
 - 怎样停：在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md`（上限与循环探测；"一条链上只许变大一次"的检查 2026-11-29 去掉了；设计归 concept B1）。
-- 在项上拆的那一遍（notation 一侧）怎样对待多出来的前提，归 concept D 定。
+- notation 一侧不用 extraction rule：它没有在项上拆的那一遍，notation 只来自用户写的标记
+  （`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节，作者 2026-11-27；会话 concept D 2026-12-02 确认）。
 
 **拒绝的文案**【作者 2026-11-28 09:15:34 UTC 直接对 concept B1，对整套：「1. 批准」】。
 规则本身不印，写 `your rule`【作者 08:26:23 UTC：「建议别把 the rule 全都答应出来，可能会很长」；用在哪些句子上，09:14:37 UTC：「交给你自决了」】。

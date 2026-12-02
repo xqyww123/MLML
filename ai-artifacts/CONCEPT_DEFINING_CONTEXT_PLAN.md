@@ -676,7 +676,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       关于 `u` 的任何一条 concept fact 都关得掉 `concept u`，所以只要还有一条不留条件证得出（如 `u` 是 `t` 的视图），等式照常用。
     - 不受影响的：不带条件的 selector 等式（从定义直接算出来的，如 `carrier ((g G).quotient (X.N (g G)))` 的那条），激活了什么都照样改写。
       受影响的只是条件要靠搜索去证的那些带条件的等式。
-    - 范围：以上只说点到的这些调用方。显式写结构的 notation 也查 intro table（本节末条），不在此列，这里不说它。
+    - 范围：以上只说点到的这些调用方。显式写结构的 notation 不查 intro table（本节末条），与这里无关。
   - 【concept B 的说明，作者没有看到过】**不是永久的**。
     - 规则的结论在某个项 `t` 上（例里是 `X t`）经四个调用处的任何一个进来时，由它补强出的条目进 intro table，各自按自己的 concept 激活（第 2.5 节）。
       能这样，是因为规则的条目没有一条与它是同一条命题：规则的条目带着前提。
@@ -747,8 +747,9 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
   - 一条 concept fact 的结构项化简时到达步数上限：激活把列表在写的样子的项上实例化（第 2.1 节"碰到总量上限时集合里留什么"的最后一点）。
   - 每条激活结果化简时各是一次调用，各有自己的步数上限；到达的那一条照写的样子进表。
   - 进表时的查重比的是写的样子；没有东西记着"这里到达过步数上限"。
-- 一个顺带的结果（concept B 的说明）：显式写结构的 notation（如 `A *⇘G.quotient (X.N G)⇙ B`）是去 intro table 里查这个结构有什么 concept fact；
-  激活出的 fact 在表里，所以这种写法认得出它是 group。
+- 显式写结构的 notation（如 `A *⇘G.quotient (X.N G)⇙ B`）不查 intro table，也不用 concept extraction：
+  intro table 只作 `concept_fact` 搜索的索引；notation 只来自用户写的标记，读符号不看 concept fact
+  【`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节，作者 2026-11-27；会话 concept D 2026-12-01 15:01:01 UTC 与 2026-12-02】。
 
 ### 2.3 激活列表
 
