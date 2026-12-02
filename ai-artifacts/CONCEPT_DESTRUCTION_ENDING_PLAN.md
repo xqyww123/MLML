@@ -177,8 +177,8 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 - **内部调用有自己的上限，默认 100**【作者 2026-12-02 06:58:45 UTC 直接对 concept B1：「好的，using/simp 这边的默认上限改到 100」】。
   别处仍是 `concept_extraction_limit`（默认 300），判断宿主前提仍是常数 50。
   concept B1 的读法（对他说了）：它管的是 `Internal_Call` 这一处，调用者只有两个：拆 simp 假设下来的前提的那个处理器，与 `concept_fact` 拆子目标的前提。
-  此前这一处与别处共用 `concept_extraction_limit`。新选项叫 `concept_extraction_limit_in_goal`
-  【作者 2026-12-02 07:08:07 UTC 直接对 concept B1，在否掉它拟的两个名字之后：「concept_extraction_limit_in_goal」】；
+  此前这一处与别处共用 `concept_extraction_limit`。新选项叫 `concept_extraction_limit_in_nested`
+  【作者 2026-12-02 07:16:29 UTC 直接对 concept B1：「concept_extraction_limit_in_goal 建议改名为 concept_extraction_limit_in_nested」】；
   它的文档归 concept B1（文档的委托）。没有实现。
   100 这个数是对着有 record extension 的实现量出来的数定的；取消 record extension 之后激活列表变长、计数涨得更快，要在那份设计上重新量。
   它不管 concept 的块：块用的激活列表是声明 concept 时照 theory 层的上限做的。
