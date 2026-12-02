@@ -149,6 +149,13 @@ end
   - 读名字、目标 concept `D`、`for` 变量、各条 `if` 子句、`= 项` 与 `where` 的各条子句（5.2、5.4、WHERE 计划）。`rewrites` 的等式这时不读，到第 3 步才读。
   - 名字在 family 里时，照 5.6"判断的先后"决定这条声明是定义常量、不定义常量、还是报错。
   - 没写类型的参数连同 `where` 的各条一起推断（`inv = "group.inv G"` 给出 `G :: 'a group`）；family 的成员所接的成员只是其中一处用到参数的地方（类型设计 2.7）。
+    `D` 只写名字、不写类型参数时，类型参数同样由这一次推断定（`zint: monoid where carrier = "UNIV :: int set" …` 得到 `int monoid`）。
+    做法【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口】：声明里有类型没定下来时，命令先为类型把各条子句读一遍。
+    每条的右边约束到它的路径所期望的类型（类型层的 `Concept_Type.clause_type: theory -> parent -> (string * Position.T) list -> typ`，其中 `D` 的类型参数可以还是推断参数），与各条 `if` 一起做一次类型检查。
+    照那个类型读不通的一条（它的值是 major 链上更靠后代的类型）改为不加约束地读，只取它自己的类型，命令不替它插视图。
+    类型定下之后才调定义实例的入口；子句由类型层照旧再读一遍，视图由它套，类型不符的报错（A4）也由它出。
+    声明里的类型都写明了时，命令不读子句，只有类型层读。
+  - `if K: "类型"` 带来的参数与某个 `for` 变量重名时，报的是 Isabelle 自己的 `Duplicate fixed variable(s)`，不另设文案【concept C 定，2026-12-02】。
   - `名字: "t"` 的 `t` 照用户写的样子读，不给它期望的类型（WHERE 计划第 3 节）。
   - 同一个字段经几条路给到时照 5.4"同一个字段经两条路给到时怎么比"比；字段没给全时报错（10.1）。
   - 体内实例：宿主前提是不是由用户写的条件推得出，在这一步的末尾判断（5.2"体内实例的宿主前提"）。它要先于第 2 步，因为隐藏字段里放不放宿主谓词由它定。
@@ -259,6 +266,11 @@ end
     以后新加的"把新实例的一部分换成别的结构项"的等式或步骤都得带这个条件。
   - `concept_fact` 在阶段一里只出现在这一处：selector Simpset 里针对 `concept _` 的 simproc。
     它既关最底下那一项，也证带条件的等式的 `concept _` 前提（由 simplifier 的 prover 调到它，5.2"带条件的 selector 等式"、5.3；例见 5.4 的 `id_hom`、5.6）。
+  - **selector Simpset 里的 solver 只有 `HOL_basic_ss` 的那两个**（按假设、按自反、按 `True` 关掉子目标），没有线性算术之类的判定过程：阶段一不证公理。
+    用户拿到哪几条义务因此只看声明怎么写，不看某个判定过程证不证得出，每条子目标也不为它多花时间。
+    【concept C 2026-12-02 实测后提，concept A1 接受，改在类型层；concept B1 实测它那边的测试结果不变。
+    起因：那个 Simpset 是从 Main 的 simpset 清掉规则得到的，Main 的 solver 留在里面，整数加法的结合律、单位元、逆元几条公理在阶段一被线性算术关掉了。】
+    例：`zint: monoid where carrier = "UNIV :: int set"  mult = "(+)"  one = "0"` 交给用户的是 monoid 的五条公理，写在给出的值上（`x + y + z = x + (y + z)` 等）。
   - **selector Simpset 的每一次调用有步数上限**（规则在 B 区文件 `CONCEPT_B_FACT_PLAN.md` 7.1，以那里为准；限的是步数，不是时间）。
     阶段一的改写、同类型来源的那条等式、5.6"命令怎么用它"第 4 步的化简，都经那个带上限的入口用。
     上限由配置项 `concept_selector_simp_step_limit` 给，默认 150 步【已定，作者 2026-11-28 04:04:40 UTC：「selector Simpset 的上限要留，但降低到 150」；
@@ -338,6 +350,8 @@ end
     family 之外写了 `名字: "t"` 的实例：`concept (实例项) ⟹ concept t`，从第一条 `名字` 条件做出来（WHERE 计划第 3 节第 2、3 项；接在 family 的成员上时来源仍是那个成员，交的是上一种）。
     下面两种与上面两种由同一个函数做：从一条在义务的上下文里成立的定理 `Q u` 出发，把前提换成 `concept (实例项)`，再接 `Q ?S ⟹ concept ?S`。
     体内实例写 `super = \<S>` 时：`concept (实例项) ⟹ concept S`【作者 2026-11-21 07:29 UTC 对 concept A1「赞同你的建议」所含的一条】；由 `ambient` 接上"宿主谓词 `?S` ⟹ `concept ?S`"得到。
+    交不交不看子句怎么写，看类型层记下的来源【concept C 定，2026-12-02】：实例有一个来源，去掉 major 链的视图之后正是宿主的结构，就交。
+    所以 `super = \<S>`、`super = "ordered_group.group \<S>"`、整个带 qualifier 的视图由 `\<S>` 给出，都交这一条。
     类型层陈述来源的条件时写在来源头上的 major 链视图下面，所以来源是 `ordered_group.group \<S>` 时这条蕴含照样对得上（类型设计 2.5）。
     concept A1 2026-11-21 另提了一种："实例成立，则它的某个结构参数成立"，`concept (c ?xs) ⟹ concept ?xᵢ`，按参数位置交；体内实例对宿主总有一条，带参数的全局实例在 `if` 子句说了某个参数的 concept 时有一条。
     这一种没有实测、没有评审；concept C 同意由命令来交，是两个会话之间的约定，不是作者的决定。
@@ -406,7 +420,8 @@ end
     标了 `[concept_export]` 的 lemma 的副本照字面把原件的声明全挂上，所以这一步可能让 `concept_instance` 报错或让之后的 simp 不停机，这是定下的行为
     【作者 2026-11-22 17:10 UTC 对 concept E：「挂 export 是用户行为，用户需要知道自己在做什么。因此我建议不采纳」，答的是"会报错或不停机的声明对这种副本也不挂"】。
     例：group 里一条 `[concept_export, dest]` 的 lemma，它在某个实例上的副本没有前提，classical reasoner 拒绝这种 `dest` 规则，声明那个实例的命令就报错。
-  - 打印结束提示（2.2）。
+  - 打印结束提示（2.2）。提示里的命题照 Isabelle 平常的样子印：带条件的实例的 iff 印成 `=`（`monoid (capped ?n) = (0 ≤ ?n)`），A 区 2.2 例句里的 `⟷` 是示意；
+    与 Main 的常量同名的谓词印成带 theory 名的长名（A 区 2.6 已记）。
   - **family 里不定义常量的成员**（不带任何条件的 refinement 成员，5.6）只做其中几件：绑定它的 fact、登记这条规则、做激活、打印 A 区 2.2 的第三种结束提示
     （先一行 `Defined no new constant: …`，再是 `Proved the concept fact` 与这条 fact）。
     不建类型层的记录，不交蕴含，不绑 `of_concept`，没有 destruction lemma，`a.P` 的记录不动（不绑 `of_concept` 与没有 destruction lemma 这两点是与 B 区之间的约定）。
@@ -1041,6 +1056,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
 
 对所有文案都适用的规则（句末不带句号、句子里的名字加双引号等）在 `CONCEPT_PLAN_INDEX.md` 第 10 节与 `CONCEPT_AGENT_README.md` 第 1 节。
 `concept_instance` 的 "Bad syntax" 例句、`where` 右边类型不符（A4）、假设重名（A11）、保留名 `ambient` 等 header 与实例共用的文案在 A 区文件第 10 节；保留名 `rewrites` 的两句在 E 区文件 10.1。
+`if` 的命题写不成 HOL 公式（`PROP P`、`OFCLASS(…)`）时，用 A 区 2.6 给 header 假设的那一句，一字不改：`The assumption "a"⌂ is not a formula of HOL: "…"`（实例的 `if` 子句在已批的文案里也叫 assumption；concept C 2026-12-02 的读法）。
 文案里的 `⌂` 是位置标记。引号里的名字、项、类型是例子，用的时候填实际的。
 
 **文案里的名字与项加双引号**【已定。作者 2026-11-22 15:15 UTC 在 concept D 的会话里：「meet，magma 这些都要加双引号（一般地对所有文案都要这样）」，公共文件第 10 节。
@@ -1474,7 +1490,27 @@ The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
-现在没有待提的文案。
+**`concept_instance` 写在 locale、class 或不带名字的 context 里**【待作者批；concept C 2026-12-02 拟，已报】。
+规则已有（5.1"命令只有两种落脚处"），缺的是文案。拟的四句照已批的"写在实例上下文之内"那一句的句式，同样只有一句；最后一句用于别的包做的目标，叫不出名字的：
+
+```
+concept_instance⌂ cannot be used inside the locale "foo"
+```
+
+```
+concept_instance⌂ cannot be used inside the class "foo"
+```
+
+```
+concept_instance⌂ cannot be used inside an unnamed context
+```
+
+```
+concept_instance⌂ cannot be used in this context
+```
+
+不带名字的 context 指 `context begin … end`、`context fixes … assumes … begin`、`context includes … begin`，写在 theory 层或 concept 的块里都算。
+作者批之前，原型里这几种情形报一句临时的错。
 
 不设文案的：带参数的实例成环（作者 2026-11-18「赞同」：`where` 与 `if` 子句写下时本实例的常量还不存在，只能提到在它之前定义的实例，不可能成环）。
 
@@ -1496,6 +1532,8 @@ The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
   - 比较时要算进去的两个现象（照现在的流程推的，没有实测）。一，别名重证 `D` 自己的公理：`zg: group = int_add.group` 与 `x: ring = int.ring` 的顶上目标照旧构造，
     尽管 `group int_add.group`、`ring int.ring` 是现成的 fact。二，同一个 concept 的两种等价写法结果不同：交换律写成 header 假设 `cm: "comm_monoid \<S>"` 时，`zadd` 加上已有的 `int_add.comm_group` 什么都不留；
     写成自己的公理时，`zcm: comm_monoid where super = int.monoid` 加上已有的 `int.comm_monoid` 要重证交换律。
+- 体内实例的 `where` 右边与 `if` 里写宿主字段的短名字（4.3 的例子 `mult = mult`、`x * y`、`H ⊆ carrier`）靠 D 区在块里的读取。
+  类型层只认参数里的自由变量：短名字没有被读成宿主的字段时，报的是 A5 的 `uses undefined constant`。D 区接上之前，原型里要写全（`monoid.mult (group.monoid \<S>)`）。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件：concept A1 说会在 A 区文件写一句，还没有写（5.2"用户没法点名用这些等式"）。
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
