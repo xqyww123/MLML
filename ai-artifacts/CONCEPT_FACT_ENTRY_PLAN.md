@@ -685,7 +685,15 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
       6 步是给 `metis`、`blast` 补上块的 fact；16 步是把引理实例化（块自己的引理 `[OF group_axiom]`，parent 的块里的引理 `[OF monoid[OF group_axiom]]`）。
       `simp`、`auto` 把引理当改写规则用时不用改；用 `using` 串进去的要改。除此之外只有运算的写法不同（notation 没有做，写成 `monoid.mult \<S> x y`）。
     - 漏了实例化的一步 `blast` 不是失败而是不结束（`using assms l_inv by blast`，`l_inv` 是 `⟦group ?𝒮; …⟧ ⟹ …`：跑了九分钟被停掉）。
-      块该不该把引理实例化好再交给用户，是块怎样打开的设计，归 concept A1、concept C；concept B2 报给了作者，问了要不要整理成一个问题，他还没有答。
+    - 块里按名字取到的是全局形式，是已定的设计，不是这次的发现（`CONCEPT_A_DECLARATION_PLAN.md`：作者 2026-11-10 定"声明块里也只用全局形式"；
+      2026-11-22 他提过短名自动消掉前提、评审之后撤回，改定用户手写 `foo[of_concept _]`；`of_concept` 还没有实现）。这次新知道的只是量与 `blast` 不结束。
+    - **作者的话**【2026-12-02 02:13:05 UTC 对 concept B2】：「我从来没说过要照搬 Group.thy，我想的是走 TAT AoA 去移植已有的库／
+      我们几乎没为 blast 考虑，那么当然工作不了，请你把 blast 等换成 fastforce 以及最后 auto_sledgehammer 来试」。
+      所以：移植已有的库走 TAT 与 AoA，不是手工照搬 Isar 证明；"53 步里 22 步要改"数的是手工照搬并沿用 `blast`、`metis`、`rule` 时的改动，不是他的路线上的代价。
+      照搬的这两份文本只作测量用的文本留着。
+    - 他令的试验【在起草，没有跑】：块里的引理照包给的样子用、不手工实例化；每一步先试 `fastforce`，不行再试 `auto_sledgehammer`，记下每一步由哪个证出
+      （`…/concept_extraction_examples_2026-12-01/group_port_try/`、`hom_port_try/`，design.md 4.7）。concept B2 的读法："最后 auto_sledgehammer"是 `fastforce` 证不出时的后备；
+      原来就用 `simp`、`auto` 的步骤先照原样试。构建由 concept B1 跑。
     - 新做法上跑一遍写下的数（一次运行，不是计时）：整个 theory 4.45 秒；搜索 245 次、128 次失败、共 14 毫秒 cpu；
       激活共约 6 毫秒（44 次调用，42 条 concept fact 被激活，实例化的条目 0 条）。包自己的工作约 20 毫秒，不到这个 theory 的半个百分点。
     - 这一份的两个 concept 的激活列表是空的（实例化的条目 0 条），所以它量得出包在真实文本里占多少，量不出两种做法的差别；
