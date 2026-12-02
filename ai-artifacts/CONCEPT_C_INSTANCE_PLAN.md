@@ -581,7 +581,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
   - **带条件的 selector 等式**。绝大多数 selector 等式是从定义直接算出来的，没有条件。带条件的有这几种，条件都形如 `concept _`（条件为什么只可能是 `concept _`，见 5.3 开头的原则）：
     整个带 qualifier 的视图由参数或依赖参数的项给出时的整体等式，如 `concept K ⟹ group_hom.G (id_hom K) = K`（5.4）；
     实例的视图等于来源的等式，两边隐藏字段不都是字面上的 `True` 时（5.6；类型设计 2.5）；
-    整个视图由一个带条件的项 `K` 给出时，节点的等式从这个视图下面化到的各层的来源（类型设计 2.5、2.8）。
+    整个视图由一个带条件的项 `K` 给出时，节点的等式从这个视图下面化到的各节点的来源里，从 `K` 到那个节点的那串视图都是 major 链的视图的那些（hom 的层级；类型设计 2.5、2.8）。
+    那串视图里有带 qualifier 的视图的来源不在其中：等式两边的隐藏字段都是字面上的 `True`，没有条件（类型层计划 6.5，以那里为准）。
     （同一类型的两个成员之间的等式也带 `concept _` 前提，但它只由 attribute `concept_selector` 给出，simp 不拿它当改写规则（5.6），所以不算带条件的 selector 等式。）
     simproc 可以返回带前提的等式：作者指出「simproc 是可以返回 conditional rewriting 的，也可以把 the condition 的 discharge 交给 the simplifier」；
     返回的定理经 `mk_procrule`（`src/Pure/raw_simplifier.ML`）用 `decomp_simp` 拆出前提，之后和普通条件改写规则走同一条路，前提由 simplifier 的 prover 去证。
@@ -755,7 +756,9 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     **带条件是对的，保留**【作者 2026-11-17「我认为有 conceptual conditions 并不坏，因为它们就应该这样被用」，否决"这种情形只给逐字段的等式，使 selector 改写永远没有条件"】。条件怎么消见 5.2"带条件的 selector 等式"。
     这条带条件的等式在定义实例时证一次、存进实例的 ML 记录（不进 simpset、不起名），simproc 用时取出。
   - 这个视图下面的节点有节点的等式时（hom 的层级，类型设计 2.8 第 2 项），节点的等式从这个视图下面化到的每一个节点，类型层各记一条来源，是给出的那个项下面对应的节点（类型设计 2.5）。
-    例：`X: group_hom where GA = K` 时，`MA (monoid_hom X)` 的来源是 `group.monoid K`。给出的项带条件时，这些来源的等式也带它的条件。
+    例：`X: group_hom where GA = K` 时，`MA (monoid_hom X)` 的来源是 `group.monoid K`。
+    这些来源的等式带什么条件照类型层计划 6.5：从 `K` 到那个节点的那串视图都是 major 链的视图时（上面这个例子的各层都是），给出的项带条件，等式就带它的条件；
+    那串视图里有带 qualifier 的视图时两边的隐藏字段都是字面上的 `True`，等式不带条件，如 `ee.od (ee.of G H) = ordered_group.ord G`。
 - **`where super = t`**：major parent 那个节点的每个字段取 `t` 的，只设置字段，不带 `t` 的条件（3.6；A 区 3.5）。`t` 可以是那个节点的类型，也可以是更靠后代的类型，如 `super = \<S>`、`super = "sub H"`
   【已定，作者 2026-11-21 03:35 UTC 对 concept A1：「赞同不管，super = t 照旧」；2026-11-30 12:28:17 UTC：「确认 super = t 仍只设置字段，不要这个变体」】。
 - **同一个字段经两条路给到时怎么比**【concept C 定，作者 2026-11-22 06:59 UTC 授权】。只管 `concept_instance`；concept 的 header 里的 `where` 照类型层计划不变。
