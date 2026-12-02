@@ -13,7 +13,9 @@
 - **标记**：**【已定】**作者定的，附原话与时刻（原话抄自设计第 1 节与 2.3，concept 0 在各会话的转录里核过）；
   **【委托下定】**小组或别的会话在作者的委托之下定的；**【提案】**concept A1 提出、还要评审的；**【实现】**实现层面，concept A1 定；
   **【评审定】**2026-12-02 的小组评审裁定、concept A1 照着写入的。
-- **状态**：没有实现。经过一个 Opus agent 的校对（查有没有设计落下或走样；报告 `concept_search_rewrite_proofread_2026-12-02.md`，不提交），它的各条意见都已处理。
+- **状态**：搜索文件照第 3、4 节与 5.3、5.4 写出来了，在新类型层与 concept B1 的 reasoner 上加载、证得出（第 9 节开头）；第 10 节的测试只写了头几条，代码没有经过评审。
+  作者 2026-12-02 12:55:52 UTC 在 concept B1 的会话里要一项测量（在不扩展 record 的设计上，滥用 `concept_extraction` 时 `using`/`simp` 恶化到什么程度），它要搜索接在新类型层上，所以这份代码排到了最前。
+  计划本身：经过一个 Opus agent 的校对（查有没有设计落下或走样；报告 `concept_search_rewrite_proofread_2026-12-02.md`，不提交），它的各条意见都已处理。
   第 4 节、5.2 的算法读法与 5.5 经过小组评审（2026-12-02，Workflow `wf_f910d91e-d99`；裁定 `concept_search_section4_review_ruling_2026-12-02.md`，不提交）：
   照裁定改过之后通过，不动内核；改过的文字复看过一次（一个 Opus agent，2026-12-02），它指出的各处已改。4.5 评审定的"照常展开"由作者同日改定为按形式认。
   它所依据的设计已由方案评审通过（concept 0 的通知 9，2026-12-02）。
@@ -406,7 +408,10 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ## 9. 代码的改动与分工
 
-没有实现。次序：类型层与 B 区的表先改，搜索最后。
+次序：类型层与 B 区的表先改，搜索最后。
+做到哪里了（2026-12-02）：目录 `ai-artifacts/concept_A_prototype/noext_search/`（不提交）里有类型层与 package 的工作副本、concept B1 的 `concept_reasoner.ML` 与 `concept_fact.ML`、移植的 `concept_search.ML`，会话构建通过。
+搜索文件里写了的：下面"搜索文件"那一项的各条（`has_applicable_rule` 的新签名在内）与 5.3、5.4；内核没有改。
+没有写的：concept B1 的代码评审（裁定 C5）之后 `match_rule` 的参数次序与惰性的 `concept_distance`（取它的新文件时改）；第 10 节的测试除头几条之外；4.5 末条留给写代码时定的两点还照最简单的做法（等的是本分支上正在解的目标）。
 
 - **搜索文件 `concept_search.ML`（concept A1）**：
   - 目标的记录多一位"是不是形式那个目标"；`tell` 对它不再算形式；`key_term`、`served`、`solved`、`stands_under` 读这个目标自己的命题（4.3）。
@@ -443,7 +448,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ## 10. 测试
 
-没有写。要钉住的，至少：
+写了的（`noext_search/Search_Smoke.thy`）：方法 `concept_fact` 沿 major 链视图往上、在带 qualifier 的视图上、同一个结构上的一步、视图下面的假设、谓词 `concept`；经 simp 的 simproc；`[simp]` 假设的条件 `monoid ?S` 在 simp 里被搜索消掉；不成立的目标证不出；
+4.9 的例子（只登记 `abelian G ⟹ comm_monoid (group.monoid G)` 时证 `abelian G ⟹ concept (group.monoid G)`），它在只按形式匹配的那一版文件上证不出（跑过）。
+其余没有写。要钉住的，至少：
 - 设计 2.3 的两个例子（`comm_group (osub (osub G K1) K2)`、`comm_monoid (group.center (ring.add R))`）照写出来的样子证得出，按形式证不出。
 - 4.9 的例子；4.3 的继承（形式那个目标带条件的解不传上去）；4.7 的目标数。
 - 4.5 的两个例子（细节在评审的裁定 1.2 节）：
