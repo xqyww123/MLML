@@ -686,7 +686,7 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   concept B1 认了报告的 1.1 至 1.4（12:31:57 UTC）；1.6 的文案是草稿，由它报批（3.4）】：
   - 判据只有一条，就是 `[concept_intro]` 已经在做的那个检查：结论是不是一条 concept fact，并且它的结构项化成形式之后头上不是 schematic 变量。
     通过的引理只倒着用，写 `[concept_intro]`；第一个前提是 concept fact 而通不过的引理只向前用，写 `[concept_extraction]`。
-    第一个前提是 concept fact 的引理，没有一条两个 attribute 都收；
+    第一个前提是 concept fact 的引理，除了恰好是 `C ?S ⟹ D ?S` 的那一种（两个 attribute 都把它登记成用户的一行，下面），没有一条两个 attribute 都收；
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
     （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收，照旧：
     一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。）
