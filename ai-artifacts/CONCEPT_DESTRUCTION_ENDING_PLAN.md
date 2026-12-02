@@ -675,7 +675,9 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
     表的测试与核心自己的测试；第一轮变异检查 34 处全被抓到，其中 1 处只由与用例文件的比较抓到；
     提示的正文与原型的各种变异模式没有比。
     代码评审的裁决是改了就通过（`ai-artifacts/concept_B_ending_review_2026-12-01/round1/ruling.md`，不提交）：代码上的改动做了；
-    评审要的测试写了并通过，它没有采用的那个补法的两条除外；评审之后的变异体是 47 个，在跑；改动还没有送回复审。数字的出处与经过在记录文件。
+    评审要的测试写了并通过，它没有采用的那个补法的两条除外；评审之后的 47 个变异体全被抓到，应当通过的两个变体通过
+    （`ai-artifacts/concept_B_prototype/hook/mutants_end/results_2026-12-02.txt`）；
+    第二轮代码评审在跑，裁决将在 `ai-artifacts/concept_B_ending_review_2026-12-01/ruling.md`。数字的出处与经过在记录文件。
   - 没有的：`[concept_extraction]` 的新拒绝文案（要报他批）；计时；被上限拦下的工作接到 theory 层；5.7（随向前用的规则一起做）。
 - 探测的原型在小组的拷贝里：`ai-artifacts/concept_loop_detection_2026-11-29/iteration/work/final_reporter3/final_concept_intro_table.ML`，只在 cslh19 上构建、跑过。
   它相对原型加了 1846 行，其中很多是只为测量与变异检查用的开关。与不开探测比时间的测试不进回归测试。
