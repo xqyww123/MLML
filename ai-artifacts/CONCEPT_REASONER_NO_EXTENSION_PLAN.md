@@ -1,6 +1,6 @@
 # concept：不扩展 record 的设计下的 `concept_reasoner`（B 区）
 
-**本文件的地位**：concept B2 维护；代码归 concept B1。**实现没有提交，没有经过代码评审（第 16 节）。**
+**本文件的地位**：concept B2 维护；代码归 concept B1。**实现没有提交；移植经过了代码评审（第 16 节）。**
 状态：concept 0 对着设计、concept B1 对着代码各核过一遍；经过方案评审（2026-12-02，裁定 `ai-artifacts/concept_reasoner_plan_review_2026-12-02/ruling.md`，不提交），
 裁决是"改完所列各处即通过，改过的句子复核一遍即可"；所列各处已改，改过的句子由一个 agent 复核过，它指出的各处也已改。
 B 区的计划是为带 record extension 的设计写的；取消它的设计（`CONCEPT_NO_EXTENSION_PLAN.md`，下称**设计**，concept 0 维护）2026-12-02 经方案评审通过，
@@ -205,8 +205,14 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
    两个候选：每次激活都实例化、化成形式、存下（上面已批的写法）；或声明时登记成一条倒着用的规则（DC 计划 2.2）。第一版写前一个，后一个另做测量用的拷贝。
 2. **闸要不要加第三个条件**：作者在新类型层上量过之后，随激活的做法一起定（设计第 6 节第 14 项，入口计划 3.5 末）；
    候选由迭代小组给（`ai-artifacts/concept_less_extraction_iteration_2026-12-02/final_judgement.md`，不提交）。
-   已知的两个角落（concept 0，论证的）：header 的 `where` 映射的叶子在变量上也改写，只影响不带标记的项若也想过闸时；
-   左边只有普通常量的 `rewrites` 等式（`rewrites "units G0 = int_u"`）能让已批的闸在带标记的项上漏掉一条。闸写成一个函数，现在只装已批的两条。
+   已知的两个角落：
+   - header 的 `where` 映射的叶子在变量上也改写，而已批的闸看不见它，带标记的项因此被挡下、不存
+     【concept B1 2026-12-02 在移植上跑出来的，用例在 `ai-artifacts/concept_B_prototype/port/lists/Activation.thy`；本会话读到用例与它的预期输出】。
+     例：`concept 'a cfn = f :: "nat ⇒ 'a ring" + assumes "cring (f 0)"`，`concept zfn = q: "int cfn" where f = "λn. int.ring" + …`。
+     fact `cfn (zfn.q z)` 上存下 `cring int.ring`；带标记的 `comm_monoid (ring.monoid (cfn.f ?S 0))`（它的形式会挪成 `comm_monoid int.monoid`）
+     被闸挡下：项里没有实例常量，`zfn.q` 下面也没有节点的等式。`where` 把字段映到一整个结构（`where f = int.ring`）时视图有节点的等式，闸开着，看不出这一处。
+   - 左边只有普通常量的 `rewrites` 等式（`rewrites "units G0 = int_u"`）能让已批的闸在带标记的项上漏掉一条【concept 0，论证的】。
+   闸写成一个函数，现在只装已批的两条。
 3. **带标记而被闸挡下的项计不计入上限**：现行是计【concept B1 的细则，报过作者，他没有异议；结束计划第 2 节】。
    迭代小组的候选是"1 加化成形式或放进去的条数"；作者在新类型层上量过之后，连同上限的默认值一起定。它在代码里是一个参数。
 4. **声明时的遍历里，被补强换掉的项留不留在列表里**：已批的字面是留（"留下那次遍历找到的每一项"），今天的代码是去掉
@@ -331,7 +337,8 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
 - **实现没有提交。** `contrib/concept` 的 HEAD `834a9db` 是带 record extension 的代码。
 - concept B1 的移植 `ai-artifacts/concept_B_prototype/port/`（不提交）在本文件经过评审之后照它写了 `concept_reasoner.ML`，接在 concept A1 的新类型层的文件上，
   配了测试（`lists/`），看过的输出固定成了预期【concept B1 2026-12-02 报；本会话只读到这个目录、第 9 节那句文案在代码与预期输出里、下面第三项在代码里】。
-  它没有经过代码评审，不作依据。
+  它经过了代码评审，裁决是"改完即通过"（`ai-artifacts/concept_B_port_review_2026-12-02/ruling.md`，不提交）；所列的改动都在移植里、不改设计
+  【concept B1 2026-12-02 报；本会话只读到裁决的结论一句】。提交之前它不作依据。
 - 移植里在【实现】下作的选择【concept B1 报；随代码评审定】：
   - 头是 schematic 变量的条目在放进表的那一处就挡掉，所以 schematic 键下面没有条目，取条目只查目标自己的键；第 4 节的三种键里，目标仍有 schematic 键，只是它下面是空的。
   - 补强的每个输出带着"它是不是 base 事实"。
