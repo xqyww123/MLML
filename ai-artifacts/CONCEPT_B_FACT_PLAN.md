@@ -1603,40 +1603,35 @@ concept_fact stopped collecting alternative solutions after using concept_intro 
 concept_fact stopped collecting alternative solutions after using concept_intro rules 1 time, so the premises of the theorem it returns may not be the weakest and may thus be unprovable (increase it by "declare [[concept_fact_user_limit = 2]]")
 ```
 
-【2026-11-30：（三）的这份文档要换成新的稿子，新稿还没有报给作者；（四）的七种消息里 T1、T2 随检查去掉，T3 由撞上限的提示取代（一行，作者 2026-11-30 14:52:33 UTC 批了），
+【（四）的七种消息里 T1、T2 随检查去掉，T3 由撞上限的提示取代（一行，作者 2026-11-30 14:52:33 UTC 批了），
 T4 至 T7 照旧；另有探测到循环时的提示，作者 2026-11-30 13:20:52 UTC 批了。现行的都在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6、7、9 节。】
-（三）向用户讲 `concept_extraction_limit` 的文档【作者 03:40 UTC：「批准向用户讲 concept_extraction_limit 的文档」】：
+（三）向用户讲 `concept_extraction_limit` 的文档【concept B1 2026-12-02 定，在作者的委托下：他 2026-11-26 05:43:13 UTC
+「与测试、文档相关的，在不改变需求、设计、与我的决策的前提下，你可以自决」。它取代作者 2026-11-24 03:40 UTC 批的那一版与 2026-11-26 的改字；
+作者 2026-12-02 03:06:23 UTC 允许 concept B2 把它写进本文件（「两处都可以写」）。没有实现】：
 
 ```
 concept_extraction_limit (default 300)
-  The maximal number of inference steps that assumption destruction spends on one fact
-  that enters the context. Each concept fact that an extraction rule or the taking apart
-  of an instance derives counts as one step, and so does each further fact that extraction
-  rules are then applied to. The facts that follow from the definition of a concept alone
-  are not counted.
-  When the limit is reached, assumption destruction stops without a message and keeps
-  what it has derived. To obtain the rest, raise the limit and state the fact again.
+  How much work concept extraction does on one fact that enters the context or is declared
+  in a theory, before it stops.  Each concept fact that is found counts 1; one that the
+  context does not have yet counts 1 more for each fact that follows from the definition of
+  its concept.  Each further fact that extraction rules are applied to counts 1.  A step that
+  has begun is finished, so the count can pass the limit.  Nothing more is derived from a
+  proposition that is more than this many symbols larger than the fact.
+
+  When the limit is reached, concept extraction keeps what it has found and warns once for
+  the facts that came in together.  Prove a missing concept fact with the attribute
+  extract_concepts, or raise the limit and state the fact again; where the rules never come
+  to an end, every limit is reached.
+
+  Every extraction rule is applied wherever it matches: that the rules come to an end is up
+  to whoever declares them.  Where concept extraction can show that repeating a round of
+  rules would make larger and larger facts without end, it makes the round once, stops there
+  and shows the round in a warning.  To obtain the next round, prove the last fact of the
+  round with the attribute extract_concepts.
+
+  Inside simp and proof methods concept extraction says none of this unless
+  concept_extraction_trace is on.
 ```
-
-它与实际的数法（专题文件第 4A.3 节）有一处出入，concept B 向他说过：得到后续工作的激活结果、接着做的每一项也各数 1，这里没有提。
-
-【2026-11-26 改字，concept B 定】计数可以超出上限几步（正在做的一步做完：一条 fact 上适用的规则一起用，一个实例项的各部分一起拆出，专题文件第 4A.3 节），
-所以开头的"The maximal number"不准。concept B 05:07 UTC 把下面的改法给作者看了；
-他 05:43:13 UTC：「与测试、文档相关的，在不改变需求、设计、与我的决策的前提下，你可以自决」。现在的文字（改了第一句，加了一句）：
-
-```
-concept_extraction_limit (default 300)
-  The number of inference steps after which assumption destruction stops working on one
-  fact that enters the context. The extraction rules that apply to one fact are applied
-  together, so the count can pass the limit by a few steps. Each concept fact that an
-  extraction rule or the taking apart of an instance derives counts as one step, and so
-  does each further fact that extraction rules are then applied to. The facts that follow
-  from the definition of a concept alone are not counted.
-  When the limit is reached, assumption destruction stops without a message and keeps
-  what it has derived. To obtain the rest, raise the limit and state the fact again.
-```
-
-上一段说的那处出入仍没有写进文档（concept B 定：那是用户用不到的细节）。
 
 （四）assumption destruction 的 trace 的七种消息【作者 03:41 UTC：「批准 T1-T7 / 但需要一个 configuration option `concept_extraction_trace` 被打开时才 warn 否则正常情况下没有任何报警」】。
 配置项 `concept_extraction_trace`（11.3）关着时一条都不出。`‹…›` 是填进去的命题或数。
