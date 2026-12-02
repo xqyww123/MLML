@@ -128,10 +128,13 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - concept B1 登记视图条目的函数要两样【设计 2.3】：major parent 的视图列在 `info` 的 `views` 里；并标出这个视图没有不带条件的事实 `concept (C.P ?S)`。
   做法：`view` 记录的 `qualifier` 改成可有可无的，major parent 的视图是没有 qualifier 的那一个；它的 `concept_eq` 是 `concept (C.P ?S) = concept ?S`。
   声明用的 `item` 里不为 major parent 另设一种：major parent 照旧由 `declare` 的 `parent` 参数给。
-  设计 2.3 留给实现定的"`Major` 与 `View` 并成一种还是两种都读"照此定：两层都并成一种。类型层的 `views` 里列着 major parent 的视图（没有 qualifier）；
-  包的分量的种类 `Major` 并进 `View`，`View` 的 qualifier 同样可有可无（A 区声明计划里写）。
+  设计 2.3 留给实现定的"`Major` 与 `View` 并成一种还是两种都读"照此定：凡是有视图的 major parent，两层都算作视图。类型层的 `views` 里列着 major parent 的视图（没有 qualifier）；
+  包的分量的种类里，拥有类型的 concept 的 major parent 那条合取是 `View`，`View` 的 qualifier 同样可有可无（A 区声明计划 2.2 里写）。
+  refinement 的 major parent 与它同一个类型，没有视图，那条合取说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（方案评审的裁定写的是"`Major` 并进 `View`"，没有分出这一种；concept A1 对着 `concept_package.ML:219-224`、`:388` 补的）。
   concept B1 登记视图条目时，规则取自包的各个 `View` 分量（major parent 的在内），事实 `concept (C.q ?S)` 取自类型层的 `views`、跳过没有 qualifier 的那一个。
-  `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处随之把 major parent 的合取当作视图的那一条，由视图的规则管；这一处归 concept B1 核。设计 2.3 那一句由 concept 0 照此改。
+  `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处，随之把 major parent 的合取与别的视图的合取同样对待。
+  怎样对待归 concept B1，不归本文件：今天的代码把视图的规则管得到的合取留在列表外（concept B1 2026-12-02 核过，对 major parent 的也成立）；
+  设计 5.13 要视图的合取（major parent 的在内）留在列表里、带标记，激活时只在形式被挪动的地方存下；激活最终怎么做由新类型层上量到的时间定（第 13 节）。
   今天 `add_view_entries`（`concept_reasoner.ML:2582-2593`）把每个视图的定理都做成 `concept (C.q ?S)` 的安全条目，对没有 qualifier 的那一个不能这样做；这一处归 concept B1 改。
 
 **读取结构的代码里的 major parent 的视图**：它与带 qualifier 的视图是同一种常量（设计 2.2），在 `Kinds` 里记作同一种，`dest_head`、`dest_view`、`skeleton`、`whole`、`hidden_field` 照样认得它。
@@ -297,7 +300,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
   `key_of`、`concept_holds`、`header_context` 的调用处随上面那张表；`add_view_entries` 与 `declare_activation`（第 5 节）；`match_rule` 靠截断转换的一支整个删去。
-- `concept_package.ML`（A 区声明计划）：`dest_written` 里认 `_scheme` 的一支；`View.more` 的填法（`:155`）；分量的种类 `Major` 并进 `View`（第 5 节）；谓词的定义；`C.equality`；
+- `concept_package.ML`（A 区声明计划）：`dest_written` 里认 `_scheme` 的一支；`View.more` 的填法（`:155`）；拥有类型的 concept 的 major parent 那条合取的种类从 `Major` 改成 `View`（第 5 节）；谓词的定义；`C.equality`；
   随去掉的各项一起没有的：调 `add_derived_congs`（`:440`）、`mk_truncate`（`:448`）的地方，与它自己定义的 `truncation_equation`（`:344-345`）；字段名的检查只留 `equality` 一种（第 3 节）。
 - `concept_instance.ML`（concept C）：今天只读 `instance` 的 `name`、`concept`、`family` 与 `instances`、`get_info`、`the_info`，这些不变；
   新的命令另要 `define_instance` 的两种参数与认出的来源（6.3）、`source_equation`、`名字: "t"` 的等式（6.4）与读 `rewrites` 时的那一步（6.4 末条）。
