@@ -1035,7 +1035,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   在结论里查的那一遍只读引理的文字（β-η 范式），不做推理，不拆规则的前提，不找循环。
   要化出结论的形式的有两处（下面的第 1 步与选提示），照 `[concept_intro]` 的 `check_rule` 跑一次 selector Simpset。
 - 它排在 3.4 的九句拒绝之后，只在 theory 里做（证明里写 `[concept_extraction]` 本来就报错）。次序与结果：
-  1. 先看结论是不是这样一条 concept fact：它的结构项化成形式之后头上是 schematic 变量，而这个变量不在第一个前提里。
+  1. 先看结论是不是这样的：它自己，或沿 `⟶` 的右边与 `∀` 一路打开到头，是一条 concept fact，
+     这条 concept fact 的结构项化成形式之后头上是 schematic 变量，而这个变量不在第一个前提里（它在后面的某个前提里）。
      是的话两个模式下都报错（下面"证明得了、两个模式下都报错的"）。
   2. 否则得到三种结果之一：
      - 接受：照用户标的登记，是 extraction rule、向前用的规则还是一条 entailment，照 3.5 的表。
@@ -1157,8 +1158,12 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     第一个前提是关系时同样成立【concept B1 2026-12-02 读移植的代码并跑过，`ai-artifacts/concept_B_prototype/port/corner4/Head.thy`，不提交】：
     `sg ?J ?G ⟹ iso ?G ?K ⟹ group ?K` 配上交过来的 `sg J G`、`iso G K`，`group K` 没有条目，查找表里只有那两条关系，`concept_fact` 与 `simp` 都证不出；
     把含 `?K` 的关系写在前面（`iso ?G ?K ⟹ sg ?J ?G ⟹ group ?K`）就存下 `sg ?J G ⟹ group K`，两个都证出。所以这一种不分第一个前提是什么，都报错。
-    没有核过、所以不在这一种里的：结论打开之后里面才是这样一条 concept fact 的（`grp ?G ⟹ iso ?G ?H ⟹ (P ⟶ grp ?H)`）。
-    照道理它同样给不出东西（`mp` 打开之后产物的头还是 schematic 变量），但没有人跑过；它照两个模式。
+    结论打开之后里面才是这样一条 concept fact 的也在这一种里【concept B2 2026-12-02 照原则定；concept B1 跑过，同一目录的 `Head2.thy`、`Head3.thy`】：
+    `sg ?J ?G ⟹ iso ?G ?K ⟹ P ?J ⟶ group ?K`、`… ⟹ Q ?K ⟶ group ?K`、`… ⟹ ∀x. x ∈ ?J ⟶ group ?K` 三条，交过来相应的 fact 之后
+    `group K` 都没有条目，查找表里只有交过来的那几条，`concept_fact` 与 `simp` 都证不出；结构在第一个前提里的对照 `sg ?J ?G ⟹ P ?J ⟶ group ?G` 存下一条、证得出。
+    决定它的是同一处代码（一条产物的结构项头上是 schematic 变量时什么都不放）。
+    跑过的只是：在证明的上下文里、第一个前提是关系、打开一层。打开多层、`∀x∈A`、theory 层与第一个前提是 concept fact 的，是读同一处代码推的；
+    concept B1 写这项检查时各补跑一例。
 - **证明不了、照两个模式的**：检查不接受的其余一切引理。例如下面三种：
   - 第一个前提不是 concept fact 的。它今天就是向前用的，拒绝它会丢目标。例：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
     结论里有第一个前提没有的变量的 `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`；
@@ -1252,7 +1257,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，项是 `"normalizer ?G ?H"`；
     第二句 `Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
   - `incl_subgroup`：`… containing a variable that its first premise does not contain: ?I.` 接着同一句 `Use your rule as an ordinary lemma instead: …`
-- 两个模式下都报错的那一种（结论的结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
+- 两个模式下都报错的那一种（结论或它打开到头的那条 concept fact，结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
   （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
 - strict mode 的报错里不提 `concept_strict` 这个 option【concept B2 的建议，没有批】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
@@ -1271,6 +1276,10 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    它与上面同态的像那一条是同一种缺口。
 6. `[concept_extraction]` 要不要有 `del`，像 Isabelle 的 `[simp del]`（新评委的裁决末尾提的）。没有设计，没有人要过。
    有了它，flex mode 下的人可以撤掉库里一条自己不想要的规则；这条规则已经存下的结果不会跟着撤（2.3）。
+7. 结论自己的 `∀` 绑定的变量当结构的规则（`sg ?J ?G ⟹ ∀K. group K`，或更像样的 `P ?G ⟹ ∀K. K ∈ subs ?G ⟶ group K`）。
+   那一遍不把被绑定的变量算作查出，所以它被接受；向前用时 `∀` 打开之后产物的头是 schematic 变量，什么都给不出
+   【concept B1 跑过头一例：声明不报什么，没有条目】。照原则它该进"两个模式下都报错"的那一种，但它没有可以挪到前面的前提，要另拟一句文案；
+   只跑过那一例。随文案一起定。
 
 ---
 
