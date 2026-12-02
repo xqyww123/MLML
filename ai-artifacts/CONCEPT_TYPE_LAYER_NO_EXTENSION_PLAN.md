@@ -434,6 +434,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 
 没有核实的：
 1. 节点的等式（第 7 节）：它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里（自动导入的代码还没有接上）；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
+   前一问的一个旁证，concept A1 自己没有测：concept B1 2026-12-02 把它的 `concept_reasoner.ML`（草稿，没有经过代码评审）接在工作副本 18:45 的两个文件上，
+   在小 theory 上看到 `ring`、`module`、`module_hom` 与 hom 塔的激活列表的大小与清点报告相同（3、6、10；2、5、8、11），即造列表时节点的等式已经生效。
 2. 6.5 的各层来源：一层的情形构建通过（`Node_Test`）。
    路径穿过映射了叶子的视图时证不出：`ee = od: "'a order" + v: "'a ordered_group" where ord = od` 的实例写 `v = int.og`，报 "Tactic failed"（代码评审时实测）。
    原因是这种来源逐个叶子比较着证；要改成由节点的等式与已存的来源做一次同余推出，没有试。
