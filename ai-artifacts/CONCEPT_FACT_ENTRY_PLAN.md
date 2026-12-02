@@ -152,6 +152,8 @@
     像 `[concept_intro]` 对它的规则拆出的东西已经做的那样（第 2 节）。
     例：声明了全局实例 `int_add` 之后写 `lemma evens_sub [extract_concepts]: "subgroup evens int_add"`，
     拆出的 `group (int_add⦇carrier := evens⦈)` 之类的 concept fact 存进 theory，之后每个证明里都可用。
+    这个例子拆得出那一条，靠的是"子群自己是群"这种造了东西的引理被向前用；3.6 的 strict mode 下那种引理不是 extraction rule，这个例子就拆不出它，
+    那时在目标处倒着证，条件 `subgroup evens int_add` 由下面说的 `[simp]` 给。
     与证明里的三点不同【concept B1 15:28 UTC 对他说的，他答的「3. 好」连着它们】：定理里不是 concept fact 的部分不记（theory 层没有查找表；要消条件用得上，照惯例标 `[simp]`）；
     存下的条目按声明处的上限定，撞上限时在声明处给 warning（被上限拦下的那部分以后怎样补，是 3.3 第 4 项：作者 15:48:29 UTC 定了要补）；locale 里的定理有与 `[concept_intro]` 相同的限制。
     theory 层的上限与这条 warning 还没有代码，随停机的真实实现来；在那之前这样的定理的拆没有上限【concept B1 2026-11-30 18:02 UTC 对他说了】。
@@ -305,7 +307,7 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - "存下的不重做"的例外有两个：向前用的规则，声明时对已经存下的条目补上它的结果（3.5）；`rewrites` 等式，声明时补全（2.5）。
   两个都不重做早先的激活，只给早先存下的条目添新的条目。
   第三个例外是候选：一条 `[concept_intro]` 的、结论是关系的引理登记时存下的东西，由后来声明的 extraction rule 补全。
-  作者不反对，条件是代价只付一次；它随"包要不要另存这种定理"一起定（3.6"没有定的"第 5、6 项）。
+  作者不反对，条件是代价只付一次；它随"包要不要另存这种定理"一起定（3.6"没有定的"第 6、7 项）。
 - 一个 `context … begin … end` 块打开时由它的 `assumes` 放进上下文部分的东西，不会补上块里后来声明的 extraction rule 的结果，向前用的规则在内（3.5"事实"）。
 
 ### 2.4 没有定的
@@ -690,8 +692,9 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     通过的引理只倒着用，写 `[concept_intro]`；第一个前提是 concept fact 而通不过的引理只向前用，写 `[concept_extraction]`。
     第一个前提是 concept fact 的引理，除了恰好是 `C ?S ⟹ D ?S` 的那一种（两个 attribute 都把它登记成用户的一行，下面），没有一条两个 attribute 都收；
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
-    （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收，照旧：
-    一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。）
+    （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收：
+    一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。
+    3.6 的检查启用之后，`[concept_extraction]` 在它上面 flex mode 报警、照旧登记，strict mode 报错。）
   - **`C ?S ⟹ D ?S` 这一种形状：方向改成记成用户的一行、由搜索来查，不作向前用的规则**【作者 2026-12-01 16:21:29 UTC：「…1 和 3 方向上同意…」，第 3 件；上面】。
     做法照审查全部设计的那份报告 2.2【没有定细节，没有实现】：用户的行另存一项 theory 数据（合并时取并），不写进 `concept_entailment`；
     只在搜索的匹配判断"条目的 concept 给不给出目标的 concept"的那一处读；距离是经定义的行与用户的行的最短路，每步 1；别的读 `concept_entailment` 的地方只读定义的行。
@@ -766,7 +769,7 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     | 结论是 concept fact，说第一个前提里的一个结构变量，上一行之外的（`fdc`、`pg`） | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
     | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用 |
     | 结论是 concept fact，说一个第一个前提里没有的变量（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`） | 拒绝，已批的文案 | 拒绝（新文案） |
-    | 第一个前提不是 concept fact（`sub ?C ?H ?G ⟹ ?C ?H`） | 照旧 | 普通的 extraction rule，照旧 |
+    | 第一个前提不是 concept fact（`sub ?C ?H ?G ⟹ ?C ?H`） | 照旧 | 普通的 extraction rule；3.6 的检查不接受的，flex mode 报警、strict mode 报错 |
 
   - 结论以常量开头的引理倒着用就够：搜索按那个常量找得到规则，每一层都证得出（`cgrp (center (center G))` 由 `center_comm` 用两次证出，不转圈，没有 warning）；
     规则登记时结论已经被拆过一次，结论的列表给出的东西带着规则的前提存下了（2.2），所以结论的部件也证得出。
@@ -959,7 +962,8 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 
 **在另一个小组里的**（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，不提交；它把"关于关系的引理怎样拆、simp 的前提怎样处理"与"标错的检查"合成一个设计）：
 - "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：现在的代码里交给包的每个入口都会把 fact 拆开，simp 每次调用都把它假设的前提拆一遍、不管选项。
-- 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：查出之后怎么办已定，写在 3.6；检查的各条判法没有逐条批。
+- 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：查出之后怎么办的主体已定，写在 3.6；
+  其中等作者答的在它的"没有定的"里；检查的各条判法没有逐条批。
 
 没有定的：
 - 上面的代价。
@@ -983,9 +987,11 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   陈述在视图上的 `[concept_intro]` 规则只在化简与实例化不可交换的地方才存（裁决的原话：One framework, two storage policies）。
 - concept 的不带前提的子句的结论要不要成为手上的 fact（条件计划第 8 节第 1 项），与这里一起问。
 
-### 3.6 `[concept_extraction]` 标在检查不接受的引理上：严格模式与宽松模式
+### 3.6 `[concept_extraction]` 标在检查不接受的引理上：strict mode 与 flex mode
 
-**本质**：包在声明处判断一条引理该不该向前用。判出不该的，对工具是报错，对人只是报警、照旧向前用。没有实现。
+**本质**：包在声明处判断一条引理该不该向前用。判出不该的，在 strict mode 下报错、不登记，在 flex mode 下报警、照旧向前用。
+两个模式的名字照作者的叫法。flex mode 是默认；TAT、AoA 和建在迁移库上而没有切回去的 theory 在 strict mode 下。
+第一个前提是 concept fact、结论是结构项以常量开头的 concept fact 的引理不随模式变：两个模式下都报错（3.5）。没有实现。
 
 **检查**是合并小组最终设计的第 1 节（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）：
 - 只读引理的文字。extraction rule 的结论只许说它的第一个前提已经含有的东西：
@@ -998,66 +1004,125 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 "否则"说的是他当天令启动的一个新的评委没有被"报错、不给 flag"说服（12:21:15 UTC「…你能说服了 Opus agent 评委吗？现在就启动一个崭新的评委」，
 12:22:17 UTC「如果新启动的 agent 被说服了我就接受，采纳你的建议」）；评委的裁决是它对工具成立、对人不成立
 （`ai-artifacts/concept_extraction_refusal_judge_2026-12-02/ruling.md`，不提交）】：
-- 包有一个 configuration option，两个模式。**宽松模式**：声明处报警，引理照旧向前用。**严格模式**：声明处报错，什么都不登记。
-- 默认是宽松模式【12:27:17 UTC，对"默认是宽松模式"：「1. 没错」】。
-- TAT 与 AoA 在严格模式下工作【同一条，对"AoA 在哪个模式下工作"：「2. 那肯定是 strict 啊！」】。
-- 严格模式在 TAT 的 preliminary theory（`contrib/Theory-Agent-over-Trees/Isabelle_Std/TAT_Std/TAT_Std.thy`）里用一句声明打开
-  【同一条：「4. 在 boost strap theory 上设」。本会话问他时写明了后果：在迁移出的 theory 里写声明，导入这个库的所有 theory 都带上严格模式】。
-  所以迁移出的库和导入它的 theory 都是严格模式；人要宽松模式，在自己的 theory 里写一句声明切回去。
-  `TAT_Std` 为这句声明要导入 `Concept`（`CONCEPT_TAT_NOTES.md` 里"不必为此导入"一句随之作废）。
-- 选项的名字由本会话草拟、他批【同一条：「3. 请你草拟」】。草稿：布尔选项 `concept_strict`，默认 `false`。没有批。
-- 给 TAT 的接口有两样：这个选项；一个导出的函数，对一条引理答出检查的结论（该标哪个 attribute，或都不合适）连同文案。
+- 包有一个 configuration option，两个模式。**flex mode**：声明处报警，引理照旧向前用。**strict mode**：声明处报错，什么都不登记。
+- 默认是 flex mode【12:27:17 UTC，对本会话的"默认是宽松模式"（本会话当时把 flex mode 写作宽松模式，把 strict mode 写作严格模式）：「1. 没错」】。
+- TAT 与 AoA 在 strict mode 下工作【TAT 是上面 12:24:13 的原话；AoA 是 12:27:17 UTC，对"AoA 在哪个模式下工作"：「2. 那肯定是 strict 啊！…」】。
+- strict mode 在 TAT 的 preliminary theory 里用一句声明打开【12:27:17 UTC：「4. 在 boost strap theory 上设」。它答的是本会话 12:25:38 UTC 的第 4 点：
+  "TAT 怎样设这个模式：从外面设，还是在迁移出的 theory 里写声明。写声明的话，导入这个库的所有 theory 都会带上严格模式。这一点由我和 TAT 那边定，倾向从外面设"】。
+  他说的 "boost strap theory" 读作 `contrib/Theory-Agent-over-Trees/Isabelle_Std/TAT_Std/TAT_Std.thy`，是本会话的读法
+  【12:29:05 UTC 连同下面三个后果告诉了他，他没有另说】：
+  - AoA 经 TAT 工作时从 `TAT_Std` 继承 strict mode。
+  - 迁移出的库也建在 `TAT_Std` 上，所以库和导入它的 theory 都是 strict mode；人要 flex mode，在自己的 theory 里写一句声明切回去。
+  - `TAT_Std` 为这句声明要导入 `Concept`（`CONCEPT_TAT_NOTES.md` 第 20 节里"不必为此导入"一句随之改了）。
+- 代价：
+  - 迁移出的库里，检查不接受的引理不向前用，所以合并小组设计第 6 节列的损失在这种库上的证明里照样出现；
+    人把某条引理再声明成向前用，要先切回 flex mode，换一句报警【本会话 12:25:38 UTC 对他说了】。
+  - 建在迁移库上的人默认在 strict mode 下，自己标错时读到的是报错；`TAT_Std` 导入 `Concept` 给不用 concept 的 forest 带来多少开销，没有量过
+    【评审的裁判指出；本会话 13:28:57 UTC 报给了他】。
+- 选项的名字由本会话草拟、他批【12:27:17 UTC：「3. 请你草拟」】。草稿：布尔选项 `concept_strict`，默认 `false`。没有批。
+- 给 TAT 留的接口：他说的是这个 option。合并小组设计里给工具用的那个导出函数（对一条引理答出检查的结论：该标哪个 attribute，或都不合适；连同文案）照留
+  【concept B2；12:25:38 UTC 对他说了"照留，它就是给 TAT 留的接口的另一半"，他没有另说】。
 
-**各类引理的待遇**【作者 12:52:12 UTC，引着"第一类：两个模式下都报错，不变；第二类：严格模式报错，宽松模式报警"：
-「我不反对，但建议进一步深思，建议 run Opus agent team；如果你认为你深思够了，我不反对通过此议案」。照他说的由一个评审小组看过，
-裁决 `ai-artifacts/concept_strict_mode_review_2026-12-02/ruling.md`（不提交）：这个区分站得住，另留给他两个问题（下面"没有定的"第 1、2 项）】：
-- 第一个前提是 concept fact、结论是结构项以常量开头的 concept fact（`center_comm: grp ?G ⟹ cgrp (center ?G)`）：两个模式下都报错，提示改用 `concept_intro`。
+**本节改的决定**（照合并小组设计的检查列，检查的各条判法逐条批时这张单子随之变；原话在所指的地方）：
+- 2026-11-22 02:58 UTC「是的上面四样撤掉」里的"结论里不许出现实例常量"（DC 计划第 4 节"声明时的检查"一块开头）：
+  检查给 extraction rule 的结论加上另一种限制，不许有常量在第一个前提的东西之上造出来的项。不含变量的项（实例常量在内）与"把变量作用在参数上"仍许。
+- 2026-11-23 04:31 UTC「好」（"结论比前提小"的检查不加，bypass 标记不做；DC 计划 4A.1）：现在加的是只读文字的另一种检查。
+  他当时不加的理由是那项检查会拒掉 `sub group ?H ?G ⟹ sub group (?G.normaliser ?H) ?G`；这条引理现在也不被接受：flex mode 报警、照旧向前用，strict mode 报错。
+  他 2026-11-21 15:56 提的强行声明的 flag，本节的设计里没有；要不要，他没有单独说【concept B2 的读法：不加。人的出路是 flex mode；工具正是要被挡住的】。
+- 2026-11-29 04:03:35 UTC「…就所有用户 rule 都进行拆解，只使用宽度限制来约束停机」与 06:25:09 UTC「…停机检查尽力而为但不能牺牲功能…」（结束计划第 2 节）：
+  strict mode 下有些用户的规则在声明处被拒绝。flex mode 下没有一条规则因为这个检查被拒绝。
+- concept B1 在他 2026-11-30 12:31:35 UTC「交给你自决了」之下定的"声明一条 extraction rule 时不拆它的前提，不给 warning，也不给诊断"（结束计划第 2 节）：
+  声明处现在有报警或报错。声明时仍不拆规则的前提、不找循环：检查只读文字。
+- 3.4"extraction rule 的形状"里的"结论里的变量要出现在某一个前提里，不限于第一个"：只出现在后面的前提里的变量不被接受
+  （下面 `incl_subgroup` 的 `?I`）；flex mode 报警，strict mode 报错。
+- 3.5 的"第一个前提是关系、结论以常量开头的引理…两个 attribute 都收，照旧"【concept B1 在他 2026-12-01 12:28:54 UTC 的委托下定】：
+  `[concept_extraction]` 在它上面 flex mode 报警、strict mode 报错。3.5 的那一句与表的末行已照此写。
+- 他对"没有定的"第 1 项答"是"的话，还收窄 3.5 的"结论不是 concept fact 的那一种允许向前用"（那一项里写着）。
+
+**各类引理的待遇**：
+- 照上面他 12:24:13 的话，检查不接受的引理在 flex mode 下报警、照旧向前用，在 strict mode 下报错。不照这一句的只有下面一种，另有一种等他答。
+- 两个模式下都报错的一种：第一个前提是 concept fact、结论是结构项以常量开头的 concept fact（`center_comm: grp ?G ⟹ cgrp (center ?G)`），提示改用 `concept_intro`。
   这是 3.5 里他 2026-12-01 12:48:20、13:32:08 UTC 定的，不变。
-  站得住的依据【评审的裁判，本会话核过代码】：今天的 `check_extraction` 拒绝一切第一个前提是 concept fact 的引理（"cannot have a concept fact as its premise"），
-  所以这类引理从没有向前用过，拒绝它不会丢掉今天证得出的目标；照他的标准（"原来靠向前推才证得出的目标"证不出了才是误杀）它不是误杀。
-- 第一个前提不是 concept fact、检查不接受的（`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
-  `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`）：宽松模式报警、照旧向前用；严格模式报错。
-  这类引理今天是向前用的，对人拒绝它会丢目标（评委的例子：`ghom ?G ?H ?h ⟹ subgroup (?h ` carrier ?G) ?H` 在 simp 已经改写了 `carrier` 的实例上倒着对不上）。
-  宽松模式下包不另外替用户登记别的东西；两种用法都要的人把两个 attribute 同写【concept B2；评审看过的写法，作者没有单独说】。
-- 检查接受的：两个模式下照今天收。结论是关系、没有造东西的引理在内
-  【作者 13:25:32 UTC：「`normal ?N ?G ⟹ subgroup ?N ?G` 用户想标注 [concept_extraction] 的话是合理的是可以的啊」】。
+- 等他答的一种：第一个前提是 concept fact、不属于上一条、检查又不接受的（"没有定的"第 1 项）。strict mode 下它怎样答都是报错。
+- 他看过的写法【12:52:12 UTC，引着本会话 12:45:35 UTC 的"第一类：两个模式下都报错，不变；第二类：严格模式报错，宽松模式报警"：
+  「我不反对，但建议进一步深思，建议 run Opus agent team；如果你认为你深思够了，我不反对通过此议案」】。
+  那里"第一类"是上面两个模式下都报错的那一种；"第二类"写的是"第一个前提是关系、结论以常量开头"，
+  例子 `sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`。
+- 照他的建议由一个评审小组看过（裁决 `ai-artifacts/concept_strict_mode_review_2026-12-02/ruling.md`，不提交）。
+  裁决：评审的对象照当时的写法没有达到验收标准（五条里三条不满足）；改完所列各处、他再答两个问题（"没有定的"第 1、2 项），达到。
+  两个模式下都报错的那一种与别的引理待遇不同，裁判判站得住。
+  本会话 13:28:57 UTC 把各条意见和打算怎样处理报给了他，他还没有答（"没有定的"第 4 项）。下面两条出自裁决，没有经他同意：
+  - "第二类"改写成"第一个前提不是 concept fact、检查不接受的"。比他看过的写法多说到三种：
+    前提里没有结构的引理（`exact_seq (?G # ?K # ?l, ?g # ?q) ⟹ exact_seq (?K # ?l, ?q)`）；
+    结论里有第一个前提没有的变量的（`incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`）；
+    结论是关系、造了东西的（`ghom ?G ?H ?h ⟹ subgroup (?h ` carrier ?G) ?H`，同态的像是子群）。
+    这三种在他 12:24:13 的话之下本来就是 flex mode 报警、strict mode 报错；改写只是把话说全【concept B2 的读法】。
+  - 两个模式下都报错的那一种站得住的依据，换成裁判的【本会话核过代码】：
+    今天的 `check_extraction` 拒绝一切第一个前提是 concept fact 的引理（"cannot have a concept fact as its premise"），
+    所以那一种引理从没有向前用过，拒绝它不会丢掉今天证得出的目标；照他的标准（"原来靠向前推才证得出的目标"证不出了才是误杀）它不是误杀。
+    别的检查不接受的引理今天是向前用的，对人拒绝它会丢目标（评委的例子：上面同态的像那一条，在 simp 已经改写了 `carrier` 的实例上倒着对不上）。
+- flex mode 下包不另外替用户登记别的东西【concept B2，12:45:35 UTC 对他说了；评审看过，他没有单独说】。
+  两种用法都要的人把两个 attribute 同写；这只对 `[concept_intro]` 今天收的引理成立（结论是结构项以常量开头的 concept fact，如 `sg_group`）。
+  结论是关系的引理与结论里有新变量的引理，`[concept_intro]` 今天不收。
+- 检查接受的：两个模式下照今天收。结论是关系、没有造东西的引理在内【作者 13:25:32 UTC，对本会话 13:23:48、13:24:41 UTC 的建议
+  （`[concept_extraction]` 只收结论里有 concept fact 的引理，结论是关系的由用户标 `[simp]`、`[intro]`）：
+  「不是。…`normal ?N ?G ⟹ subgroup ?N ?G` 用户想标注 [concept_extraction] 的话是合理的是可以的啊」】。
 
-**结论是关系的引理，证条件时归 simplifier**【已定：作者 2026-12-02】：
+**关系之间的蕴含（`normal ?N ?G ⟹ subgroup ?N ?G` 这样的引理）：证条件是 simplifier 的事**【已定：作者 2026-12-02】：
 - 证一个不是 concept fact 的条件（如 `subgroup t u`）是 condition solver 的事。它的引擎是 Isabelle 的 simplifier（先在手上的 fact 里查，再 `asm_full_simp_tac`），
   不是 `concept_fact` 的搜索【13:20:41 UTC：「condition solving 用的是什么引擎？跟 concept_fact 有半毛钱关系？」】。
-- 所以 `normal ?N ?G ⟹ subgroup ?N ?G` 这样的引理要在证条件时起作用，用户标 `[simp, intro]` 就够
+- 所以这样的引理要在证条件时起作用，用户标 `[simp, intro]` 就够
   【13:22:05 UTC：「既然是用 simplifier，你把 `normal ?N ?G ⟹ subgroup ?N ?G` 注册成 simp, intro 不就够了吗？」】。
-  condition solver 用的 simpset 是上下文的 simpset 加手上每条 fact 的规则 `F ≡ True`，标了 `[simp]` 的引理就在里面（本会话读的代码，没有跑过）。
-- 包不为关系之间的蕴含加表，也不加别的机制：那不归 `concept_fact` 管
+  condition solver 读的是 `[simp]`：它用的 simpset 是上下文的 simpset 加手上每条 fact 的规则 `F ≡ True`（本会话读的代码，没有跑过）。
+  `[intro]` 它不读，那是给用户自己的 `auto`、`blast` 用的。
+- 包不为关系之间的蕴含加表：那不归 `concept_fact` 管
   【13:04:38 UTC：「关系之间蕴含甚至连 concept intro rule 都不是，你是要扩展 the concept_fact engine 吗？」；
   13:21:09 UTC，对"在 concept 包里加一张表记关系之间的蕴含、这种引理不再向前用"：「…这他妈都不是同一套引擎负责的东西」】。
-- 两种标法各归各的引擎：`[concept_extraction]` 让 assumption destruction 向前用它，`[simp, intro]` 让 simplifier 证条件时用它；用户可以只标一种，也可以都标。
-- 设计不得让"证一个条件"依赖某条引理被向前用【12:50:57 UTC，对"声明晚了要不要补全"那一问的问法：「首先你这里再次犯了过度依赖 concept_extraction 的错误！」】。
+- 用户把它标成 `[concept_extraction]` 也合理，照收（上面"检查接受的"一条里他 13:25:32 的话）。
+  两种标法各归各的引擎：`[concept_extraction]` 让 assumption destruction 向前用它，`[simp]` 让 simplifier 证条件时用它；用户可以只标一种，也可以都标。
+  包不为这种引理另加东西，也不禁它【这两句是 concept B2 13:26:05 UTC 对他说的，他没有另说】。
+- 他的批评【12:50:57 UTC，对"声明晚了要不要补全"那一问的问法】：「首先你这里再次犯了过度依赖 concept_extraction 的错误！」。
+  本会话由此的读法【13:26:05 UTC 对他说了，他没有另说】：证条件是 simp 的事，设计不该靠某条引理被向前用来保证它。
+- 把这个道理推到别的结论是关系的引理上（造了东西的，如 `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`），是本会话推的，不是他说的；
+  包为它们做不做事在"没有定的"第 6 项。
 
 **没有定的**：
-1. 评审留给作者的第一问：第一个前提是 concept fact、不属于上面第一类、检查又不接受的引理
-   （`grp ?G ⟹ normal_sub (center ?G) ?G`；写在 concept 的块里、造了东西的关系引理，块导出之后它的第一个前提是 concept fact），
-   是不是两个模式下都报错。裁判与本会话建议是：今天的代码就拒绝它们；严格模式下怎样答都是报错。
-   答"是"收窄 3.5 里"结论不是 concept fact 的那一种允许向前用"（concept B2 在他 2026-12-01 12:39:27 UTC 的委托下定的，没有实现过）。
-2. 评审留给作者的第二问：除了 `TAT_Std` 里那一句，TAT 是否在每个 forest theory 的 `begin` 之后都写一句打开严格模式的声明。裁判与本会话建议是。
-   起因【本会话核过 `Pure/context.ML` 与 TAT 的 `model.py`】：Isabelle 算一个 theory 的 parent 时丢掉被别的导入包含的导入；
-   一个 configuration option 在合并时取第一个 parent 明写的值。所以 forest 里的 theory 导入一个人写的、明写了宽松模式、建在迁移库上的 theory 时，它是宽松的，
-   工具标错的引理只得一句报警。答"否"的两条路：接受这个洞；或 `TAT_Std` 挂一个在它下面每个 theory 开头都设严格模式的钩子，
-   那样人写的"切回宽松"只在写它的那一个 theory 里有效。
+1. 评审留给作者的第一问：第一个前提是 concept fact、不是上面两个模式下都报错的那一种、检查又不接受的引理
+   （`grp ?G ⟹ normal_sub (center ?G) ?G`；写在 concept 的块里、结论是关系、造了东西的引理，块导出之后它的第一个前提是 concept fact），
+   是不是两个模式下都报错。裁判与本会话建议是：今天的代码就拒绝它们，不丢今天证得出的东西；strict mode 下怎样答都是报错。
+   答"是"的代价：比他 12:24:13 说的"只是报警"多出一种报错；它也收窄 3.5 里"结论不是 concept fact 的那一种允许向前用"
+   （concept B2 在他 2026-12-01 12:39:27 UTC 的委托下定的，没有实现过）。
+   答"否"：这种引理在 flex mode 下向前用；合并小组的设计里 `[concept_intro]` 也收它，
+   3.5 的"第一个前提是 concept fact 的引理没有一条两个 attribute 都收"对它不再成立。
+2. 评审留给作者的第二问：除了 `TAT_Std` 里那一句，TAT 是否在每个 forest theory 的 `begin` 之后都写一句打开 strict mode 的声明。裁判与本会话建议是。
+   起因【本会话核过 `Pure/context.ML`、`Pure/config.ML` 与 TAT 的 `model.py`】：Isabelle 算一个 theory 的 parent 时丢掉被别的导入包含的导入；
+   一个 configuration option 在合并时取第一个 parent 明写的值。所以一个 forest theory 的第一个或唯一的 parent 是一个人写的、明写了 flex mode、
+   建在迁移库上的 theory 时，它是 flex mode，工具标错的引理只得一句报警。
+   答"是"：每个 forest theory 不论导入什么都是 strict mode；这一行由 TAT 写头部的那一处代码加，agent 写不了也删不掉（裁判读的 TAT 文档，本会话没有核）。
+   代价：每个 forest theory 多一行；字面上超出他说的「在 boost strap theory 上设」。TAT 能不能在头部的文字里、`begin` 之后发出一条命令，没有查。
+   答"否"的两条路：接受这个洞；或 `TAT_Std` 挂一个在它下面每个 theory 开头都设 strict mode 的钩子，
+   那样人写的"切回 flex mode"只在写它的那一个 theory 里有效。
 3. 选项的名字（上面的草稿）。
-4. 文案：报错与报警用同一句（评委的建议）；草稿是合并小组最终设计第 5 节的六句，逐句由他批。建在迁移库上的人也会读到严格模式的报错。
-5. 什么时候启用。两个小组与评委的设计是：与"检查让用户改用的那一边"一起启用，在那之前什么都不查，因为那之前照提示改会丢目标。
-   那一边里，"包另存一份结论是关系的定理、证条件时由一个 simproc 去查"的那一块要不要，没有定：照上面"证条件时归 simplifier"一条，它很可能大半不需要。
-   本会话先对着例子查清再报。
-6. 一条 `[concept_intro]` 的、结论是关系的引理登记时存下的东西，由后来声明的 extraction rule 补全（合并小组的设计）：
+4. 评审各条意见的处理：本会话 13:28:57 UTC 逐条报给了他，他还没有答。要他同意的是上面"各类引理的待遇"里出自裁决的两条，
+   与评审的对象里要改的各处（裁决 (D) 的九处；其中一处是删掉"让 TAT 把 `TAT_Std` 排在导入的第一位"，它不起作用）。
+5. 文案：报错与报警用同一句（评委的建议）；草稿是合并小组最终设计第 5 节的六句，逐句由他批。
+   建在迁移库上的人也会读到 strict mode 的报错；文案里提不提这个 option，随文案定。
+6. 什么时候启用。两个小组与评委的设计是：检查与合并小组设计里倒着用的那几部分一起启用，在那之前什么都不查，
+   因为那之前照提示改用 `concept_intro` 会丢目标。那几部分是：`[concept_intro]` 也收结论是关系、造了东西的引理；包另存一份这种定理，证条件时由一个 simproc 去查。
+   "包另存一份"的那一块要不要，没有定：照上面"证条件是 simplifier 的事"，它很可能大半不需要
+   【concept B2 13:27:35 UTC 对他说的：先对着例子查清，带结论报他】。
+7. 一条 `[concept_intro]` 的、结论是关系的引理登记时存下的东西，由后来声明的 extraction rule 补全（合并小组的设计）：
    他不反对，条件是代价只付一次【12:50:57 UTC：「关于是否补全。这个是单次支付的代价吗？若是，我不反对」】。
    照设计它是单次的：声明 extraction rule 时一次；parent 不在一条线上的 theory 开头一次；结果存下、被继承（论证的，没有量过）。
-   它随第 5 项的那一块：那一块不做，就没有东西可补。
-7. 两个 attribute 同写在上面第二类引理上时，宽松模式还报不报警。
-8. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
+   它随第 6 项的那一块：那一块不做，就没有东西可补。
+8. 两个 attribute 同写在一条 flex mode 下带着报警收下的引理上时，还报不报警。
+9. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
-9. 宽松模式下带着报警收下的、结论里有新变量的引理（`incl_subgroup`），向前的产物带着 schematic 变量；这种产物不另存，只照今天接着拆【评审的裁判，没有被攻击过】。
-10. 评委指出、与本节无关而要作者知道的一处：对工具来说，"theory 层的关系引理在 simp 改写之后对不上"这种损失在任何拒绝的做法下都在。
+10. flex mode 下带着报警收下的、结论里有新变量的引理（`incl_subgroup`），向前的产物带着 schematic 变量；
+    这种产物不另存，只照今天接着拆【评审的裁判，没有被攻击过】。
+11. 评委指出的一种损失【本会话 12:39:30 UTC 对他说了"这值得作为后面的一个问题给你定"】：theory 层的、结论是关系的引理，
+    在 simp 改写了实例的字段之后倒着对不上（上面同态的像那一条）；对工具来说它在任何拒绝的做法下都在。
+    评委认为原因是合并小组的设计搁置了一个机制：每来一条 fact，把对得上的存下的定理代入。那个机制属于第 6 项里"包另存一份"的那一块，随它一起查。
 
 ---
 
