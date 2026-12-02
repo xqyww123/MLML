@@ -666,6 +666,8 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
   给规则留下的变量取值（第 8 节第 3 项），选项 `concept_fact_instantiate_rule_variables` 默认开；
   查 fact 的那一步的加强与现成的 solver `simplifier` 的两件事（4.2；`CONCEPT_FACT_CACHE_PLAN.md` 10.7）；
   `Concept_Reasoner` 多出 `lookup_candidates`、`fact_parts`、`instantiate_matched`。
+  提交之后的代码评审裁定它照提交的样子不通过，照裁决改了之后通过（`ai-artifacts/concept_fact_solver_code_review_ruling_2026-12-02.md`，不提交）；
+  其中一处：查 fact 的那一步在合法的输入上可以不终止。各处改法归 concept A1，在 `CONCEPT_FACT_CACHE_PLAN.md` 10.7。
 - 搜索上定了、提交了的代码里没有的两条【2026-11-30 校对时读 `concept_search.ML` 得到，没有跑；`68505d2` 之后没有重读】：
   距离 0 上收集并列的解法（代码在第一个距离 0 的解法处停下）；每个第一个解法留条件的目标都记打平的解法（代码只在距离大于 0 时记）。
   concept A1 的计划（`CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项）写的是还没有设计、也没有动代码。
@@ -681,7 +683,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 - 修补：`df83eec`（类型层的 `cached` 在自己的证明又来要同一个 key 时交回"没有"，此前无止境地嵌套）。不改行为的：`3468942`、`68bd9a9`。
 
 **在工作副本里、没有提交的**（会随时变，以那个会话的为准）：
-- concept A1 的测试（`68505d2` 的提交说明：测试不提交）。
+- concept A1 照那份代码评审做的改动【concept A1 2026-12-02 报：做出来了、测试通过，本会话没有核】；它的测试（`68505d2` 的提交说明：测试不提交）。
 - concept B1 的测试（照例不提交），其中有手上有等式时现在的行为的测试（`G = H`、`define`）。
 
 **还没有做的**：
