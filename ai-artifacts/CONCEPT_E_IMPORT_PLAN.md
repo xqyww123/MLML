@@ -457,7 +457,7 @@
   - 用到这种条目的推导写成证明文本时用后备写法 `[[concept_fact "P"]]`；用户手动证明时用原规则。
   - 作者 2026-11-20 定的"所有的 concept intro rule 都必须有 name binding"管的是用户写的规则，不管系统做出的副本【concept E 的理解】。
 - **副本登记进 intro table 时都拆、都激活，带不带 concept 前提一样**【已定，作者 2026-11-27；以 B 区的 `CONCEPT_FACT_ENTRY_PLAN.md` 为准（第 2 节"往 intro table 的 theory 部分写"、第 3 节）。
-  B 区关于 concept extraction 开销的提案（2026-12-01）提议改这一条：副本登记时不再整条拆开并激活；等作者定，11.5】。
+  B 区关于 concept extraction 开销的提案（2026-12-01）提议改这一条：副本登记时不再整条拆开并激活。这一项没有单独报给作者：它并进"激活怎样做"的决定，作者对那一项方向上同意、要等新类型层上量出的时间再定（concept B2 2026-12-02 告知）；在那之前这一条不变，11.5】。
   - 入口：每次导入调用一次 B 区的 `add_system_entries: {rule: thm, safety: safety option} list -> theory -> theory`，同一次调用的副本都在同一个 theory 上算，没有 `activate` 标志（那份文件 2.2）。
     这两样 B 区的接口交给 E 区选【concept E 定，2026-12-02】：副本带原件的安全标记（导入的种类连同 `!`、`?` 变体；`[concept_export]` 的副本照字面全挂）；位置记做出这条副本的那条命令的。
     `[concept_intro]` 的副本登记时拆不拆仍随 B 区的提案（11.5）。
@@ -699,7 +699,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 
 **等作者的**（都还没有得到他的表态。哪一项什么时候向他报过，记在工作记录 `concept_plan_split_worklog_2026-11-19.md` 里，这里不重复）
 - `of_concept` 的几处细节读法与 `import_concept x` 在实例上下文里的读法，concept E 2026-12-02 定了并报过作者，写在 5.3 各处（标着"2026-12-02 已报作者"），他没有逐条表态；`import_concept x` 的那一条 concept C 已同意（`CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 4 节记着它归 E 区）。
-- 随别的区的结果再问的：cong rule 的导入（等 extended cong 的新设计由作者批）；`[concept_intro]` 的副本登记时拆不拆、带什么安全标记（等 B 区关于 concept extraction 开销的提案由作者定）。
+- 随别的区的结果再问的：cong rule 的导入（等 extended cong 的新设计由作者批）；`[concept_intro]` 的副本登记时拆不拆（随 B 区"激活怎样做"的决定，等新类型层与 concept B1 的移植提交并量过时间之后；B 区对 E 区没有新的要求）。
 
 **随别的设计要改、还没有写进本文件的**
 - 取消 record extension 的设计要本文件跟着改的几处已写在 5.3"副本怎样做"里"每个 concept 有自己的类型之后"一条；
