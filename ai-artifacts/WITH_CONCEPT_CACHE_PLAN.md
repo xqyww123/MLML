@@ -462,9 +462,9 @@ val _ =
 - 消条件的结果的记录（`datatype memo`）里，`Open` 的字段 `proved` 与取用时比表的那一句（`pointer_eq`）：那张表没有了。
   `Open` 只按情形（距离、规则数、正在解的条目）取用就够：那张表去掉之后，一次搜索之内一次消条件读的东西里，会变的只剩计数器还余多少，而这一点今天的记录也不看，有没有缓存都一样。
   （这个理由是第六版的简短核对给的；本会话原先写的理由"纯缓存不改变嵌套搜索的结果"说的不是同一件事。）这一条由 concept A1 实现时核对后定。
-- 随 `Outside` 一起去掉的：`Intro.Solution` 的 `entry: entry option` 改回 `entry: entry`（签名与 datatype 两处；`derivation` 上面的注释里说"没有 entry 的解法"的那一句也去掉）。
-  给 `NONE` 的只有 `Outside` 那一种解法；`served` 给目标的是已解出的那个键的编号，内核直接用那一条的解法，不造没有 `entry` 的规则（concept A1 2026-11-29 确认）。
-  `concept_reasoner.ML` 比 `concept_search.ML` 先装载，所以这处改动与去掉 `Outside`、`solution_of` 里 `SOME entry` 改成 `entry` 在同一次构建里做。
+- `Intro.Solution` 的 `entry: entry option`：缓存不读它，也不要求它必有。今天给 `NONE` 的只有 `Outside` 那一种解法（`served` 给目标的是已解出的那个键的编号，内核直接用那一条的解法，不造没有 `entry` 的规则；concept A1 2026-11-29 确认）。
+  但取消 record extension 的重写要加一种没有条目的步：形式与写法不同的目标通到"形式那个目标"的那一步（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 4.4、4.8，concept A1 的草稿，还没有评审）。
+  所以去掉 `Outside` 之后 `entry` 是留作可选，还是把解法分成"由一个条目"与"由形式的等式"两种，由写那段代码的 concept A1 与 concept B1（`Intro` 在它的文件里）定。
 - 留着：缓存计划第 4 节的全部（`ASIDE`、`WAIT`、`GIVE_UP`、记号、`unless_untold`、`closing_marks`）；`levels`、这次调用怎样消条件、目标数的计数器与 `unless_stopped`；内核自己的表；消条件的结果的记录；
   内核给问题的钩子 `solved` 的另一半，即一次搜索之内的共用（`served`）。
 - 缓存计划 3.11（把表里的事实推广回 schematic 变量）与讨论 `wf_9f76c845-0d8`（改用 `Item_Net` 加单向匹配来查）不做：实例的搜索与原来那次不是同一个计算，取它不是纯缓存。
@@ -666,7 +666,7 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 | `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`、simp 的入口、`put_solvers`（4.11） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
 | `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpsets` 里放 solver 清单（4.11、4.13）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
 | `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13） | concept A1 |
-| `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler 与 `put_premise` 里记，一个函数交出（4.3 第 7 项）；`Solution` 的 `entry` 去掉 option，签名与 datatype 两处，注释跟着改（4.12；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
+| `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler 与 `put_premise` 里记，一个函数交出（4.3 第 7 项）；去掉 `Outside` 之后 `Solution` 的 `entry` 的样子（4.12，与重写加的那一步一起定；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
 | `contrib/concept/concept_fact.ML` | `prove_subgoal` 里拿掉表（4.11） | concept B1 |
 | concept A1 的测试与变异 | 第 8 节 | concept A1（本会话给清单） |
 | `contrib/auto_sledgehammer/library/concept_hooks.ML`（新）、`Auto_Sledgehammer.thy`、`library/sledgehammer_solver.ML` | 6.0、6.2 | 本会话 |
@@ -785,8 +785,10 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
      这一步还会改搜索认目标的办法（作者 2026-12-01 12:50:20 UTC 在会话 concept 0 里：「采用目标也按它写出来的样子查表」）：
      一个目标照它写出来的样子定键、匹配；它的形式与写法不同时，多一步系统的规则，前提是"写成形式的那个目标"，那是另一个目标。
      对本方案：键的第 2 项本来就是照写法比的，不用改，一种写法失败只记在那一种写法名下。
-     要跟着改的是"碰过的形式"（4.4）与"不相干"（4.5）：它们记的、比的，必须就是搜索拿去同外面正在解的目标相比的那个东西；
-     重写之后那不再只是形式的命题。到时对着重写后的 `tell` 重核这两处。
+     "碰过的形式"（4.4）与"不相干"（4.5）记的、比的，必须就是搜索拿去同外面正在解的目标相比的那个东西。
+     照 concept A1 的草稿 `CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md`（2026-12-02，还没有评审）4.6，那仍是形式的命题：一层为每个正在解的目标留下它的形式（形式那个目标的形式就是它自己），`tell` 拿被告诉的目标的形式去比；
+     只有一次搜索之内的键改成目标自己的命题。所以这两处不用改；代码写成后对着重写后的 `tell` 再核一次。
+     那一步是内核的一步：写法与形式不同的目标多告诉一个目标、多走一步深度。记录的目标数与"探到多深"照实量，自然跟着变；缓存的测试写在重写之后的代码上，所以本方案没有已经钉住、因此要改的数。
   5. concept A1 在重写之后的代码上实现缓存（`concept_search.ML` 与测试），concept B1 改它的几处（第 7 节）。
   6. 本会话做 auto_sledgehammer 与 Minilang，与第 5 步一起做。它在技术上只依赖第 1 步（没有登记表时包装是恒等），但提前做没有好处：
      看效果的测试（8.3）要等第 5 步；这两个仓库的源码别的会话随时在用，改了而又测不出效果是白担风险；
@@ -855,7 +857,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - D5（"两个入口不包"没有经作者批准）：作者定都包（第 3 节第 14 条）。
 - D6（"两处"没说范围，也没说别处为什么不用管）：4.11 补了范围、两种理由、给新地方的规矩。
 - D7：驳回。4.2 第 4 项加了半句把语境点明。
-- D8（去掉 `Outside` 之后 `entry option` 与 `Told` 的 `outside` 没有人用）：4.12、第 7 节。
+- D8（去掉 `Outside` 之后 `entry option` 与 `Told` 的 `outside` 没有人用）：4.12、第 7 节。（`entry` 的样子 2026-12-02 改成交给写代码的会话定：重写要加一种没有条目的步。）
 - D9（放回槽的函数叫 `closing`，与"消条件"撞名）：改叫 `put_back`（4.11）。
 
 上面两小节里的条目编号（"8.1 第 n 条"）与"用户规则的次数""最高点"等说法是当时那一版的；用户规则的上限后来取消了，对应的设计现在是目标数（4.4–4.7、8.1 第 7 条）。
