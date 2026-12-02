@@ -123,7 +123,7 @@
     把重拆的结果并进现在的上下文的那一步叫**合并**（规矩是第 4A.5 节"再并进现在的上下文"的六条；与"合并 notation 表"无关）。
     每一项被上限拦下的工作还带着**记下它的那条 fact**（2026-11-24 加）。
 - **tag**：Isabelle 定理上可以带的标记（`Thm.tag_rule`）。assumption destruction 已经处理过、或它自己产生的定理带一个专门的 tag，
-  `note_thmss` 的钩子见到就放过（第 2.1 节）。2026-11-23 起 assumption destruction 不再 note 任何东西，带 tag 的只剩实例上下文里的两条（第 2.1 节 tag 一块）。
+  `note_thmss` 的钩子见到就放过（第 2.1 节）。现在的设计里没有哪条定理带它（第 2.1 节 tag 一块）；机制留在代码里。
 - 一条 concept fact 可以有三种去处，本文件分开说，不用"登记"这个笼统的词：
   **进 intro table**（`concept_fact` 查的表）；**挂 `[intro!]`**（classical 工具的规则集）；
   **作 notation 的来源**（解析符号时，拿它所属 concept 的 static notation table，以它的结构项去查）。
@@ -366,13 +366,13 @@ concept B 2026-11-22 向作者报过两次（汇报十二个小问题的结果�
 **系统自己 note 的 fact 带 tag，钩子见到就放过**【已定，作者 2026-11-21 09:44 提、10:20 定】。
 作者 09:44：「直接给拆过的 thms 一个 tag，之后看到此 tag 不再拆分你觉得如何？」。
 concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 fact 重复出现照旧查上面那个集合；作者 10:20：「按你建议来」。
-- 【2026-11-23：下面第一种没有了，assumption destruction 不再为起名 note 任何东西（上面"不起名"一块）。带 tag 的只剩实例上下文里的两条：假设的那条，与绑在 `sub_axiom` 上的那条。
-  所以钩子见到 tag 就放过，现在只为这两条；用户重复引用自己的 fact 照旧靠集合。】
-- 带 tag 的有：`destruct_assms` 为起名而 note 出去的拆出的 fact（`s.ambient`、`s.closed`、`s.A`）；
-  实例上下文里假设的 `concept (\<S>.sub H)`（第 5 节第 1 项；2026-11-23 起，没有条件的实例的上下文什么都不假设，这一种在那里不出现）。
-  这两种 concept B 2026-11-21 09:48 向作者举过。
-  【concept B 的说明，作者没有看到过】照下面按用途的定义，后一种算"已经处理过"的：它的内容由 `sub_axiom` 那一条交给了 assumption destruction。
-  【concept B 的说明，由下面按用途的定义推出；2026-11-21 11:39 向作者说过】绑在 `sub_axiom` 上的那一条也带：它已经显式交给 `destruct_assms` 了。
+- **现在的设计里没有哪条定理带 tag**；用户重复引用自己的 fact 照旧靠上面那个集合。定下 tag 时举的三种定理各自的去向：
+  - `destruct_assms` 为起名而 note 出去的拆出的 fact（`s.ambient`、`s.closed`、`s.A`）：2026-11-23 起不起名，assumption destruction 不再 note 任何东西（上面"不起名"一块）。
+  - 实例上下文里假设的 `concept (\<S>.sub H)`：用 `Assumption.add_assumes` 放进上下文，钩子见不到它，用不着 tag（第 5 节第 1 项）。
+  - 绑在 `sub_axiom` 上的那一条：不带 tag。它照 concept 的块里 `C_axiom` 的做法经钩子去拆（第 5 节第 1 项）；
+    照下面按用途的定义它两样都不是，它正是要经钩子走 assumption destruction 的那一条。
+  后两条是 concept C 与 concept B1 2026-11-30 的约定（`CONCEPT_FACT_ENTRY_PLAN.md` 1.3，`CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 1 节）。
+  机制留在代码里（`concept_reasoner.ML` 的 `mark_handled`；钩子用 `is_handled` 放过带它的定理），`contrib/concept` 里今天没有地方调 `mark_handled`。
 - `note_thmss` 的钩子见到带 tag 的定理，不把它当作进来的 fact。
 - **tag 按用途定义：带 tag 的是 assumption destruction 已经处理过、或它自己产生的定理**
   【已定，作者 2026-11-21 13:01 对 concept B 的这条建议：「按你建议来」；这个说法出自复审 `wf_4cc37b46-76d` 的裁判】。
@@ -383,7 +383,7 @@ concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 f
 - 【实测，探针 `ai-artifacts/concept_unary_B_probes/tag_survives_note/Tag_Survives_Note_Probe.thy`，2026-11-21 经 isabelle-mcp 在 `HOL` 上跑；不提交】
   tag 经 `Proof_Context.note_thms`、按名字取出、再 note 一次、`Thm.transfer'`，都还在；
   经 `RS`、`[symmetric]`、`have … by (rule b)` 重新证出、`Thm.assume` 新造同一条命题的假设，都没有。
-- 【实现】打 tag 放在 `Concept_Fact` 的一个入口里，系统要 note fact 的地方都经过它；tag 的名字与这个入口的名字实现时定。
+- 【实现】打 tag 的入口是 `Concept_Reasoner.mark_handled`，tag 的名字是 `concept_handled`；钩子里的判断是 `is_handled`（`concept_reasoner.ML` 1132–1134、2895）。
 
 ### 2.2 第二阶段：激活
 
@@ -2604,9 +2604,9 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
      - 这条定理带前提 `concept t`、而 `t` 的隐藏字段是字面的 `True` 时：用类型层的 `concept_holds` 当场消掉前提，上下文什么都不假设。
        `concept_holds` 现在不在类型层的接口里，要 concept A1 把它放进去（concept C 的核查小组的修正；分册第 1 节）：
        截断等式带不带条件、`rewrites` 等式带不带前提、成员的 fact 带不带前提与这里，四处用同一个判断才不会走样。
-     - 这条定理带前提、隐藏字段不是 `True` 时：照本项假设 `concept t`（带 tag），用它消掉前提。
+     - 这条定理带前提、隐藏字段不是 `True` 时：照本项假设 `concept t`（不经钩子，下面"实现"一点），用它消掉前提。
      - 这条定理本来就不带前提时：什么都不假设。
-     - 三种情形下得到的 `D t` 都绑在第 2 项那个名字上（带 tag），交给 `destruct_assms`。
+     - 三种情形下得到的 `D t` 都绑在第 2 项那个名字上（不带 tag），由钩子去拆（下面"实现"一点）。
      - "隐藏字段是字面的 `True`"看的是字面，不是证不证得出：`if p: "prime (37::nat)"` 证得出，仍算有条件。
        隐藏字段里放的是：没有任何条件时 `True`；只有一条条件时就是那条条件本身；否则是各条条件的合取，次序是宿主的谓词、`名字: "项"` 带来的条件、`if` 子句。
        所以体内实例的隐藏字段从不是 `True`。
@@ -2619,7 +2619,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
          family 里有自己常量、带参数、没有自己条件的成员（如 `int_mod.ring n`）也是全局实例，同这一种。
        - 唯一的条件就是字面的 `True` 的实例（`if c: "True"`）：算没有条件，此前假设、现在不假设。不为它另设检查（分册第 1 节）。
        - 别的各种实例与此前相同（第 4 项列着不假设的各种）。
-     - 没有假设时，下面"陷阱"一点说的事不出现；绑名字时的 tag 照旧。
+     - 没有假设时，下面"实现"一点里讲假设的那一句不出现；绑名字的那一次 note 照旧由钩子去拆。
    - 只假设实例自己的一条、不另假设宿主的 fact。
      作者 2026-11-18 10:44：「我建议：删除“实例上下文要假设宿主的 group \<S>”，三种打开方式无论哪种都是对 group.sub 进行 destruction 走标准的 assumption destruction」；
      2026-11-19 08:34：「1. 确认」。
@@ -2628,19 +2628,14 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
      这样是否导出的 lemmas 就自动被补强了？」；concept B 答是并赞同。
    - 【concept B 2026-11-21 05:37 向作者讲的做法，没有试过；实现归 concept C】块假设 `concept (\<S>.sub H)`；接上实例存着的那条 `concept (实例项) ⟹ group (实例项)`（第 2.5 节）
      得到 `group (\<S>.sub H)`，把它绑在 `sub_axiom` 上；交给 assumption destruction 的就是这一条，拆、激活都照下面各项（2026-11-23 起不起名，第 3 项）。
-   - 【实现；陷阱是评审 `wf_2cb5c098-160` 查出的，做法用作者 2026-11-21 10:20 定的 tag（第 2.1 节）；实现归 concept C】
-     假设的 `concept (\<S>.sub H)` 不能被 `note_thmss` 的钩子当作进来的 fact 拆一遍：
-     那样宿主的 `group \<S>` 等先走过了第一阶段，轮到 `sub_axiom` 时它们被跳过，第 3 项那些不带前缀的名字就起不出来。
-     【2026-11-23：不起名之后"名字起不出来"这个后果没有了。假设仍带 tag：走 assumption destruction 的应当只是 `sub_axiom` 那一条（第 2.1 节 tag 一块的定义），
-     免得同一个结构先照 `concept (…)` 拆一遍、再照 `group (…)` 走一遍。concept B 的说明，作者没有看到过；实现归 concept C。】
-     所以这条假设进上下文时带 tag（第 2.1 节）。它若根本不经 `note_thmss`（用 `Assumption.add_assumes`），钩子本来就见不到它，效果相同；
-     用哪种方式放由 concept C 的实现定。要避开的是 `Proof_Context.add_assms`：它末尾会调 `note_thmss`（concept B 读过源码）。
-     【2026-11-27：钩子改在建索引处之后，上面两句的判断换了。钩子见不见得到这条假设，只看加它的那一刻 `inner_stmt` 开没开，
-     与用不用 `add_assms` 无关：`add_assms` 末尾只在 `inner_stmt` 开着时建索引（concept B 读过源码），而它默认关着。
-     concept C 若在它开着的状态下加这条假设（好让 `by fact` 找得到），假设仍要带 tag；钩子见到 tag 就放过。】
-     `sub_axiom` 那一条交给 `destruct_assms`，绑名字时也带 tag。
-     （2026-11-23 之前这里还有"`note` 取'起名、不带前缀'"；不起名之后没有 `note` 这个开关了，第 8 节第 9 项。）
-     concept 的块没有这个陷阱：它假设的 `C \<S>` 就是走 assumption destruction 的那一条，经钩子进来（第 3 节）。
+   - 【实现，归 concept C；concept C 2026-11-30 16:25:06 UTC 提，concept B1 16:30:43 UTC 同意，
+     写在 `CONCEPT_FACT_ENTRY_PLAN.md` 1.3 与 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 1 节】
+     走 assumption destruction 的只是绑在 `sub_axiom` 上的那一条 `group (\<S>.sub H)`。
+     假设的 `concept (\<S>.sub H)` 不被钩子当作进来的 fact 拆一遍，免得同一个结构先照 `concept (…)` 拆一遍、再照 `group (…)` 走一遍
+     （这一点最初是评审 `wf_2cb5c098-160` 查出的）：它用 `Assumption.add_assumes` 放进上下文，钩子见不到它。
+     绑 `sub_axiom` 的那一次 note 照 concept 的块里 `C_axiom` 的做法：不带 tag，只在这一次 note 前后把选项 `auto_concept_extraction` 置开再复原，由钩子去拆
+     （钩子放过带 tag 的定理，所以这一条不能带；选项默认关着，所以要置开）。
+     concept 的块同样：它假设的 `C \<S>` 就是走 assumption destruction 的那一条，经钩子进来（第 3 节）。
 2. **`sub_axiom` 这个名字**【已定】。
    - **一般的规则：名字是实例名的最后一节加 `_axiom`**
      【已定，作者 2026-11-24 04:59:37 UTC，在 concept C 的会话里：「实例上下文里的 _axioms 要随块里的改名改成 _axiom」；
@@ -2676,10 +2671,10 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
    - 带参数而没有任何条件的全局实例：`context int_mod`，绑 `int_mod_axiom : ring (int_mod n)`（2026-11-23 起；此前它照第 1 项假设）。
    - family 里不定义自己常量的成员，它所接的成员没有条件：`context int.comm_monoid`，绑 `comm_monoid_axiom`；它的 fact 本来就不带前提。
    - 归第 1 项、要假设的：只有条件没有参数的全局实例（如 `concept_instance f: field … if p: "prime (37::nat)"`），它的 `context f` 不固定变量，
-     假设 `concept f`（带 tag）、绑 `f_axiom : field f`，lemma 导出成 `concept f ⟹ …`
+     假设 `concept f`、绑 `f_axiom : field f`，lemma 导出成 `concept f ⟹ …`
      （2026-11-22 维护时照 concept C 的转告写在本项下；它在作者 2026-11-22 06:59 UTC 给它的授权下定的，C 区文件 5.6 与 11.2）。
    - family 里不定义自己常量的成员（如 `int.comm_monoid`、带参数的 `frac.field`）也可以 `context a.D`：固定这个成员自己的 `for` 变量；
-     它的 fact 带前提 `concept (a.P 参数)` 时照第 1 项（隐藏字段不是 `True` 就假设这条前提，带 tag），不带前提时照本项。
+     它的 fact 带前提 `concept (a.P 参数)` 时照第 1 项（隐藏字段不是 `True` 就假设这条前提），不带前提时照本项。
      名字以 `a.D` 为前缀。声明时做激活用的那个临时上下文就是它。
    - 【没有写明，concept C 的核查小组留给本文件的】不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链是什么（第 8 项只写了体内实例与 family 的成员）。
 5. **导出用 stock 的**【已定】：至多一条假设。有假设时 stock 的导出直接给出单条前提 `concept (group.sub ?S ?H) ⟹ …`，与 destruction lemma 的前提一致；
