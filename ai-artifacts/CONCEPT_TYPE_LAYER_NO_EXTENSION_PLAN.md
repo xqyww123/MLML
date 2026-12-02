@@ -300,7 +300,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 
 ## 9. 键，相等，读取与打印
 
-- **`key_of`**：照结构项自己的头读，不去掉视图；一个视图上的所有目标共用视图常量这一个键。family 的成员按自己的常量定键，不再给 family 的名字【设计 2.3；后一句 concept A1 定，作者 2026-12-02 05:16:46 UTC「交给你自决」】。
+- **键**：照结构项自己的头读，不去掉视图；一个视图上的所有目标共用视图常量这一个键。family 的成员按自己的常量定键，不再给 family 的名字【设计 2.3；后一句 concept A1 定，作者 2026-12-02 05:16:46 UTC「交给你自决」】。
+  这样读键不用类型层的任何数据，所以类型层不再有 `key_of` 这个函数：B 区的 reasoner 自己从项的头读（它的 `key_of`），类型层的那一个没有调用者，已删。
 - **`C.equality`**【设计 1.8、2.4；作者 2026-11-30 02:41:25、02:49:49 UTC】：沿用 2026-11-17 批的形状，去掉 `more`。前提逐个列 major 链上每个带名字的字段、每个带 qualifier 的视图整体：
   `group x ⟹ group y ⟹ monoid.carrier x = monoid.carrier y ⟹ monoid.mult x = monoid.mult y ⟹ monoid.one x = monoid.one y ⟹ group.inv x = group.inv y ⟹ x = y`
   （项里是 `monoid.carrier (group.monoid x)`，视图打印时隐藏）。每个拥有类型的 concept 一条，`[intro?]` 由包挂。
@@ -332,7 +333,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 | `item_types` | 不再有视图的 more 类型 |
 | `base_name` | 指谓词 `concept`，现在是 class `concept` 的操作 |
 | `equality` | 第 9 节的形状 |
-| `key_of` | 第 9 节 |
+| `key_of` | 删去（第 9 节"键"一条） |
 | `dest_scheme_type` | 变成"这个类型构造子归哪个 concept，连同类型参数"（第 5 节的查询），名字随之改（`96e1a22` 起文件外没有用它的） |
 | `concept_holds` | 在 major 链视图下面看（第 5 节第 3 样） |
 | `dest_view` | 也认 major parent 的视图（第 5 节末）；`96e1a22` 起文件外没有用它的 |
@@ -376,7 +377,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
-  `key_of`、`concept_holds`、`header_context` 的调用处随上面那张表；`add_view_entries` 与 `declare_activation`（第 5 节）；`match_rule` 靠截断转换的一支整个删去。
+  `concept_holds`、`header_context` 的调用处随上面那张表，键它自己从项的头读；`add_view_entries` 与 `declare_activation`（第 5 节）；`match_rule` 靠截断转换的一支整个删去。
 - `concept_package.ML`（A 区声明计划）：`dest_written` 里认 `_scheme` 的一支；`View.more` 的填法（`:155`）；拥有类型的 concept 的 major parent 那条合取的种类从 `Major` 改成 `View`（第 5 节）；谓词的定义；`C.equality`；
   随去掉的各项一起没有的：调 `add_derived_congs`（`:440`）、`mk_truncate`（`:448`）的地方，与它自己定义的 `truncation_equation`（`:344-345`）；字段名的检查只留 `equality` 一种（第 3 节）。
 - `concept_instance.ML`（concept C）：今天只读 `instance` 的 `name`、`concept`、`family` 与 `instances`、`get_info`、`the_info`，这些不变；
