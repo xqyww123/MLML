@@ -798,7 +798,7 @@ major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由
    实例到该节点的视图等于 `t`（`ring.monoid int.ring = int_mult.monoid`，本节前面"实例的视图等于它的来源"），祖先 fact 经它得到，这些节点的声明不再导入；
    该节点的 `q.A` 若已存在则报错【2026-11-21 作者对 concept C：`t` 正是 `q.A`、作用在这个成员自己的参数上时不报错，与不写 `super` 等同，见 2.4 的注】。
    2026-11-16 起 `t` 可以是任何结构项，类型是 `super` 那个节点的类型或 major 链上更靠后代的类型（后一种由类型那一层套上视图）；并推广到带参数的实例（3.6 "分开写"）。
-   `super = t` 只设置字段，不带 `t` 的条件【作者 2026-11-30 12:28:17 UTC「确认 super = t 仍只设置字段，不要这个变体」】；等式带什么条件照本节前面的规矩。
+   `super = t` 只设置字段，不带 `t` 的条件【作者 2026-11-30 12:28:17 UTC「确认 super = t 仍只设置字段，不要这个变体」；此前 2026-11-21 03:35 对 concept A1：「赞同不管，super = t 照旧」】；等式带什么条件照本节前面的规矩。
    按本节开头的定义，`super` 那个节点就是结果所属 concept 的 major parent 那部分。隔层给（`super.super`）时中间的节点仍按常规新建。
    这是 `super` 剩下的唯一跨 qualifier 用途：同 family 里祖先实例已存在时，没给的字段本来就沿用（5.6）；体内实例未给字段一律报错（2.5），右边也不需要 `super`。
 
@@ -1449,65 +1449,8 @@ A 区待作者批的文案：2026-12-02 照设计改动的几处（都在 10.1�
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 2013–2041 行 -->
 - **A 区现在没有等作者答的问题**（2026-12-02）。
-  紧接着的两条（"2026-11-21 之后这一条里还没有了结的只有两件"；"随 3.5 开头（放开 `truncate`）与 3.7（row variable 与类型缩写）而来的待定事项"连同它的 0 至 13 项）
-  说的是截断、more 槽、row variable 与类型缩写的读法；这些随不带 record extension 的设计没有了对象，两条已全部作废，正在逐段删去，各项的去向在类型层计划第 11 节。
-  其中仍算数的几件都已写在别处：family 里新成员接在哪个节点上（2.4 的注）；针对带 qualifier 的视图的假设（2.1）；`[[concept_selector "<项>"]]`（3.5）；`for` 变量不写类型（3.7 第 4 条）；`where` 右边类型没定下来时点哪个项（10.1 A5 之后）。
-- **2026-11-21 之后这一条里还没有了结的只有两件**（下面 13 项是 2026-11-19 列的，各项开头标了状态，留作经过）：
-  第 9 项的第一件，针对视图的假设（`assumes A: "semigroup A"`）生成什么：concept A1 的看法是它就是一条 header 的 concept 假设，照 concept B 的激活机制处理（拆开进激活列表），不另设规则，待与 concept B 核对后写进 2.1；
-  第 11 项里别的区还没跟上的地方，由各区的会话改。A 区已经没有等作者答的问题，也没有待拟的文案（`lemma [truncate_cong]: …` 的形状不对时的报错作者 2026-11-21 06:17 批了，在 `CONCEPT_TRUNCATE_CONG_PLAN.md` 4.2a）。
-  family 里"新成员可以接在哪一层上"作者 2026-11-21 对 concept C 定了（不顺带定义祖先的常量；接在已被覆盖的层上时那一层必须有自己的常量），落在本文件的几条在 2.4 的注。
-  【2026-11-22 08:58 UTC：上面两件里的第一件了结。针对视图的假设照作者 2026-11-21 09:44 UTC 对 concept B 定的"header 里每条 assumes 都走 assumption destruction"办，
-  写在 2.1"针对视图的假设就是一条普通的 header 假设"一条；concept A1 在 concept B 的转录里核过原话。】
-- **随 3.5 开头（放开 `truncate`）与 3.7（row variable 与类型缩写）而来的待定事项**（2026-11-19 集中到这里；校对 agent 对照作者原话核出其中哪些我曾写成"已定"）：
-  0. **2026-11-21 的总注**：3.7 开头作者改定的四件与同日其后的几件，使下面各项里只剩第 9 项的第一件与第 11 项没有了结（第 7 项的文案全部不用拟）；各项开头标了状态。
-     专项评审 `wf_701d5cfa-566`（`concept_A_prototype/review6_result.json`）判给作者定的十条里当时没讲的七条，随之的状态：
-     "`consider`、`theorem … obtains`、`quotient_type` 管不管"不再存在（`_` 的规矩已撤）；
-     "扩展没定下来的存在性命题要不要加一条'截断是满射'的引理"：不加。concept A1 起先的理由是 `∃G :: 'a group. …` 现在说的就是扩展为 `unit` 的群、`unit` 的见证直接可用，只在文档里说明；
-     作者 2026-11-21 03:10 指出了更根本的一点：「这个想法是好的，但为什么用户需要在一个给定的 concept record 上去替换 the more？这是 concept_instance 的工作对吗？where 用户可以用 more, others 去赋值对吗？」
-     是：`more` 放开成 `where` 里可以写的名字之后，用户自己就能在任意扩展上造出结构（`more` 的右边可以是任何类型对得上的项，包括 `for` 的参数与 `undefined`），评审提这条引理时的前提"用户没有办法在任意扩展上造值"不再成立。
-     例：`concept_instance (in group) with_more: group where carrier = carrier  mult = mult  one = one  inv = inv  more = m for m`，`G.with_more m :: ('a, 'e) group_scheme`。
-     类型层的入口本来就照传进来的 more 造值、常量的类型随它定（类型层计划 3.9）；原型的测试里只有 more 为 `()` 和取宿主的 more 两种，取自参数的没有测过；
-     "`for` 变量省略类型"照 Isabelle 原来的行为，推断出最一般的类型【作者 2026-11-21 02:55「赞同 for 变量不写类型时照 Isabelle 原来的行为」】；
-     "带 row variable 的视图的 more 的边界情形"里，全局实例逐个字段给视图的那一种由 `A.more = …` 或不写（取 `unit`）解决；
-     【同日稍后又了结两条：名字表达式用 `[[concept_selector "<项>"]]`（3.5）；类型模式相同时的打印规则（3.4）。只剩 family 继承的类型条件一条，归 C 区 5.6：concept A1 把评审原文与看法转给了 concept C，规则与报错文案由 concept C 拟了报作者。
-     这一条随后也了结：作者 2026-11-21 05:34 对 concept C「赞同把"类型必须相同"明确写成一条规则」，05:38「批准 10.1 的文案」；规则在 C 区 5.6，本文件 2.4 的注里有一句。至此十条都有了着落。】
-     （下面这一句是同日较早写的，已被上一句取代。）其余三条（family 继承的类型条件、截断的化简交给 Sledgehammer 的名字表达式、两个 concept 登记了相同的类型模式时怎么打印）还在，见 concept A1 向作者的报告。
-  1. 【2026-11-21 了结：`obtain`、`define` 的报错都撤掉】**`define` 是否与 `obtain` 同样报错**。作者定过「define 也要同样处理」；之后查出 AFP 里唯一会被打到的一条正是 `define`（`Oneway2Hiding/More_Kraus_Maps.thy:25`），它在 stock 里能用。我 2026-11-19 问"仍然同样报错，还是只管 `obtain`"，未答。
-  2. 【2026-11-21 了结，见本项末尾与 3.7 开头】**header 里 parent 怎么写**。3.7 说 concept 的 parent 必须写全、不许写缩写，但没说清两件：major parent 写成什么（作者的例子是 `('a, 'b, X, Y) hom`，即 `hom` 的全部类型参数、不含它自己的 more）；带 qualifier 的 parent（视图）算不算"parent"，即 `ord: "'a order"` 是否要写成 `ord: "('a, unit) order_scheme"`。2.1、2.2、2.4、术语表与 10.1 里的例子和已批的 `Bad syntax` 文案（`…must be a concept type without "_scheme", such as "'a group"`）都是按旧写法写的，与"必须写全"矛盾，定下来之前不改。
-     **2026-11-21 02:32 UTC 作者改了方向**（原话在 3.7"各位置的规矩"那一条下面）：concept 这一层允许在 parent 里写类型缩写，"必须写全"挪到 TAT 的接口层。
-     随之：视图写 `ord: "'a order"` 合法、扩展是 `unit`，所以上面那些按旧写法写的例子和 `Bad syntax` 文案不再与规定矛盾，不用改。
-     concept A1 同日向作者报了三处，作者都答了，本项了结（细节在 3.7 开头）：`concept_instance` 的 `for` 与 `if K:` 一并放开、类型缩写在那里读作 `unit`（02:37）；
-     major parent 就写类型缩写（02:54）；类型缩写的参数个数固定，`('a,'b) hom` 不合法（02:55）。
-     （更正：本项上面两处把 `…must be a concept type without "_scheme"…` 那一句叫成"`Bad syntax` 文案"，叫错了；它是 10.1"2026-11-11/12 批准的三条"里的第一句，不属于 `Bad syntax` 那两句。
-     再审 `wf_101cfee5-ab7` 查出 3.7 里一度写错的"报 `Bad syntax`"就是从这里来的。）
-  3. 【2026-11-21 了结：类型缩写的参数就是 concept 声明的那些类型参数，个数固定，3.7 开头】**"一个缩写名可以多写几个参数"是否确实放弃**。它是作者提案的第 5 条（`('a, 'b, 'c) hom`）；作者后来说「这个我觉的其实不用通用」并问 `type_synonym` 是否足够，我指出"放弃的只有这一样"，作者没有明说放弃。
-  4. 【2026-11-21 了结，concept A1 定并报作者：截断的 simproc 分"合并、恒等、沿实例的来源走一步"三种情形，都由 simproc 做；"直接截到任意一层"不需要单独的规则，一步一步接得到。3.5 开头】**截断的化简里我提的三点，作者没有明确批**：(a) "more 槽已经为空时截断是恒等"`C.truncate (r :: ('a, unit) C_scheme) = r`（作者只问了它是不是 O(N²)）；(b) 截到祖先实例时可以直接截到任意一层、不只最近的；(c) 五种情形全部走 simproc（作者的问句「要不就统一走 selector Simpset, the simproc, and the sledgehammer trigger？」说的是"截到祖先实例"那一条，其余几条他各自说过要交给 simproc 或问过量级；我随后说"五条都由 simproc 合成，我就按这个做"，作者没有反对）。
-  5. 【2026-11-21 03:19 了结一处：size 之和最小、并列取字母序，作者确认就是规则；模式相同时怎么办也定了，3.4。residue 读作"印成什么"仍是读法，不影响做法】**打印的两处是我的读法**：作者说的 `typ (*residue*)` 我读作"印成什么"；"各类型变量被代入的东西的 size 之和最小"作者是以「例如…是最小的？」提的，我当成了规则。
-  6. 【2026-11-21 了结，concept A1 定并报作者：照现在写的两处办，属于报错点在哪里的实现细节】**`where` 右边类型没定下来时点哪个项，两处是我定的**（10.1 A5 之后）：并列时取先出现的；语法分析器起的名字只在别的项都没有那个类型变量时才点。
-  7. 【2026-11-21：全部不用拟了。前两组（`consts` 等命令里的 `_`；`for`、`if K:`、parent 里写了缩写）随 3.7"现行的规定"第 1、2 条撤掉；row variable 的两句随"靠名字前缀识别"一起去掉（作者 03:30）】**待拟的文案**：`consts`、`datatype`、`typedef`、`record` 遇到 `_` 的通用报错（作者给的例子是「不能自动推理 `_` 的类型」；`consts` 现有的那句要不要也改，我问过、未答）；`for`、`if K:`、parent 里写了缩写时的报错（提案原文要它提示写 `('a, unit) group_scheme`）；row variable 没排在参数表末尾、`'\<e>…` 被用作普通类型参数时的报错。
-  8. 【2026-11-21：(a) 了结，作者 03:21 定报错并批了"already bound to the constant"那一句，10.1；(b) 是 concept A1 的判断、没有问作者：它不是要定的事，simp 靠 truncate congruence rule 把它化掉、`rule` 与 `OF` 的合一不认，记作已知的情形，见第 13 项】**放开 `truncate` 带出的两个没答的问题**：(a) 体内的 `definition truncate`、体内实例 `truncate` 会与可见的 `C.truncate` 重名，而保留名现在只管字段和 parent 的名字（类型层计划 3.5 原来特意把 `C.` 下的名字空出来让体内 `definition truncate` 可用，这个理由反过来了）；(b) 3.5 第 2 条之后那段讲的 `group.center (group.truncate \<S>)` 的危险，原来靠"用户写不出 `truncate`"挡住，现在用户写得出来。
-  9. 【2026-11-21：第三件不再存在，默认继承已取消，3.7"现行的规定"第 5 条；第二件随第 12 项了结；只剩第一件】**3.7 末尾原列的三件**：针对视图的假设（`assumes A: "semigroup A"`）生成什么、算不算 concept fact；视图声明成 `unit` 时还允不允许填带 more 的结构（concept C 提的，没向作者提过）；体内实例继承宿主 more 的规则（类型层计划 0.1 第 28 条）与带 row variable 的视图合在一起没有重新核对。
-      【2026-11-22 08:58 UTC：第一件也了结，见 2.1"针对视图的假设就是一条普通的 header 假设"一条。】
-  10. 【2026-11-21 了结：这处改动撤掉了】**Pure 里 `obtain`/`define` 的一般改动放在哪个 feature**。它不是 concept 专有的，现在的打算是放在 concept 的补丁里；没有向作者提过。
-  11. **别的区要跟着改的**（已告诉相应会话，或待告诉）：C 区 3.6、5.2、5.4、5.6 里的糖、`unit` 读法、warning、"`truncate` 只在内部用"；B 区 7.1 的搜索按结构项的形状分情形、没有 `P.truncate t` 这一种（2026-11-20 已了结：B 区 7.1 重写为指向 `CONCEPT_FACT_SEARCH_PLAN.md`，截断的项怎样取键、怎样剥在那份文件的 2.1、3.1）；第 6 节 6.2 里视图的类型模式写的是 `('a, unit) order_scheme`。
-  12. 【2026-11-21 了结，连同第 9 项的第二件：`unit` 视图要填带扩展的结构时，用户自己写截断，如 `ord = "order.truncate g"`，系统不替他截；不写就是普通的类型错误。
-      concept A1 提，作者 02:55：「是的」。这样填进去的就是一个扩展为 `unit` 的结构，整体等式照 5.4 的一般情形给（`ordered_group.ord X = order.truncate g`，条件是 `concept` 那一条），不需要为它另设一种等式。
-      **它管的只是"整个视图由一个项给出"**：视图是一个有自己类型的值，填进去的项类型要与它相同。它改掉了 2026-11-16 起对这种情形的做法（右边可以带扩展，改给逐字段的等式；类型层计划 3.9）。
-      **`super = t` 照旧**（3.5，作者 2026-11-16「反正最后都是各个 selector 去读取」）：`super` 不是项，没有自己的类型，它只是"major parent 那几层的每个叶子都从 `t` 上用 selector 读"的写法，
-      所以 `t` 的类型只要求带着那几层，可以是它们的任何扩展，如 `super = \<S>`。concept C 2026-11-21 问到这一处；concept A1 报作者后，作者 2026-11-21 03:35：「赞同不管，super = t 照旧」。】
-      **视图的 more 槽为 `unit`、填进去的结构带扩展时，要不要给含 `truncate` 的整体等式**（concept C 2026-11-19 加，已提给作者，未答）。例：`concept g ⟹ ordered_group.ord X = order.truncate g`。
-      2026-11-16 否掉这种等式的理由是 `truncate` 被封着（5.4），这个理由随 3.5 开头没有了，但没有人重新定过。
-      现状（concept A1 2026-11-19）：哪里都没有它；视图常量整体没有任何 simproc，`P.truncate` 的三种情形里也没有这一种。
-      从定义推的事实，没有实测：两边类型都是 `('a, unit) order_scheme`，写得出来；它要带条件 `concept g`，因为视图重建出来的值隐藏字段固定为真，而截断保留 `g` 的隐藏字段；要做的话由视图常量上的一个 simproc 合成，配 fact trigger，归类型层，和 5.4 的整视图等式一起做。
-      它决定 C 区评审 C3 的缺口在这类视图上怎么关：有了它，`order (ordered_group.ord X)` 化成 `order (order.truncate g)`，再由统一规则化成 `order g`。
-  13. 【2026-11-21 了结：那份文件第 6 节要作者定的都定了（simp 在没有截断的项上不用规则，concept A1 定；取不到规则时的文案已批；另加了手动登记的入口）；剩下的是 concept A1 自己要做的设计，见那份文件 6.2】**truncate congruence rule 一题的待定事项**（2026-11-19）集中在 `CONCEPT_TRUNCATE_CONG_PLAN.md` 第 6 节。
-      要作者定的还剩两件（2026-11-21 对照那份文件第 6 节更正；此前这里写"还剩三项"，其中两项已了结）：
-      simp 要不要在没有截断的项上也用规则（concept A1 倾向不做，已讲，等答）；用 `[[truncate_cong "…"]]` 取一条不存在的规则时的报错文案（草稿已报，未批）。
-      已了结的：concept 体外的 `definition`（作者 2026-11-19 定，在 `Generic_Target.define` 上加回调点）；
-      `comm_group (group.truncate int.ocg)` 化成 `comm_group int.group` 而 `concept_fact` 推不出的那种情况（由 `CONCEPT_FACT_SEARCH_PLAN.md` 的截断转换解决，4.5 例 1）。
-      我先做完再报的三项：trigger 交什么；类型层定义的两类常量（`concept_instance` 的常量、视图常量）的规则；条件里的结构不在结论里时 simproc 怎么用规则。
-      上面第 8 项 (b) 的一半由它回答：体内 `definition` 的常量有了规则，simp 会把 `group.center (group.truncate \<S>)` 化成 `group.center \<S>`；
-      `rule`、`OF` 的合一仍不认，要先化简。这是我的看法，作者没有专门就那一项表态。
+  这里原有两条 2026-11-19 至 2026-11-22 的待定事项（"随 3.5 开头（放开 `truncate`）与 3.7（row variable 与类型缩写）而来的"13 项），说的是截断、more 槽、row variable 与类型缩写的读法；
+  它们随不带 record extension 的设计没有了对象，已从本文件删去，各项的去向在类型层计划第 11 节。其中仍算数的几件都已写在别处：family 里新成员接在哪个节点上（2.4 的注）；针对带 qualifier 的视图的假设（2.1）；`[[concept_selector "<项>"]]`（3.5）；`for` 变量不写类型（3.7 第 4 条）；`where` 右边类型没定下来时点哪个项（10.1 A5 之后）。
 - **dot_syntax 会话交来的六件，由 concept 一侧定**（2026-11-18 收到；它说所有者同意由它发这份交接，并说所有者裁定"light-locale 已经被全线废除"；调研全文 `contrib/dot_syntax/ai-artifacts/step1/CONCEPT_MIGRATION_RESEARCH_2026-11-18.md`；dot_syntax 计划从此只讲原版构造，concept 块里的行为由 concept 一侧说明与测试）。**何时定**【作者 2026-11-18「同意」我提的安排】：第 1–4 件在实现 concept 自己的命名 target 时一起定、一起测；第 5 件在做 `global_form` 的 `record` 入口时与 localized_record 一起定；第 6 件留到 D 区。六件的内容本身都还未定：
   1. concept 的块（声明块、重开的块）与实例上下文里写 `declare [[dot_syntax]]`、`declare [[dot_field …]]` 作用到哪里。按本计划 `notes` 的做法（全局 note 一次、块里再 note 一次，2.3、第 9 节）推断是"整个 theory 与导入者，块关了还在"；全局那份 note 上的 attribute 是经导出 morphism（`\<S>` ↦ `?S`）还是原样作用，没写；dot_syntax 的复制规则（它的计划 6.4）会丢掉 theory 层那份仍提到 `\<S>` 的登记。
   2. concept 自己登记的字段与体内 definition 的 dot 访问（6.5、第 9 节"登记什么"）走 target 的哪个操作（`declaration`、`background_theory`，还是块打开之前），这决定块里何时能用 `G.double`。
