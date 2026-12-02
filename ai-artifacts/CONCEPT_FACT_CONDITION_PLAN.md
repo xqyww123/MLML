@@ -549,9 +549,16 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 
 ## 8. 没有定的与还没有设计的
 
-要作者定、还没有问的：
-1. **`mon S` 被拆时，它与祖先的不带前提的子句的结论要不要也成为手上的 fact**（不看子句标没标 `[simp]`）。
-   concept B2 的看法：并进"向前用规则"（子句正是第一个前提是 concept fact 的规则，`CONCEPT_FACT_ENTRY_PLAN.md` 3.5），等那边的设计定了一起问。
+要作者定、还没有问的（第 1 项 2026-12-02 由 concept B2 定了，留在这里是为了不改后面各项的编号）：
+1. **`mon S` 被拆时，它与祖先的不带前提的子句的结论不自动成为手上的 fact**【concept B2 2026-12-02 定，照作者已有的两条；报给他，他可以改】。
+   问题是：`mon` 的一条不带前提的子句（如 `mon ?S ⟹ one ?S ∈ carrier ?S`）要不要在每条 `mon G` 被拆时都代进去，让 `one G ∈ carrier G` 在手上，不看它标没标 `[simp]`。
+   - 不做的依据一：每条 concept fact 出现时把 concept 的每条子句都代一遍，正是 locale 做的事，
+     是他要 concept 避开的开销（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5 开头他 2026-12-01 14:53:52 UTC 的话）。
+   - 依据二：证条件是 simplifier 的事（同一份文件 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。子句标了 `[simp]` 就是一条带条件的改写规则，
+     它的条件 `mon G` 由 `concept_fact` 证；这与 concept 的 header 里的关系假设由写 concept 的人标 `[simp]` 是同一个办法（3.6）。
+   - 没标 `[simp]` 的子句按名字用。要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`：
+     它是第一个前提是 concept fact、结论不是 concept fact 的引理，3.6 的检查接受它（结论只说前提的结构的各部分），等 3.5 的向前用规则做出来就能用。
+   - 代价：没标 `[simp]` 也没标 `[concept_extraction]` 的子句，`auto`、`blast` 不会自己用上；写 concept 的人要像写 HOL-Algebra 的 locale 那样决定哪些子句标 `[simp]`。
 2. **selector Simpset 证不了是"或"的条件，要不要给它加一步。** 只在下面第一条"要作者确认的"不被确认、`concept_condition` 仍做带条件的改写时才有这个问题
    （`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 2 项）。
 

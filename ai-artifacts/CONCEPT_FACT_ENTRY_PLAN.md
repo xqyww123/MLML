@@ -612,7 +612,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 4. `A concept_extraction rule cannot have a concept fact as its premise. The "grp ?G" in your rule is taken apart by concept instances`
    后半句没有定【作者 09:15:34 UTC：「The "grp ?G" in your rule is taken apart by concept instances 我还是看不懂你想说什么」；
    09:25:19 UTC：「那这件先搁置」】。代码里印的是上面这一句。
-   向前用规则（3.5）做出来时这一句由本小节末的草稿的第一句取代：那时只有"结论倒着用得了"的引理才被这样拒绝。
+   向前用规则（3.5）做出来时这一句整个不再印：那时第一个前提是 concept fact 的引理要么被接受，要么得到 3.6"文案草稿"里的句子。
+   所以搁置的后半句不用再拟；在那之前代码照旧印它。要不要在那之前先删掉后半句，随 3.6 的文案一起请他定【concept B2 的建议：删，只留他批过的前半句】。
 5. `A concept_extraction rule cannot have a conjunction as its premise. The "A ∧ B" in your rule is split before any concept_extraction rule is tried`
    （全称量词的一句同此，写 `a universal quantification`。）
 6. `A concept_extraction rule cannot have a premise that fits any proposition. The ?P in your rule must not be a variable`
@@ -924,7 +925,10 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 有循环被剪时：存下的条目不带链，从一条向前规则造出的条目起做的补全可以多转一圈。
   例【concept B2 推的，小组没有走过这个例子】：`hd: grp G ⟹ has_derived G`（列表里有 `grp (derived ?S)`）先于实例 `zx`，
   `ho: grp G ⟹ has_opp G`（列表里有 `grp (opp ?S)`）后于它。声明 `ho` 时从存下的 `grp (derived zx)` 起补全，那次遍历的链上只有 `ho`，不知道 `grp (derived zx)` 是 `hd` 造的；
-  于是 `hd` 在 `grp (opp (derived zx))` 上被当成第一次用，比两条规则都先声明多存 `has_derived (opp (derived zx))` 与 `grp (derived (opp (derived zx)))`。随"怎样补代价最低"的设计一起定（下面"迭代小组的结果"）。
+  于是 `hd` 在 `grp (opp (derived zx))` 上被当成第一次用，比两条规则都先声明多存 `has_derived (opp (derived zx))` 与 `grp (derived (opp (derived zx)))`。
+  接受它【concept B2 2026-12-02 定；报给作者】：多出来的是正确的 fact，只多这一圈（那次补全自己的循环探测在下一圈扣下规则；论证的，没有跑过）；
+  要去掉它，每条存下的条目都得带着造出它的那条链，存的与合并的都变多，而结果随次序变的情形上面本来就有四种。
+  怎样补代价最低的设计（下面"迭代小组的结果"）若让存下的条目带上别的东西，这一条随之重看。
 所以哪份计划都不该不带这些限定地说"结果不随次序变"。
 
 **代价**【没有量】：
@@ -976,7 +980,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 声明时补全（2.5）：保留（各版都保留；定它的例子在报告第 5 节）。
 - 向前用的规则声明得晚时怎样补（上面"规则声明在它管得到的 fact 之后时"）：候选是声明时带着变量把它拆一次、存着，每条对得上的条目只代入并过闸激活；
   后来的 extraction rule 或用户登记的 entailment 够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
-- "规则声明得晚时循环可能多转一圈"：随上一条。
+- "规则声明得晚时循环可能多转一圈"：接受（上面"结果随声明的次序变不变"里的那一条）。
 
 **两个小组答了的**（`ai-artifacts/concept_relation_facts_redesign_2026-12-02/report.md` 与 `ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，都不提交）：
 - "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：不分【concept B2，照前一份报告第 5 节；2026-12-01 15:55:25 UTC 对他说过「到时请你定」，
@@ -1005,7 +1009,8 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   （现在定下的文档只讲眼下要实现的部分，这一句等向前用的规则做出来时补；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 3 项）。
 - 激活口子的裁决第 8 节第 4 项的方向（上面"一个没有定的方向"一条）现在与两个 attribute 对得上：在那个机制里，向前用的规则的结果总是存下，
   陈述在视图上的 `[concept_intro]` 规则只在化简与实例化不可交换的地方才存（裁决的原话：One framework, two storage policies）。
-- concept 的不带前提的子句的结论要不要成为手上的 fact（条件计划第 8 节第 1 项），与这里一起问。
+- concept 的不带前提的子句的结论不自动成为手上的 fact【concept B2 2026-12-02 定，条件计划第 8 节第 1 项】：
+  要它向前给出结论的人给那条子句标 `[concept_extraction]`，它就是本节的一条向前用的规则；标 `[simp]` 的由 simplifier 用。
 
 ### 3.6 `[concept_extraction]` 标在检查不接受的引理上：strict mode 与 flex mode
 
@@ -1225,7 +1230,7 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **没有定的**：
-1. 上面的文案草稿，逐句由他批。
+1. 上面的文案草稿，逐句由他批。连同两件：strict mode 的报错里提不提 `concept_strict`；3.4 第 4 句的后半句在向前用规则做出来之前删不删。
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查只读文字；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
