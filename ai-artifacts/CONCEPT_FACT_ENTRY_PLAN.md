@@ -982,7 +982,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：不分【concept B2，照前一份报告第 5 节；2026-12-01 15:55:25 UTC 对他说过「到时请你定」，
   答案 2026-12-02 14:56:14 UTC 报给了他，他没有另说】。只让搜索知道一条 fact 而不拆它的入口已经有一个，`put_premise`；别的入口都拆。
   没有哪个调用者需要第二个：第一个前提不是 concept fact 的 extraction rule 拆出的东西受形状限制（结论只说第一个前提已经含有的，3.6）。
-  simp 每次调用把它假设的前提拆一遍花多少、要不要缓存，是另一件事：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
+  simp 每次调用把它假设的前提拆一遍，这一遍花多少量过了，不为它做缓存：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
 - 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：写在 3.6（检查的各条判法、查出之后怎么办、文案草稿）。
 
 没有定的：
@@ -1025,6 +1025,7 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
   - 不接受，提示 Isabelle 自己的办法。
 - 提示哪一种，用的是 `[concept_intro]` 判形状的那一条判据（3.5）：结论是 concept fact、它的结构项化成形式之后头上不是 schematic 变量的，提示 `concept_intro`；
   别的提示 Isabelle 自己的办法。所以提示不会指向一个不收这条引理的 attribute。
+  判的做法照 `[concept_intro]` 的 `check_rule`：形式是带着规则自己的前提化出来的，在它上面问头是不是 schematic 变量【concept B1 的提醒】。
 - 不接受的有两种。第一种：下面那一遍在结论里查出了第一个前提没有的东西。
   第二种：第一个前提是 concept fact，结论是结构项头上是常量的 concept fact（3.5 的表的第一行）。这种引理倒着用就够。
   第二种里那一遍查不出东西的例子：`C ?S ⟹ D (C.q ?S)`（结论说的是前提的结构的一个字段或视图），`grp (center ?G) ⟹ cgrp (center ?G)`（结论的结构项就写在前提里）。
@@ -1125,6 +1126,9 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
   - 3.4 的九句拒绝（不成形的声明：没有前提、结论不是 HOL 命题、结论是合取、前提对得上任何命题等），与在证明里写 `[concept_extraction]`。照今天。
   - 结论是 concept fact、而它的结构项头上的变量不在第一个前提里的（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`）：产物的头是 schematic 变量，不进表，
     这条规则向前用永远给不出东西；把关系写在前面（`iso ?G ?H ⟹ grp ?G ⟹ grp ?H`）就是一条被接受的 extraction rule（3.5）。
+    第一个前提是关系时同样成立【concept B1 2026-12-02 读移植的代码并跑过，`ai-artifacts/concept_B_prototype/port/corner4/Head.thy`，不提交】：
+    `sg ?J ?G ⟹ iso ?G ?K ⟹ group ?K` 配上交过来的 `sg J G`、`iso G K`，`group K` 没有条目，查找表里只有那两条关系，`concept_fact` 与 `simp` 都证不出；
+    把含 `?K` 的关系写在前面（`iso ?G ?K ⟹ sg ?J ?G ⟹ group ?K`）就存下 `sg ?J G ⟹ group K`，两个都证出。所以这一种不分第一个前提是什么，都报错。
 - **证明不了、照两个模式的**：检查不接受的其余一切引理，三种：
   - 第一个前提不是 concept fact 的。它今天就是向前用的，拒绝它会丢目标。例：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
     结论里有第一个前提没有的变量的 `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`；
@@ -1214,7 +1218,9 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
   - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，项是 `"normalizer ?G ?H"`；
     第二句 `Declare your rule simp, which lets the simplifier prove "subgroup (normalizer ?G ?H) ?G"`
   - `incl_subgroup`：`… containing a variable that its first premise does not contain: ?I. Use your rule by its name where a proof needs it, for example with OF`
-- 两个模式下都报错的那一种（结论的结构项头上的变量不在第一个前提里）用 3.4 末的草稿第三句，写 `cannot have`。
+- 两个模式下都报错的那一种（结论的结构项头上的变量不在第一个前提里）用 3.4 末的草稿第三句，写 `cannot have`，后面加一句出路：
+  `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
+  （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。）
 - strict mode 的报错里不提 `concept_strict` 这个 option【concept B2 的建议，没有批】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
