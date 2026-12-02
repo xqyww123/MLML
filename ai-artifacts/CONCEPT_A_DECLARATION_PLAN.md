@@ -280,7 +280,7 @@ concept ('a, 'b) C = "'a Base"
 - 2.1 说 `where` 的列表"遇到 `assumes` 结束"，那是 `concept_instance` 的情形；header 里 `where` 之后要先有 `+`。
 - 只有一个 major parent、别的都没有的 header 合法：`concept 'a C = "'a group"` 得到 `C_def: C ?\<S> ≡ group ?\<S>` 与 parent 规则 `C.group`，不造新的一层。
 - 没有 `=` 的 header、`=` 后面直接写 `assumes` 的 header 都是 Bad syntax。
-- 类型参数照 `record` 的写法（`Parse.type_args_constrained`）：可以带 sort，可以一个都没有；全部明写，系统自己的 more 变量不写。
+- 类型参数照 `record` 的写法（`Parse.type_args_constrained`）：可以带 sort，可以一个都没有；全部明写。
 - 一条命令，关键字种类 `thy_decl_block`，`begin` 可有可无，像 `locale` 那样走 `Toplevel.begin_main_target`，只能写在 theory 层。
 - `begin` 之前的 `opening ⟨bundle⟩` 先不做，以后加不改变已经接受的文本。
 - `where` 的路径只收标识符；右边恰好一个 token。项的名字带点、或是空串 `""` 时报 Bad syntax。
@@ -301,24 +301,30 @@ concept ('a, 'b) C = "'a Base"
 - 不是 concept 类型参数的类型变量，在定义谓词之前报出来，不让内核去拒绝：
   - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：沿用类型层 3.11 第 3 句 `Extra type variable 'b in concept "foo": every type variable must be a type parameter of the concept`，单复数照算。
   - 类型推断留下的（`fin: "finite UNIV"`）：`The assumption "fin"⌂ needs a type annotation on the term "UNIV"`，后半句由 `Undetermined_Types.message` 给出，复数是 `needs type annotations on the terms …`；`⌂` 指假设的名字。
-  - `\<S>` 的 more 变量算已经定下来的。用户不必也不该写它；写了字面的 `'\<e>` 不另拦。
-- 把 `\<S>` 用在别的类型上、或迫使它的 more 取某个类型，得到的是 Isabelle 自己的 `Type unification failed`。
+- 把 `\<S>` 用在别的类型上，得到的是 Isabelle 自己的 `Type unification failed`。
+  用在 major 链上祖先的 concept 的位置上不算错：`comm_monoid \<S>` 在环的 header 里读作 `comm_monoid (ring.monoid \<S>)`，视图由 D 区读取时的那一步补上（设计 5.4）；
+  那一步做出来之前要自己写出视图，不写就是上面那个类型错误。
 - 写不成 HOL 公式的命题（如 `PROP P`、`OFCLASS(…)`）：`The assumption "a"⌂ is not a formula of HOL: "…"`。
 - schematic 变量是 Isabelle 自己的 `Unbound schematic variable: ?x`。不提 `\<S>` 也不提任何字段的命题照收。
-- **parent 边只认一种形状**：读完之后整条假设恰好是 concept 的谓词作用在 `\<S>` 上。`D (O.truncate \<S>)`、`D \<S> ∧ P` 都是普通假设。
+- **parent 边的形状**（2.1）：读完之后整条假设恰好是 concept 的谓词作用在 `\<S>` 上，或作用在 `\<S>` 外面套着一串 major 链视图的项上。`D \<S> ∧ P`、说带 qualifier 的视图的 `D (C.q \<S>)` 都是普通假设。
   同一个 `D` 已经是祖先、或同一条边用两个名字各写一次，都接受、不出声；各自有自己的合取分量与全局形式，用到"第一条"的地方取书写在先的。
   这条边的 fact 被 attribute 改写过时（如 `[simplified]`），`concept_entailment` 的 `path` 在这一步记 `NONE`，蕴含本身用改写之前的定理。
+  `concept_entailment` 里只有作用在 `\<S>` 自己上的边；套着视图的边交给 B 区登记成 intro table 的规则（2.1），交过去的同样是改写之前的蕴含【concept A1 定，2026-12-02】。
 - **谓词的定义式与全局形式**：每条封闭好的假设各自用 `Object_Logic.atomize` 化成 HOL 的公式，作一个合取分量；合取右嵌套（不用 stock `def_pred` 的平衡合取，四个分量起它会印成 `(A ∧ B) ∧ C ∧ D`）。
   全局形式是用户写的命题原样、前面加前提 `C ?\<S>`，由 atomize 的那条等式换回来，不做 rulify：用户写成 `∀x. P x ⟶ Q x` 的，全局形式里仍是这个样子。
   印出来的 schematic 变量是 `?\<S>`；本文件别处写的 `?S` 是简写。
 - **名字**：与 parent 规则重名、或在拥有类型的 concept 里叫 `equality`，报 10.1 的 A7；重复报 A11。字段的名字、concept 自己的名字、`intro`、`axioms`、`C_axiom`（2026-11-23 改名之前是 `C_axioms`）都不拦。
 - **名字相撞时怎么办，归成一条规则**【已定，作者 2026-11-23 09:36 至 10:03 UTC，逐点答的；文案在 10.1"名字相撞"一组】：
   系统替用户造的名字被再用一次时报错；用户自己写的名字之间相撞，照 Isabelle 平常的规矩，至多给一个 warning。
-  系统造的名字指：第一个不带名字的 parent 的规则（`C.⟨它的 concept 名⟩`）、类型是 concept 的字段 `q` 的规则（`C.q`）、`C.equality`、常量 `C.truncate`。
+  系统造的名字指：第一个不带名字的 parent 的规则（`C.⟨它的 concept 名⟩`）、类型是 concept 的字段 `q` 的规则（`C.q`）、`C.equality`、
+  major parent 的视图常量（名字也是 `C.⟨major parent 的 concept 名⟩`；拥有自己类型、有 major parent 的 concept 才有，2.2）。常量 `C.truncate` 随截断没有了。
   下面的例子里 `ordered_group` 的第一个 parent 是 `group`，它有一个类型是 concept 的字段 `ord`。
   - header 的假设叫 `group`、`ord` 或 `equality`：报 A7（上一条，原来就有）。
-  - header 里类型是 concept 的字段叫 `group`：报错，10.1 的"You cannot name a field as …"第一句。类型是普通类型的字段叫 `group` 不拦：
-    它只造出常量 `C.group`，不造同名的定理，没有相撞（作者 09:53 UTC「只拦真正相撞的」）。
+  - header 里的字段叫 `group`：报错，10.1 的"You cannot name a field as …"第一句。
+    类型是 concept 的字段会造出与第一个 parent 的规则同名的规则。
+    类型是普通类型的字段会造出常量 `C.group`，它与 major parent 的视图常量 `ordered_group.group` 同名：major parent 的名字是这个 concept 的一个保留的字段名，这是设计 5.2 取 `C.P` 这个名字时列明的代价
+    【作者 2026-11-30 02:24:52 UTC「赞同用 parent 的名字」】。
+    此前类型是普通类型的字段叫 `group` 不拦，理由是它那时不与任何东西相撞（作者 2026-11-23 09:53 UTC「只拦真正相撞的」）；这条原则没有变，变的是现在它真的相撞。
   - 拥有自己类型的 concept 里，类型是 concept 的字段叫 `equality`：报错，同一句式的第二句（作者 10:03 UTC 批）。类型是普通类型的字段叫 `equality` 同样不拦。
   - 声明这个 concept 的 theory 里，块里的 lemma 叫 `group`、`ord` 或 `equality`：全名就是那条规则的全名，报 A7。
   - 别的 theory 里重开的块里，lemma 的名字与声明时造出的任何一条定理相同（第一个 parent 的规则、类型是 concept 的字段的规则、`equality`、header 里用户写的假设）：
@@ -327,8 +333,10 @@ concept ('a, 'b) C = "'a Base"
   - 声明这个 concept 的 theory 里，块里的 lemma 与 header 里用户写的假设同名：全名相撞，得到 Isabelle 自己的 `Duplicate fact declaration`，不另拟文案
     （作者 09:36 UTC「这个你最多给个警报」；这里全名相同，存不下去，所以连 warning 也轮不到）。
   - 别的 theory 里的块里，lemma 与另一个 theory 的块里证的 lemma 同名：这是查找链本来的用法（本 theory 的在前），不出声。
-  - 拥有自己类型的 concept 的块里定义或缩写一个叫 `truncate` 的常量（`definition`、`abbreviation`、`fun` 等凡经块的"定义常量"入口的）：报错，10.1 的常量那一句
-    （作者 09:57 UTC「赞同拦下 abbreviation truncate」）。不拥有自己类型的 concept（如 `comm_group`）的块里照常可以。
+  - 拥有自己类型、有 major parent 的 concept 的块里定义或缩写一个与 major parent 同名的常量（`ordered_group` 的块里 `definition group`、`abbreviation group`、`fun group` 等凡经块的"定义常量"入口的）：
+    它的全名就是视图常量 `ordered_group.group`，报错，10.1 的常量那一句【concept A1 照本条的规则定，2026-12-02】。
+    这一句原来管的是块里叫 `truncate` 的常量（作者 2026-11-23 09:57 UTC「赞同拦下 abbreviation truncate」）；系统的 `C.truncate` 没有了，块里叫 `truncate` 的常量不再拦。
+    不拥有自己类型的 concept（如 `comm_group`）没有视图常量，它的块里照常可以。
   - 实现：前两种报错在 `declare` 里、读完各项的类型之后查；lemma 的两种在块存 fact 的入口（`notes`）开头查；常量的在块的 `foundation` 与 `abbrev` 两个入口开头查。
 
 **同名的 locale**（讨论 T3）【concept A1 定】
@@ -392,7 +400,9 @@ concept ('a, 'b) C = "'a Base"
   - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式，再做 case 分解）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
   - 那个函数由 E 区提供，收的是原规则与用来填的那条 concept fact，不是填完之后的定理；xOF 要留得出这两样。
   - 那个函数先查登记表，有存着的副本就交回存着的那条；所以 xOF 在"给的是 concept fact、填的是 concept 前提"时也取回存着的副本。
-  - 填前提那一步是匹配并经 `concept_entailment` 换谓词（规则的第一条 concept 前提可以是 `concept (group.sub ?G ?H)`），不是只代入一个结构变量。
+  - 填前提那一步是匹配并沿 parent 边换谓词（规则的第一条 concept 前提可以是 `concept (group.sub ?G ?H)`），不是只代入一个结构变量。
+    同一个类型里沿 `concept_entailment`；跨类型时，结构项外面那串视图由类型那一层的函数给，谓词沿登记在视图上的规则走（设计 2.3 讲 xOF 的一条；类型层计划第 5 节）。
+    填 `concept (…)` 前提时先去掉结构项头上的 major 链视图（`concept (V t)` 就是 `concept t`）。
   - 函数放在谁的文件里、加载的先后，还没有与 concept E 定。】
 - **函数包的数据只在定义函数的块里可用，而且中间不能隔带 `(in …)` 的命令**（带 `(in …)` 的命令会让块从 theory 重建；`CONCEPT_BLOCK_NOTES_PLAN.md` 6.2）：
   - `fun` 的自动终止性证明在定义函数的块里照常。
@@ -492,17 +502,16 @@ concept ('a, 'b) C = "'a Base"
 
 **打印**（讨论 T6）
 - 【concept A1 定】target 的 `pretty` 照 `Locale.pretty_locale` 的版式印三行，后面留一个钩子给 D 区接符号列表：
-  `concept ordered_group` / `  fixes \<S> :: "('a, '\<e>) ordered_group_scheme"` / `  assumes ordered_group_axiom: "ordered_group \<S>"`（2026-11-23 改名之前这一行印的是 `ordered_group_axioms`）。
+  `concept ordered_group` / `  fixes \<S> :: "'a ordered_group"` / `  assumes ordered_group_axiom: "ordered_group \<S>"`（2026-11-23 改名之前这一行印的是 `ordered_group_axioms`）。
   `concept` 命令结束时、`context C begin` 时、`print_context` 时印它；`lemma (in C)` 不印。header 的假设不列在 `assumes` 下面，免得被读成块里的本地假设。
 - `concept` 命令结束时除这三行外还印新常量的清单【concept A1 定；作者 2026-11-22 10:57 UTC：「我交给你自主决定了」；讨论小组三个意见不一：不印、印常量清单、再加类型与 fact 名】。
-  措辞照 2.2 `concept_instance` 的那一句，每个常量一行、格式照 stock 的 `consts` 输出；只列用户写得出的名字，先谓词，再按 header 的先后列字段与带名字的 parent 的常量，拥有类型的 concept 再列 `C.truncate`、`C.more`。
+  措辞照 2.2 `concept_instance` 的那一句，每个常量一行、格式照 stock 的 `consts` 输出；只列用户写得出的名字，先谓词，再按 header 的先后列各项的常量：major parent 的视图（拥有类型的 concept 才有）、字段、带名字的 parent 的视图。
   ```
   Defined the new constants
-    ordered_group :: "('a, '\<e>) ordered_group_scheme ⇒ bool"
-    ordered_group.ord :: "('a, '\<e>) ordered_group_scheme ⇒ ('a, unit) order_scheme"
-    ordered_group.norm :: "('a, '\<e>) ordered_group_scheme ⇒ 'a ⇒ real"
-    ordered_group.truncate :: "('a, '\<e>) ordered_group_scheme ⇒ ('a, unit) ordered_group_scheme"
-    ordered_group.more :: "('a, '\<e>) ordered_group_scheme ⇒ '\<e>"
+    ordered_group :: "'a ordered_group ⇒ bool"
+    ordered_group.group :: "'a ordered_group ⇒ 'a group"
+    ordered_group.ord :: "'a ordered_group ⇒ 'a order"
+    ordered_group.norm :: "'a ordered_group ⇒ 'a ⇒ real"
   ```
   只有一个常量时是 `Defined the new constant`。印不印照 stock `definition` 的开关（`show_results`），不看是不是交互模式。不列 fact：`print_theorems` 列得出。
 - 按需打印一个 concept 的命令（`print_concept`）三个小组成员都认为该有，印什么意见不一；原型里先不做。
@@ -516,71 +525,127 @@ concept ('a, 'b) C = "'a Base"
 
 ## 3. parent 模型
 
-### 3.1 major parent：extension 链 【已定】
+### 3.1 major parent：经视图到达 【已定；设计 1.1、2.2，作者 2026-11-29 16:59:53、17:06:18 UTC】
 
-record extension，`('a, 'm) child_scheme = ('a, ('a, 'm) child_ext) parent_scheme`。major parent 及其整条链的 lemma 直接作用在 `\<S>` 上，零复制。
+concept 不用 record extension。有 major parent `P` 的 concept `C`，它的一个值里存着一个 `P` 的值（类型层计划 2.1）；取出这个值的常量是 major parent 的视图 `C.P`，如 `group.monoid :: 'a group ⇒ 'a monoid`。
+major parent 及其整条链的 lemma 经视图用在 `\<S>` 上：`monoid ?S ⟹ …` 用在群 `G` 上，代入的是 `?S := group.monoid G`，零复制。major parent 的视图不算导入处（设计 1.10）。
 
 ### 3.2 non-major parent：一律平坦化为匿名叶子，一律经视图访问 【已定】
 
-concept 的 record 就是它的参数表（相当于 locale 的参数表；concept 自己不是 locale，2.2）：major chain 给出 extension 结构，其余全是叶子。
+concept 的一个值就是它的参数表（相当于 locale 的参数表；concept 自己不是 locale，2.2）：major parent 的值整个存作一个分量，其余全是叶子。
 
 - non-major parent 只有一种机制。"不带 `where`" 是"一个叶子都没被映射"的特例，parent 的全部叶子照存，视图照样由投影重建。
-- 【已定，作者 2026-11-11】带 qualifier 的 parent 一律是视图、不搞特殊，哪怕它恒等于 `\<S>` 的截断（`cm: "'a comm_monoid" where super = \<S>` 有常量 `cring.cm`、自动导入）；"只是对 `\<S>` 的一条 assumption"这件事由 2.1 的 `assumes cm: "comm_monoid \<S>"` 表达。当初"同一结构两个名字、恒等视图占全量复制 96%"的顾虑作者知情、接受。
+- 【已定，作者 2026-11-11】带 qualifier 的 parent 一律是视图、不搞特殊，哪怕它的字段全取自 `\<S>` 的一个 major 链视图（`cm: "'a comm_monoid" where super = \<S>`，就是 `super = ring.monoid \<S>`，有常量 `cring.cm`、自动导入）；"只是对 `\<S>` 的一条 assumption"这件事由 2.1 的 `assumes cm: "comm_monoid \<S>"` 表达。当初"同一结构两个名字、恒等视图占全量复制 96%"的顾虑作者知情、接受。
 - parent 自己已经平坦化，它的叶子是"它的 major chain 字段 加 它的 non-major parent 的叶子"，所以子 concept 的平坦化只做一层，不递归。
 - 每个 concept 的**布局表**记"叶子 ↦ 来自哪个 parent 的哪条路径"。`where a.b.carrier = carrier` 由 parent 的布局表查出是哪个叶子，不存它、投影里填 `\<S>.carrier`。
-- 嵌套深度任意的映射都允许（树模型：从根到每个被映射节点的脊被拆开重建，脊外整块存）；平坦化后"重建"只需重建 parent 自己的 major chain。
+- 嵌套深度任意的映射都允许（树模型：从根到每个被映射节点的脊被拆开重建，脊外整块存）；平坦化后"重建"只需重建 parent 自己的 major chain（parent 的 constructor 沿它的 major chain 一层套一层，类型层计划第 3 节）。
 - 共享字段也可以用 `assumes` 等式（公理式等同，存拷贝）；映射是定义式等同（不存拷贝）。两者由写 concept 的人选。等式方向惯例【已定，作者 [2397] 赞同】：限定名一侧写左边，主 record 一侧写右边，这样 simp 总是往主 record 归一。
 
 ### 3.3 视图（投影）【已定】
 
-【2026-11-19：下面说的"`more = ()`"只对 more 槽声明成 `unit` 的视图成立；视图的 more 槽可以是 concept 的一个 row variable，那时重建出来的值的 more 是 concept 为它存下的那一份，见 3.7。本节与 3.2、3.4 里把视图的类型写成 `'a P` 的地方，指的是 `('a, unit) P_scheme`；3.4 里说 `truncate` 的名字"彻底解析不到"的那半句已作废（3.5 开头）。】
+本节说带 qualifier 的 parent 的视图。major parent 的视图是另一回事：它不重建，只取出存着的那个分量，隐藏字段不动，`concept (C.P R) = concept R`（3.1、4.1；类型层计划第 3、4 节）。
 
-`C.q R` 用 parent 的构造子沿 parent 的 major chain 重建：被映射的节点填子 concept 的项，其余填匿名叶子的访问项，每个重建节点 `_constraint = True`（2026-11-17 起即重建的值在 base `concept` 那一层的分量填 `True`，4.1），`more = ()`。定义**折叠**，不做 simp。类型 `C.q R :: 'a P`，P 的 lemma 以 `'m := unit` 实例化。
+`C.q R` 用 parent 的 constructor 沿 parent 的 major chain 重建：被映射的节点填子 concept 的项，其余填匿名叶子的访问项，重建出来的值的隐藏字段是 `True`（4.1）。定义**折叠**，不做 simp。类型 `C.q R :: 'a P`，P 的 lemma 以 `?S := C.q R` 用上。
 
 围绕视图，concept 命令还生成：
 
 1. 每个被映射节点一条映射等式（朝子 concept 的形式）；2026-11-17 起不预存，由 selector simproc 在遇到 `P.f (C.q S)` 时现场合成（5.2）。**没被映射的叶子没有任何 simp 规则**：它唯一的形式是视图形式 `P.le (C.q S)`，给规则会暴露匿名表示、制造两种形式。
-2. 用户可见的相等定理 **`C.equality`**【名字作者 2026-11-17「赞同名字叫 C.equality，赞同每个拥有类型的 concept 绑一次」】：`C x ⟹ C y ⟹ x.f = y.f ⟹ … ⟹ x.q = y.q ⟹ … ⟹ x.more = y.more ⟹ x = y`。前提逐个列 major chain 上每个带名字的字段、每个视图整体（视图的匿名叶子由此包含进来）、最外一层的 `more`；隐藏的 `_constraint` 不在其中，由 `C x`、`C y` 保证两边都为真（见 4.2）。不挂 attribute；refinement 与 parent 共用类型，用 parent 那条（比较两个交换群用 `group.equality`）。它由类型那一层内部的 equality 推出（`CONCEPT_OWN_TYPE_PLAN.md` 3.8）。例：
+   **节点的等式**【设计 2.8 第 2 项、5.17；concept 0 定，作者 2026-12-02 03:10:56 UTC 委托「你自决」】：header 的 `where` 落在整节点上、右边的隐藏字段字面上是 `True` 时，节点本身另有一条不带条件的等式，朝右边改写，
+   如 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`；同样由 selector simproc 现场合成。右边是 `\<S>` 套着视图或带条件的实例时没有这条，只按叶子接。细节在类型层计划第 7 节。
+2. 用户可见的相等定理 **`C.equality`**【名字作者 2026-11-17「赞同名字叫 C.equality，赞同每个拥有类型的 concept 绑一次」】：`C x ⟹ C y ⟹ x.f = y.f ⟹ … ⟹ x.q = y.q ⟹ … ⟹ x = y`。前提逐个列 major chain 上每个带名字的字段、每个带 qualifier 的视图整体（视图的匿名叶子由此包含进来）；没有 `more`
+   【设计 1.8；作者 2026-11-30 02:49:49 UTC「赞同 C.equality 沿用批过的形状、去掉 more」】。隐藏字段不在其中，由 `C x`、`C y` 保证两边都为真（见 4.2）。
+   挂 `[intro?]`，不挂 `[intro]`、`[intro!]`【作者 2026-11-30 02:41:25 UTC「赞同 `[intro?]`」；它取代此前的"不挂 attribute"】。refinement 与 parent 共用类型，用 parent 那条（比较两个交换群用 `group.equality`）。
+   它由类型那一层交来的相等推出（类型层计划第 9 节）。例：
 
    ```
    ordered_group.equality:
      ordered_group x ⟹ ordered_group y ⟹
      monoid.carrier x = monoid.carrier y ⟹ monoid.mult x = monoid.mult y ⟹ monoid.one x = monoid.one y ⟹
-     group.inv x = group.inv y ⟹ ordered_group.ord x = ordered_group.ord y ⟹
-     ordered_group.more x = ordered_group.more y ⟹ x = y
+     group.inv x = group.inv y ⟹ ordered_group.ord x = ordered_group.ord y ⟹ x = y
    ```
+
+   这是印出来的样子：字段里的 major 链视图打印时隐藏，项里是 `monoid.carrier (group.monoid (ordered_group.group x))`。
 3. notation table 条目：`q ↦ C.q \<S>`，parent 的符号类条目复合其上；parent 的**名字**（字段、体内 definition、它自己的视图与实例）都不进表，`q.f` 由 dot_syntax 在视图项上选（6.2、6.3；2026-11-14 改字段，2026-11-15 作者定带前缀的名字一律不进表）。
-4. `concept_instance … where q = int.P` 糖的抽取逻辑（5.4）。
+4. `concept_instance … where q = int.P` 糖的抽取逻辑（5.4）。右边是 major 链上后代的类型时类型那一层套上视图；`C.q` 下面有节点的等式时，实例在它化到的每个节点上各记一条来源（类型层计划 6.2、6.4、6.5）。
 
 ### 3.4 匿名叶子的存储
 
-【2026-11-18：本节说 `Abs`、`Rep`、`truncate` 的名字"彻底解析不到"；其中 `truncate` 已放给用户，名字是 `C.truncate`（3.5 开头），`Abs`、`Rep` 照旧。】
+【已定，作者 2026-11-11】concept 的类型不用系统的 record 包，由类型那一层用 `typedef` 自己实现；计划在 `CONCEPT_TYPE_LAYER_NO_EXTENSION_PLAN.md`，以它为准。作者定过、现在仍算数的：
+采用 typedef 做法；`Abs`、`Rep` 的名字彻底解析不到；带名字的叶子的 accessor 定理不挂 `[simp]`、只在内部用（2026-11-17）；拒绝未使用的类型参数；两个入口的边界（第 9 节）；不交出原始 accessor 定理；包内证明不用系统 simplifier。
+概要：每个有新叶子的 concept 一次 `typedef`，表示类型是"major parent 的值 × 各个叶子"，没有 major parent 时第一个分量是隐藏字段（`bool`）；类型的名字就是 concept 的名字，没有 `C.extension`、`C_scheme`；
+每个 concept 一个 constructor 常量，藏着，一个结构的规范项是沿 major chain 一层套一层的 constructor；带名字的叶子声明常量 `C.f`（`Sign.qualified_path true`，2.2 的强制限定由此得到），匿名叶子的 accessor 藏着，访问项经 ML 的 info 交还；
+major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由谓词 `concept` 读，它是 type class `concept` 的操作，每个 concept 的类型是这个 class 的实例（4.1）；
+不生成 update、make、fields、extend、cases、induct、split，第 8 节的 term check 不再需要。
 
-【已定，作者 2026-11-11】concept 的 record 不再用系统 record 包，而是另一会话用 `typedef` 自实现的表示，计划在 `ai-artifacts/CONCEPT_OWN_TYPE_PLAN.md`（作者在那边已定：采用 typedef 做法；`Abs`、`Rep`、`truncate` 的名字彻底解析不到；extension 类型叫 `C.extension`；concept 名不许以 `_scheme` 结尾；带名字叶子与 `more` 的 accessor 定理 `[simp]`、匿名的不加（2026-11-17 作者定去掉这个 `[simp]`，accessor 定理只在内部用，`CONCEPT_OWN_TYPE_PLAN.md` 0.1 第 61 条）；拒绝未使用的类型参数；两个入口的边界（第 9 节）；不交出原始 accessor 定理；包内证明不用系统 simplifier；其余以那边计划为准）。概要：每个有新叶子的 concept 一次 `typedef ('a, 'z) C.extension = UNIV :: (叶子类型 × … × bool × 'z) set`（extension 类型叫 `C.extension`，作者 2026-11-11），`('a, 'm) group_scheme = ('a, ('a, 'm) group_extension) monoid_extension`，嵌套结构与 record 包相同，parent 的 lemma 直接作用在子 concept 的值上；没有构造子常量，值就是每层 `Abs_C_extension` 套元组；带名字的叶子声明常量 `C.f`（`Sign.qualified_path true`，2.2 的强制限定由此得到），匿名叶子不声明常量，访问项与 accessor 定理经 ML 的 info 交还；隐藏的 `bool` 分量挪到所有 concept 共同的 base concept `concept` 那一层（selector 就是谓词 `concept`，不声明叫 `_constraint` 的常量；每个 concept 类型的最外层因此都是 `concept_scheme`，上面的 `typedef` 里不再含 `bool`，`('a, 'm) monoid_scheme = ('a, 'm) monoid.extension concept_scheme`；4.1，`CONCEPT_OWN_TYPE_PLAN.md` 3.4）；不生成 update、make、fields、extend、cases、induct、split，第 8 节的 term check 不再需要。等那边计划定稿后，本节与第 8 节按它回写。
+更早已否决的做法：按 qualifier 拼叶子名（`ord_le`，有歧义且撞用户字段）；带点的字段名 `ord.le`（record 包丢弃 binding 的 qualifier，`record.ML:1962-1963, 2063`，裸名带点不是 identifier）。
 
-更早已否决的做法：按 qualifier 拼叶子名（`ord_le`，有歧义且撞用户字段）；带点的字段名 `ord.le`（record 包丢弃 binding 的 qualifier，`record.ML:1962-1963, 2063`，裸名带点不是 identifier）；在 `more` 里存函数（破坏 extensionality）。
-
-**类型的打印**【已定，作者 2026-11-18；类型层计划 0.1 第 76 条；其中两处是我的读法，见 11.2 开头那一条的第 5 项】：在 base 的类型构造子上挂的那一个打印入口不变（所有 concept 的类型最外层都是它），找"该印哪个 concept 的名字"的办法换成按模式匹配。
-- 维护一张"类型模式 ↦ 印成什么"的表【作者「我们维护一个 (typ (*pattern*) x typ (*residue*)) Net，然后找最能匹配的（例如每个 type variables 的实例化的 size 总和是最小的？如果有多个则选则取字母序）」】；印一个类型时取最匹配的模式：各类型变量被代入的东西的 size 之和最小，并列取字母序。把 residue 读作"印成什么"、把作者以"例如…？"提的 size 之和当作规则，是我的读法。
-  **2026-11-21 03:19 作者确认它就是规则**（concept A1 问"'代入的东西加起来最小的模式赢，并列取字母序'就作为规则，可以吗"，作者：「赞同你的建议」）。residue 读作"印成什么"仍是 concept A1 的读法。
-- 类型和 parent 完全相同的 concept（不加字段、也不代入类型，如 `comm_group`）不登记模式【作者「赞同」】；否则它与 `group` 永远并列，按字母序会把 group 的类型印成 `comm_group` 的。
-- **两个 concept 登记的模式相同时**【已定，作者 2026-11-21 03:19「赞同你的建议」；专项评审 `wf_701d5cfa-566` 提的】：一个是另一个的祖先时，印祖先的名字（上一条是它的特例）；
-  互不为祖先时，这个模式谁也不归，印下一个最匹配的名字。
-  - 怎么会相同：不加字段、但往 parent 里代入了类型的 concept 要登记自己的模式，两个这样的 concept 可能代入出同一个类型。
-    例：`group_endo` 是 `('a,'a,'g,'g) group_hom`；`group_auto` 是 `('a,'a,'g,'g) group_iso`，`group_iso` 是 `group_hom` 加一条"双射"的假设、类型与它相同。两者类型完全一样。
-    照字母序，每个群自同态的类型都印成 `group_auto_scheme`，名字误导，而且导入声明 `group_auto` 的 theory 就改变别处的打印。照本条印成 `('a,'a,'g,'g) group_hom_scheme`。
-  - 结果只取决于登记了哪些 concept，不取决于声明的先后或 theory 合并的顺序。导入 `group_auto` 之后自同态的类型仍会从 `group_endo_scheme` 变成 `group_hom_scheme`，这是接受的代价。
-  - 没有采用的：字母序；major parent 链短的赢（`group_auto` 直接建在 `hom` 上时就不对）；先登记的赢（取决于声明与合并的顺序）。
-  - 模式不相同而恰好并列时仍取字母序。
-- 起因：以"代入了类型的 concept"作 parent 且不加字段的 concept，此前印成 parent 的名字加一串扩展类型（我实测，`ai-artifacts/concept_A_prototype/Row_Variable_Probe.thy`：`('a, 's) gholder` 印成 `('a, ('a, 's) group.extension) holder`）。
-- 印哪个名字只看类型：类型是"`hom` 代入了 semigroup 的扩展"的值，没人声明过它是 `semigroup_hom` 也印成 `semigroup_hom`，说的是形状。
-- 一律印全名 `C_scheme`（3.7）。
+**类型的打印**【设计 2.1、5.1；作者 2026-11-30 02:22:37 UTC】：每个存叶子的 concept 的类型是它自己的类型构造子，照本名打印，没有打印规则；Isabelle 自己报的类型错误里说的也是 `group`、`monoid`。
+- refinement 的名字是类型缩写，Isabelle 印的是展开之后的类型：`'a comm_group` 印成 `'a group`，`natm` 印成 `nat monoid`【作者 2026-11-16：不带新叶子的 concept 印成拥有类型的那个 concept 的名字】。
+- 此前"按类型模式找该印哪个 concept 的名字"的那一套（作者 2026-11-18、2026-11-21）说的是 `C_scheme` 的类型，随它没有了对象（类型层计划第 11 节）。
 
 ### 3.5 `super` 【已定】
 
-**`super` 的含义【作者 2026-11-17「赞同你的建议」改定，取代 11-14 的"去掉这个节点最外一层 record 的那部分"】：这个节点所属 concept 的 major parent 那部分。** 那个 concept 自己有一层，就去掉这一层；它是 refinement（与 major parent 共用类型、自己没有一层），`super` 就是整个节点，按 major parent 的类型看；没有显式的 major parent 时（即直接建在 base `concept` 上的 concept，如 order、monoid）这个节点没有 `super` 这一段，写了就按"路径找不到字段"报错，不单设文案【已定，作者 2026-11-17「我认为第二点可以这样定了」；文案与字段清单的列法见 10.1】。一个节点有没有 `super`，只看它的 concept 有没有显式的 major parent。可叠加 `super.super`，可出现在路径任何位置（`a.b.super`、`a.super.c`）。改定的原因（A 区评审 A3）：按 11-14 的写法，招牌例子 `concept 'a cring = "'a ring" + cm: "'a comm_monoid" where super = \<S>` 不成立——comm_monoid 是 monoid 的 refinement，`cm` 这个节点自己没有一层，"去掉最外一层"之后什么也不剩（monoid 是 root 时）；当初用"最外一层 record"来定义，是为了 `super` 作项时由 dot_syntax 按类型解析，而这种用法 2026-11-16 已取消。按新定义，`cm` 的 `super` 是 monoid 那部分，即整个节点，与右边 `\<S>` 在 monoid 那几层的字段逐叶子对上。对自己有一层的 concept，新旧两种定义结果相同，其余例子（`subog`、10.1 里编号 A4 的那句报错）不受影响。
+**`super` 的含义【作者 2026-11-17「赞同你的建议」改定】：这个节点所属 concept 的 major parent 那部分。**
+- 那个 concept 拥有自己的类型时，`super` 是这个节点经它 major parent 的视图看到的节点：`ordered_group` 的节点 `n` 的 `super` 是 `ordered_group.group n`。
+- 它是 refinement（与 major parent 共用类型）时，`super` 就是整个节点，按 major parent 的 concept 看，不加视图。
+- 没有 major parent 的 concept（如 order、monoid）的节点没有 `super` 这一段，写了就按"路径找不到字段"报错，不单设文案【已定，作者 2026-11-17「我认为第二点可以这样定了」；文案与字段清单的列法见 10.1】。
+  一个节点有没有 `super`，只看它的 concept 有没有 major parent。
+- 可叠加 `super.super`，可出现在路径任何位置（`a.b.super`、`a.super.c`）。
+- 例：`concept 'a cring = "'a ring" + cm: "'a comm_monoid" where super = \<S>`。comm_monoid 是 monoid 的 refinement，`cm` 这个节点的 `super` 是整个节点、按 monoid 看；
+  右边的 `\<S>` 是环，类型那一层替它套上视图，读作 `ring.monoid \<S>`，与节点逐叶子对上。
 
-**`super` 只是 `where` 左边的路径段，不是项**【已定，作者 2026-11-16】。作者原话：「直接不允许用户在 RHS 写 super，而是写 `... where super = \<S>`」；随后「那其实我们甚至不套也行，反正最后都是各个 selector 去读取对吗？」。做法：`where` 右边的类型只要求是左边节点那个 record 类型的扩展，整个节点被给出时每个叶子 ℓ 取 `P.ℓ t`，直接用 selector 读（2.1）。用户在别处把 `super` 当项写，它就是一个普通的名字（自由变量），不另加报错，交给 Isabelle 和 dot_syntax 的标准报错（作者 2026-11-16「我建议 A8 也作废」）；`super` 仍是保留的字段名（10.1）。
+**`super` 只是 `where` 左边的路径段，不是项**【已定，作者 2026-11-16】。作者原话：「直接不允许用户在 RHS 写 super，而是写 `... where super = \<S>`」；随后「那其实我们甚至不套也行，反正最后都是各个 selector 去读取对吗？」。做法：`where` 右边的类型是左边节点的类型，或 major 链上更靠后代的类型，后一种由类型那一层套上视图（类型层计划 6.2）；整个节点被给出时每个叶子 ℓ 取 `P.ℓ` 作用在套上视图之后的项上，直接用 selector 读（2.1）。用户在别处把 `super` 当项写，它就是一个普通的名字（自由变量），不另加报错，交给 Isabelle 和 dot_syntax 的标准报错（作者 2026-11-16「我建议 A8 也作废」）；`super` 仍是保留的字段名（10.1）。
+节点的 major parent 那部分作为项，用户写得出来：就是 major parent 的视图，如 `ordered_group.group \<S>`，而且这是它唯一的写法。
+
+**major parent 的视图接替了截断**【设计 1.2、2.2；作者 2026-11-29 17:06:18 UTC】。用户可见的 `C.truncate`、统一规则 `C (P.truncate t) ⟷ C t`、truncate congruence rule 都没有了；把一个群当幺半群用，写 `group.monoid G`（读取时由 D 区补上）。随之：
+- major 链的视图不动隐藏字段：`concept (group.monoid G) = concept G`，在 selector Simpset 里朝右改写（类型层计划第 4、8 节）。
+- **实例的视图等于它的来源**：实例在 major 链的某个节点上有来源时（family 里所接的成员，`super = t` 的 `t`），它到那个节点的视图等于来源，如 `ring.monoid int.ring = int.monoid`。
+  这条等式由 selector simproc 从实例的记录现场合成，装进 selector Simpset 与系统的 simpset【作者 2026-11-30 02:24:52 UTC】，不绑到 Facts 名字空间。陈述与证法在类型层计划 6.4。
+  - family 里的来源怎样找【作者 2026-11-21 05:05 对 concept C；C 区 5.6】：沿新实例的 major 链从它自己的节点往祖先那一侧找，第一个已被 family 的成员覆盖的节点 `L`，覆盖 `L` 的成员里最先定义的那个。
+    作者 2026-11-21 08:37 定的规则之下（2.4 的注），它恒是 `L` 自己的常量。
+  - **带什么条件，看隐藏字段，不看有没有 `if`**：等式两边各带一个条件 `concept X`；哪一边的隐藏字段字面上是 `True`（全局不带 `if` 的实例、带 qualifier 的视图节点），那一边的条件当场消掉。
+    体内实例的隐藏字段从不是 `True`（C 区 5.2"体内实例的宿主前提"；作者 2026-11-23 11:56 UTC）。
+  - **存着"实例成立，则它的来源成立"这条蕴含时，只带实例那一个条件**【已定，作者 2026-11-21 07:32「赞同你的建议」】。
+    体内实例写 `super = \<S>` 时，命令把 `concept (实例项) ⟹ concept S` 交给类型层；它由实例的 `ambient`（4.1）接上宿主谓词到 `concept` 的蕴含得到，不给用户添义务。
+    family 里交的是"后代成员成立，则被它沿用的成员成立"。两处的入口都是 `add_implication`。
+    例：`dual` 是 ordered_group 体内的实例，写 `where super = \<S>`，来源是 `ordered_group.group \<S>`：
+    `concept (ordered_group.dual S) ⟹ ordered_group.group (ordered_group.dual S) = ordered_group.group S`；
+    family 里：`concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`。
+    没有这条蕴含的，两边各带各的条件：`super = t` 而 `t` 不是宿主（3.6 的 `subog`）。命令还没把蕴含交进来之前（声明进行到一半时），等式也是两个条件的。
+  - 来源在声明实例时记进实例的记录；记的是来源那个节点上的一条，更深的节点由普通的同余得到（等式两边是同一个类型）。
+    一步一步接得到任意一个节点：`int.group` 到 `int.monoid` 再到 `int.semigroup`；中间缺一个实例时停在那里。
+  - 来源与实例同一个类型时（带 `if` 的只加假设的成员与它的来源）等式是 `X = s`，simp 不用它改写【作者 2026-11-30 03:22:39 UTC】；用户按名字拿它的办法见下面 `concept_selector` 的第 3 种写法。
+- 祖先的 fact 经视图的规则得到：`monoid (ring.monoid int.ring)` 由 `ring int.ring` 一步得到；它的结构项被 simp 化成 `int.monoid` 之后由 `monoid int.monoid` 得到（设计 2.3）。
+
+**凡是走 simproc 的等式都必须有对应的 fact trigger**【作者 2026-11-18「没错，任何走 simproc 的，都必须有 fact trigger 对应」】。这是一般的规矩：5.2 的 selector simproc 与它的 trigger（`concept_selector`）、节点的等式、实例的视图等于来源的等式都在内。
+
+**`concept_selector` 的三种写法**（都是按名字拿 selector simproc 合成的等式）：
+1. 挂在 fact 上：`h[concept_selector f]`，意思是 `[[concept_selector "f t"]]`，`t` 是从 `h` 读出的结构项。
+   `f` 的位置上可以写 major parent 的视图：`int.group[concept_selector group.monoid]` 给出 `group.monoid int.group = int.monoid`
+   【concept A1 定，2026-12-02，照这种写法的意思读；此前这个位置上可以写截断，作者 2026-11-21 03:27「monoid.truncate 也是一个 selector」】。
+2. 把项直接写进去【已定，作者 2026-11-21 03:27「赞同新增"把项写进去"这种写法」】：`[[concept_selector "monoid.carrier (group.monoid (ring.add R))"]]`。
+   它返回 selector Simpset 的 simproc 在这个项上给出的那条等式（连同它的 `concept _` 前提），写法与 `[[concept_fact "P"]]` 是同一种。结构项上没有现成的 concept fact 可挂时（`R` 是变量）用它。
+   作者批这种写法时的例子是 `[[concept_selector "monoid.mult (monoid.truncate r)"]]`；截断没有了，例子换成上面这个。
+3. 把一个实例自己写进去，拿它与同类型的来源之间的等式【concept A1 定，2026-11-22 07:28 UTC，作者把它交给 concept A1 在讨论团队之后自定】：
+   `[[concept_selector "sub.comm_monoid G H"]]` 给出 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`。
+   - 规定：先看 simproc 给不给；simproc 什么都不给，而这个项是一个实例、它与它的来源同一个类型时，给它与来源之间的等式；两样都没有才报错。simp 仍然不用这条等式改写。
+   - 方向：成员在左，来源在右（一个来源可以有几个类型相同的成员，来源当不了名字）。
+   - 不限于 family：靠 `super = t` 取来源的实例同样；来源的类型更靠后代时，右边是套上视图的来源。
+   - 类型比来源的节点更靠后代的成员，等式在它的视图上（`group.monoid (fx.group G H) = …`）；把成员自己单独写进去没有等式，报下面那一句。
+   - 没有采用的：instance 命令为这条等式另绑一个 fact 名（C 区 5.2 规定命令不另绑名字）；不给名字（用户每次要用 `C.equality` 自己证，Sledgehammer 拿不到）。
+- simproc 在所给的项上什么都不给时的报错【已定，作者 2026-11-21 03:35「批准文案」】：`No selector equation for "monoid.mult G"`（引号里是用户写的那个项）。
+- 挂在 fact 上的写法从那条 fact 里读不出结构项时的报错【concept A1 定，2026-11-22 07:17 UTC】：两行，逐字在 10.1"`concept_selector` 挂在读不出结构项的 fact 上"一条。
+- 挂在 fact 上的写法里，selector 与那条 fact 的结构项类型对不上时【concept A1 定，2026-11-22 07:28 UTC】：不另设文案，也不借用 `No selector equation`，报的就是 Isabelle 自己的类型错误。
+  `f t` 照 Isabelle 读一个应用那样做类型检查，所以同一个错误在两种写法下报的是同一段话。`No selector equation for "…"` 只用于类型通、但没有等式的项，如 `h[concept_selector group.sub]`。
+  - 理由：作者在同类情形三次选了 Isabelle 自己的类型错误：header 的 `assumes` 类型不对的（10.1 末尾）；`CONCEPT_INSTANCE_CONTEXT_PLAN.md` 里的「此时直接复用 Isabelle 原本的报错不好吗？为什么要新造？」；整个视图由一个类型不对的项给出时。
+  - 随之：用户给 selector 写的类型标注算数；报错里说的类型是 concept 自己的名字（`group`、`ordered_group`）。
+
+**与别处的关系**
+- "两个结构相等"用 `C.equality`（3.3）；视图项与别的结构项一样用。
+- 导入：`import_concept` 的参数是实例的路径；副本里实例的视图在有来源时化成来源；C 区 5.6 的两条（"不得插入祖先"；"common base 必须有自己的常量"）保证来源一经定下就不变。导入的其余部分照设计 2.12，归 E 区。
+- 与 5.1、5.6 定义实例流程的相互作用：正在声明的实例，它的视图等于来源的等式从常量定义出来那一刻起就在 selector Simpset 里；阶段一底下的 `concept (V X)` 就是 `concept X`（设计 2.7；C 区 5.1）。
+
+【下面到"1. header 的 `where`，左边"之前，是 2026-11-18 至 2026-11-23 讲截断的旧文字，已全部作废，正在逐段删去；与上面不合的都不算数。】
 
 **【2026-11-18 作者：`truncate` 放给用户，并提供化简支持】**（作者「我在担心一些场合我们还是无法避免对 truncate 的需求。我建议允许用户访问 truncate 并提供 simplification 支持」；本段各条都是 2026-11-18 15:48–16:22 UTC 定的；类型层计划 0.1 第 75 条）。其中我提而作者没有明确批的三点、以及放开带出的两个没答的问题，见 11.2 开头那一条的第 4、8 项。
 - 绕不开的场合（我举的，作者没有异议）：装结构的容器（`{M :: ('a, unit) monoid_scheme. monoid M}` 的元素必须是同一个类型）；两个扩展不同的结构之间写等式；字段、函数参数、视图的类型被写死的位置。
@@ -722,10 +787,18 @@ concept 的 record 就是它的参数表（相当于 locale 的参数表；conce
 第 2 条末尾两处说"祖先实例"的（"5.6 family 里的那条是它的特例（祖先实例的 more 槽本来就是 `()`）"与"同 family 里祖先实例已存在时，没给的字段本来就沿用"），
 现在读作 family 里按层取的来源（3.5 开头 simproc 第 3 种情形"family 里的来源"）：作者 08:37 定了 family 的规则之后，来源恒是那一层自己的常量，是真正的祖先实例（那里的注）；
 等式仍一律写成两边都截断，只有一种形状（类型层计划 3.13 的 `fields`）。】
-1. header 的 `where`，左边：从该 parent 的根出发的路径，段是字段名、该 parent 内部视图的 qualifier、或 `super`；落在叶子是单叶映射，落在整节点（含 `super`）展开成该节点下每个叶子的映射。右边：见 2.1（字段、fixes、在前的视图、`\<S>`；类型是左边 record 类型的扩展即可）；整节点按叶子用 selector 读，不产生 `truncate`。视图的定义就是每个字段的值（3.3）。
-2. 【2026-11-18：本条说的"登记等式…只进内部的 selector Simpset""这条内部等式"已改：这类等式由 `P.truncate` 的 simproc 现场合成，装进 selector Simpset 与系统的 simpset，3.5 开头。】`concept_instance … where super = t`：左边 `super` 同一个段。`t` 是已有实例时（`super = int_mult.monoid`；它的 more 槽是 `()`，所以下面的等式右边省去 `truncate`，是本条末尾"两边都截断"写法的特例）含义不变：从该层起（含）不在当前 family 下新定义实例，登记 `monoid.truncate int.ring = int_mult.monoid`（只进内部的 selector Simpset），祖先 fact 经它得到，这些层的声明不再导入；该层的 `q.A` 若已存在则报错【2026-11-21 作者对 concept C：`t` 正是 `q.A`、作用在这个成员自己的参数上时不报错，与不写 `super` 等同，见 2.4 的注】。2026-11-16 起 `t` 可以是任何结构项，只要它的类型是 `super` 那个节点的 record 类型的扩展；并推广到带参数的实例（3.6 "分开写"）。**这条内部等式的写法**（2026-11-17，A 区小范围核对指出、作者批准写入）：`P.truncate` 把 more 槽换成 `()`，所以 `t` 的 more 槽不是 `()` 时（如 3.6 的 `subog`，`group.sub S H` 继承宿主的 more）`P.truncate (新实例) = t` 两边类型不同、写不出来。一律写成两边都截断 `P.truncate (新实例) = P.truncate t`，任一边带 `if` 子句时照 5.6 带两个 `concept _` 条件；命令在内部另用"谓词不看 more 槽"的引理（7.3 已有）把 `P (P.truncate t)` 换回 `P t`，再用 `t` 已有的 fact。5.6 family 里的那条是它的特例（祖先实例的 more 槽本来就是 `()`）。按本节开头的定义，`super` 那个节点就是结果所属 concept 的 major parent 那部分，它的 record 就是 major parent 的 record。隔层给（`super.super`）时中间层仍按常规新建。这是 `super` 剩下的唯一跨 qualifier 用途：同 family 里祖先实例已存在时，没给的字段本来就沿用（5.6）；体内实例未给字段一律报错（2.5），右边也不需要 `super`。
+1. header 的 `where`，左边：从该 parent 的根出发的路径，段是字段名、该 parent 内部视图的 qualifier、或 `super`；落在叶子是单叶映射，落在整节点（含 `super`）展开成该节点下每个叶子的映射；右边的隐藏字段字面上是 `True` 时，节点本身另有一条等式（3.3 第 1 项）。
+   右边：见 2.1（字段、在前的视图、`\<S>`；类型是左边节点的类型，或 major 链上更靠后代的类型，后一种由类型那一层套上视图）；整节点按叶子用 selector 读。视图的定义就是每个字段的值（3.3）。
+2. `concept_instance … where super = t`：左边 `super` 同一个段。`t` 是已有实例时（`super = int_mult.monoid`）：从该节点起（含）不在当前 family 下新定义实例；
+   实例到该节点的视图等于 `t`（`ring.monoid int.ring = int_mult.monoid`，本节前面"实例的视图等于它的来源"），祖先 fact 经它得到，这些节点的声明不再导入；
+   该节点的 `q.A` 若已存在则报错【2026-11-21 作者对 concept C：`t` 正是 `q.A`、作用在这个成员自己的参数上时不报错，与不写 `super` 等同，见 2.4 的注】。
+   2026-11-16 起 `t` 可以是任何结构项，类型是 `super` 那个节点的类型或 major 链上更靠后代的类型（后一种由类型那一层套上视图）；并推广到带参数的实例（3.6 "分开写"）。
+   `super = t` 只设置字段，不带 `t` 的条件【作者 2026-11-30 12:28:17 UTC「确认 super = t 仍只设置字段，不要这个变体」】；等式带什么条件照本节前面的规矩。
+   按本节开头的定义，`super` 那个节点就是结果所属 concept 的 major parent 那部分。隔层给（`super.super`）时中间的节点仍按常规新建。
+   这是 `super` 剩下的唯一跨 qualifier 用途：同 family 里祖先实例已存在时，没给的字段本来就沿用（5.6）；体内实例未给字段一律报错（2.5），右边也不需要 `super`。
 
-**11-12 曾定"不做体内 abbreviation `super`"，11-14 改为"允许，但只在 `where` 右边"，11-16 改为"`super` 不是项"（上文）**；当时的理由保留如下，它说明为什么用户不能写出 `truncate`。【2026-11-18：`truncate` 已放给用户，下面举的"同一个结构的第二个名字"的危害现在从用户的文本里够得着；作者接受"同一个实例有多种写法"（「现在例如 if 分支等多种写法已经是无法避免的了」），但这个具体例子没有重新讨论，见 11.2 开头那一条的第 8 项。】它会是同一个结构的第二个名字，具体危害（作者要的例子）：group 体内 `definition center`，ordered_group 体内 `center ≡ group.center \<S>`，若还能写 `super.center` 即 `group.center (group.truncate \<S>)`，两者相等但不是同一个项——`lemma foo: "x ∈ super.center ⟹ …"` 在 `have "z ∈ center"` 处 `rule`、`OF` 合一失败，要想通得给**每个导出常量**一条 `group.center (group.truncate S) = group.center S`（那边的截断等式只覆盖字段）；`group super` 与 `group \<S>` 是两个命题，`concept_fact` 要多一条规则；`super.sub H` 的 more 是 `()`、`\<S>.sub H` 继承 `\<S>` 的 more，关于后者的 lemma 对前者不适用，3.6 的 `ordered_group (\<S>.sub H)` 对前者不成立，而两种拼法长得一样。
+**"`super` 不是项"照旧**（作者 2026-11-16）。当初不让它作项，是怕它成为同一个结构的第二个名字：那时 ordered_group 体内的 `center` 是 `group.center \<S>`，`super.center` 会是 `group.center (group.truncate \<S>)`，两者相等而不是同一个项。
+现在这层顾虑没有了对象：ordered_group 体内的 `center` 就是 `group.center (ordered_group.group \<S>)`，经 major parent 的视图是唯一的写法。这条决定没有因此重新讨论。
 
 名字选 `super` 不选 `base`：`base` 是常见数学字段名。
 
