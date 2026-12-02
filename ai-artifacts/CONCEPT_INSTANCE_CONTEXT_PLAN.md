@@ -330,7 +330,8 @@
 
 ## 4. 没有定的
 
-- `import_concept x` 写在实例上下文之内（`context group.sub begin … end` 里）时 `x` 相对于谁：归 E 区。
+- `import_concept x` 写在实例上下文之内（`context group.sub begin … end` 里）时 `x` 相对于谁：归 E 区，concept E 2026-12-02 定了并报过作者（他没有表态）。
+  `x` 是这个实例所声明的 concept 的体内实例，作用在实例项上，与在宿主的块里写路径 `sub.x` 相同；不是宿主的体内实例 `x`（E 区文件 5.3"导入处与触发"，以那里为准）。
   同在实例上下文里的另几件都已定：不带 `(in …)` 的 `concept_instance` 报错（C 区文件 5.1 与 10.1）；`r[of_concept _]` 可以写（第 1 节"名字"一条）；`notation` 写实例自己的表（第 1 节开头）。
 - 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
 - 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。

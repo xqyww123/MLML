@@ -155,6 +155,13 @@ end
     照那个类型读不通的一条（它的值是 major 链上更靠后代的类型）改为不加约束地读，只取它自己的类型，命令不替它插视图。
     类型定下之后才调定义实例的入口；子句由类型层照旧再读一遍，视图由它套，类型不符的报错（A4）也由它出。
     声明里的类型都写明了时，命令不读子句，只有类型层读。
+    `others = t`（与 `= t`）的项、`名字: "t"` 的项不照某一个类型读：项先单独读出它自己的类型；那是某个 concept 的类型时，`D` 的每个叶子字段与这种结构上同一条路径的字段各给出一对"应当相同"的类型
+    （类型层的 `Concept_Type.others_types: theory -> parent -> typ -> (typ * typ) list`），这些对与别的各项一起检查。带着这些对读不通时，不带它们再读一遍，类型不符的那个字段由类型层照 A4 报。
+    family 的成员接在 `a.P` 上时，怎样让所接的成员参与推断【concept C 定，2026-12-02，原型里已照此做并测过】：先不带它读一遍，得到各个参数的类型；
+    再加上一项"`a.P` 作用在本成员的各个参数上，类型是所接节点的类型"一起读，其中结构参数外面套的视图由第一遍得到的类型定（`G :: 'a group` 交给要 `'a monoid` 的 `a.P` 时套 `group.monoid`）。
+    例：`concept_instance sub: group where inv = "group.inv G" if G: "'a group" for H`，`H` 的类型只能从 `sub.monoid (group.monoid G) H` 得到，是 `'a set`。
+    带着这一项读不通时用第一遍的结果，由类型层报 10.1"family 里新成员与被沿用的成员类型对不上"那一句；这时本成员写的 `super` 子句不再判（5.6"判断的先后"4b 之前的那一句）。
+    接在成员上的声明里，只由 `super` 组成路径的子句不参与类型推断：它或者什么都没说，或者是错（5.6"新成员自己写的 `super`"）。
   - `if K: "类型"` 带来的参数与某个 `for` 变量重名时，报的是 Isabelle 自己的 `Duplicate fixed variable(s)`，不另设文案【concept C 定，2026-12-02】。
   - `名字: "t"` 的 `t` 照用户写的样子读，不给它期望的类型（WHERE 计划第 3 节）。
   - 同一个字段经几条路给到时照 5.4"同一个字段经两条路给到时怎么比"比；字段没给全时报错（10.1）。
@@ -168,6 +175,8 @@ end
   - 上下文里固定 `for` 变量，把宿主的 fact `C \<S>`（体内实例才有）与实例的各条条件作为假设引入。
     条件指各条 `if` 子句，以及 `where 名字: "项"` 带来的那一条，后者排在各条 `if` 的前面（5.6"refinement 的成员定义什么"）。
     这些假设经 assumption destruction 进 intro table（分册第 2 节）。
+    它们像 Isar 的 `assume` 引入的 fact 那样可以按命题取到（`by fact`、`‹命题›`），有名字的还可以按名字取【concept C 定，2026-12-02】；
+    不定义常量的成员的那条假设 `concept (a.P 参数)`（下面）没有名字，用户在证明里要用它时只能这样取。
     拆它们时照证明里的规则：上限是配置项 `concept_extraction_limit`，默认 300【作者 2026-11-23 05:27 UTC 对 concept B：「我建议的默认值是 300」】，每条 fact 各有一个计数。
     声明实例时做的拆（第 7 步的激活）在 theory 层，同样到这个上限为止【作者 2026-11-29 06:21:29 UTC 对 concept B1，对"theory 层四处是否也用上限"：「按你建议来」】。
     两处撞上限时都出一行 warning，声明处每个声明至多一行；怎样数、文案、谁印，以 B 区 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2、4、7 节为准，命令不另拟文案。
@@ -426,6 +435,8 @@ end
     与 Main 的常量同名的谓词印成带 theory 名的长名（A 区 2.6 已记）。
   - **family 里不定义常量的成员**（不带任何条件的 refinement 成员，5.6）只做其中几件：绑定它的 fact、登记这条规则、做激活、打印 A 区 2.2 的第三种结束提示
     （先一行 `Defined no new constant: …`，再是 `Proved the concept fact` 与这条 fact）。
+    它的 fact 挂 `[intro!]`【concept C 定，2026-12-02】：这种成员没有 `if` 子句（5.2"实例的 intro rule 挂哪个 classical attribute"）；
+    fact 带着前提 `concept (a.P ?xs)` 时，这条前提由结论反推得出，与 5.2 的 (c) 类同理。
     不建类型层的记录，不交蕴含，不绑 `of_concept`，没有 destruction lemma，`a.P` 的记录不动（不绑 `of_concept` 与没有 destruction lemma 这两点是与 B 区之间的约定）。
     登记这条规则与做激活是上面"激活"一条里的同一个调用，`rule` 与 `theorem` 都是它的 fact；声明时没有现成的实例上下文，由那个函数临时开一个。
     这种成员可以用 `context` 打开、可以带 `rewrites`（5.6"不定义常量的成员，它的名字能做什么"）；带了 `rewrites` 时还要存下 `rewrites` 等式，存下等式在激活之前。
@@ -466,6 +477,7 @@ end
   family 的名字只能是一个不带点的标识符。
 - **`print_instances_of_concept <concept>`、`print_instances_of_family <family>`**【已定，作者 2026-11-14】：调试用，后者列出 family 下实际定义过的实例（`int.monoid`、`int.group`），未定义的节点（`int.semigroup`）不存在、不显示。
   输出只印实例的名字，一行一个，没有句子；没有实例时什么都不印（concept C 定，2026-12-02 报过作者）。名字不是 family 时的报错与两条命令的语法错误，文案在 10.1。
+  `print_instances_of_family` 连不定义常量的成员一起印（`int.comm_monoid`）：它也是用 `concept_instance` 声明的、有名字的成员，`context int.comm_monoid` 写得出来【concept C 定，2026-12-02】。
 - `import_concept`【已定，作者 2026-11-10；2026-11-11、2026-11-22 两次收窄】：纯导入命令。目标是带参数的实例，即参数表不空的全局实例（`if x: "类型"` 引入的参数也算）与体内实例；必须先经 `concept_instance` 定义。
   带 qualifier 的视图在 `concept` 声明时自动导入，不带参数的全局实例在 `concept_instance` 证明结束时自动导入，都不经它；major parent 的视图不是导入处
   【作者 2026-11-11 07:33 UTC：「我认为对于 non-major parents 需要自动 import，在定义 the concept 时做」；2026-11-22 11:59 UTC 对 concept E，原话见本节开头"导入"一条；
@@ -834,8 +846,11 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
        4e. 每个有两个及以上的值的叶子字段，各个值相同（5.4"同一个字段经两条路给到时怎么比"；文案 10.1"字段值不一致"）。
        这四项的先后是 concept C 排的（作者 2026-11-22 06:37 UTC 说这类改动「不需要跟我讨论」）。参数表排在 `super` 之前：否则 `… where super = "sub.monoid G H" … for G K` 会先报 `super` 的错，而用户写的明明是 `sub.monoid`。
        新成员没写类型的参数连同 `where` 的各条一起推断（5.1 第 1 步），在读子句时做，晚于 4a、早于 4b；没有类型满足时就在那里报 10.1 类型那一句，后面几项不再查。
+       类型都写明了的声明也一样：与 `a.P` 对不上时报类型那一句，不先判 4b（`sub: "'a pointed" where super = "sub.monoid G H" … for H :: "'a list"` 报的是类型，不是 `super`）。
     5. L 还没有任何成员（只有 refinement 的成员会走到这一步）：报"family 里还没有 `a.P`"那一句。
     6. L 是别的成员用 `super = t` 从别处拿来的：报 `super` 那两行。
+       只算那个成员的声明里只由 `super` 组成路径的子句（`super = t`、`super.super = t`），路径所指的节点是 L 或在 L 之上；文案里印的是那条子句照写的样子。
+       L 是那个成员经 `others = t`、`= t` 或 `名字: "t"` 得来的不算，走第 7 步：那时先定义 `a.P` 就够了，原来的声明不必改（它的值与 `a.P` 的照 5.4 比）。
     7. 其余，即 L 只被更深的成员覆盖：报"common base"那一句；refinement 的成员与拥有自己类型的成员用同一个句式。
     第 5 至 7 步不看这条命令自己写没写 `super`：先让用户把 `a.P` 补上，`super` 的错留到 `a.P` 有了之后再报（作者 2026-11-21 11:01 UTC 批文案时一并批的先后）。
   - 作者的说法：「相当于这条链只能在有了被定义常量的点上分叉」（2026-11-21 07:54 UTC）；「我想不只是只加假设的成员，还包括分叉对吗？在一个 common base 上两条岔路分别引入了不同的结构，对吗？」（08:04 UTC，concept C 答是）。
@@ -858,7 +873,11 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     例：family 里只有 `int.group`，写 `int: ordered_group where super.super = int_mult.monoid`。它接在 `int.group` 上：报"group 部分必须是 `int.group`"；不说"必须是 `int.monoid`"，那个常量不存在。
     `super` 给出的节点都没有被本 family 覆盖时照常接受，如空的 family 里的 `super = int_mult.monoid`。
     给的正是那个节点自己的常量时放行，与不写 `super` 完全相同【已定，作者 2026-11-21 10:40 UTC 问「为什么算错？何理由？」，concept C 答没有站得住的理由并撤回，作者 11:01 UTC「好」】：如 `super = int.monoid`；带参数时是那个常量作用在本成员自己的参数上。
-    判"给的正是它"比的是类型检查之后的项的写法，不先化简。
+    判"给的正是它"比的是项照写的样子，在类型检查之前，不先化简【concept C 定，2026-12-02；此前写的是"比类型检查之后的项"，那是 concept A1 2026-11-21 的意见，不是作者的决定】：
+    头是那个常量，各个参数依次是本成员的参数；参数外面写不写 major 链的视图都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`，`G` 是群）。
+    为什么不等类型检查之后再比：那样类型的错会被报成 `super` 的错，句末"must be"后面正是用户写的那一项
+    （`sub: "'a pointed" where super = "sub.monoid G H" … for H :: "'a list"` 会报 `… must be "sub.monoid G H"`）；而且读得通读不通要看这个 theory 开没开 coercion。
+    类型对不上因此不归这一项，由"类型"那一条报（"判断的先后"4b 之前的那一句）。读不成项的照 Isabelle 自己的报错：`super = int.comm_monoid` 是未定义的常量（下面"不定义常量的成员，它的名字能做什么"）。
     放行时命令把这条 `super` 去掉再调类型层的入口，来源照普通成员由 family 的表定；它可能比 `super.super` 所指的节点深（已有 `int.monoid`、`int.group`，`int: ordered_group where super.super = int.monoid` 的来源是 `int.group`）。
   - 由此：family 里被沿用的成员恒是 L 自己的常量 `a.P`，是真正的祖先的实例（`P` 在 `C` 的 major 链上，或就是拥有 `C` 的类型的 concept）。
     它也正是覆盖 L 的成员里最先定义的那个：`a.P` 若不是最先的，就是在更深的成员之后补进来的，"不得插入祖先"不允许。
@@ -926,6 +945,9 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     同一个原因，"判断的先后"第 1 步（重复声明）对导入进来的同名成员也查不到：后一个 theory 再定义一次，新常量悄悄盖住旧的。
     做法：类型层在 family 的 theory 数据里再放一张表"成员的名字 ↦ 成员"，每个成员都登记，不论它提供不提供节点、有没有常量。
     条目记着成员的全名（有常量的就是常量的全名）、写下的名字、它的 concept 的全名、定义所在的 theory、位置。两个条目是不是同一个成员，比全名。
+    条目另记着这个成员从别处取来的每个节点是怎样来的：只由 `super` 组成路径的子句（连同它照写的文字）、`others = t`、`名字: "t"`，或所接的成员；"判断的先后"第 6、7 步据此选句子
+    【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；类型层的来源记录不带文字，文字放在这张表里】。
+    这张表类型层还没有做（排在搜索的移植第一步之后）；在那之前命令自己记一张同样的表，合并 theory 时不查。
     第 1 步查这张表，所以看得见导入进来的成员，后一个 theory 再声明一次是报错【作者 2026-11-22 12:53 UTC：「2. 报"已经定义过"是报错对吗？若是，赞同报错」】；文案是 10.1 已批的"重复声明"那一句。
     合并时的规则与节点合成一句：每个 family 里，两个及以上 theory 都有的每个节点、每个成员名，在这几个 theory 里必须指同一个成员。
     名字的冲突与节点的冲突在同一条报错里列出（它们在同一份 theory 数据里；分在两份数据里的话 Isabelle 只会报先失败的那一份）。
