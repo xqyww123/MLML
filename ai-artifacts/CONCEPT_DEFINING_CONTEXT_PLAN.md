@@ -7,9 +7,11 @@
 
 **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
 17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
-设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
+设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（concept 0 维护；它的开头写着 2026-12-02 经方案评审通过），细节他 2026-11-30 定。
 本文件有很多地方靠截断与 extension 的层级（拆的时候剥截断、激活列表沿 major parent 闭合、`sub C G G'` 的 `more` 相等、实例上下文等），
-清单在 `ai-artifacts/concept_no_extension_2026-11-29/inventory_plans.md`。那份设计定了之后本文件照它重写；在那之前不照这些地方施工，也不再整理它们。
+清单在 `ai-artifacts/concept_no_extension_2026-11-29/inventory_plans.md`。这些地方不照本文件施工，也不再整理：
+B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`，本文件各节的去向列在它的第 14 节。
+2.3"视图的 fact 留在激活列表里，带标记"一条本来就是照那份设计写的，仍是现行的。
 
 由 concept B 会话写。会话 concept B 2026-11-27 分成两个之后：本文件由 concept B2 维护；代码与"assumption destruction 怎样停"的设计归 concept B1，它定的东西转来后由 concept B2 写进本文件。
 作者 2026-11-19 11:20：「此外我建议你从现在开始尽量不要动计划文件了，要把决策写到新的文件中去，旧的计划只留链接」；

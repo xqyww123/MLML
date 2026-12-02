@@ -4,7 +4,8 @@
 
 **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
 17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
-设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写，整份还没有批）。本文件靠截断的地方等那份设计批了之后重写，在那之前不照它们施工。
+设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（concept 0 维护；它的开头写着 2026-12-02 经方案评审通过）。本文件靠截断的地方不照本文件施工：
+B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`，本文件各节的去向列在它的第 14 节。
 其中一处已经有他的话：搜索里不按等式把两个结构接起来【2026-11-30 03:35:39 UTC 在会话 concept 0 里：「确认三问都不做」】；
 截断没有了，7.1 里匹配时"按截断换算"的那一种（`how_matched` 的 `Converted`）随之没有对象。
 

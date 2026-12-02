@@ -31,9 +31,9 @@
 - 走一步时消掉规则的条件：`CONCEPT_FACT_CONDITION_PLAN.md`（下称条件计划）。搜索的算法：`CONCEPT_FACT_SEARCH_PLAN.md`（下称搜索计划，归 concept A1）。
 - **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
   17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
-  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
+  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（concept 0 维护；它的开头写着 2026-12-02 经方案评审通过），细节他 2026-11-30 定。
   本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、3.2 起因的例子。
-  那份设计定了之后重写这几处；在那之前不照它们施工。
+  这几处不照本文件施工：B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`，这几处的去向列在它的第 14 节。
   `concept_condition` 本身留着：实例的 `rewrites` 等式也进 selector Simpset，可以带条件（C 区，还没有实现）【concept 0 2026-11-29 的更正】。
   所以 3.2 的提议与 3.3 第 1、2 项仍有对象。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段
   （「赞同沿用整个结构的隐藏字段」；那份设计原先的 5.3"每个 parent 节点存自己的隐藏字段"不做），selector Simpset 里带条件的等式还是今天的那些。
