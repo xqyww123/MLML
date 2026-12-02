@@ -416,6 +416,9 @@ end
     `fact_context` 也导出给命令用：`context x` 打开实例上下文时取它交回的定理，再自己假设剩下的至多一条前提 `concept t`（不经钩子，分册第 1 节），两处就不会走样；
     固定下来的变量名要正好是实例上下文要的（宿主叫 `\<S>`，`for` 变量用原名），这取决于 `of_concept` 里的变量名，原型时核。
     激活做的事：把实例所属 concept 的激活列表（header 里说别的结构的假设拆出的 concept fact）对这个实例实例化、用 selector Simpset 化简。
+    用的不只是实例自己那个 concept 的列表：经用户登记的 entailment（`C ?S ⟹ D ?S` 形状、挂了 `[concept_intro]` 或 `[concept_extraction]` 的 lemma）够得着的 concept 的列表也用；
+    这样的 entailment 声明在实例之后时，对已声明的实例补做【concept B2 2026-12-02 定，在作者给它的委托之下；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5，以那里为准】。
+    这都在 B 区的那一个函数里，命令的做法不变。
     作者 2026-11-20 15:52 UTC 对 concept A1 的"theory 数据那部分也要做激活"答：「是的，在定义 concept_instance 时候做」。
     激活出的条目不起名，条目本身留在 intro table【已定，作者 2026-11-21 02:48 UTC 对 concept B：「赞同声明实例时激活出的条目不起名，条目本身留在 intro table」】；用户要用时自己拿 concept 的 `X.q` 和实例的规则拼。
   - 激活出的每条带前提的条目，声明时再做一次判断，定出它在搜索里的标记（搜索计划；依据是作者 2026-11-20 17:14 UTC 对 concept A1 报的六处说「先全部按你建议来吧。我逐步把这边的设计交给你来做好了」）：
