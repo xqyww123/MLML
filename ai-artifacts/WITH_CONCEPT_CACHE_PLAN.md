@@ -52,7 +52,7 @@
 - **这次调用的 simpset**：最外面的搜索进门时 context 里的 simpset；最外面的搜索是由 selector Simpset 的一次运行起的话，指第一次这样的运行换下来的那个（`Concept_Type.replaced_simpset`）。代码里这两种情形合成一个函数 `Concept_Type.contextual_simpset`。它就是用户的 `simp` 运行到那个位置时的 simpset。消条件用的 simpset 由它做成（`call_simpsets`）。
 - **这次 simp 调用进来时的 simpset**：用户层面的一次 simp 调用开始的那一刻 context 里的 simpset，也就是调用方给的那一个值，还没有被这次运行加进任何前提（4.13）。
 - **这次调用怎样消条件**：最外面的搜索的参数 `closing`，即用哪个 solver、每次消条件的化简步数上限多少。由最外面的搜索定一次，整次调用共用；嵌套的搜索不用自己的。
-- **context 一层的东西**：context 的假设、intro table 里由 context 的事实得来的部分、concept B1 的查找表、各个选项，以及本包登记在 context 里的别的数据（selector Simpset、同余规则的登记等，只在声明时变）。用户登记的 simp 规则不在其内：它们由键管（4.3 第 6 项）。
+- **context 一层的东西**：theory 的数据（包括用户登记的 entailment，`CONCEPT_FACT_ENTRY_PLAN.md` 3.5）、context 的假设、intro table 里由 context 的事实得来的部分、concept B1 的查找表、各个选项，以及本包登记在 context 里的别的数据（selector Simpset、同余规则的登记等，只在声明时变）。用户登记的 simp 规则不在其内：它们由键管（4.3 第 6 项）。
 - **花费**：一次搜索在别人也在读的计数器上数掉的量。两种：化简步数（`Simp_Steps`），目标数（`Goal_Count`）。
 - **表**：存放各次搜索记录的那张表。
 - **被包装的调用**：`with_concept_cache f ctxt x` 里 `f` 的那一次运行。
@@ -858,7 +858,12 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
     - **更正**：本会话此前报过"搜索占 tactic 时间 45%"（2026-11-28，替身 simproc）与"48%"（2026-12-01 13:59 本机那一次）。
       那两个数把计数代码自己在搜索里面花的时间（给事件排版、写文件）也算了进去；把它挪到计时区间之外后是 23%。次数（450、171、40、131）不受影响。
   - 所以结论不变，理由比先前更强。会改变它的事：真实的库里搜索变大（嵌套的搜索、带条件的等式出现）而占掉的时间明显更高，或 concept B1、concept A1 的测试因 simproc 明显变慢；
-    或作者 2026-12-01 定的"尽量少用 concept extraction"把更多的工作挪到目标处的搜索上（concept B2 的小组正照它审全部计划）。
+    或更多的工作挪到目标处的搜索上。
+  - 2026-12-02 concept B2 转来"尽量少用 concept extraction"小组的结果与作者的答复（16:21:29 UTC 2026-12-01：「赞同 2 批准；1 和 3 方向上同意，但 1 等量出来的数字再最终定」，原话核过）：
+    其中第 3 条让搜索在目标处读用户登记的 entailment，于是更多的工作落在搜索上，缓存更有用。
+    **次序仍不变**：重写已经开始（concept A1 的类型层已过代码评审），缓存必须写在重写之后的搜索上，提前无从写起。变的是重写一完就接着做，不再往后放；新的类型层与搜索上要重新量一次搜索占多少时间。
+  - Zone B 另外设计过的一个缓存（每个证明里把 simp 假设的前提只拆一次），concept B1 量过之后决定不做（2026-12-02）。它与本缓存无关，键的第 7 项的清单照旧。
+  - 通用模块 `Generation_Cache`（`GENERAL_CACHE_MODULE_PLAN.md`）不适用：它按"键与依赖相同"取结果，管过期；本缓存的表只活一次 tactic 调用，取用还要核对深度、外面正在解的目标与余下的花费。那份文件第 7 节第 4 条也这样说。
 - 每一次 `isabelle build` 都要作者的命令或点名那棵树的授权。本会话没有长期的授权：迄今的几次（2026-11-28 11:14、2026-12-01 13:58、15:01 与 15:06）各只管当时那一次测量。
 - `CONCEPT_FACT_CACHE_PLAN.md` 仍由 concept A1 维护；它照本方案改写第 3 节。
 
