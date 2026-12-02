@@ -47,7 +47,8 @@
   与 concept_fact 不再有关系，两边不共用类型【作者 2026-11-29 05:23:20 UTC：「relation entailment 的引擎已经要单独做了，跟我们的 concept_fact 没有一点关系了」】。
 - **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
   17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
-  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 在写），细节他 2026-11-30 定。
+  设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 维护），细节他 2026-11-30 定。
+  B 区的 reasoner 照那份设计的改写在 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`；assumption destruction、激活、查找表在那里读，本文件讲的是消条件。
   本文件受它影响的只有一处：`concept_condition` 今天证的条件来自两种等式，沿来源走一步的截断等式与"整个视图由一个项给出"的等式
   （4.3 第 1 步、第 5 节的表）。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段（「赞同沿用整个结构的隐藏字段」；
   那份设计原先的 5.3"每个 parent 节点存自己的隐藏字段"不做），所以 selector Simpset 里带条件的等式还是今天的那些，只是截断换成了视图【concept 0 的通知】。

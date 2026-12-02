@@ -530,7 +530,8 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 2. 只在第 1 项不被确认、仍做带条件的改写时才有的问题：selector Simpset 证不了是"或"的条件。
    它清掉了改写规则（`Simplifier.clear_simpset` 只留 `mk_rews`、项序、subgoaler、solver），
    HOL 的 solver 只做自反、`True`、前提、`assumption`、`FalseE`、`conjI`；条件是"或"时那条带条件的改写不出声地用不上。
-   补法（没有问过他；改的是 concept A1 的 `put_selector_simpset`）：加一步 solver，先试左支、再试右支。
+   补法（列给过他三次，2026-11-28 13:02:52 与 11-29 03:42:20、10:03:34 UTC，他没有答；改的是 concept A1 的 `put_selector_simpset`）：
+   加一步 solver，先试左支、再试右支。
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
 4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计归 concept B1，还没有做。**
@@ -977,10 +978,12 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   后来的 extraction rule 或用户登记的 entailment 够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
 - "规则声明得晚时循环可能多转一圈"：随上一条。
 
-**在另一个小组里的**（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，不提交；它把"关于关系的引理怎样拆、simp 的前提怎样处理"与"标错的检查"合成一个设计）：
-- "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：现在的代码里交给包的每个入口都会把 fact 拆开，simp 每次调用都把它假设的前提拆一遍、不管选项。
-- 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：查出之后怎么办的主体已定，写在 3.6；
-  其中等作者答的在它的"没有定的"里；检查的各条判法没有逐条批。
+**两个小组答了的**（`ai-artifacts/concept_relation_facts_redesign_2026-12-02/report.md` 与 `ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，都不提交）：
+- "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：不分【concept B2，照前一份报告第 5 节；2026-12-01 15:55:25 UTC 对他说过「到时请你定」，
+  答案 2026-12-02 14:56:14 UTC 报给了他，他没有另说】。只让搜索知道一条 fact 而不拆它的入口已经有一个，`put_premise`；别的入口都拆。
+  没有哪个调用者需要第二个：第一个前提不是 concept fact 的 extraction rule 拆出的东西受形状限制（结论只说第一个前提已经含有的，3.6）。
+  simp 每次调用把它假设的前提拆一遍花多少、要不要缓存，是另一件事：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
+- 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：写在 3.6（检查的各条判法、查出之后怎么办、文案草稿）。
 
 没有定的：
 - 上面的代价。
