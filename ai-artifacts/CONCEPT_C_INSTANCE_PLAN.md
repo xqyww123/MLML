@@ -350,11 +350,13 @@ end
     family 之外写了 `名字: "t"` 的实例：`concept (实例项) ⟹ concept t`，从第一条 `名字` 条件做出来（WHERE 计划第 3 节第 2、3 项；接在 family 的成员上时来源仍是那个成员，交的是上一种）。
     下面两种与上面两种由同一个函数做：从一条在义务的上下文里成立的定理 `Q u` 出发，把前提换成 `concept (实例项)`，再接 `Q ?S ⟹ concept ?S`。
     体内实例写 `super = \<S>` 时：`concept (实例项) ⟹ concept S`【作者 2026-11-21 07:29 UTC 对 concept A1「赞同你的建议」所含的一条】；由 `ambient` 接上"宿主谓词 `?S` ⟹ `concept ?S`"得到。
-    交不交不看子句怎么写，看类型层记下的来源【concept C 定，2026-12-02】：实例有一个来源，去掉 major 链的视图之后正是宿主的结构，就交。
-    所以 `super = \<S>`、`super = "ordered_group.group \<S>"`、整个带 qualifier 的视图由 `\<S>` 给出，都交这一条。
     类型层陈述来源的条件时写在来源头上的 major 链视图下面，所以来源是 `ordered_group.group \<S>` 时这条蕴含照样对得上（类型设计 2.5）。
     concept A1 2026-11-21 另提了一种："实例成立，则它的某个结构参数成立"，`concept (c ?xs) ⟹ concept ?xᵢ`，按参数位置交；体内实例对宿主总有一条，带参数的全局实例在 `if` 子句说了某个参数的 concept 时有一条。
-    这一种没有实测、没有评审；concept C 同意由命令来交，是两个会话之间的约定，不是作者的决定。
+    concept C 同意由命令来交，是两个会话之间的约定，不是作者的决定。
+    命令交的判法【concept C 定，2026-12-02，原型里已照此做并测过】：premise 表里凡是"某个 concept 说在一个参数上"的一条，各交一条，由那一条的 destruction lemma 接上"`Q ?S ⟹ concept ?S`"得到。
+    宿主谓词（`ambient`）、`if K: "类型"`、明写的 `if g: "group G"` 都是这种；上面"体内实例写 `super = \<S>`"的那一条也在其中，不必再看子句怎么写、来源是什么。
+    写了 `名字: "t"` 时另交 `t` 的那一条（上一段），`t` 去掉头上的 major 链视图。
+    例：`concept_instance at_one: "'a pointed" where super = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K` 只带实例一个条件。
   - **存下 `rewrites` 等式**（5.3）【已定，作者 2026-11-20 对 concept maintain：15:18 UTC「1. 建议直接登记为 simp. 且需要给它们一个 name binding，请起草名字」，16:01 UTC「赞同 int.group.rewrites」】：
     留下的等式一律登记为 simp，不管用户写没写 `[simp]`；
     一个实例留下的 `rewrites` 等式按书写顺序绑成一个 fact，名字是实例名加 `rewrites`，如 `int.group.rewrites`、体内的 `group.sub.rewrites`，单条用 `int.group.rewrites(2)` 引用，数的是留下的。
@@ -1534,6 +1536,8 @@ The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
     写成自己的公理时，`zcm: comm_monoid where super = int.monoid` 加上已有的 `int.comm_monoid` 要重证交换律。
 - 体内实例的 `where` 右边与 `if` 里写宿主字段的短名字（4.3 的例子 `mult = mult`、`x * y`、`H ⊆ carrier`）靠 D 区在块里的读取。
   类型层只认参数里的自由变量：短名字没有被读成宿主的字段时，报的是 A5 的 `uses undefined constant`。D 区接上之前，原型里要写全（`monoid.mult (group.monoid \<S>)`）。
+- `private concept_instance …` 与 `qualified concept_instance …`：没有讨论过。原型里常量与各条 fact 直接绑在 theory 上，这两个前缀不起作用，也不报错。
+  没有 local scope 的地方 Isabelle 自己报 `Missing local scope`；不带名字的 context 有 scope，而命令不许写在那里（10.1）；剩下的只可能是 concept 的块，那里有没有 scope 没有查。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件：concept A1 说会在 A 区文件写一句，还没有写（5.2"用户没法点名用这些等式"）。
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
