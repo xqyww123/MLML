@@ -1039,7 +1039,10 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   一个 configuration option 在合并时取第一个 parent 明写的值。所以只靠 `TAT_Std` 里那一句，一个 forest theory 的第一个或唯一的 parent 是
   一个人写的、明写了 flex mode、建在迁移库上的 theory 时，它就是 flex mode，工具标错的引理只得一句报警。
   这一行 agent 写不了也删不掉（裁判读的 TAT 文档，本会话没有核）。它字面上超出他说的「在 boost strap theory 上设」。
-  TAT 能不能在头部的文字里、`begin` 之后发出一条命令，没有查；做不到时换一种同样保证的办法，归 TAT 那边。
+  定下的是"每个 forest theory 都在 strict mode 下"这个要求；"`begin` 之后写一句"这个办法 TAT 今天做不了
+  【会话 TAT concept 2026-12-02 读 TAT 的代码：forest theory 的头部是一整段、到 `begin` 为止，写出的文件与求值用的是同一段，`begin` 之后没有位置；
+  要一个新的 framework 机制，让 plugin 声明一行、既写进文件又在头部求值之后生效】。
+  它是 TAT 的一项设计，由 TAT concept 在它的会话里报给作者；`TAT_Std` 里那一句不受影响。
   不采用的：`TAT_Std` 挂一个在它下面每个 theory 开头都设 strict mode 的钩子（人写的"切回 flex mode"就只在写它的那一个 theory 里有效，与 Isabelle 别的选项都不一样）。
 - 选项的名字由本会话草拟【12:27:17 UTC：「3. 请你草拟」】：布尔选项 `concept_strict`，默认 `false`。他没有单独批过这个名字。
 - 给 TAT 留的接口：他说的是这个 option。合并小组设计里给工具用的那个导出函数（对一条引理答出检查的结论：该标哪个 attribute，或都不合适；连同文案）照留
