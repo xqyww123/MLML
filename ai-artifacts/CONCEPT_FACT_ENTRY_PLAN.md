@@ -1144,21 +1144,26 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 这次运行没有覆盖的【concept B1】：simp 改写了实例的字段之后才碰到的条件（上面同态的像那一条；`[simp]` 也对不上，要 `OF` 或把引理写进 concept 的块里）；
   前提里有结论没有的变量的关系引理（simp 规则给不了值，按名字用）；带别的前提的 `sub`。
   全局 `[simp]` 在大的 simpset 里会不会拖慢或转圈，由写库的人负责，和平常用 Isabelle 一样；没有量过。
+- concept 自己的 header 里的关系假设（`ring_ideal` 的"`I` 是这个环的理想"）也照这个办法：写 concept 的人给这条假设标 `[simp]`，
+  如 `assumes iI [simp]: "ideal I (C.ring 𝒮)"`。包不为它加东西，激活也不多做事【concept B2 定，照上面的原则；办法是 concept B1 提的、量过，它报 concept A1 同意】。
+  量到的【concept B1，新类型层加搜索，`ai-artifacts/concept_B_prototype/port/abuse/blocks_header/Header.thy` 与 `out/run32_header/`，不提交；
+  本会话读到用例在】：不标时，这条关系与靠它的三个 concept fact 的目标，在块里、作为 simp 的前提、交给包之后，三种情形下都证不出；
+  标了之后 `simp` 与 `auto` 四个全证出，`concept_fact` 证出三个 concept fact 的目标。开块的时间没有差别。
+  要告诉用户的：concept 的文档写明 header 里的关系假设要标 `[simp]`；TAT 迁移出的 concept 照此标（`CONCEPT_TAT_NOTES.md` 第 25 节）。
+  没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把 header 的每条陈述交给包；为原子陈述加激活列表的项。
 
 **没有定的**：
 1. 文案，逐句由他批：报错与报警用同一句（评委的建议）；草稿是合并小组最终设计第 5 节的六句，要照本节改
    （结论不是造出来的结构上的 concept fact 的，提示 Isabelle 自己的 `[simp]`，不提示 `concept_intro`）。
    建在迁移库上的人也会读到 strict mode 的报错；文案里提不提这个 option，随文案定。
-2. concept 自己的 header 里的关系假设怎样到 condition solver 手上（`ring_ideal` 的 `ideal (ring_ideal.I 𝒮) 𝒮`）。
-   在它的块里今天不可用【concept B1 2026-12-02 04:31 UTC 的运行：补上之后块里那四步倒着证得出】。
-   合并小组的设计靠"包另存一份结论是关系的定理"解决它，那一块不做了，所以要另给办法；concept B1 的 40 个目标没有测到块里这种情形。
-   候选：开块时把它当手上的 fact 交给包（进查找表）；实例上由一条带前提 `C ?S` 的定理给（它是检查接受的引理）。
-   归 concept A1 的 `concept_package.ML` 与 concept B1；没有设计。
-3. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查只读文字；concept B1 的那次运行里照提示标比全标
-   `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过，第 2 项有了办法。归 concept B1 排。
-4. 两个 attribute 同写在一条检查不接受的引理上时还报不报警。候选：照报，一条规矩、没有特例。随文案定。
-5. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
+2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查只读文字；concept B1 的那次运行里照提示标比全标
+   `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
+   第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
+3. 两个 attribute 同写在一条检查不接受的引理上时还报不报警。候选：照报，一条规矩、没有特例。随文案定。
+4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
+5. concept 的 header 里标了 `[simp]` 的关系假设，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）。没有跑过；
+   它与上面同态的像那一条是同一种缺口。
 
 ---
 

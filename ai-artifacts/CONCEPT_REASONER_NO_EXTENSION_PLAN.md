@@ -356,7 +356,7 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
    （`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）。作者 2026-12-02 定了的写在入口计划 3.6：
    检查查出之后怎么办（strict mode 与 flex mode）；关系之间的蕴含（`normal ?N ?G ⟹ subgroup ?N ?G` 这样的引理）证条件时是 simplifier 的事，包不为它加表。
    包不另存结论是关系的定理（入口计划 3.6 的同名一段）：那份设计里靠它的各处（`[concept_intro]` 收关系的结论、simproc、补全）都不做。
-   没有定的在入口计划 3.6"没有定的"里；其中第 2 项（concept 自己的 header 里的关系假设怎样到 condition solver 手上）要 concept A1 与 concept B1 给办法。
+   concept 自己的 header 里的关系假设由写 concept 的人标 `[simp]`，包不加东西（同一段）。没有定的在入口计划 3.6"没有定的"里。
    simp 的前提只拆一次的缓存：只有那份设计第 4 节与 concept B1 测量用的原型，没有进计划、没有代码。
    它单独的方案评审（2026-12-02，`ai-artifacts/concept_extraction_cell_review_2026-12-02/ruling.md`，不提交）的裁决是没有通过：
    - 做不做，要一次运行来定。在 AoA 的路径上，agent 见到的目标的前提都由 `Intro` 记成 fact、经 Minilang 的钩子交给包（入口计划 1.3），处理器见不到它们；
