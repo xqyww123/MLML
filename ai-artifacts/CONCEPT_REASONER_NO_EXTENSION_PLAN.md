@@ -1,6 +1,6 @@
 # concept：不扩展 record 的设计下的 `concept_reasoner`（B 区）
 
-**本文件的地位**：concept B2 维护；代码归 concept B1。**没有实现。**
+**本文件的地位**：concept B2 维护；代码归 concept B1。**实现没有提交，没有经过代码评审（第 16 节）。**
 状态：concept 0 对着设计、concept B1 对着代码各核过一遍；经过方案评审（2026-12-02，裁定 `ai-artifacts/concept_reasoner_plan_review_2026-12-02/ruling.md`，不提交），
 裁决是"改完所列各处即通过，改过的句子复核一遍即可"；所列各处已改，改过的句子由一个 agent 复核过，它指出的各处也已改。
 B 区的计划是为带 record extension 的设计写的；取消它的设计（`CONCEPT_NO_EXTENSION_PLAN.md`，下称**设计**，concept 0 维护）2026-12-02 经方案评审通过，
@@ -231,8 +231,10 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
   用户的 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 给得出 `comm_monoid (group.monoid G)`，给不出 `concept G`（base 事实的头是变量，不进表；设计 2.11 第 6 项）。
 - 结构项的头是 schematic 变量的（`… ⟹ comm_group ?G`）照旧拒绝。已批的那一句文案不变（入口计划 3.4），它只在结构项本身是变量时印；
   B 区计划 10.1 里带 `group.truncate` 的例子与它的填法随截断没有了，没有东西要重拟。
-- **另拒绝**：结构项在 major 链视图下面是"schematic 变量作用在参数上"的【已定的设计：设计 2.11 末条】。
-- **只有这一处新的拒绝要一句文案**：concept B1 写这处检查时拟（先读文案的规则，`CONCEPT_PLAN_INDEX.md` 第 10 节），报作者逐字批；它不挡移植。
+- **另拒绝**：结构项在 major 链视图下面是"schematic 变量作用在参数上"的【已定的设计：设计 2.11 末条】。只有这一处拒绝是新的，它的文案：
+  `A concept_intro rule cannot have a conclusion about a variable applied to a term other than bound variables. The ?f in your "mon (grp.mon (?f ?x))" must not be applied to ?x`
+  【已定：作者 2026-12-02 12:09:48 UTC 在 concept B1 的会话里写下这一句，后面说「批准」；例子里 `mon` 是 concept，`grp.mon` 是视图】。
+  填法：最后那个参数本身不是变量时加双引号（`must not be applied to "g x"`）【concept B1 随草稿报过，作者批这一句时没有另说】。
 
 ## 10. 结束：循环探测里结构项的头
 
@@ -279,7 +281,7 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 | 入口计划 3.2 起因的例子（截断的等式的条件） | 例子换成实例的视图的等式的条件；机制不变 |
 | B 区计划 7.1，160–193（语法检查里截断的那一种、"判据函数"、匹配的条件 (a)、转换） | 这四样没有了，匹配只照字面（本文件第 4 节）；给出形式的函数、"封在一个块里"、"集合按形式定键"留着，只是没有剥截断那一步（第 3 节）；186–188 的读法见第 2 节 |
 | B 区计划 7.1，199–214（剥截断与转换的各步） | 没有了；到形式的那一步成为一个解法（本文件第 12 节；搜索计划 4.8） |
-| B 区计划 7.1，1115–1122（Sledgehammer trigger 取哪些条目与祖先） | 没有定，本文件第 15 节第 7 项 |
+| B 区计划 7.1，1115–1122（Sledgehammer trigger 取哪些条目与祖先） | 没有定，本文件第 15 节第 6 项 |
 | B 区计划 7.3（视图的事实） | 本文件第 5、7 节 |
 | B 区计划 7.3 第 (3) 类，1204–1213 与 1293（拒绝延伸到截断之下） | 本文件第 9 节 |
 | B 区计划 7.3，1303（留下来的截断让原来那条留着） | 本文件第 6 节 |
@@ -316,20 +318,25 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
    第一版没有行；行做出来时，"在一个 fact 上用一张列表"这一个函数要能再接上行够得着的列表。
 4. 关于关系的引理、`[concept_extraction]` 的检查、simp 的前提只拆一次的缓存：合并小组的最终设计
    （`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）第 11 节列的问题在作者那里。他定了之后另写。
-5. 第 9 节那一处新的拒绝的文案。
-6. 闸的第二个条件要的那一问（一个视图常量下面有没有节点的等式）：类型层计划第 10 节添了 `has_node_equation`，没有实现。E 区 5.3 要同一个答案。
-7. Sledgehammer trigger 取哪些条目与祖先（B 区计划 7.1，1115–1122，说的是沿 major 链在同一个结构项上试祖先）：trigger 没有实现，concept B1 写它时定。
-8. 声明时的判断（旧搜索计划 2.3）：没有写；第一版照旧用 `stored_safety`（带前提的记不安全，DC 计划 2.3），只差排序；
+5. 闸的第二个条件要的那一问（一个视图常量下面有没有节点的等式）：类型层计划第 10 节添了 `has_node_equation`，没有实现。E 区 5.3 要同一个答案。
+6. Sledgehammer trigger 取哪些条目与祖先（B 区计划 7.1，1115–1122，说的是沿 major 链在同一个结构项上试祖先）：trigger 没有实现，concept B1 写它时定。
+7. 声明时的判断（旧搜索计划 2.3）：没有写；第一版照旧用 `stored_safety`（带前提的记不安全，DC 计划 2.3），只差排序；
    写它归 concept B1（设计第 6 节第 12 项），跨视图的读法见第 2 节。
-9. 要问作者的一处设计上的收紧（方案评审提的，不挡移植）：打标记时"由列表里说 `w` 的另一项给出"里的那另一项，要不要也限于只带前提 `C ?S` 的。
+8. 要问作者的一处设计上的收紧（方案评审提的，不挡移植）：打标记时"由列表里说 `w` 的另一项给出"里的那另一项，要不要也限于只带前提 `C ?S` 的。
    激活口子的裁决 1.3 的归纳只对只带前提 `C ?S` 的项成立，带别的前提的项是带着前提存的、不带标记；评审的一个例子里因此丢一条结果，很少见。
    它改作者 2026-11-30 13:35:23 UTC 批的那条规则，所以由他定（设计第 6 节第 15 项也记着）；他定了之后改 DC 计划 2.3、设计 2.3 与 5.13、本文件第 2、7 节。
 
 ## 16. 代码的状态与次序
 
-- **没有实现。** `contrib/concept` 的 HEAD `834a9db` 是带 record extension 的代码。
-- concept B1 的移植草稿 `ai-artifacts/concept_B_prototype/port/`（不提交）只证明第 3、4、5（不含 header 假设的规则）、9、12 节的代码能装载，外加一个很小的冒烟测试；
-  新的距离与补强写了、没有跑过测试；它没有经过评审，不作依据。concept B1 2026-12-02 停下了它，等本文件经过评审。
+- **实现没有提交。** `contrib/concept` 的 HEAD `834a9db` 是带 record extension 的代码。
+- concept B1 的移植 `ai-artifacts/concept_B_prototype/port/`（不提交）在本文件经过评审之后照它写了 `concept_reasoner.ML`，接在 concept A1 的新类型层的文件上，
+  配了测试（`lists/`），看过的输出固定成了预期【concept B1 2026-12-02 报；本会话只读到这个目录、第 9 节那句文案在代码与预期输出里、下面第三项在代码里】。
+  它没有经过代码评审，不作依据。
+- 移植里在【实现】下作的选择【concept B1 报；随代码评审定】：
+  - 头是 schematic 变量的条目在放进表的那一处就挡掉，所以 schematic 键下面没有条目，取条目只查目标自己的键；第 4 节的三种键里，目标仍有 schematic 键，只是它下面是空的。
+  - 补强的每个输出带着"它是不是 base 事实"。
+  - 代码里的 `site`（一次 assumption destruction 是在哪里做的）添一个值 `Activation_List`：声明 concept 时算激活列表的那次遍历，列表的项全放，不过闸，不换掉任何一项。
+  - 一张列表的项按结构项的大小排序。
 - 移植时查出的今天代码里的一处【concept B1 读代码，没有试过看不看得出】：`base_thm`（261）里 `thm RS … |> of_thm …`，`RS` 的优先级比 `|>` 低，
   化成形式的是规则 `C ?S ⟹ concept ?S`、不是结果；在新设计里 `parts` 拿它去匹配 destruction lemma 的前提时头上会留着视图。移植时改。
 - 次序【设计第 7 节】：计划（本文件、搜索计划、类型层计划）先经评审；然后一次协同的改动：类型层（concept A1），`concept_reasoner.ML`（concept B1），搜索（concept A1），用 `C_scheme` 写的测试 theory。
