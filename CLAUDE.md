@@ -18,6 +18,10 @@ CRITICAL: You MUST NEVER make autonomous decisions under ANY uncertainty. If any
 
 Any deviation from a design I have stated must be flagged as a deviation and approved before it is presented as part of the design.
 
+### Do not push your decisions onto me
+
+What does not need discussing with me, decide yourself. Do not shift the responsibility onto me.
+
 ### Shared Working Directory
 
 You operate in a shared working directory alongside other agents. Never use git stash, git checkout, git reset --hard, or any command that discards or hides uncommitted changes.
@@ -48,12 +52,16 @@ Put plan documents, test files, and other scratch files in `ai-artifacts/` at th
 
 ### Edit plans before compaction, never after
 
-When a plan or design document needs changes, make them now, before any compaction. Details that only live in the conversation are lost at compaction, so a plan edit deferred past it is a plan edit forgotten.
+Never edit a plan file without my permission. When a plan or design document needs changes and I have allowed them, make them now, before any compaction. Details that only live in the conversation are lost at compaction, so a plan edit deferred past it is a plan edit forgotten.
 
 ### No scripted edits to plan documents
 
 Never modify plan/design documents (`*_PLAN.md`, `*_ISSUES.md`, and the like) with scripts (sed, python, batch replace). Edit them by hand — rewriting the text is part of reviewing it.
 Never delegate an edit of a plan or design document to a subagent; make every such edit yourself.
+
+### A plan document is NEVER a running log
+
+A plan states only the current design, the open questions, and my decisions. When something changes, rewrite that sentence in place. A running log (who said what when, how the design got here) may go into a separate file — never into the plan.
 
 ### Consistent Terminology — Never Coin Words
 
@@ -79,6 +87,8 @@ Priorities: cull low-quality concerns; weigh elegance heavily and reject dirty h
 
 Afterwards, tell me every concern and how you plan to fix it, in Chinese. Do not change the target before I agree.
 
+Before asking me a question, think it through thoroughly yourself first: re-check against the code every fact the question rests on, and work out the alternatives. Preferably run an Opus agent team to discuss the question before you bring it to me.
+
 The workflow above is not mandatory; adapt it as the situation requires.
 
 ### Code Comments Are Concise
@@ -88,6 +98,12 @@ The workflow above is not mandatory; adapt it as the situation requires.
 任何长时间跑的 shell 任务必须定期监视。监视间隔不能超过 10 分钟。
 
 **例外**：`Workflow` 工具起的多 agent 运行不用监视——它完成时自己发通知，起跑后直接等通知即可。
+
+### Heavy jobs
+
+Before a heavy job, wait until the machine is idle. Run it
+with `systemd-run --user --scope nice -n 19 choom -n 1000 -- <cmd>`
+so that it is OOM-killed first.
 
 ### Verify, Don't Assume
 
