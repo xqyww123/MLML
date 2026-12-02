@@ -419,6 +419,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   字段叫 major parent 的名字时不报这一句，不论字段的类型，报 A 区声明计划 10.1"名字相撞的另外三句"的第一句：`You cannot name a field as "group"⌂ as the name "group" is reserved for the base of the concept "bigroup"`（作者 2026-11-23 11:06 UTC 改定）；
   `"super"⌂ of subog stands for its group part, of type "('a, 'm) group_scheme", but the assigned value "H" has type "'a set"` 里的类型印成 `"'a group"`；
   Ill-sorted 那一句里印 `_scheme` 的一种情形没有了。
+- 名字补了双引号的：旧计划 3.11 里几句（字段给了两次、路径找不到字段的两行、已被 parent 定死、类型不符的两句、与继承来的名字重名的三行）句中的名字原来不带引号，
+  2026-12-02 照公共文件第 10 节补上，只加引号、不改字；清单在 A 区声明计划 10.1 末尾，留给作者过目。上一条例子里的 `"super"⌂ of subog` 现在印成 `"super"⌂ of "subog"`。
 - 归别的文件的：`truncate` 相撞的报错、parent 类型的报错、命令印出的结果与例子在 A 区声明计划；family 类型对不上与 theory 合并的报错在 C 区计划。
 
 ## 13. 没有核实的，没有定的

@@ -503,8 +503,8 @@ concept ('a, 'b) C = "'a Base"
     末尾加了量过的一句：用它的定理证出来的 lemma 不受影响。
   - 没有采用的第三条路（实测可行）：登记时给 interpretation 的每条定理补上 context 的全部假设作 hyps，两种构建就都存成带前提的；它要在 Isabelle 的源码里加一处扩展点。
 - 块里的 `global_interpretation` 与不带名字的 `sublocale` 报错（在它们的证明结束时报，与 stock 的 `Not possible in locale target` 同一个时刻）：
-  `global_interpretation cannot be used in concept monoid` / `Use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the concept`；
-  `sublocale cannot be used in concept monoid: a concept is not a locale` / `Use interpretation instead, whose facts last until the end of this context`。
+  `global_interpretation cannot be used in concept "monoid"` / `Use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the concept`；
+  `sublocale cannot be used in concept "monoid": a concept is not a locale` / `Use interpretation instead, whose facts last until the end of this context`。
 - **块里的 `simproc_setup` 尚不支持**【已定，作者 2026-11-22 15:56 UTC：「明确写为 concept 尚不支持」】，文档里明确写。
   concept A1 的读法（等作者纠正）：与 `interpretation` 那条、嵌套 context 一样，代码里不检查、不报错。
 - stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在 concept 的块里都按"两者都不是"；其中 `time_fun`（`HOL/Library/time_commands.ML`）在块里不能用，记作已知的限制。
@@ -836,7 +836,8 @@ The name "ambient" is reserved and cannot be used as the name of an assumption
 下面第一条说的"上面这句"，指 D 区文件第 10 节里"体内 definition 的名字与本 concept 的 static notation table 里已有的标识符重合"那一条的文案（`The name "double" is already bound to monoid.double in concept monoid` 等三行）。
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1734–1799 行 -->
-**header 里的字段名、parent 的 qualifier 也不许与 major chain 继承来的名字重合**，用上面这句（带中间那句）【已定，作者 2026-11-18「赞同你的建议」；原型代码评审 `wf_0f8cd71e-123` 的意见】。继承来的名字指 major chain 上所有祖先的字段和带名字的 parent。例：`concept 'a foo = "'a group" + carrier :: "'a set"` 报 `The name "carrier" is already bound to monoid.carrier in concept monoid` 等三行。此前代码只查 header 各项之间的重名（3.11 第 8 句）：与继承名重名时，有的报 Isabelle 内部的 "Duplicate fixed variable(s)"，有的被接受，但路径解析和读右边对同一个名字指谁不一致。实现上两处共用一张名字表。
+**header 里的字段名、parent 的 qualifier 也不许与 major chain 继承来的名字重合**，用上面这句（带中间那句）【已定，作者 2026-11-18「赞同你的建议」；原型代码评审 `wf_0f8cd71e-123` 的意见】。继承来的名字指 major chain 上所有祖先的字段和带名字的 parent。例：`concept 'a foo = "'a group" + carrier :: "'a set"` 报三行：
+`The name "carrier" is already bound to "monoid.carrier" in concept "monoid"` ／ `Concept "foo" inherits this name and cannot define it again` ／ `Use a different name`（名字的双引号 2026-12-02 补，见 10.1 末尾的清单）。此前代码只查 header 各项之间的重名（3.11 第 8 句）：与继承名重名时，有的报 Isabelle 内部的 "Duplicate fixed variable(s)"，有的被接受，但路径解析和读右边对同一个名字指谁不一致。实现上两处共用一张名字表。
 
 【2026-11-23 12:11 UTC 作者再次确认这一条：「赞同 A 区照旧不许同名」「字段不能放开」。
 起因：他 2026-11-22 在 concept C 的会话里定了"常量覆盖必须接受"，说的是体内的 definition；concept C 的讨论小组把"header 的字段也可以与祖先的同名"推成它的一个后果，
@@ -883,38 +884,40 @@ header `where` 左边的路径找不到字段（A3，作者改定的措辞）：
 实例的 `where` 用的是同一个函数，所以实例里带路径的那一句同样以 `The field` 开头（C 区文件第 10 节的例句由 concept C 改）。】
 
 ```
-The field ord: "'a order" of concept og has no field named foo⌂
-Its fields are carrier, le
+The field ord: "'a order" of concept "og" has no field named "foo"⌂
+Its fields are "carrier", "le"
 ```
 
-第二行的清单怎么列【已定，作者 2026-11-17「赞同 清单只列真正的字段，super 单独用半句说明它指什么」】：只列真正的字段，即这个 parent 的字段（含它从 major chain 继承来的）和它自己的带名字的 parent 的名字。`super` 不进清单，因为它只是其中几个字段的合称（`g: "'a group"` 上的 `super` 就是 `carrier`、`mult`、`one` 那一部分），并排列出来会被读成另一个字段。清单只有一个字段时第二行用单数 `Its field is carrier`（作者 2026-11-18「好」，单复数按个数算）。parent 的 concept 有显式的 major parent 时，清单后面加半句说明 `super` 指什么，沿用作者 11-16 批的说法 "stands for its … part"：
+（本节凡是印字段、concept、实例名字的地方，2026-12-02 起名字都在双引号里；哪几句补了引号，列在 10.1 末尾的清单里，等作者过目。）
+
+第二行的清单怎么列【已定，作者 2026-11-17「赞同 清单只列真正的字段，super 单独用半句说明它指什么」】：只列真正的字段，即这个 parent 的字段（含它从 major chain 继承来的）和它自己的带名字的 parent 的名字。`super` 不进清单，因为它只是其中几个字段的合称（`g: "'a group"` 上的 `super` 就是 `carrier`、`mult`、`one` 那一部分），并排列出来会被读成另一个字段。清单只有一个字段时第二行用单数 `Its field is "carrier"`（作者 2026-11-18「好」，单复数按个数算）。parent 的 concept 有显式的 major parent 时，清单后面加半句说明 `super` 指什么，沿用作者 11-16 批的说法 "stands for its … part"：
 
 ```
-The field g: "'a group" of concept X has no field named foo⌂
-Its fields are carrier, mult, one, inv; super stands for its monoid part
+The field g: "'a group" of concept "X" has no field named "foo"⌂
+Its fields are "carrier", "mult", "one", "inv"; "super" stands for its monoid part
 ```
 
 parent 的 concept 没有 major parent 时没有这半句。用户在这种 parent 上写了 `super`，就是同一句、名字填 `super`，不单设文案（作者 2026-11-17「我认为第二点可以这样定了」，3.5）：
 
 ```
-The field ord: "'a order" of concept og has no field named super⌂
-Its fields are carrier, le
+The field ord: "'a order" of concept "og" has no field named "super"⌂
+Its fields are "carrier", "le"
 ```
 
 `super.super` 走到没有 major parent 的 concept 时同样处理。`concept_instance int: monoid where super = …` 是同一种情形，用下面实例的那一句。
 
-**结构一个字段都没有时**【已定，作者 2026-11-18「赞同你的建议」】：第二行写 `It has no fields`；这个结构的 concept 有显式的 major parent 时照上面加半句，写 `It has no fields; super stands for its foo part`。header 与实例相同。
-作者批这一条时的例子是以 base concept `concept` 为目标的实例（`The concept concept has no field named foo⌂` ／ `It has no fields`）。
+**结构一个字段都没有时**【已定，作者 2026-11-18「赞同你的建议」】：第二行写 `It has no fields`；这个结构的 concept 有显式的 major parent 时照上面加半句，写 `It has no fields; "super" stands for its foo part`。header 与实例相同。
+作者批这一条时的例子是以 base concept `concept` 为目标的实例（`The concept "concept" has no field named "foo"⌂` ／ `It has no fields`）。
 `concept` 不再能作实例的目标（4.1），而 header 的 `=` 后面不能直接写 `assumes`（2.6），现在找不到一个字段都没有的 concept；这一句留着，等有这样的 concept 时再举例。
 
 **路径不止一层时**【已定，作者 2026-11-18「按你建议来」】：`The field ` 后面写走到出错那个结构为止的完整路径，冒号后面是那个结构的类型，第二行列的是同一个结构的字段，所以两行永远说同一个结构。例：`v: "'a ordered_group" where ord.foo = …` 报
 
 ```
-The field v.ord: "'a order" of concept X has no field named foo⌂
-Its fields are carrier, le
+The field v.ord: "'a order" of concept "X" has no field named "foo"⌂
+Its fields are "carrier", "le"
 ```
 
-`v: "'a group" where super.foo = …` 报 `The field v.super: "'a monoid" of concept X has no field named foo⌂`，第二行列 monoid 的字段。路径只有一段时就是上面已批的例句，一字不变；实例里同样（下面实例的那一句：路径第一段就找不到时仍是 `The concept group has no field named foo`）。
+`v: "'a group" where super.foo = …` 报 `The field v.super: "'a monoid" of concept "X" has no field named "foo"⌂`，第二行列 monoid 的字段。路径只有一段时就是上面已批的例句；实例里同样（下面实例的那一句：路径第一段就找不到时是 `The concept "group" has no field named "foo"⌂`，C 区文件第 10 节）。
 
 （实例的 `where` 左边路径找不到字段、实例没给全字段、在 family 里插入祖先这三条文案，在冻结主计划里排在这里，现在在 C 区文件第 10 节。）
 
@@ -922,7 +925,7 @@ Its fields are carrier, le
 `where` 左边的路径落在 parent 已经自己用一个项定死的位置上【已定，作者 2026-11-18「批准这一句」；原型实现时由我拟】。例：`concept 'a og2 = "'a group" + ord: "'a order" where carrier = "UNIV"` 之后，`concept 'a foo = "'a group" + x: "'a og2" where ord.carrier = carrier`。`of` 后面写用户在这条命令里给这个 parent 起的名字 `x`（作者「这里第一个 og2 是不是应该写 x?」），`by` 后面是定死它的那个 concept：
 
 ```
-The field ord.carrier⌂ of x is already specified by og2 itself as "UNIV"; it cannot be specified again
+The field "ord.carrier"⌂ of "x" is already specified by "og2" itself as "UNIV"; it cannot be specified again
 ```
 
 **经整个节点碰到被定死的字段时同样报这一句**【已定，作者 2026-11-18「赞同 (a)」；原型代码评审 `wf_0f8cd71e-123` 的意见】：`x: "'a og2" where ord = o` 给整个 `ord`，其中 `ord.carrier` 已被 og2 定死，报的仍是上面那句，句中点名被定死的字段 `ord.carrier`，`⌂` 标在用户写的 `ord = o` 那一处。规则：`where` 不论直接写到被 parent 定死的字段、还是经整个节点写到它，一律报错；header 与实例相同。实现上两种写法走同一个检查。
@@ -930,11 +933,11 @@ The field ord.carrier⌂ of x is already specified by og2 itself as "UNIV"; it c
 `where` 右边的类型和字段的类型不符（A4，header 与 `concept_instance` 共用）；`super = t` 的变体（类型加引号，作者「A4 加」）。**`of` 后面写用户在这条命令里给它起的名字**【已定，作者 2026-11-18「好」；起因是作者问下文"已被 parent 自己定死"那句"这里第一个 og2 是不是应该写 x?"】：header 里是这个 parent 的 qualifier（下面例子里的 `og`、`subog` 都按这个读：`og` 是 qualifier，`ord.le` 是这个 parent 里的路径），实例里是实例的名字；3.11 第 11–13 句"给了两次"同样。
 
 ```
-The field ord.le⌂ of og expects type "'a ⇒ 'a ⇒ bool", but the assigned value "λx y. x" has type "'a ⇒ 'a ⇒ 'a"
+The field "ord.le"⌂ of "og" expects type "'a ⇒ 'a ⇒ bool", but the assigned value "λx y. x" has type "'a ⇒ 'a ⇒ 'a"
 ```
 
 ```
-"super"⌂ of subog stands for its group part, of type "'a group", but the assigned value "H" has type "'a set"
+"super"⌂ of "subog" stands for its group part, of type "'a group", but the assigned value "H" has type "'a set"
 ```
 
 （句子不变；例子里印的类型原来是 `"('a, 'm) group_scheme"`，现在群的类型就是 `'a group`。
@@ -1088,6 +1091,23 @@ The expected form is "C t", such as "group int.group"
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1961–1964 行 -->
 作废、不再需要文案的（2026-11-16）：裸类型 parent 带新字段（A1，裸类型写法已取消，类型检查自然报错）；`super` 用在不允许的地方（A8，`super` 不是项）；`super` 消不掉（A9，同上）；`global_form` 下结果带 hyps（`global_form` 的计划定了不检查，由内核报错）；header `assumes` 写成 `order \<S>` 这类类型不对的，用 stock 的 "Type unification failed"。
+
+**已批文案里补了双引号的清单（留给作者过目）**【依据：`CONCEPT_PLAN_INDEX.md` 术语表前"已批文案里该补双引号的地方"一条，作者 2026-11-23「好」：A 区与类型层的由 concept A1 照他定的读法补，改过的列成表】。
+2026-12-02 补的，都只加引号、不改字；`⌂` 在后引号的后面；"the monoid part"这种说法里的 concept 名不加；`名字: "类型"`、`名字 :: 类型` 左边的名字不加（照作者 2026-11-23 02:39、02:52 UTC 对 concept C 定的读法，C 区文件第 10 节开头）。代码与测试已照改，在类型层的工作副本里。
+
+| 哪一句 | 原来 | 现在 |
+|---|---|---|
+| `where` 的路径找不到字段，第一行（header 与实例共用） | `… of concept og has no field named foo⌂`；`The concept group has no field named foo⌂` | `… of concept "og" has no field named "foo"⌂`；`The concept "group" has no field named "foo"⌂` |
+| 同上，第二行 | `Its fields are carrier, le`；`Its field is carrier`；`…; super stands for its monoid part` | `Its fields are "carrier", "le"`；`Its field is "carrier"`；`…; "super" stands for its monoid part` |
+| 字段给了两次 | `The field carrier of ord is specified twice⌂` | `The field "carrier" of "ord" is specified twice⌂` |
+| 字段已被 parent 自己定死 | `The field ord.carrier⌂ of x is already specified by og2 itself as "UNIV"; …` | `The field "ord.carrier"⌂ of "x" is already specified by "og2" itself as "UNIV"; …` |
+| `where` 右边类型不符（A4）两句 | `The field ord.le⌂ of og expects type …`；`"super"⌂ of subog stands for its group part, …` | `The field "ord.le"⌂ of "og" expects type …`；`"super"⌂ of "subog" stands for its group part, …` |
+| 与沿 major 链继承来的名字重名（三行） | `… is already bound to monoid.carrier in concept monoid` ／ `Concept foo inherits this name …` | `… is already bound to "monoid.carrier" in concept "monoid"` ／ `Concept "foo" inherits this name …` |
+| 块里不能用的两个命令 | `… cannot be used in concept monoid` | `… cannot be used in concept "monoid"` |
+
+前两行在 C 区文件第 10 节里本来就是带引号的写法（作者 2026-11-18 批、2026-11-23 定引号），header 与实例由同一个函数印，这次是把 A 区这边对齐过去；concept C 2026-11-23 问过第二行要不要照它的写法，这里答了：照它的。
+实例那几句（字段没给全、family 合并时的报错）代码里也缺引号，已照 C 区文件第 10 节的原文对齐，它们本来就是批过的带引号的写法，不在这张清单里。
+没有补的：句末或冒号前、没有断句歧义的名字（`already bound to the fact ordered_group.group: …`、`hides the existing fact ordered_group.group⌂`、`already bound to the constant ordered_group.group`），作者 2026-11-23 02:52 UTC「没有断句歧义的地方不需要加引号」。
 
 ### 10.2 待提
 
