@@ -425,7 +425,11 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 - **`concept_reasoner.ML`（concept B1）**：`entries_for` 去掉相连的键两处、能拿目标写出来的样子；`match_rule` 去掉转换的一支、照字面对给它的命题匹配；
   `concept_distance` 照 5.2；`key_of` 照第 2 节；`Form` 去掉"截断之下"的读法、给两样有名字的项（设计 2.3）；`Goal` 去掉 `form`，`goal_thm`、`derivation_terms`、`map_derivation` 只是不再处理 `form`（4.8）。
 - **类型层 `concept_type.ML`（concept A1；`CONCEPT_OWN_TYPE_PLAN.md`）**：`Links`、`linked_keys`、`super_param` 去掉；`key_of` 照第 2 节第 2 项定下来的办；截断的全部代码随 extension 去掉；添设计 2.3 管 major 链视图的那个函数。
-- **parent 边的函数**：放在包与表之后（它读 `concept_entailment` 与登记在视图上的规则），哪个文件在实现时与 concept B1 定。
+- **parent 边的函数**：在 `concept_package.ML` 里，紧挨着 `concept_entailment` 的表，concept A1 写【与 concept B1 2026-12-02 定：它读的都是包的分量与行、类型层的视图与实例，不读 `concept_reasoner.ML` 的东西；查找链、xOF、E 区不经 B 区的文件也用得上】。两个函数，已写出来并构建通过：
+  - `presupposed: theory -> term -> (string * term) list`：一个结构项照它的头预设的（concept，结构）各对，沿视图一层一层往下（5.1），只是直接的那一部分；
+  - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
+    第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义的行的那一个，搜索里（5.2、5.3）传也读用户的行的那一个（第 7 节第 1 项），所以它不管行存在哪里。
+  `concept_distance`（5.2）留在 `concept_reasoner.ML`，由这两个函数拼出来；搜索里"前提的距离保持"（5.3）同样。
 - **`concept_fact.ML`（concept B1）**：各入口不变；simproc `concept_condition` 的模式今天按 base 谓词的类型写，base 类型没有了之后要改（设计 5.1）。
 
 ## 10. 测试

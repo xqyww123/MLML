@@ -108,6 +108,9 @@ concept ('a, 'b) C = "'a Base"
   major parent 的规则与带 qualifier 的 parent 的规则形状相同（设计 2.4）；在搜索里它们都是记在视图常量名下的、系统加的安全规则（设计 2.3，归 B 区）。不再有 deriving rule 登记。construction rule 的 parent 前提都在视图上，refinement 的 major parent 与同类型的 parent 边除外（它们直接说 `\<S>`）。
   包里每条合取分量的种类（`concept_package.ML` 的 `kind`）随之：拥有类型的 concept 的 major parent 那条合取是 `View`，qualifier 是空的（`View` 的 qualifier 改成可有可无）；
   refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（类型层计划第 5 节）。
+  没有 major parent 的 concept 的第一条 `concept S` 也是 `Major`，指谓词 `concept`。
+  是 parent 边的 `assumes`（2.1）种类是 `Edge`，带着它那串 major 链视图的常量（先作用的在前）：直接说 `\<S>` 的是空的一串，套着视图的不是空的；别的假设是 `Plain`。
+  代码里：`kind = Major of string | View of string option * string | Edge of string * string list | Plain`【concept A1 定，2026-12-02；已告 concept B1、concept C】。
   - **名字**：和 destruction lemma（4.1）、`assumes` 的全局形式同一种取法，"所有者加分量名"。视图的 parent 规则叫 `C.q`，`q` 是视图的 qualifier：`ordered_group.ord : ordered_group ?S ⟹ order (ordered_group.ord ?S)`【作者「赞同视图用 qualifier（ordered_group.ord）」】；它和视图的常量同名，fact 与常量是两个名字空间；取名的方式和 4.1 的糖 `if G : "'a group"` 得到 `sub.group.G` 相同。没有名字的 parent 叫 `C.⟨parent 的 concept 名⟩`：`ordered_group.group`、`cring.ring`【作者「赞同没有名字的 parent 的 parent 规则用 parent 的 concept 名」】，读法同 `int.group`（"有序群是群"）；这条规则与 major parent 的视图常量同名，fact 与常量是两个名字空间。没有 major parent 的 concept 没有这条规则：它的定义式里的 `concept S` 对应 `concept_entailment` 里到谓词 `concept` 的那一行，不起名，没有 `monoid.concept`（作者 2026-11-17，4.1）。2.1 改用 `assumes` 写"本结构还满足另一个 concept"之后，没有名字的 parent 只剩 major parent；parent 边的 `assumes` 给出的 parent 规则就叫那条 `assumes` 的名字（`cring.cm`）。保留名 `ambient` 不借来用：它指子结构所在的另一个结构，而 major parent 的结论说的是同一个结构；一条 `ordered_group (G.sub H)` 可以按实例和按谓词两个方向拆，前一个方向已占 `ambient`。这些名字和体内 lemma、`assumes`、体内实例的裸名 fact 同在 `C.` 名字空间里，重名在声明处报错（10.1）。
   - **不绑 `C.axioms`**：同一条定理不绑两个名字；而且 stock 只在 locale 有 import 时才绑它（`expression.ML:762-779`；探针 `ai-artifacts/concept_unary_partition_A_probes/Axioms_Probe.thy` 实测：parent 写成 `assumes` 的 locale 没有 `.axioms`，写成 import 的有）。
   - **只在全局有名字**：concept fact 进入上下文时，assumption destruction 不把祖先的 fact 逐条拆出来；祖先的 fact 由 `concept_fact` 按需推（7.3）：同一个类型里沿 `concept_entailment`，跨类型沿视图的规则，每过一个视图一步（设计 2.3）。assumption destruction 按结构项的头常量找规则、结构项是变量就停，parent 规则不进它。这一条说的只是 assumption destruction；concept 的块打开时把祖先与视图的 fact 声明为 `[intro!]`、但不起名，是另一件事，见 2.3。
@@ -345,6 +348,10 @@ concept ('a, 'b) C = "'a Base"
 **同名的 locale**（讨论 T3）【concept A1 定】
 - 声明 concept 时不为同名的 locale 发 warning（公共文件第 9 节留的那个问题）。不改 Isabelle 的源码，不 hide stock 的名字，不绑占位的 fact。
 - concept 有自己的名字空间（kind 是 `concept`）。`context C begin`、`(in C)` 的名字先在里面解析；认不得的名字原样放过，由 Isabelle 当 locale 去解析，所以既不是 concept 也不是 locale 的名字得到的仍是 `Undefined locale`。
+- 查找链上有哪些 concept：本 concept，然后是沿 parent 边（2.1）到得了的各个 concept，近的在前，一样近的按名字。
+  parent 边在这里是 major parent（拥有类型的 concept 经它的视图，refinement 直接）与是 parent 边的 `assumes`（说 `\<S>` 自己的与套着 major 链视图的都算）；带 qualifier 的视图不算，谓词 `concept` 不算。
+  它不再从 `concept_entailment` 读：那张表现在只有同一个结构项上的行（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名
+  【concept A1 定，2026-12-02；同一个类型之内与今天的次序相同】。
 - 查找链里放的是带 theory 名的完整前缀，不放裸的 qualifier。否则块里的短名会抓到 stock locale 的同名 fact（`monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）。
 - 别的 theory 里重开的块证的 lemma，全名带那个 theory 的名字（`T2.monoid.foo`）。所以链上每个 concept 放的是"存过它的 fact 的各个前缀"，由命令在存的时候记下；
   先后是 ancestor 多的 theory 的在前，再按名字。不采用"一律挂在 concept 的全名下"：两个互不 import 的 theory 各证一条同名的 lemma 时，合并会报重复。

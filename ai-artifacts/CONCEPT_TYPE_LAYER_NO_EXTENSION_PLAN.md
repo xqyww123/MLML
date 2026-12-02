@@ -9,7 +9,8 @@
 读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写出来并构建通过；
 实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
 `concept_package.ML` 已接到新类型层上并构建通过（`concept` 命令能声明带谓词的 concept；A 区声明计划）；`concept_reasoner.ML` 与它后面的各文件还没有接。
-没有写的：从 `others = t` 认出的来源与 `名字: "t"` 的来源和入口（6.3、6.4）；读 `rewrites` 时假设蕴含的入口（6.4 末条）；节点的等式与 6.5。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
+`others = t` 与从它认出的来源、`名字: "t"` 的来源与入口、读 `rewrites` 时假设蕴含的入口（6.3、6.4）也写出来并构建通过。
+没有写的：节点的等式与 6.5。本文件讲它们的话都是照设计与今天的代码写出来的，没有跑。
 
 ## 0. 用词
 
@@ -303,9 +304,13 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 | `add_implication` | 判断蕴含是不是来源的时，拿参数与来源去掉头上 major 链视图之后的项比（第 5 节第 2 样）；来源的条件写在来源头上的视图下面（6.4） |
 | `declare` | 第 2、3 节；登记 coercion（第 9 节） |
 | `header_context` | 第 9 节 |
-| `define_instance` | 第 6 节；没有 `more` 的子句。`where` 的参数是原来的子句列表或一列（名字，项），另收 `others = t` 或 `= t` 的项；`名字: "t"` 在 family 之外另记一种来源（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项） |
+| `define_instance` | 第 6 节；没有 `more` 的子句。`where` 的参数是 `wheres`：`Clauses`（原来的子句列表，路径只有 `others` 一段的那一条就是 `others = t`，`= t` 由命令转成它）或 `Named`（一列（名字与位置，项））；`名字: "t"` 在 family 之外另记一种来源（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项） |
 
-**新添的**：第 5 节的函数（三样）与三样查询；给写了 `名字: "t"` 的实例（family 内外）交回 `X = V t` 的入口（6.4）；读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（6.4 末条）。
+**新添的**（括号里是代码里的名字）：
+- 第 5 节的函数三样（`views_to`、`below_major_views`、`concept_below_views`）；
+- 查询：一个类型归哪个 concept（`owner_of_type`）、一个 concept 的类型构造子（`type_constructor`）、一个常量是哪个 concept 的 major parent 的视图（`major_view`）、是哪个 concept 声明的视图（`view_concept`）；把一串视图常量作用在一个结构上（`apply_views`）；
+- 给写了 `名字: "t"` 的实例（family 内外）交回 `concept X ⟹ concept (V t) ⟹ X = V t` 的入口（`whole_equation`，6.4）；
+- 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）。
 别的区向类型层要、还没有定的两样查询见第 13 节。
 
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
