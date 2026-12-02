@@ -638,7 +638,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 
 **本质**：一条关于 concept fact 的引理，倒着搜索用不了它（它的结论没有给搜索留下可查的键），包就在每一条它对得上的 concept fact 出现时向前用一步，
 把结论加进来，再照常往下拆。例 `pg: group (prod ?G ?H) ⟹ group ?G`。倒着用得了的引理（`center_comm: grp G ⟹ cgrp (center G)`）只作 `[concept_intro]`，从不向前用。
-恰好是 `C ?S ⟹ D ?S` 的引理（`fd: fin_domain R ⟹ field R`）也不向前用：它记成用户的一行"`C` 给出 `D`"，由搜索来查（下面"`C ?S ⟹ D ?S` 这一种形状"一条）。
+恰好是 `C ?S ⟹ D ?S` 的引理（`fd: fin_domain R ⟹ field R`）也不向前用：它登记成一条 entailment "`C` entails `D`"，由搜索来查
+（下面"`C ?S ⟹ D ?S` 这一种形状"一条）。
 
 本节由 concept B2 写【作者 2026-11-28 14:14 UTC：「2. 赞同由你写」】；设计、原型与代码归 concept B1。没有实现。
 
@@ -676,11 +677,11 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     - 第 1 件，激活列表的条目登记成倒着用的规则、激活时只存被化简改写了的：方向同意，最终由新的类型层上量到的时间定（上面；defining-context 计划第 2.2 节）。
     - 第 2 件，先量：批准了构建，范围是问他时说的「concept B1 跑七个例子，并做一份只为测量的新做法拷贝；concept A1 跑搜索一侧。都在本机」。
       测量怎样做、例子、量到的数都不在本文件：`ai-artifacts/concept_extraction_examples_2026-12-01/design.md`。
-    - 第 3 件，`C ?S ⟹ D ?S` 这种事后引理记成用户的一行、由搜索来查，不作向前用的规则：方向同意（下面）。
+    - 第 3 件，`C ?S ⟹ D ?S` 这种事后引理登记成一条 entailment、由搜索来查，不作向前用的规则：方向同意（下面）。
   - 照这条原则要重看的（重看完之前，本节下面各段与 2.5 仍是此前的设计）：声明向前用的规则时与合并时对存下的条目的补全
     （补，定了；怎样补代价最低在设计，下面"规则声明在它管得到的 fact 之后时"）；结论是关系的引理向前用（下面）；声明时补全（2.5）把补出来的条目拆开、激活（报告建议照第 1 件少存）；
     E 区的副本（报告建议照第 1 件登记）。后两条报告的建议还没有问他。
-    下面走一遍的例子与"一次激活里"几段把 `fd: fin_domain R ⟹ field R` 当向前用的规则来讲；照下面"`C ?S ⟹ D ?S` 这一种形状"一条它现在是用户的一行，
+    下面走一遍的例子与"一次激活里"几段把 `fd: fin_domain R ⟹ field R` 当向前用的规则来讲；照下面"`C ?S ⟹ D ?S` 这一种形状"一条它现在是用户登记的一条 entailment，
     这几段等迭代小组的结果一起重写。仍然向前用的例子是 `fdc`（带别的前提）与 `pg`（拆开一个构造）。
 - **哪些引理向前用**【concept B1 定，在作者的委托下。他 2026-12-01 12:28:54 UTC 直接对 concept B1，引着它 08:45:34 UTC 的报告里那一节的标题：
   「> 要你知道的四件事／好的，请你自决／请继续」。那一节的第 1 件的原文：「我现在同意小组的建议：向前用的规则留着，但只给倒着用不了的那一类，
@@ -690,58 +691,66 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   concept B1 认了报告的 1.1 至 1.4（12:31:57 UTC）；1.6 的文案是草稿，由它报批（3.4）】：
   - 判据只有一条，就是 `[concept_intro]` 已经在做的那个检查：结论是不是一条 concept fact，并且它的结构项化成形式之后头上不是 schematic 变量。
     通过的引理只倒着用，写 `[concept_intro]`；第一个前提是 concept fact 而通不过的引理只向前用，写 `[concept_extraction]`。
-    第一个前提是 concept fact 的引理，除了恰好是 `C ?S ⟹ D ?S` 的那一种（两个 attribute 都把它登记成用户的一行，下面），没有一条两个 attribute 都收；
+    第一个前提是 concept fact 的引理，除了恰好是 `C ?S ⟹ D ?S` 的那一种（两个 attribute 都把它登记成一条 entailment，下面），没有一条两个 attribute 都收；
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
     （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收：
     一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。
     3.6 的检查启用之后，`[concept_extraction]` 在它上面 flex mode 报警、照旧登记，strict mode 报错。）
-  - **`C ?S ⟹ D ?S` 这一种形状：方向改成记成用户的一行、由搜索来查，不作向前用的规则**【作者 2026-12-01 16:21:29 UTC：「…1 和 3 方向上同意…」，第 3 件；上面】。
-    做法照审查全部设计的那份报告 2.2【没有定细节，没有实现】：用户的行另存一项 theory 数据（合并时取并），不写进 `concept_entailment`；
-    只在搜索的匹配判断"条目的 concept 给不给出目标的 concept"的那一处读；距离是经定义的行与用户的行的最短路，每步 1；别的读 `concept_entailment` 的地方只读定义的行。
+  - **`C ?S ⟹ D ?S` 这一种形状：方向改成登记成一条 entailment、由搜索来查，不作向前用的规则**【作者 2026-12-01 16:21:29 UTC：「…1 和 3 方向上同意…」，第 3 件；上面】。
+    两种 entailment 分开说：concept 的声明写进 `concept_entailment` 的，下面叫定义给出的 entailment；用户用这种引理登记的，下面叫用户登记的 entailment。
+    做法照审查全部设计的那份报告 2.2【没有定细节，没有实现】：用户登记的 entailment 另存一项 theory 数据（合并时取并），不写进 `concept_entailment`；
+    只在搜索的匹配判断"条目的 concept 是不是 entails 目标的 concept"的那一处读；距离是经两种 entailment 的最短路，每步 1；
+    别的读 `concept_entailment` 的地方只读定义给出的 entailment。
     此前反对它的主要理由（`field` 的列表里的条目没有倒着用的规则）在第 1 件之下不成立：那条条目自己就是一条规则。
-    此前反对行的理由在 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md` 第 0、3、6 节（它没有把少做 extraction 当标准）；
-    补行而不破坏任何不变式的形式在它的第 4 节，就是上面的做法。
+    此前反对这种做法的理由在 `ai-artifacts/concept_forward_mechanism_2026-12-01/report.md` 第 0、3、6 节（它没有把少做 extraction 当标准）；
+    添用户登记的 entailment 而不破坏任何不变式的形式在它的第 4 节，就是上面的做法。
     - **怎样声明**【concept B2 定，在作者的委托下：2026-12-02 05:21:06 UTC「交给你自决／我建议 [concept_intro] 和 [concept_extraction] 一律行为一致，
       自动注册为 entailment」；定的就是他的建议】：在恰好是 `C ?S ⟹ D ?S` 的引理上（只有这一个前提；`C`、`D` 是 concept，`?S` 是同一个结构变量），
-      `[concept_intro]` 与 `[concept_extraction]` 做同一件事：把"`C` 给出 `D`"登记成用户的一行。不为它另设 attribute 或命令。
-      这条引理只是一行：不同时是 intro table 的条目，也不是向前用的规则。
-      事实：今天只有 concept 的声明写 `concept_entailment`，没有登记行的 attribute。
-    - **用户的行许连成一圈**【concept B2 定，在作者的委托下：2026-12-02 05:21:48 UTC
+      `[concept_intro]` 与 `[concept_extraction]` 做同一件事：登记 entailment "`C` entails `D`"。不为它另设 attribute 或命令。
+      这条引理只是一条 entailment：不同时是 intro table 的条目，也不是向前用的规则。
+      事实：今天只有 concept 的声明写 `concept_entailment`，没有登记 entailment 的 attribute。
+    - **用户登记的 entailment 许连成一圈**【concept B2 定，在作者的委托下：2026-12-02 05:21:48 UTC
       「the concept_fact tactic 支持推理这种吗？若支持，我不反对，你可自决」】。
       他的条件成立，依据是 concept A1 在 `contrib/concept` 68505d2 上读的代码与由它论证的（没有跑过）：
-      搜索用一行只做两件事，判断"结论是 `N s` 的条目用不用得上目标 `C t`"，以及把条目的定理与行的定理接起来；行不产生前提，也不产生子目标
+      搜索用一条 entailment 只做两件事，判断"结论是 `N s` 的条目用不用得上目标 `C t`"，以及把条目的定理与 entailment 的定理接起来；
+      entailment 不产生前提，也不产生子目标
       （`concept_reasoner.ML` 823 的 `match_rule`；一步的子目标只出自条目的前提，`concept_search.ML` 1344–1370）。
-      所以一圈（定义给出 `has_derived` 给出 `grp`，用户的行给出 `grp` 给出 `has_derived`）只让两个 concept 的目标各多一些候选条目，搜索照样停。
-      这靠着上一条的"这条引理只是一行"。
-    - **行存成闭合的一对一对，搜索不沿着行走**（同一个决定的做法；不变式是 concept A1 2026-12-02 核对时给的，论证的，没有跑过）：
-      那项数据存"`X` 给出 `Y`"的各对，每对带最短的距离与那条路上的各行。不变式两句：
+      所以一圈（定义上 `has_derived` entails `grp`，用户登记的是 `grp` entails `has_derived`）只让两个 concept 的目标各多一些候选条目，搜索照样停。
+      这靠着上一条的"这条引理只是一条 entailment"。
+    - **用户登记的 entailment 存成闭合的一对一对，搜索不沿着它们一步一步走**（同一个决定的做法；不变式是 concept A1 2026-12-02 核对时给的，论证的，没有跑过）：
+      那项数据存"`X` entails `Y`"的各对，每对带最短的距离与那条路上的各条 entailment。不变式两句：
       (a) 每个起点的终点顺着定义往上是闭的（`X` 到得了 `Y`、`A` 是 `Y` 在定义上的祖先，则 `X` 到得了 `A`）；(b) 各对是传递闭的。
-      起点不往下闭：给出 `X` 的那些 concept 在判断时现查。声明时两头都闭的话，往下的那一半在后来声明的 concept 上会过时。
-      没有 (a) 就不完整：有行 `fin_domain ?R ⟹ field ?R`、`field` 是 `div_ring` 的 refinement 时，目标 `div_ring R` 用得上结论是 `fin_domain` 的规则，
-      只照行闭合的表却判成用不上。
-      声明一行 `X` 给出 `Y` 时：为 `Y` 与 `Y` 的每个祖先 `A` 添上 (`X`, `A`)，再传递闭合；没有从一个 concept 到它自己的对。
-      合并两个 theory 时只把各对传递闭合一次（由 (a)，每一边的终点已经往上闭了），用不着 `concept_entailment`；只有一边有行时就是取并。
+      起点不往下闭：entails `X` 的那些 concept 在判断时现查。声明时两头都闭的话，往下的那一半在后来声明的 concept 上会过时。
+      没有 (a) 就不完整：用户登记了 `fin_domain ?R ⟹ field ?R`、`field` 是 `div_ring` 的 refinement 时，目标 `div_ring R` 用得上结论是 `fin_domain` 的规则，
+      只照用户登记的 entailment 闭合的表却判成用不上。
+      登记一条 `X` entails `Y` 时：为 `Y` 与 `Y` 的每个祖先 `A` 添上 (`X`, `A`)，再传递闭合；没有从一个 concept 到它自己的对。
+      合并两个 theory 时只把各对传递闭合一次（由 (a)，每一边的终点已经往上闭了），用不着 `concept_entailment`；只有一边有用户登记的 entailment 时就是取并。
       有圈时最短的路不重复经过一个 concept，所以每一对的距离与路都是有限的。距离把路上定义的各步也数进去。
-      一对的定理不存，用到时由路上的各行与 `concept_entailment` 里夹在中间的定义的步子接起来
+      一对的定理不存，用到时由路上各条用户登记的 entailment 与 `concept_entailment` 里夹在中间的定义的步子接起来
       （合并函数里接不了：两个并列的 parent 的定理在那里合不到一起，`Context.join_certificate`）。
-    - **判断"`N` 给出 `C`"**：`N = C`；或 `concept_entailment` 有 `N` 到 `C`；或存着的某一对 (`X`, `C`) 的 `X` 是 `N` 或 `N` 在定义上的祖先。距离取定义的与经行的之中小的。
-      代价是按终点查一次、再逐个比对（今天 `match_rule` 是查一次）；没有行到得了 `C` 的地方只多查一次。到谓词 `concept` 的对不存，它的距离照定义。
-    - **用户的行与定义的行分开存，各有各的读者**。读用户的行的：匹配，`concept_distance`，搜索里"前提的距离保持"与它用的沿 parent 边的函数。
-      只读定义的行的：`qualifiers`（`concept_package.ML` 561–571，块里解析名字用的；会被圈弄坏的就是它）、`ancestors`、补强、E 区、
+    - **判断"`N` entails `C`"**：`N = C`；或 `concept_entailment` 有 `N` 到 `C`；或存着的某一对 (`X`, `C`) 的 `X` 是 `N` 或 `N` 在定义上的祖先。
+      距离取定义给出的与经用户登记的 entailment 的之中小的。
+      代价是按终点查一次、再逐个比对（今天 `match_rule` 是查一次）；没有用户登记的 entailment 到得了 `C` 的地方只多查一次。到谓词 `concept` 的对不存，它的距离照定义。
+    - **用户登记的 entailment 与定义给出的 entailment 分开存，各有各的读者**。
+      读用户登记的 entailment 的：匹配，`concept_distance`，搜索里"前提的距离保持"与它用的沿 parent 边的函数。
+      只读定义给出的 entailment 的：`qualifiers`（`concept_package.ML` 561–571，块里解析名字用的；会被圈弄坏的就是它）、`ancestors`、补强、E 区、
       `declare_activation` 与激活列表的标记、凡是在声明时定下来的判断（跨视图的 header 假设的规则的标记、xOF 与 `of_concept` 的填法）。
-    - **只在每个类型上都成立的引理才是一行**【concept B2 定，同一句委托；迭代小组的报告】：`?S` 的类型与 `C` 的谓词的参数类型互为实例。
-      只在某些类型上成立的（`fin_domain (?S :: int ring) ⟹ field ?S`）不是行：匹配是在目标的类型上接行的定理的。
-      跨 major parent 的引理（取消 record extension 之后写作 `group ?G ⟹ comm_monoid (group.monoid ?G)`）也不是行，它是 `group.monoid` 键下的一条普通规则。
-    - **声明实例时，用经行够得着的 concept 的激活列表**【concept B2 定，在作者的委托下：2026-12-02 05:22:07 UTC「交给你自决。但一定要考虑性能」】。
-      定它的例子：`Z7m: monoid`，接在它上面的 `Z7: cyc`，行 `cc: cyc ?G ⟹ comm_group ?G`；`simp` 里一条 `comm_monoid` 的定律的条件到手时是 `comm_monoid Z7m`。
+    - **只在每个类型上都成立的引理才登记成 entailment**【concept B2 定，同一句委托；迭代小组的报告】：`?S` 的类型与 `C` 的谓词的参数类型互为实例。
+      只在某些类型上成立的（`fin_domain (?S :: int ring) ⟹ field ?S`）不登记成 entailment：匹配是在目标的类型上接 entailment 的定理的。
+      跨 major parent 的引理（取消 record extension 之后写作 `group ?G ⟹ comm_monoid (group.monoid ?G)`）也不是 entailment，它是 `group.monoid` 键下的一条普通规则。
+    - **声明实例时，用经用户登记的 entailment 够得着的 concept 的激活列表**
+      【concept B2 定，在作者的委托下：2026-12-02 05:22:07 UTC「交给你自决。但一定要考虑性能」】。
+      定它的例子：`Z7m: monoid`，接在它上面的 `Z7: cyc`，用户登记的 `cc: cyc ?G ⟹ comm_group ?G`；
+      `simp` 里一条 `comm_monoid` 的定律的条件到手时是 `comm_monoid Z7m`。
       声明 `Z7` 时的激活把 `comm_group` 的列表里的 `comm_monoid (group.monoid ?S)` 在 `Z7` 上化成 `comm_monoid Z7m` 存下；不这样做，这个条件证不出，而今天把 `cc` 向前用是证得出的。
       性能：每个实例声明时做一次，存下的由导入它的 theory 继承，证明里不再付。
-    - 行声明在实例之后时：补【照作者 2026-12-02 02:51:22 UTC 对声明得晚的向前用的规则定的「那就补」；这种引理在那时就是向前用的规则】。
+    - 用户登记的 entailment 声明在实例之后时：补【照作者 2026-12-02 02:51:22 UTC 对声明得晚的向前用的规则定的「那就补」；这种引理在那时就是向前用的规则】。
       已存的条目照新够得着的列表补上；怎样补在候选里（下面）。
     - **还是候选、不照着施工的**（迭代小组的最终报告 `ai-artifacts/concept_less_extraction_iteration_2026-12-02/final_judgement.md`，不提交；
-      它的最后一轮仍查出重的问题，由裁判改过，改过的没有再被攻击）：证明里的每次激活要不要也用经行够得着的列表
-      （在"列表的条目存下"的做法下，这等于把那些不带标记的条目在每条 fact 上向前放，与"行不作向前用的规则"相碰；它随激活怎样做一起等新类型层上的时间）；
-      经行添的条目先带着变量算好、存着、用时只代入，与它怎样停；一行声明得晚时怎样补；证明里写这种形状的引理时拒绝的文案。
+      它的最后一轮仍查出重的问题，由裁判改过，改过的没有再被攻击）：证明里的每次激活要不要也用经用户登记的 entailment 够得着的列表
+      （在"列表的条目存下"的做法下，这等于把那些不带标记的条目在每条 fact 上向前放，与"这种引理不作向前用的规则"相碰；
+      它随激活怎样做一起等新类型层上的时间）；
+      经用户登记的 entailment 添的条目先带着变量算好、存着、用时只代入，与它怎样停；一条 entailment 声明得晚时怎样补；证明里写这种形状的引理时拒绝的文案。
   - **怎样声明**【作者定】：向前用的规则用 `[concept_extraction]`【2026-12-01 12:39:27 UTC，对"向前规则用哪个 attribute 声明"：「赞同 [concept_extraction]」】；
     `[concept_extraction]` 写在本该是 introduction rule 的引理上时报错并提示改用 `concept_intro`，不悄悄把它登记成 introduction rule
     【他同一条问：「且 `[concept_extraction]` 会自己决定是作为前向规则还是不需要，普通的 intro rule 即可，对吗？」；
@@ -765,7 +774,7 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     | 引理（除末行外第一个前提都是 concept fact） | `[concept_intro]` | `[concept_extraction]` |
     |---|---|---|
     | 结论是 concept fact，结构项以常量开头（`center_comm`、`units_group`、`C ?S ⟹ D (C.q ?S)`） | introduction rule，照旧 | 拒绝，文案说出 `concept_intro` |
-    | 恰好是 `C ?S ⟹ D ?S`（`fd`） | 登记成用户的一行（上面） | 登记成用户的一行（上面） |
+    | 恰好是 `C ?S ⟹ D ?S`（`fd`） | 登记成一条 entailment（上面） | 登记成一条 entailment（上面） |
     | 结论是 concept fact，说第一个前提里的一个结构变量，上一行之外的（`fdc`、`pg`） | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
     | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用 |
     | 结论是 concept fact，说一个第一个前提里没有的变量（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`） | 拒绝，已批的文案 | 拒绝（新文案） |
@@ -778,13 +787,13 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   - 放过的一个角落：结论的结构项应用了一个来自第一个前提的变量（`grp (mk ?F) ⟹ grp (?F 0)`）。`[concept_intro]` 拒绝它；向前用时没有拒绝它的理由。
     所以"向前用的规则从不造出结构项"不成立，本节不这样说。
   - 在 concept 的块里：`lemma (in fin_domain) fd [concept_extraction]: "field \<S>"` 登记到 theory，导出成 `fin_domain ?S ⟹ field ?S`；
-    它恰好是 `C ?S ⟹ D ?S`，所以登记成用户的一行（上面），相当于事后证明的 `sublocale fin_domain ⊆ field`。证明里写 `[concept_extraction]` 照旧报错（3.4）。
+    它恰好是 `C ?S ⟹ D ?S`，所以登记成一条 entailment（上面），相当于事后证明的 `sublocale fin_domain ⊆ field`。证明里写 `[concept_extraction]` 照旧报错（3.4）。
     E 区不抄 `[concept_extraction]` 的规则；导入经 `add_system_entries`，向前用的规则在那里本来就起作用。
   - 闸不为向前用的规则放松（下面"一次激活里"）。2026-11-28 那版设计里层次上的检查留着（下面）；声明规则时补全存下的条目的两步都留着；计数与循环照 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2 节、5.7。
   - 没有采纳的（各自的反例在第一个小组的报告第 4 节）：什么形状都可以由用户选成向前用（本节此前的设计：`center_comm` 向前用只给一层，
     每条 `grp` fact 上一条关不掉的 warning，下一层不在手上）；只收"结论就是前提的结构项"（`pg` 与结论是关系的引理两个 attribute 都不收）；
     由 `[concept_intro]` 自己认形状（结论不是 concept fact 的仍要 `[concept_extraction]`，向前用的规则于是有两个入口）；
-    不要向前用的规则、让用户往 `concept_entailment` 里补行（上面"`C ?S ⟹ D ?S` 这一种形状"一条）。
+    不要向前用的规则、让用户往 `concept_entailment` 里添 entailment（上面"`C ?S ⟹ D ?S` 这一种形状"一条）。
 - 声明这样一条规则时，已经存下的条目要补上它的结果
   【作者 2026-11-28 10:54:46 UTC 直接对 concept B1（与"要做"同一条消息）：「为这类规则放宽 11-27 04:25 的「后来的声明不重做早先 fact 的激活」」；
   2026-12-02 02:51:22 UTC 他又定了要补（下面"规则声明在它管得到的 fact 之后时"），怎样补在设计】。别的东西仍照 2.3：存下的不重做。
@@ -957,7 +966,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   计数改不改成"1 加化成形式或放进去的条数"，连同两个上限的默认值；`domain R ⟹ finite (carrier R) ⟹ field R` 这类引理是向前用、还是由搜索在目标来时试。
 - 声明时补全（2.5）：保留（各版都保留；定它的例子在报告第 5 节）。
 - 向前用的规则声明得晚时怎样补（上面"规则声明在它管得到的 fact 之后时"）：候选是声明时带着变量把它拆一次、存着，每条对得上的条目只代入并过闸激活；
-  后来的 extraction rule 或行够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
+  后来的 extraction rule 或用户登记的 entailment 够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
 - "规则声明得晚时循环可能多转一圈"：随上一条。
 
 **在另一个小组里的**（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，不提交；它把"关于关系的引理怎样拆、simp 的前提怎样处理"与"标错的检查"合成一个设计）：
@@ -972,7 +981,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   `concept_instance` 判断宿主前提时用不用向前规则；声明规则时的工作量、真实的库上后声明的规则多出多少条目，都没有量。
 - 第二个小组读不出来的【它的报告第 10 节】：上面 `dr` 的补救要跑一次才定（做 5.7 时的测试）；那一批匹配规则的前提时要查 sort
   （`fdf` 在 `int ring` 上什么都不该给；做那一批时的一个单元测试，concept B1 记下了）；
-  让用户往 `concept_entailment` 里补行能补的那些损失在实际使用里有多常见、五种形状的引理各有多少，没有人数过。
+  让用户登记 entailment 能补的那些损失在实际使用里有多常见、五种形状的引理各有多少，没有人数过。
 - 一个没有定的方向（小组留给 concept B1 与 concept E，现在不问作者；裁决第 8 节第 4 项）：把这份设计做成也补全陈述在视图上的 `[concept_intro]` 规则的那一个机制，
   这样 E 区在实例处做的 `[concept_intro]` 副本与 `import_concept` 对 intro table 的那一半以后可以去掉。
   它要改作者的三条决定（2026-11-20 16:53:37 UTC 对用户的规则；2026-11-22 11:30、11:59 对 `[concept_intro]` 那一类，这两个时刻照裁决写，

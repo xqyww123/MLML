@@ -93,7 +93,10 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 - **匹配**：只照字面。`match_rule`（552）里调 `Concept_Type.truncate_eq` 的那一支整个删去，`how` 这个结果（`Converted`、`extra`）随之没有了【已定：设计 1.9、2.11】。
 - **concept 距离**：只数目标的项没有预设的那几层【已定：作者 2026-12-01 12:50:20 UTC「同意 把 2026-11-21 07:22 的数法推到视图上」，设计 1.19】。
   `concept_distance`（525）今天只认实例项；改成由 `Concept_Package.presupposed` 与 `given_along_parent_edges` 拼出来，算法在搜索计划 5.2。
-  搜索计划第 9 节要它传"也读用户的行"的那个函数；用户的行在代码里还不存在，第一版传只读定义的行的，与 `match_rule` 一样，两处将来一起改【concept B1】。
+  entailment 有两种（入口计划 3.5）：concept 的声明写进 `concept_entailment` 的，叫定义给出的 entailment；
+  用户用恰好是 `C ?S ⟹ D ?S` 的引理登记的，叫用户登记的 entailment。
+  搜索计划第 9 节要它传"也读用户登记的 entailment"的那个函数；用户登记的 entailment 在代码里还不存在，
+  第一版传只读定义给出的 entailment 的，与 `match_rule` 一样，两处将来一起改【concept B1】。
   搜索里"前提的距离保持"（搜索计划 5.3）在 concept A1 的文件里，不在 `concept_reasoner.ML`。
 - 同类型的两个名字（`sub.comm_monoid G H` 与 `sub.monoid G H`）是两个结构，搜索不接；要接由用户按名字取等式，或自己写一条 `[concept_intro]` 规则【设计 2.3、2.11 第 4 项】。
 
@@ -101,11 +104,11 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 
 今天 `add_view_entries`（2583）只登记视图的规则与事实 `concept (C.q ?S)`，后者对每个视图都做。照设计 2.3：
 
-- **规则取自包的各个 `View` 分量**，major parent 的在内（拥有类型的 concept 的 major parent 那条合取是 `View`；refinement 的仍是 `Major`，是 `concept_entailment` 的一行）。
+- **规则取自包的各个 `View` 分量**，major parent 的在内（拥有类型的 concept 的 major parent 那条合取是 `View`；refinement 的仍是 `Major`，是 `concept_entailment` 里的一条 entailment）。
 - **事实 `concept (C.q ?S)` 取自类型层的 `views`，跳过没有 qualifier 的那一个**：major parent 的视图沿用整个结构的隐藏字段，没有不带条件的这条事实。
 - **另登记跨 major parent 视图的 header 假设的规则**【已定：作者 2026-11-30 09:11:56 UTC「确认第 3 点，赞同进表」，设计 1.11】：
   header 的一条合取恰好是 `D u`、`D` 是 concept、`u` 是 `𝒮` 外面套着一个以上 major 链的视图时，它的蕴含 `C ?S ⟹ D (V ?S)` 作为一条规则进表，记在视图常量名下。
-  `u` 就是 `𝒮` 时照今天，是 `concept_entailment` 的一行；说带 qualifier 的视图的假设（`comm_group (X.G 𝒮)`）照旧只进激活列表。
+  `u` 就是 `𝒮` 时照今天，是 `concept_entailment` 里的一条 entailment；说带 qualifier 的视图的假设（`comm_group (X.G 𝒮)`）照旧只进激活列表。
   它只对这种形状取消作者 2026-11-20 15:43 的"header 假设的蕴含不进 intro table"。
 - **这条规则的标记是它实际有的那种保证，声明时定**【委托下定：concept 0 的小组，作者 2026-12-01 06:36:16 UTC 的委托；第三种是作者 2026-12-01 12:50:20 UTC
   「同意 concept 还要别的假设时，跨视图的 header 假设那条规则记不安全」，设计 1.18】，用 `given_along_parent_edges` 判：
@@ -130,17 +133,17 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
     （与 concept B1 说定，记在搜索计划第 9 节；没有实现）。
 - 钩子里先登记，再算列表；视图的条目经 `add_system_entries`（2564）进表，写 theory 部分的仍只有 `register_theory`（429）这一个函数（入口计划 2.2）。
   要有一个测试钉住：规则先进表之后，算列表的那次遍历自己的 fact 不被表里的规则挡成"不是新的"。
-- **三种标记的判断读的是声明那一刻、只含定义的行的表**【设计 2.3】：
-  传给 `given_along_parent_edges` 的第一个参数是只读定义的行的那一个（入口计划 3.5），用户的行不参与。
-  理由：读用户的行的标记会取决于声明这个 concept 时有哪些行，后来声明的行又改不了它。
+- **三种标记的判断读的是声明那一刻、只含定义给出的 entailment 的表**【设计 2.3】：
+  传给 `given_along_parent_edges` 的第一个参数是只读定义给出的 entailment 的那一个（入口计划 3.5），用户登记的 entailment 不参与。
+  理由：读用户登记的 entailment 的标记会取决于声明这个 concept 时登记了哪些，后来登记的又改不了它。
   包在调 `Declared` 钩子之前已把 `ancestors` 与各分量存好（`concept_package.ML` 的 `define`；A 区声明计划 2.2）；
   要 concept B1 对着类型层计划核的只剩类型层的 `views`。
 
 ## 6. base 事实与补强（`strengthened`，1227）
 
 - **实例在 major 链视图下面读**：条目 `C (V u)`，`V` 是一串 major 链的视图。`u` 是实例项、实例所声明的 concept 是 `D` 时补出 `D u`。
-- **换不换掉原来那条，沿 parent 边判**（传只读定义的行的那一个，入口计划 3.5）【已定的设计：设计 2.3】：`D u` 沿 parent 边推得出原来那条的结论 `C (V u)` 时，补出的条目换掉原来那条、沿用它的标记，原来那条不留
-  （作者 2026-11-21 07:22 的规矩：补强出来的条目的标记；"原来那条若被它蕴含就不留"）。今天代码判的是 `concept_entailment` 有从 `D` 到 `C` 的行、而且形式里不留截断。
+- **换不换掉原来那条，沿 parent 边判**（传只读定义给出的 entailment 的那一个，入口计划 3.5）【已定的设计：设计 2.3】：`D u` 沿 parent 边推得出原来那条的结论 `C (V u)` 时，补出的条目换掉原来那条、沿用它的标记，原来那条不留
+  （作者 2026-11-21 07:22 的规矩：补强出来的条目的标记；"原来那条若被它蕴含就不留"）。今天代码判的是 `concept_entailment` 有从 `D` 到 `C` 的 entailment、而且形式里不留截断。
   例：`[concept_intro!]` 的 `P ?H ⟹ monoid (group.monoid (G.sub ?H))` 进表的只有 `P ?H ⟹ group (G.sub ?H)`，仍标 `!`。
 - **条目说在 major 链的视图上、视图下面不是实例项时，把 base 事实也放进表**【已定：作者 2026-12-01 06:36:16 UTC「补上」，设计 1.17】：
   条目的结构项是 `V u`（`V` 非空，`u` 不是实例项）时，同时放进 `concept u`，带着条目的前提；带前提的照作者 2026-11-21 07:22 的规矩标不安全；原来那条留着。
@@ -161,7 +164,7 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
   去掉的是**照出处**认的：`strengthened` 为另一条条目做出的 base 事实。header 自己陈述的 `concept _`（`assumes "concept (X.f 𝒮)"`）是项。
   代码怎样认出处是【实现】concept B1 的事；自然的做法是让 `strengthened` 的每个产出带着它的出处。
   不把它算作项不少结果，concept 0 在三种情形上核过（论证的，没有跑）。记 `u = Y.g t`，在 `Y t` 上激活：
-  那一项存在 `V u` 上时，补强再做出 `concept u`；那一项带标记而没有存时，它的规则的前提在同一个结构项上有东西给出，那个前提经到谓词 `concept` 的行给出 `concept u`；
+  那一项存在 `V u` 上时，补强再做出 `concept u`；那一项带标记而没有存时，它的规则的前提在同一个结构项上有东西给出，那个前提经到谓词 `concept` 的 entailment 给出 `concept u`；
   那一项的视图被挪到来源 `s` 上时，补强做出的是 `concept s`，而挪动它的等式要么带条件 `concept u`（那里证得出），要么因 `u` 的隐藏字段字面上是 `True` 而不带条件（`u` 自己的规则给出它）。
   留着的一个角落：用户的 `rewrites` 等式的左边本身是一个项的 major parent 视图（`group.monoid (f int.x) = foo`），它不带条件 `concept (f int.x)`；
   左边许不许有这样的视图在 E 区计划里没有定。
@@ -322,9 +325,10 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
 1. 第 7 节"还没有定的"五项。
 2. `rewrites` 等式的左边：命令还不存在，读不出它许不许只有普通常量（第 7 节第 2 项的角落），许不许是一个项的 major parent 视图
    （第 6 节"base 事实不是激活列表的项"末尾的角落）。归 C 区与 E 区的设计。
-3. 用户的行（恰好是 `C ?S ⟹ D ?S` 的引理记成"`C` 给出 `D`"）：怎样声明、怎样存、许成圈、哪些读者只读定义的行、只在每个类型上都成立的才是行、
-   声明实例时用行够得着的列表，这些都定了（入口计划 3.5）。还是候选的四样在那里列着（证明里的每次激活；先带着变量算好；声明得晚时怎样补；证明里的拒绝）。
-   第一版没有行；行做出来时，"在一个 fact 上用一张列表"这一个函数要能再接上行够得着的列表。
+3. 用户登记的 entailment（恰好是 `C ?S ⟹ D ?S` 的引理登记成"`C` entails `D`"）：怎样声明、怎样存、许成圈、哪些读者只读定义给出的 entailment、
+   只在每个类型上都成立的才登记、声明实例时用经它们够得着的列表，这些都定了（入口计划 3.5）。
+   还是候选的四样在那里列着（证明里的每次激活；先带着变量算好；声明得晚时怎样补；证明里的拒绝）。
+   第一版没有用户登记的 entailment；它做出来时，"在一个 fact 上用一张列表"这一个函数要能再接上经它们够得着的列表。
 4. 关于关系的引理、`[concept_extraction]` 的检查、simp 的前提只拆一次的缓存：合并小组的最终设计
    （`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）。作者 2026-12-02 定了的写在入口计划 3.6：
    检查查出之后怎么办（strict mode 与 flex mode）；关系之间的蕴含（`normal ?N ?G ⟹ subgroup ?N ?G` 这样的引理）证条件时是 simplifier 的事，包不为它加表。
