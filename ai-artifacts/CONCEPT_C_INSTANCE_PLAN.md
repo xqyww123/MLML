@@ -172,11 +172,10 @@ end
   - 上下文里固定 `for` 变量，把宿主的 fact `C \<S>`（体内实例才有）与实例的各条条件作为假设引入。
     条件指各条 `if` 子句，以及 `where 名字: "项"` 带来的那一条，后者排在各条 `if` 的前面（5.6"refinement 的成员定义什么"）。
     这些假设经 assumption destruction 进 intro table（分册第 2 节）。
-    拆它们时照运行时的规则，每条 fact 各有一个计数；声明实例时做的拆（第 7 步的激活）不设上限、不报错、不出 warning
-    （concept B 的停机设计，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3；作者 2026-11-22 15:19 UTC 对 concept B：「确认上限停下工作时完全不出 warning」，concept C 核过）。
-    所以 `concept_instance` 里没有关于这个上限的 warning 要打。搜索的次数上限 `concept_fact_user_limit` 是另一个上限，碰到它要出 warning，见第 5 步。
-    运行时的上限是配置项 `concept_extraction_limit`，默认 300；规则的产出在第一遍、第二遍里都计数（两遍见 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.2）
-    【作者 2026-11-23 05:27 UTC 对 concept B：「赞同 两遍都计数」「我建议的默认值是 300」，concept C 在它的转录里核过】。
+    拆它们时照证明里的规则：上限是配置项 `concept_extraction_limit`，默认 300【作者 2026-11-23 05:27 UTC 对 concept B：「我建议的默认值是 300」，concept C 在它的转录里核过】，每条 fact 各有一个计数。
+    声明实例时做的拆（第 7 步的激活）在 theory 层，同样到这个上限为止【作者 2026-11-29 06:21:29 UTC 对 concept B1，对"theory 层四处是否也用上限"：「按你建议来」，concept C 在它的转录里核过】。
+    两处撞上限时都出一行 warning，声明处每个声明至多一行；怎样数、文案、谁印，以 B 区 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2、4、7 节为准，命令不另拟文案。
+    搜索的目标数上限 `concept_fact_goal_limit` 是另一个上限，碰到它的 warning 见第 5 步。
   - 它和实例上下文不是同一套假设：实例上下文至多假设一条，即 `concept (实例项)`，实例没有任何条件时不假设（分册第 1 节；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节），而这里实例的 fact 正是要证的。
   - 用第 2 步交回的等式加这些假设得到 `concept X`，记进上下文，进 intro table 的上下文部分；这一步总能做成。这条等式不在 selector Simpset 里（4.1）。
   - `rewrites` 的等式在这个上下文里读（5.2）：这时常量已经有了，等式里可以写新实例自己。
@@ -261,12 +260,14 @@ end
     最小的生效距离是 0 时也取"或"；有不留条件的方案时搜索就此停下、只取它，队列里不留条件的分支优先
     【作者 2026-11-27 03:34 UTC 对 concept B：「赞同 距离 0 也取或，但如果有无条件的 solution 那么可以 early cut，于是在优先队列中，无条件会更优先一点」，concept C 在它的转录里核过；搜索归 concept A1】。
     所以义务里距离 0 上也可能出现带"或"的条件。
-  - 碰到搜索的次数上限 `concept_fact_user_limit` 时出 warning，告诉用户【已定，作者 2026-11-24 对 concept B：04:04 UTC「在命令的 warning 里说一句」，
-    04:16 UTC「干脆做成 concept_fact 的参数好了，然后 the users' concept_fact tactic 以及 concept_instance 用的都始终开启」；concept B 转来，原话 concept C 在它的转录里核过】。
-    做法：B 区的 tactic 函数带一个参数管这件事，命令调它时始终开着（传 `warn_user_limit = true`）。它的类型是
-    `Concept_Fact.concept_fact_tac : {max_distance: int option, warn_user_limit: bool} -> Proof.context -> int -> tactic`（concept B 2026-11-24 告知这一部分已定；`max_distance = NONE` 是不限最大生效距离；代码还没有写）；用户的 `by concept_fact` 也始终开着，simp 里的调用与 trigger 关着。不设配置项。
-    出的是 B 区文件 10.1 已批的两句（`Tactic concept_fact gave up after using concept_intro rules 30 times …` 与 `Tactic concept_fact stopped collecting alternative solutions …`），由 B 区的函数出，命令不另拟文案。
-    它不改另两处的不出声：selector Simpset 的一次调用到达步数上限（第 4 步），拆假设到达 `concept_extraction_limit`（第 3 步）。
+  - 碰到搜索的目标数上限 `concept_fact_goal_limit`（默认 10000）时出 warning，告诉用户【出 warning：作者 2026-11-24 对 concept B：04:04 UTC「在命令的 warning 里说一句」，
+    04:16 UTC「干脆做成 concept_fact 的参数好了，然后 the users' concept_fact tactic 以及 concept_instance 用的都始终开启」；concept B 转来，原话 concept C 在它的转录里核过。
+    上限数的是目标，原先数用户规则的 `concept_fact_user_limit` 完全删除，作者 2026-11-30 02:22:02 UTC 在 concept A1 的会话里：「但如果要取消的话，要完全删除，而非设置了之后报错」，concept C 核过；
+    选项、默认值与文案在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8，以那里为准】。
+    做法：B 区的 tactic 函数带一个参数管这件事，命令调它时始终开着（传 `warn_goal_limit = true`）。它的类型是
+    `Concept_Fact.concept_fact_tac : {max_distance: int option, warn_goal_limit: bool} -> Proof.context -> int -> tactic`（代码在 `contrib/concept/concept_fact.ML`；`max_distance = NONE` 是不限最大生效距离）；用户的 `by concept_fact` 也始终开着，simp 里的调用与 trigger 关着。
+    出的是那里已批的两句（`gave up after searching ‹n› goals (increase it by …)` 与 `stopped collecting alternative solutions after searching ‹n› goals, so the proof obligations it outputs may not be the weakest …`），由 B 区的函数出，命令不另拟文案。
+    selector Simpset 的一次调用到达步数上限（第 4 步）照旧不出声；拆假设撞上 `concept_extraction_limit` 时的那一行见第 3 步。
 - **第 6 步：把剩下的子目标作为一个目标交给用户。**
   - 先后（评审建议，concept C 采用）：先是公理，再是祖先实例的 `if` 条件（5.6），最后是 `rewrites` 的义务。它就是第 3 步各条陈述的先后，不另排。
 - **第 7 步：证明结束的那一刻才做的事。** 这张单子是按有自己常量的实例写的。
@@ -338,6 +339,10 @@ end
     还没定的：等式起名为 `rewrites` 时的报错文案（草稿在 E 区文件 10.2，作者未批；`if` 子句的情形沿用 A 区 10.1 已批的保留名那一句）；
     "用户给单条等式起的名字（5.3，作者 2026-11-10）照旧"是 concept maintain 的读法，作者没有单独说。
     等式存下的同一刻也加进 selector Simpset【已定，作者 2026-11-22 15:17 UTC 对 concept E：「赞同 rewrites 等式放进 selector Simpset」，concept C 在 concept E 的转录里核过；E 区文件 5.3"selector Simpset"一段的最后一条】。
+    加进去只经 `Concept_Reasoner` 的一个函数（名字还没有起，代码归 concept B1，没有写），命令在这里调它，仍在 `add_instance_entries` 之前：
+    它把等式放进 selector Simpset、记下这条等式，并把 intro table 的 theory 部分里写在等式左边上的条目在左边处实例化、化成形式（于是写在右边上），与原来不同的存下一次
+    【已定，作者 2026-12-01 14:40:02 UTC 对 concept B2：「赞同做"声明时补全"／接受"证明里临时假设的规则不补"」，concept C 在它的转录里核过；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5】。
+    例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，存下 `monoid int.monoid ⟹ group int_units`，目标 `group int_units` 照字面对得上。
   - **激活**（机制以 concept B 的 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.4 节为准，那份文件 2026-11-21 02:18 UTC 定稿）：
     声明时把实例的 fact 交给 assumption destruction，它的最后一步是激活（这件由 B 区的函数做，命令只调它，见下）；激活出的 fact 带着实例的原前提导出到 intro table 的 theory 数据【已定，作者 2026-11-20 16:11 UTC 对 concept B 的这个读法答「确认」】。
     "原前提"指 `x.of_concept` 的那一条前提 `concept (实例项)`，不是 5.2 说的实例的前提表。拆的时候只看结论，这条前提留在定理上（B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2、3.1）。
@@ -400,6 +405,8 @@ end
     这种成员的 fact 已经在 theory 里时（更早的实例放进去的），声明时不再激活，
     它自己的 `rewrites` 碰不到已存的条目。例：更早的实例已放进 `comm_monoid int.monoid` 与 `group (Units int.monoid)`，之后 `concept_instance int: comm_monoid rewrites e: "Units int.monoid = int_units"`，`group int_units` 不会存下。
     作者 2026-11-28 看过 concept C 举的这个例子后：「好的，接受」。
+    上面"存下 `rewrites` 等式"一条里的补全做出来之后，这个限制对 intro table 不再存在：那条等式存下时，表里已有的 `group (Units int.monoid)` 补存成 `group int_units`；
+    对 E 区导入的另几种副本（`simp`、`intro`、`elim`、`dest`、`iff`）照旧（B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5，concept B2 2026-12-01 告知）。
     它不带参数时是否自动导入，是 concept E 的提案，还没有定（5.6 同一条）。
 - **几个例子里各步怎样走。**
   - `int: group` 沿用已有 `int.monoid`：`monoid (monoid.truncate int.group)` 经 truncate 等式变 `monoid int.monoid`，不再是 `selectors X`，表里有 `monoid int.monoid`，阶段二一步。
