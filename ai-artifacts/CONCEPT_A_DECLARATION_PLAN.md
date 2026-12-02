@@ -106,7 +106,9 @@ concept ('a, 'b) C = "'a Base"
   它没有 qualifier、没有短名、不是点号字段；读取时自动补上、打印时隐藏（D 区）；不算导入处（E 区）。
 - **parent 规则**【已定；2026-11-11 改；名字作者 2026-11-16 定】：`ordered_group S ⟹ group (ordered_group.group S)`、`ordered_group S ⟹ order (ordered_group.ord S)`，是谓词定义式的 parent 分量拆出的普通引理，不挂 attribute；`concept_fact` 沿它推祖先 fact。
   major parent 的规则与带 qualifier 的 parent 的规则形状相同（设计 2.4）；在搜索里它们都是记在视图常量名下的、系统加的安全规则（设计 2.3，归 B 区）。不再有 deriving rule 登记。construction rule 的 parent 前提都在视图上，refinement 的 major parent 与同类型的 parent 边除外（它们直接说 `\<S>`）。
-  包里每条合取分量的种类（`concept_package.ML` 的 `kind`）随之：拥有类型的 concept 的 major parent 那条合取是 `View`，qualifier 是空的（`View` 的 qualifier 改成可有可无）；
+  包里每条合取分量的种类（`concept_package.ML` 的 `kind`）随之：拥有类型的 concept 的 major parent 那条合取是 `View`。
+  `View` 带的是视图常量与 parent 的 concept（`View of string * string`），不带 qualifier：是不是 major parent 的视图问类型层（`Concept_Type.major_view`）。
+  带着常量，是为了"视图上登记的规则"那一张表（`view_rules`，搜索计划第 9 节）直接从分量读出每条规则跨过哪个视图，不用另从类型层的视图列表按次序去对；
   refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（类型层计划第 5 节）。
   没有 major parent 的 concept 的第一条 `concept S` 也是 `Major`，指谓词 `concept`。
   是 parent 边的 `assumes`（2.1）种类是 `Edge`，带着它那串 major 链视图的常量（先作用的在前）：直接说 `\<S>` 的是空的一串，套着视图的不是空的；别的假设是 `Plain`。
@@ -409,7 +411,12 @@ concept ('a, 'b) C = "'a Base"
   落在 `rule_attributes.ML`（还没有写进 `contrib/concept`）上的约定，concept A1 与 concept B、concept E 当天对过：
   - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式，再做 case 分解）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
   - 那个函数由 E 区提供，收的是原规则与用来填的那条 concept fact，不是填完之后的定理；xOF 要留得出这两样。
-  - 那个函数先查登记表，有存着的副本就交回存着的那条；所以 xOF 在"给的是 concept fact、填的是 concept 前提"时也取回存着的副本。
+  - 那个函数先查登记表，有存着的副本时在这两种情形交回存着的那条，别的情形现做；所以 xOF 在"给的是 concept fact、填的是 concept 前提"时也可能取回存着的副本。
+    存着的原件不带前提时：交给它的 fact 的结构项是原件结构项的实例就交回原件（`int_mod 5` 对 `int_mod ?n`）。
+    存着的原件带一条前提时（体内实例、带条件的实例、视图）：只在 fact 的结构项与那一处的相同（至多 schematic 变量改名）、而且 fact 还带着前提时交回原件；否则从这个 fact 现做副本。
+    例：用户的 `s: group (group.sub G K)` 写 `r[xOF s]` 是从 `s` 现做 `G K` 上的副本；`r[xOF group.sub.of_concept]` 交回声明时的原件。
+    这条细则归 E 区定，以 E 区文件 5.3"`of_concept` 的细节"第 2 步为准；`of_concept` 与 xOF 共用这一个函数，函数由 E 区给
+    【concept E 定；作者 2026-12-02 11:00:22 UTC 对它的建议：「你的想法不错，交给你自决」，记在公共工作记录 `concept_plan_split_worklog_2026-11-19.md`；concept E 2026-12-02 告知 concept A1】。
   - 填前提那一步是匹配并沿 parent 边换谓词（规则的第一条 concept 前提可以是 `concept (group.sub ?G ?H)`），不是只代入一个结构变量。
     同一个类型里沿 `concept_entailment`；跨类型时，结构项外面那串视图由类型那一层的函数给，谓词沿登记在视图上的规则走（设计 2.3 讲 xOF 的一条；类型层计划第 5 节）。
     填 `concept (…)` 前提时用 `concept (V t) ≡ concept t` 把结构项头上的 major 链视图全部去掉，再不改写地匹配；

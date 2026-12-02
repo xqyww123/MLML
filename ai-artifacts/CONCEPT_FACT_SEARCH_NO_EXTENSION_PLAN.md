@@ -432,9 +432,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
   - `presupposed: theory -> term -> (string * term) list`：一个结构项照它的头预设的（concept，结构）各对，沿视图一层一层往下（5.1），只是直接的那一部分；
   - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
     第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义的行的那一个，搜索里（5.2、5.3）传也读用户的行的那一个（第 7 节第 1 项），所以它不管行存在哪里。
-  第三个函数没有写，与前两个放在一处：
+  第三个函数与前两个放在一处，写了，测试过（`Command_Test`）：
   - `view_rules: theory -> string -> {rule: thm, concept: string, views: string list} list`：一个 concept `C` 声明时登记在视图上的各条规则 `C ?S ⟹ D (V ?S)`。
-    每个 `View` 分量一条，`views` 是那一个视图常量（带 qualifier 的或 major parent 的）；每个视图列表非空的 `Edge (D, views)` 分量一条。
+    每个 `View` 分量一条，`views` 是那一个视图常量（带 qualifier 的或 major parent 的；分量自己带着这个常量，A 区声明计划 2.2）；每个视图列表非空的 `Edge (D, views)` 分量一条。
     `concept` 是结论的 concept `D`；`views` 里先作用的在头上；跨过的层数是 `views` 的长度。
     `given_along_parent_edges` 走的就是这张表，它只读 `concept` 与 `views`，不取规则；B 区登记视图条目（`add_view_entries`）与打标记读同一张表，所以"走到的"与"登记了的"是一张表，不是两处各列一遍。
     【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 1.2 要这个函数由 concept A1 写在这里；签名与 concept B1 2026-12-02 定】

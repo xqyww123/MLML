@@ -335,10 +335,20 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 查询：一个类型归哪个 concept（`owner_of_type`）、一个 concept 的类型构造子（`type_constructor`）、一个常量是哪个 concept 的 major parent 的视图（`major_view`）、是哪个 concept 声明的视图（`view_concept`）；把一串视图常量作用在一个结构上（`apply_views`）；
 - 给写了 `名字: "t"` 的实例（family 内外）交回 `concept X ⟹ concept (V t) ⟹ X = V t` 的入口（`whole_equation`，6.4）；
 - 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）；
-- 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。没有写。
+- 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。写了，测试过（`Node_Test`、`Instance_Test`）。
   激活的闸的第二个条件对激活的项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
-- 一条 `where` 子句的路径所期望的类型（`clause_type: theory -> parent -> (string * Position.T) list -> typ`，`D` 的类型参数可以还是推断参数）。没有写。
-  实例命令读各条子句的右边时拿它作约束（C 区计划 5.1）。
+- 一条 `where` 子句的路径所期望的类型（`clause_type: theory -> parent -> (string * Position.T) list -> typ`，`D` 的类型参数可以还是推断参数）。写了，测试过（`Instance_Test`）。
+  实例命令读各条子句的右边时拿它作约束（C 区计划 5.1）。路径落在叶子上是叶子的类型，落在节点上是那个节点的 concept 的类型；
+  路径什么都没指到、是 `others`、或指到一个不归这个节点给的叶子时交回 `dummyT`（不加约束），这些情形由定义实例的入口照已批的文案报错。
+- 从 `others = t`（与 `= t`）推断 `D` 的类型参数（`others_types: theory -> parent -> typ -> (typ * typ) list`）【concept C 2026-12-02 要的，形状与它定】。写了，测试过（`Instance_Test`）。
+  `concept_instance zadd: comm_group = int_add.group` 里 `D` 的类型参数只能从 `t` 知道，`clause_type` 对 `others` 这条路径给不出一个类型。
+  给 `D`（不知道的类型参数传新的 schematic 类型变量）与 `t` 的类型 `T`：`D` 的每个在 `t` 里按同一条路径找得到的叶子给一对（`D` 的那个叶子在这些类型参数下的类型，从类型 `T` 的值读出的那个叶子的类型）。
+  找叶子用的就是定义实例时 `others = t` 用的那一个函数（`same_paths`），所以 `t` 在 `D` 的 major 链上面、下面，或两个 concept 只是有相同的字段路径，都是同一种情形。
+  命令把各对与别的子句的约束一起合一；合一不了的一对略过，由 `define_instance` 照已批的那一句报类型错误。`T` 不是 concept 的类型时是空表。
+- 定理"存的时候去掉 theory、用的时候再取"的抽象类型 `stored`（`store`、`stored_in`）：`concept_package.ML` 的三张表用它，与类型层自己的记录同一种存法。
+- selector Simpset 的 solver 是 `HOL_basic_ss` 的那两个，不是加载这个文件的 theory 的：后者里有线性算术，会把条件与事实顺手证掉
+  （concept C 2026-12-02 实测：`concept_instance zint: monoid …` 的结合律与两条单位律在阶段一被算术证没了）。mksimps、subgoaler、同余规则照旧。
+  测试：`selector_simp_tac` 留下 `x < y ⟹ x ≤ y`，theory 的 simpset 证得出它；去掉这一改动的副本上这条测试失败（`mut_solver.log`）。
 别的区向类型层要、还没有定的查询见第 13 节。
 
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
@@ -466,11 +476,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 别的区向类型层要、还没有定的两样查询（那两份设计还在评审里，concept B2 管）：一个常量是不是某个 concept 的字段或视图（`Kinds` 里的一次查表）；
   selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
   后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
-- 从 `others = t`（与 `= t`）推断 `D` 的类型参数（concept C 2026-12-02 要的：`concept_instance zadd: comm_group = int_add.group` 里 `D` 的类型参数只能从 `t` 知道，`clause_type` 对 `others` 这条路径给不出一个类型）。
-  形状【与 concept C 2026-12-02 定】：`others_types: theory -> parent -> typ -> (typ * typ) list`。没有写。
-  给 `D`（不知道的类型参数传新的 schematic 类型变量）与 `t` 的类型 `T`：`D` 的每个在 `t` 里按同一条路径找得到的叶子给一对（`D` 的那个叶子在这些类型参数下的类型，从类型 `T` 的值读出的那个叶子的类型）。
-  找叶子用的就是定义实例时 `others = t` 用的那一种解析，所以 `t` 在 `D` 的 major 链上面、下面，或两个 concept 只是有相同的字段路径，都是同一种情形。
-  命令把各对与别的子句的约束一起合一；合一不了的一对略过，由 `define_instance` 照已批的那一句报类型错误。`T` 不是 concept 的类型时是空表。名字归 concept A1，还会改。
+- family 的成员名字的表（concept C 2026-12-02 要的，C 区计划 5.6"不占任何节点的成员也要查"）：每个成员一项，不占节点的成员（带条件的 refinement 成员有常量、不带条件的只有一条 fact）也进；
+  两种调用（`define` 是真是假）都登记；读它的两样：一个名字 `a.d` 是不是已经被占（要看得见导入来的成员）、一个 family 的各成员的名字；theory 合并时查一个名字只指一个成员。
+  concept A1 的意见（已告诉 concept C，写之前再读它的 5.6、把记录的形状先给它看）：每项记 family、concept、常量（如果有）、位置，以及这个成员从别处取来的每个节点是怎么来的
+  （一条写在 `super` 上的子句连同用户写的原文、`others = t`、`名字: "t"`、所接的成员），供它的第 6、7 步选句子；这些不放进 `source`（simproc 与证明读它，不该带文案），也不留在命令自己的表里（两张按同样的键的表要互相对得上）。
+  没有写；排在搜索移植的第一步之后。
 
 没有定、不归本文件定的：
 - major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
