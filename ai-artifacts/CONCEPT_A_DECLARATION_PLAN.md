@@ -107,7 +107,7 @@ concept ('a, 'b) C = "'a Base"
 - **parent 规则**【已定；2026-11-11 改；名字作者 2026-11-16 定】：`ordered_group S ⟹ group (ordered_group.group S)`、`ordered_group S ⟹ order (ordered_group.ord S)`，是谓词定义式的 parent 分量拆出的普通引理，不挂 attribute；`concept_fact` 沿它推祖先 fact。
   major parent 的规则与带 qualifier 的 parent 的规则形状相同（设计 2.4）；在搜索里它们都是记在视图常量名下的、系统加的安全规则（设计 2.3，归 B 区）。不再有 deriving rule 登记。construction rule 的 parent 前提都在视图上，refinement 的 major parent 与同类型的 parent 边除外（它们直接说 `\<S>`）。
   包里每条合取分量的种类（`concept_package.ML` 的 `kind`）随之：拥有类型的 concept 的 major parent 那条合取是 `View`，qualifier 是空的（`View` 的 qualifier 改成可有可无）；
-  refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（类型层计划第 5 节；方案评审的裁定 code-3）。
+  refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（类型层计划第 5 节）。
   - **名字**：和 destruction lemma（4.1）、`assumes` 的全局形式同一种取法，"所有者加分量名"。视图的 parent 规则叫 `C.q`，`q` 是视图的 qualifier：`ordered_group.ord : ordered_group ?S ⟹ order (ordered_group.ord ?S)`【作者「赞同视图用 qualifier（ordered_group.ord）」】；它和视图的常量同名，fact 与常量是两个名字空间；取名的方式和 4.1 的糖 `if G : "'a group"` 得到 `sub.group.G` 相同。没有名字的 parent 叫 `C.⟨parent 的 concept 名⟩`：`ordered_group.group`、`cring.ring`【作者「赞同没有名字的 parent 的 parent 规则用 parent 的 concept 名」】，读法同 `int.group`（"有序群是群"）；这条规则与 major parent 的视图常量同名，fact 与常量是两个名字空间。没有 major parent 的 concept 没有这条规则：它的定义式里的 `concept S` 对应 `concept_entailment` 里到谓词 `concept` 的那一行，不起名，没有 `monoid.concept`（作者 2026-11-17，4.1）。2.1 改用 `assumes` 写"本结构还满足另一个 concept"之后，没有名字的 parent 只剩 major parent；parent 边的 `assumes` 给出的 parent 规则就叫那条 `assumes` 的名字（`cring.cm`）。保留名 `ambient` 不借来用：它指子结构所在的另一个结构，而 major parent 的结论说的是同一个结构；一条 `ordered_group (G.sub H)` 可以按实例和按谓词两个方向拆，前一个方向已占 `ambient`。这些名字和体内 lemma、`assumes`、体内实例的裸名 fact 同在 `C.` 名字空间里，重名在声明处报错（10.1）。
   - **不绑 `C.axioms`**：同一条定理不绑两个名字；而且 stock 只在 locale 有 import 时才绑它（`expression.ML:762-779`；探针 `ai-artifacts/concept_unary_partition_A_probes/Axioms_Probe.thy` 实测：parent 写成 `assumes` 的 locale 没有 `.axioms`，写成 import 的有）。
   - **只在全局有名字**：concept fact 进入上下文时，assumption destruction 不把祖先的 fact 逐条拆出来；祖先的 fact 由 `concept_fact` 按需推（7.3）：同一个类型里沿 `concept_entailment`，跨类型沿视图的规则，每过一个视图一步（设计 2.3）。assumption destruction 按结构项的头常量找规则、结构项是变量就停，parent 规则不进它。这一条说的只是 assumption destruction；concept 的块打开时把祖先与视图的 fact 声明为 `[intro!]`、但不起名，是另一件事，见 2.3。
@@ -822,7 +822,7 @@ The name "ambient" is reserved and cannot be used as the name of an assumption
 `rewrites` 等式叫这个名字时用 `The name "rewrites" is reserved and cannot be used as the name of a rewrite equation`；
 两句作者 2026-11-21 02:38 UTC 都批了（对 concept maintain：「1. 批准」「2. 批准」，concept A1 在它的会话转录里核过），逐字记在 E 区文件 10.1。2026-11-16：句末 "an if clause" 改为 "an assumption"，作者「赞同10.1 保留名那句里的 "if clause" 改成 "assumption"」，与 A11 那句的叫法一致。）
 
-第三条 `Illegal concept name "ring_scheme": names ending with "_scheme" are reserved for the scheme types of concepts` 去掉：没有 scheme 类型，以 `_scheme` 结尾的 concept 名不再拒绝【concept A1 拟，2026-12-02；设计撤掉了 scheme 类型而没有说这条检查去不去；类型层计划第 11 节；待作者批】。
+第三条 `Illegal concept name "ring_scheme": names ending with "_scheme" are reserved for the scheme types of concepts` 去掉，以 `_scheme` 结尾的 concept 名不再拒绝：这条检查是由 `C_scheme` 推出的（旧类型层计划 3.4「`C_scheme`【已定】：普通类型缩写。因此 concept 名不许以 `_scheme` 结尾」），随 `C_scheme` 作废（设计第 1 节第 2 项，作者确认；类型层计划第 11 节）。
 
 用词规则【已定，作者 2026-11-11】：面向用户的文字不出现 view、mapping 这类内部词，带 qualifier 的 parent 对用户就是一个带 field 的 record，`where x = t` 说成"给出 parent 的某个 field"。
 
@@ -988,7 +988,7 @@ Illegal field name "super" in concept "foo": this name is reserved
 ```
 
 保留的字段名现在是 `super` 与 `others`（`others` 是作者 2026-11-22 07:06 定的：「28. 保留的字段名，与 more、super 一样」，`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节）。
-`more` 与 `truncate`（后者是 2026-11-18 加的）是为 more 槽与 `C.truncate` 保留的，两样都没有了，不再保留【concept A1 拟，2026-12-02；待作者批】。这一句管的是字段和 parent 的名字。
+`more` 与 `truncate`（后者是 2026-11-18 加的）是为 more 槽与 `C.truncate` 保留的，随这两样作废（设计第 1 节第 2 项，作者确认；类型层计划第 11 节），不再保留。这一句管的是字段和 parent 的名字。
 major parent 的名字也不能用作字段名，报的是下面"名字相撞的另外三句"里的第一句，不是这一句。
 
 块里的 `definition`、`abbreviation`、体内实例的名字与系统给这个 concept 的常量同名时报错。系统给的常量现在是 major parent 的视图 `C.⟨major parent 的名字⟩`，拥有自己类型、有 major parent 的 concept 才有（2.6"名字相撞时怎么办"）。一行：
@@ -1084,7 +1084,8 @@ The expected form is "C t", such as "group int.group"
 
 ### 10.2 待提
 
-A 区待作者批的文案：2026-12-02 照设计改动的几处（都在 10.1，本段末尾列着），照设计 5.10 逐条报作者批，批之前不算已定。2.5 说的"体内实例 `where` 没给的字段"的文案已定（作者 2026-11-18），在 C 区文件第 10 节"实例没给全字段"一条。header `where` 两条路径解析到同一叶子的三句（`The field carrier of og is specified twice` 等）已批，在旧类型层计划 `CONCEPT_OWN_TYPE_PLAN.md` 3.11 第 11–13 句，照旧有效。
+A 区待作者批的文案两处（都在 10.1），照设计 5.10 报作者批，批之前不算已定：parent 类型那一句的改写；块里常量重名那一句用到 major parent 的视图常量上。
+本段末尾列的其余几处是随对象作废或只换了例子里印的类型，不在待批之列。2.5 说的"体内实例 `where` 没给的字段"的文案已定（作者 2026-11-18），在 C 区文件第 10 节"实例没给全字段"一条。header `where` 两条路径解析到同一叶子的三句（`The field carrier of og is specified twice` 等）已批，在旧类型层计划 `CONCEPT_OWN_TYPE_PLAN.md` 3.11 第 11–13 句，照旧有效。
 2026-12-02 照设计改动的文案（都在 10.1）：parent 类型那一句去掉说 `_scheme` 的半句；`_scheme` 结尾的 concept 名那一句去掉；`super` 类型不符那一句的例子印 `"'a group"`；
 "一个字段都没有"那一句现在没有例子；块里常量重名那一句用在 major parent 的视图常量上；保留的字段名里去掉 `more` 与 `truncate`。
 
