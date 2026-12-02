@@ -32,7 +32,8 @@
 **它用起来像什么样的 locale**（作者原话：「这相当于一个 locale，concept_instance 中的 for variables 为 local variables，`group.sub G H` 为 the locale axiom，G 的上下文被打开（跟 `context G` 的效果一样），但额外把此 concept_instance 的 if clauses 导入（binding name 覆盖 G 中已有的），其下定义出来的 entities 都会进 group.sub 这个命名子空间」）。
 这句话里有两处由后来的决定取代：宿主的上下文不另外打开，宿主的 fact 只是从实例的 fact 拆出来的一条（下面 fixes 一条）；"导入 if clauses"现在叫展开 `if` 子句（第 2 节）。现行的规定是下面各条：
 
-- **fixes**：`for` 列出的全部变量，体内实例再加宿主 `\<S>`。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
+- **fixes**：`for` 列出的全部变量，体内实例再加宿主 `\<S>`；用 `if x: "类型"` 引入的参数也在内，即实例常量的参数表里的全部变量（C 区文件 5.2；不定义常量的成员是它自己的 `for` 变量）。
+  固定下来的类型变量就是这些变量的类型里出现的那些；没有参数的全局实例（`context int.group`）不固定任何类型变量。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
   宿主一侧以 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 3 节与第 5 节第 6 项为准：宿主的 `group \<S>` 就是从 `sub_axiom` 拆出来的一条普通 concept fact（没有本地名字），和别的拆出的 concept fact 一样进 intro table、照常激活。
   不另为宿主做什么：不打开宿主 concept 的上下文。宿主只作为从实例的 fact 拆出来的 depth 1 的来源参与裸写的读法，同名同 type pattern 时让给实例（下面 notation 一条）。
 - **assumes**（照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节，那里引了作者的原话）：至多假设一条，绑一个名字。
