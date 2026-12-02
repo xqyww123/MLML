@@ -143,7 +143,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   声明用的 `item` 里不为 major parent 另设一种：major parent 照旧由 `declare` 的 `parent` 参数给。
   设计 2.3 留给实现定的"`Major` 与 `View` 并成一种还是两种都读"照此定：凡是有视图的 major parent，两层都算作视图。类型层的 `views` 里列着 major parent 的视图（没有 qualifier）；
   包的分量的种类里，拥有类型的 concept 的 major parent 那条合取是 `View`，`View` 的 qualifier 同样可有可无（A 区声明计划 2.2 里写）。
-  refinement 的 major parent 与它同一个类型，没有视图，那条合取说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（`concept_package.ML:220-224`、`:388`）。
+  refinement 的 major parent 与它同一个类型，没有视图，那条合取说的是结构自己，仍是 `Major`，是 `concept_entailment` 里的一条 entailment（`concept_package.ML:220-224`、`:388`）。
   设计 2.3 里"包的分量的种类 `Major` 并进 `View`"一句由 concept 0 照此改成只说拥有类型的 concept 的 major parent。
   concept B1 登记视图条目时，规则取自包的各个 `View` 分量（major parent 的在内），事实 `concept (C.q ?S)` 取自类型层的 `views`、跳过没有 qualifier 的那一个。
   `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处，随之把 major parent 的合取与别的视图的合取同样对待。

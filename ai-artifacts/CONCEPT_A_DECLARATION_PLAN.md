@@ -60,7 +60,7 @@ concept ('a, 'b) C = "'a Base"
   （「最优先的是 the major parent 然后是 assumptions 中直接描述 \<S> 的，然后是视图，然后是其余的 assumptions」；全文与例子在 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 6.1）。
   次序不变；并进来的方式随设计 2.10：major parent 的表与它的视图复合之后并进来（表里的 `e` 成为 `λ\<S>. e (C.P \<S>)`），连名字一起；parent 边的 concept 的表与它那串视图复合，同样连名字。归 D 区。
   **header 里的一条合取 `D u`，`D` 是 concept，`u` 是 `\<S>` 外面套着零个或多个 major 链的视图，是一条 parent 边**（设计第 0 节）：`concept_fact` 沿它推、查找链认它（它的 fact 在块里不预先放、不挂 `[intro!]`，2.3）；别的形状（`comm_monoid \<S> ∧ P`、`group (\<S>.sub H)`）是普通假设。
-  `u` 就是 `\<S>` 时（`D` 与本 concept 同一个类型），它是 `concept_entailment` 的一行。
+  `u` 就是 `\<S>` 时（`D` 与本 concept 同一个类型），它是 `concept_entailment` 里的一条 entailment。
   `u` 套着视图时（上面的 `cring.cm`），它的蕴含作为一条规则放进 intro table，记在视图常量名下，标记在声明时定【设计 2.3；作者 2026-11-30 09:11:56 UTC「确认第 3 点，赞同进表」】；登记归 B 区。
   写的 concept 不在 major 链上时由类型检查拦下：`order \<S>` 写在有序群之外的结构上类型就通不过，报 stock 的 "Type unification failed"（作者 2026-11-16「赞同直接用 Isabelle 的类型错误」；实测它会列出两个冲突的类型以及算子和操作数的类型，探针 `ai-artifacts/concept_unary_partition_A_probes/Type_Error_Probe.thy`）。于是**只有 major parent 不带名字**。对照：带 qualifier 的 `cm: "'a comm_monoid" where super = \<S>` 是一个普通视图，有常量 `cring.cm`、自动导入，不搞特殊；右边的 `\<S>` 是后代类型，类型那一层替它套上视图，读作 `super = ring.monoid \<S>`（类型层计划 6.2）（后果：comm_monoid 的 lemma 在 `cring.cm \<S>` 上复制一份，去重认不出，作者 2026-11-11 接受）。两种写法的对照写进 TAT 使用说明（`ai-artifacts/CONCEPT_TAT_NOTES.md` 第 4 条，作者「记一笔，之后给 TAT 的使用说明中要给这个例子」）。
 - **针对带 qualifier 的视图的假设就是一条普通的 header 假设**【已定，作者 2026-11-21 09:44 UTC 对 concept B；concept A1 2026-11-22 在它的会话转录里核过原话】。
@@ -109,7 +109,7 @@ concept ('a, 'b) C = "'a Base"
   包里每条合取分量的种类（`concept_package.ML` 的 `kind`）随之：拥有类型的 concept 的 major parent 那条合取是 `View`。
   `View` 带的是视图常量与 parent 的 concept（`View of string * string`），不带 qualifier：是不是 major parent 的视图问类型层（`Concept_Type.major_view`）。
   带着常量，是为了"视图上登记的规则"那一张表（`view_rules`，搜索计划第 9 节）直接从分量读出每条规则跨过哪个视图，不用另从类型层的视图列表按次序去对；
-  refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 的一行（类型层计划第 5 节）。
+  refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 里的一条 entailment（类型层计划第 5 节）。
   没有 major parent 的 concept 的第一条 `concept S` 也是 `Major`，指谓词 `concept`。
   是 parent 边的 `assumes`（2.1）种类是 `Edge`，带着它那串 major 链视图的常量（先作用的在前）：直接说 `\<S>` 的是空的一串，套着视图的不是空的；别的假设是 `Plain`。
   代码里：`kind = Major of string | View of string option * string | Edge of string * string list | Plain`【concept A1 定，2026-12-02；已告 concept B1、concept C】。
@@ -352,7 +352,7 @@ concept ('a, 'b) C = "'a Base"
 - concept 有自己的名字空间（kind 是 `concept`）。`context C begin`、`(in C)` 的名字先在里面解析；认不得的名字原样放过，由 Isabelle 当 locale 去解析，所以既不是 concept 也不是 locale 的名字得到的仍是 `Undefined locale`。
 - 查找链上有哪些 concept：本 concept，然后是沿 parent 边（2.1）到得了的各个 concept，近的在前，一样近的按名字。
   parent 边在这里是 major parent（拥有类型的 concept 经它的视图，refinement 直接）与是 parent 边的 `assumes`（说 `\<S>` 自己的与套着 major 链视图的都算）；带 qualifier 的视图不算，谓词 `concept` 不算。
-  它不再从 `concept_entailment` 读：那张表现在只有同一个结构项上的行（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名
+  它不再从 `concept_entailment` 读：那张表现在只有同一个结构项上的 entailment（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名
   【concept A1 定，2026-12-02；同一个类型之内与今天的次序相同】。
 - 查找链里放的是带 theory 名的完整前缀，不放裸的 qualifier。否则块里的短名会抓到 stock locale 的同名 fact（`monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）。
 - 别的 theory 里重开的块证的 lemma，全名带那个 theory 的名字（`T2.monoid.foo`）。所以链上每个 concept 放的是"存过它的 fact 的各个前缀"，由命令在存的时候记下；
@@ -724,7 +724,7 @@ major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由
 - 判断一个类型是不是 concept 的类型：看它是不是 sort `concept`。对一切 concept 类型说话的 lemma 写 `'s::concept`。"这个类型构造子归哪个 concept"是类型那一层的一次查表（类型层计划第 5 节）。
 - 由此消除了评审 A2 指出的三个问题：声明叫 `_constraint` 的常量会触发 "Legacy feature! Bad name binding"（`binding.ML:199-201`）；root 的 `C_def` 里会出现读不回去的项；用户展开定义式时卡在这一项上。第三个问题对视图项当时其实没有消除（A 区复审 R3）：展开 `order_def` 后留下的 `concept (ordered_group.ord t)`，在上下文里没有 `ordered_group t` 时没有任何用户够得着的办法证；2026-11-17 作者定在声明视图时往 intro table 登记不带前提的 `concept (C.q ?c)`（7.3），由 `concept_fact` 关掉。
 - `concept` 在每个类型上的定义式封掉（作者 2026-11-17「赞同把 concept_def 封掉」；那时只有一条，现在每个类型一条，同样封，类型层计划 2.3）。
-- `concept` 不作 dot 字段，不进 static notation table 的名字类 key，从一个 concept 到它的那条蕴含不起名（作者 2026-11-17 逐条赞同；这条蕴含现在是 `concept_entailment` 里每个 concept 到谓词 `concept` 的一行）；`concept \<S>` 经后备 attribute `[[concept_fact "concept \<S>"]]` 交给 Sledgehammer（7.1 `name_of` 一条；作者 2026-11-18 在 B 区会话里批准，并令转给本会话改）。
+- `concept` 不作 dot 字段，不进 static notation table 的名字类 key，从一个 concept 到它的那条蕴含不起名（作者 2026-11-17 逐条赞同；这条蕴含现在是 `concept_entailment` 里每个 concept 到谓词 `concept` 的那一条 entailment）；`concept \<S>` 经后备 attribute `[[concept_fact "concept \<S>"]]` 交给 Sledgehammer（7.1 `name_of` 一条；作者 2026-11-18 在 B 区会话里批准，并令转给本会话改）。
 - 不能以 `concept` 为目标定义实例：`concept` 不再是一个有类型的 concept，`concept_instance x: concept` 取消（设计 2.1、5.1；此前允许，作者 2026-11-17「虽然毫无意义但是也无坏处呀」）。
 - `concept t` 的等式（全局实例与视图 `= True`，带参数实例 `= ⟨if 合取⟩`）只在定义该实例或视图时由命令自己的证明用（义务里由它在上下文里记下 `concept X`，5.1、5.6；iff 与 destruction lemma；视图的 intro rule；视图那条另得出 intro table 里不带前提的 fact `concept (C.q ?c)`，7.3，复审 R3），不放进任何 simpset、不起名，保存在每个实例的内部 ML 记录里以备将来使用（作者 2026-11-17「建议还是把 `concept instance = ...` 的化简式留在内部的对每个 concept instance 的 ML 记录里，万一未来要用」）。不给用户绑结论为 `concept X` 的 lemma，要时由 `concept_fact` 推出（作者「赞同维持现状」）。
   major 链的视图上的那一条 `concept (C.P t) = concept t` 不属于这一类：它不读存着的值，在 selector Simpset 里，朝右改写（类型层计划第 4、8 节）。

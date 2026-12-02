@@ -36,7 +36,7 @@ concept fact、concept 前提、intro table、条目、生效距离、leap、con
   **目标的形式**（照设计 2.11）：它经有上限的一次 β-η、selector Simpset、β-η 之后的命题；谓词 `concept` 的目标还要去掉结构项头上的 major 链视图（设计 2.3"`concept t` 的形式"）。
   **形式那个目标**：命题就是另一个目标的形式的那个目标。
 - **parent 边**（照设计第 0 节）：header 里形如 `D u` 的一条合取，`D` 是 concept，`u` 是 `\<S>` 外面套着零个或多个 major 链的视图。
-  "沿 parent 边给得出"由 **parent 边的函数**判：它走每个视图的规则（major parent 的在内）、每条跨 major parent 视图的 header 假设的规则，其间接 `concept_entailment` 的行（设计 2.3"xOF"一条）；在项上判，不做证明。
+  "沿 parent 边给得出"由 **parent 边的函数**判：它走每个视图的规则（major parent 的在内）、每条跨 major parent 视图的 header 假设的规则，其间接 `concept_entailment` 里的 entailment（设计 2.3"xOF"一条）；在项上判，不做证明。
   它要读 `concept_entailment` 与登记在视图上的规则，所以放在包与表之后，不在类型层里；"类型层的那个函数"专指设计 2.3 管 major 链视图的那一个。
 - **预设**（照 `CONCEPT_PLAN_INDEX.md` 的术语表）：结构项 `t` 预设 concept fact `F`，是说证关于 `t` 的目标时，`F` 算作目标本来就带着的要求，不算规则多要的。预设什么怎样读出来，在 5.1。
 
@@ -49,7 +49,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 例：`G` 是一个群，要证"`G` 的幺半群是一个 monoid"。
 
-- 今天：群的 record 是幺半群的 record 的扩展，目标写作 `monoid G`，靠 `concept_entailment` 里 `group` 到 `monoid` 的那一行，concept 距离 1。
+- 今天：群的 record 是幺半群的 record 的扩展，目标写作 `monoid G`，靠 `concept_entailment` 里 `group` entails `monoid` 的那一条，concept 距离 1。
 - 新设计：群有自己的类型，目标写作 `monoid (group.monoid G)`。它的键是视图常量 `group.monoid`；
   这个键下有系统登记的视图的规则 `group ?S ⟹ monoid (group.monoid ?S)`，安全、照字面对上、不加距离；接着证 `group G`。项自己指出了推理的方向。
 
@@ -66,13 +66,13 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 3. **相连的键去掉**【委托下定：concept 0 的小组，作者 2026-12-01 06:36:16 UTC「同样交给你和 agent team 自决了」】：
    `Links`、`linked_keys`、`super_param`，与 `entries_for` 里"在相连的键下再取""在 `super` 参数的键下再查一次"两处。实例记着的来源留着，视图的等式要它。
    这一条收回作者 2026-11-20 03:53 UTC 的「5. 赞同补上」（相连的键是那时补上的）；那一条的用途已随"搜索里不按等式接"（第 3 节）消失（设计 5.15"相连的键"一条）。
-4. **`concept_entailment` 只留同一个结构项上的行**【已定：作者 2026-11-30 08:56:12 UTC「赞同同一类型之内距离在这里仍然要」，09:06:43「赞同取"统一"」】：
+4. **`concept_entailment` 只留同一个结构项上的 entailment**【已定：作者 2026-11-30 08:56:12 UTC「赞同同一类型之内距离在这里仍然要」，09:06:43「赞同取"统一"」】：
    refinement 到它的 major parent（共用类型，`comm_group ?S ⟹ group ?S`）、header 里与本 concept 同类型的 `assumes "D \<S>"`、每个 concept 到谓词 `concept`。
-   它按类型分成互不相连的小块（除了各自到谓词 `concept` 的那一行），每块是一个拥有类型的 concept 和与它共用类型的各个 refinement。
+   它按类型分成互不相连的小块（除了各自到谓词 `concept` 的那一条 entailment），每块是一个拥有类型的 concept 和与它共用类型的各个 refinement。
    concept 距离就是在一块里沿 refinement 数的步数。
-   到谓词 `concept` 的那一行【评审定，2026-12-02】：直接到 `concept` 的一步只由拥有类型的 concept 走，算一层；
-   refinement 不走直接的一步，它的那一行经它那一块合成、取短的一路（与今天行的合成相同），所以算它到那个拥有类型的 concept 的层数加一。
-   每个 concept 在 `concept_entailment` 里仍各有到 `concept` 的一行（匹配要它）。理由在 5.2。
+   到谓词 `concept` 的 entailment【评审定，2026-12-02】：直接到 `concept` 的一步只由拥有类型的 concept 走，算一层；
+   refinement 不走直接的一步，它到 `concept` 的 entailment 经它那一块合成、取短的一路（与今天 entailment 的合成相同），所以算它到那个拥有类型的 concept 的层数加一。
+   每个 concept 在 `concept_entailment` 里仍各有一条到 `concept` 的 entailment（匹配要它）。理由在 5.2。
 5. **条目有哪几种**（怎样进表归 B 区；这里只列搜索会碰到的，标记决定 leap，5.4）：
    - 用户登记的：`[concept_intro]`（不安全）、`[concept_intro!]`（用户标安全）。结论的结构项头是 schematic 变量的照旧不许；`… ⟹ monoid (group.monoid ?G)` 可以登记（头是常量 `group.monoid`）。
      另外也拒绝结构项在 major 链视图下面是"schematic 变量作用在参数上"的规则（设计 2.11 末条；检查在 concept B1 的 `check_rule` 里）。
@@ -90,8 +90,8 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 【已定：作者 2026-11-30 03:35:39 UTC「确认三问都不做」】搜索里不按等式接：不沿实例的来源走，不伸进参数里接，不按"视图等于来源"反过来匹配。
 
-- 一条存着结论 `N s` 的规则用在目标 `C t` 上，恰好在两件事都成立时：`s` 照字面匹配上 `t`（只实例化规则的变量）；`N` 就是 `C`，或 `concept_entailment` 里有 `N` 到 `C` 的行（同一块里，或 `C` 是谓词 `concept`）。
-  后一种时规则的定理接上那一行的定理。规则的某条前提就是目标自己时，这条规则不用（照旧）。
+- 一条存着结论 `N s` 的规则用在目标 `C t` 上，恰好在两件事都成立时：`s` 照字面匹配上 `t`（只实例化规则的变量）；`N` 就是 `C`，或 `concept_entailment` 里 `N` entails `C`（同一块里，或 `C` 是谓词 `concept`）。
+  后一种时规则的定理接上那条 entailment 的定理。规则的某条前提就是目标自己时，这条规则不用（照旧）。
 - **照字面匹配靠一条不变式才不丢东西**（设计 2.3 第一条，查算法的裁定 `algorithm_check_ruling.md` 第 2 节）：
   系统登记的蕴含倒着用时只照字面匹配；凡是定形式的某一步会改写一个站在这条蕴含留作 schematic 的位置之上的常量，它在那里的实例就在填那个位置的项进表的那一刻化成形式存下。
   会这样改写的步子，设计 2.3 第一条列了；2026-12-02 多了一种【委托下定：concept 0，作者 2026-12-02 03:10:56 UTC「你自决」；它的通知 8 第 4 项，裁定 `node_equation_ruling.md`】：
@@ -230,7 +230,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 ### 4.9 谓词 `concept` 的目标
 
 【实现；设计 2.3 留给本文件定的第一点】它写出来的样子取在去掉头上的 major 链视图之前。去掉视图是化成形式的一部分（设计 2.3"`concept t` 的形式"）。
-- 例：只登记了 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 时，目标 `concept (group.monoid G)` 照写出来的样子在 `group.monoid` 的键下对上这条规则（`comm_monoid` 到谓词 `concept` 的行），证得出；
+- 例：只登记了 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 时，目标 `concept (group.monoid G)` 照写出来的样子在 `group.monoid` 的键下对上这条规则（靠 `comm_monoid` entails 谓词 `concept` 的那一条 entailment），证得出；
   它的形式 `concept G` 在 `G` 的键下碰不到这条规则。取在去掉之后就证不出。代价只是多一个目标。
 
 ### 4.10 它补上什么，补不上什么
@@ -268,11 +268,11 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ### 5.2 concept 距离只数目标的项没有预设的那几层
 
-规则的结论在 concept `N` 上，用在目标 `C t` 上（`N` 是 `C` 或有到 `C` 的行）。
+规则的结论在 concept `N` 上，用在目标 `C t` 上（`N` 是 `C`，或 `N` entails `C`）。
 - 【已定】concept 距离只数目标的项没有预设的那几层。
 - 【concept A1 定，作者 2026-12-02「问题 A 交给你自决，最好 run Opus agent(s) 讨论一下」：实例项与视图用同一句话，就是下面这个读法。
   它是 concept A1 写成算法的、评审 2026-12-02 改正过的；它在两种情形下不同于作者 2026-11-21 07:22 赞同的那条数法；两个 Opus agent 各自从反面找过例子，都取它】
-  `d'` 是 `N` 沿行到 `C`、或到"`t` 预设的、说 `t` 自己的、而且给得出 `C` 的 concept"（它就是 `C`，或有到 `C` 的行）当中某一个的最少层数；`N` 自己是其中之一时是 0。
+  `d'` 是 `N` 沿 entailment 到 `C`、或到"`t` 预设的、说 `t` 自己的、而且给得出 `C` 的 concept"（它就是 `C`，或它 entails `C`）当中某一个的最少层数；`N` 自己是其中之一时是 0。
   - 预设的 concept 给不出 `C` 的（`C` 的祖先、在 `C` 旁边的 concept、`C` 不是谓词 `concept` 时的谓词 `concept`），从不数到它为止：往下数到它的那几层不是 `N` 与 `C` 之间的层。
   - 所以 `d'` 从不超过不看预设时的 concept 距离，比它少的只是从某个被预设的 concept 往下到 `C` 的那几层。
   - `t` 什么都不预设时它就是 `N` 到 `C` 的层数，与旧计划相同。
@@ -281,7 +281,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     例：A、B 都是 `comm_group` 的 refinement，`t` 是按 A 声明的实例，目标 `group t`，规则的结论在 `B t` 上。
     旧计划：`d'` 是 B 到 `group` 的层数 2。这个读法：`t` 预设 `comm_group t`，`d'` 是 B 到 `comm_group` 的 1。
     照他 2026-12-01 的那句话的字面（把那条数法推到视图上，即只数没有预设的那几层）是 1。
-  - (2) 一条同类型的 header 假设让 `N` 沿行到 `C`（或到一个被预设而给得出 `C` 的 concept）有一条比经 `D` 更短的路（评审查出的）。
+  - (2) 一条同类型的 header 假设让 `N` 沿 entailment 到 `C`（或到一个被预设而给得出 `C` 的 concept）有一条比经 `D` 更短的路（评审查出的）。
     旧计划数到 `D` 为止，那里比不看预设时的距离还多；这个读法从不这样。
     例：`ab_monoid = comm_monoid + idem`，`cc_monoid = comm_monoid + cancel`，`Y1 = ab_monoid + y1`，`Y2 = Y1 + y2`，`Y = Y2 + assumes "cc_monoid \<S>"`；
     `x` 是按 `ab_monoid` 声明的实例，规则的结论在 `Y x` 上，目标 `comm_monoid x`。
@@ -293,15 +293,15 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     例（两个 agent 都找到）：上例再加 `Y3 = Y2 + y3`、`Y = Y3 + assumes "cc_monoid \<S>"`，规则 `P ⟹ Y3 x` 与 `Q ⟹ Y x`，目标 `comm_monoid x`：
     这个读法给 `Y` 数 2、`Y3` 数 3，只交回 `Q`，而 `Y x` 要的比 `Y3 x` 多；旧数法在这个形状里排对了，在另一些不是树的形状里排错。
     在什么都不预设的项上，今天的数法就有同样的毛病。更根本的数法见第 11 节。
-- 到谓词 `concept` 的那一行【评审定，2026-12-02】：从拥有类型的 concept 算一层，从 refinement 经它那一块算（第 2 节第 4 项）。
-  理由：跨 major parent 的视图的一步不加距离（设计第 1 节第 11 项，"统一"），所以 `group` 经 `group.monoid` 与 `monoid` 的那一行到 `concept`，数的就是 `monoid` 那一行的一层；
+- 到谓词 `concept` 的 entailment【评审定，2026-12-02】：从拥有类型的 concept 算一层，从 refinement 经它那一块算（第 2 节第 4 项）。
+  理由：跨 major parent 的视图的一步不加距离（设计第 1 节第 11 项，"统一"），所以 `group` 经 `group.monoid`、再经 `monoid` entails `concept` 的那一条 entailment 到 `concept`，数的就是 `monoid` 那一条 entailment 的一层；
   同一项决定留着 refinement 之间与到谓词 `concept` 的距离。照上面的读法，这个数只在谓词 `concept` 的目标上起作用。
 - 视图的规则那一段距离恒为 0，是它的特例。
 
 ### 5.3 前提的距离保持
 
 旧计划"前提说的就是目标自己的结构项时距离保持"读作【已定，同 5.1】："目标连同它的项预设的，沿 parent 边给得出这条前提"。
-- 今天代码判的是"前提的结构项就是目标的结构项，而且两个 concept 相同或有行"。
+- 今天代码判的是"前提的结构项就是目标的结构项，而且两个 concept 相同，或 `concept_entailment` 里有它们之间的 entailment"。
 - 例：目标 `monoid (group.monoid G)` 用视图的规则，前提 `group G`：`group.monoid G` 预设 `group G`，距离保持。
 
 ### 5.4 一步的 leap
@@ -335,7 +335,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 不安全的用户规则用在预设了更强的 concept 的项上少记一个 leap，如结论在 `comm_monoid (group.monoid (ocg.comm_group ?x))` 上的规则用在 `monoid (group.monoid (ocg.comm_group O))` 上），本文件不重抄。
 超出那几处的排序变化没有逐个走过。
 
-与今天不同、出自到谓词 `concept` 的那一行（5.2）的一处【评审查出的，2026-12-02；已告诉作者】：
+与今天不同、出自到谓词 `concept` 的 entailment（5.2）的一处【评审查出的，2026-12-02；已告诉作者】：
 - 目标 `concept t` 上，结论在拥有 `t` 的类型的那个 concept 上的规则算一层，不论那个 concept 在 major 链上有多深。
   例：`[concept_intro!]` 的 `r' ?x ⟹ group (f ?x)` 对上不安全的 `q ?x ⟹ concept (f ?x)`，目标 `concept (f a)`：今天只给 `q a`，以后给 `r' a ∨ q a`。
 - 与结论在 major 链视图上的规则（它们的 base 事实）之间的打平照今天。
@@ -372,7 +372,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 1. **少用 concept extraction 的两件**（方向作者 2026-12-01 16:21:29 UTC 在 concept B2 的会话里同意：「1 和 3 方向上同意，但 1 等量出来的数字再最终定」）：
    - 激活列表的每一项在声明时登记成倒着用的规则。对搜索是又一种条目，标记由声明时的判断给；每个它服务的目标多一个目标。
-   - 事后证出的"每个 `C` 都是 `D`"记成一行，放在另一份 theory 数据里，只在匹配时"`N` 有没有到 `C` 的行"那一处读；距离的函数归 concept A1。
+   - 事后证出的"每个 `C` 都是 `D`"记成一条用户登记的 entailment，放在另一份 theory 数据里，只在匹配时"`N` 是否 entails `C`"那一处读；距离的函数归 concept A1。
    最终定下之后并入第 2、3、5 节。
 2. **调用的缓存**（`WITH_CONCEPT_CACHE_PLAN.md`）：它去掉一次调用里证出的事实的表（它的 4.12），那时 4.3 里查那张表的两次查找随之没有，
    4.6、4.8 与第 9 节里说到从表里取用的目标的句子也一样。
@@ -388,7 +388,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 | 第 0 节 术语 | 照旧用；"截断"一类的词随 extension 作废；新添的在本文件第 0 节 |
 | 第 1 节 本质与来由 | 来由照旧；"先用 selector Simpset 化简再查表"改成第 4 节 |
 | 2.1 intro table | 按头取键、每条规则只存一次照旧；键与条目的种类见本文件第 2 节。补强改成在 major 链视图下面读实例、沿 parent 边判换不换掉原来那条；激活列表留着视图的 fact 并打标记、激活时存下形式不同的；这两样在设计 2.3、2.11 与 B 区的计划里 |
-| 2.2 `concept_entailment` | 只留同一个结构项上的行（第 2 节第 4 项）；`path` 一栏的去留旧计划留给 concept A1，它现在没有读者，实现时定 |
+| 2.2 `concept_entailment` | 只留同一个结构项上的 entailment（第 2 节第 4 项）；`path` 一栏的去留旧计划留给 concept A1，它现在没有读者，实现时定 |
 | 2.3 安全与不安全的标记 | 三种标记照旧；跨视图的 header 假设的规则的三种标记是新的（第 2 节第 5 项）；给激活条目定标记的那个声明时的判断，跨视图时沿 parent 边读（设计 2.3；concept 0 的通知 9 加的，没有经评审） |
 | 2.4 family 里声明实例时证过的蕴含 | 留着，存法照旧；它现在给"视图等于来源"那条等式的条件用（设计 2.5、2.8），搜索不再读它 |
 | 2.5 相连的键 | 去掉（第 2 节第 3 项） |
@@ -435,10 +435,10 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
   【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 5.1；签名与 concept B1 2026-12-02 定】；
   `concept_distance` 照 5.2；`key_of` 照第 2 节；`Form` 去掉"截断之下"的读法、给两样有名字的项（设计 2.3）；`Goal` 去掉 `form`，`goal_thm`、`derivation_terms`、`map_derivation` 只是不再处理 `form`（4.8）。
 - **类型层 `concept_type.ML`（concept A1；`CONCEPT_OWN_TYPE_PLAN.md`）**：`Links`、`linked_keys`、`super_param` 去掉；`key_of` 照第 2 节第 2 项定下来的办；截断的全部代码随 extension 去掉；添设计 2.3 管 major 链视图的那个函数。
-- **parent 边的函数**：在 `concept_package.ML` 里，紧挨着 `concept_entailment` 的表，concept A1 写【与 concept B1 2026-12-02 定：它读的都是包的分量与行、类型层的视图与实例，不读 `concept_reasoner.ML` 的东西；查找链、xOF、E 区不经 B 区的文件也用得上】。两个函数，已写出来并构建通过：
+- **parent 边的函数**：在 `concept_package.ML` 里，紧挨着 `concept_entailment` 的表，concept A1 写【与 concept B1 2026-12-02 定：它读的都是包的分量与 entailment、类型层的视图与实例，不读 `concept_reasoner.ML` 的东西；查找链、xOF、E 区不经 B 区的文件也用得上】。两个函数，已写出来并构建通过：
   - `presupposed: theory -> term -> (string * term) list`：一个结构项照它的头预设的（concept，结构）各对，沿视图一层一层往下（5.1），只是直接的那一部分；
   - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
-    第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义的行的那一个，搜索里（5.2、5.3）传也读用户的行的那一个（第 7 节第 1 项），所以它不管行存在哪里。
+    第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义给出的 entailment 的那一个，搜索里（5.2、5.3）传也读用户登记的 entailment 的那一个（第 7 节第 1 项），所以它不管 entailment 存在哪里。
   第三个函数与前两个放在一处，写了，测试过（`Command_Test`）：
   - `view_rules: theory -> string -> {rule: thm, concept: string, views: string list} list`：一个 concept `C` 声明时登记在视图上的各条规则 `C ?S ⟹ D (V ?S)`。
     每个 `View` 分量一条，`views` 是那一个视图常量（带 qualifier 的或 major parent 的；分量自己带着这个常量，A 区声明计划 2.2）；每个视图列表非空的 `Edge (D, views)` 分量一条。
@@ -465,13 +465,13 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 - 5.2：裁定 1.5 节的两个例子。`comm_monoid`、`cancel_monoid`、`L1`、`L2`、`X` 的那个给 `P`（变异给 `P ∨ Q`）；
   `Y` 的那个 `d'` 是 2（旧计划 4.2 的数法是 3）。
   提那条意见的评审者自己的例子（`ab_monoid` 与 `X`；裁定 1.5 只有概述，原文在评审的记录里）也钉住，钉的是这个读法的值。
-- 到谓词 `concept` 的那一行：目标 `concept (f a)`，规则 `R`、`S`、`P`、`Q` 都在时给 `p a ∨ q a`，只有 `R`、`S` 时给 `r a`；`[concept_intro!]` 的 `r'` 对上不安全的 `q` 给 `r' a ∨ q a`（裁定 1.6 节）。
+- 到谓词 `concept` 的 entailment：目标 `concept (f a)`，规则 `R`、`S`、`P`、`Q` 都在时给 `p a ∨ q a`，只有 `R`、`S` 时给 `r a`；`[concept_intro!]` 的 `r'` 对上不安全的 `q` 给 `r' a ∨ q a`（裁定 1.6 节）。
 - 5.1 至 5.4：设计 2.3 列的"与今天不同"的各处；查算法的裁定里的例子（`concept_no_extension_2026-11-29/algorithm_check_ruling.md` 3.2 与 5.2 的各行）。
 - 第 3 节：靠转换才对得上的目标现在对不上（设计 2.11 第 4 项的例子）。
 - 变异：不加通到形式的那一步；键仍按形式；形式那个目标不继承"必须不留条件解出"；`d'` 不看预设；距离保持仍按"结构项相同"判；相连的键留着；
   在一次搜索里不按形式认（例一证出来了，例二告诉的目标数涨上去）；按形式的比较连通到形式那个目标的那一步也拦（形式与写出来的样子不同的目标都证不出）；
   不按形式查这次调用里证出的事实的表（把那种写出来的样子放下）；先算形式再按自己的命题查那张表（表里有的目标不被告诉）；
-  `d'` 的候选不要求给得出 `C`（`L1`、`L2` 的那个给 `P ∨ Q`）；每个 concept 都有一层直接到 `concept` 的行（只有 `R`、`S` 时给 `r a ∨ s a`）。
+  `d'` 的候选不要求给得出 `C`（`L1`、`L2` 的那个给 `P ∨ Q`）；每个 concept 都有一条直接到 `concept` 的、算一层的 entailment（只有 `R`、`S` 时给 `r a ∨ s a`）。
 
 ## 11. 没有定的
 
