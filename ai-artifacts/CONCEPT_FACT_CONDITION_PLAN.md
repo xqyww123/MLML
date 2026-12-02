@@ -48,7 +48,7 @@
 - **record extension 要取消**【作者 2026-11-29 在会话 concept 0 里，16:59:53 UTC：「我现在倾向于除了 concept 全部取消 extension」；
   17:06:18 UTC：「确认方向与第三节。我先睡了，请你继续，细节我明天敲定」】：除基础的 `concept` 之外，截断、more、`_scheme` 类型都去掉，major parent 变成一个视图。
   设计在 `ai-artifacts/CONCEPT_NO_EXTENSION_PLAN.md`（会话 concept 0 维护），细节他 2026-11-30 定。
-  B 区的 reasoner 照那份设计的改写在 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`；assumption destruction、激活、查找表在那里读，本文件讲的是消条件。
+  B 区的 reasoner 照那份设计的改写在 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`；assumption destruction 与激活在那里读，本文件讲的是消条件。
   本文件受它影响的只有一处：`concept_condition` 今天证的条件来自两种等式，沿来源走一步的截断等式与"整个视图由一个项给出"的等式
   （4.3 第 1 步、第 5 节的表）。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段（「赞同沿用整个结构的隐藏字段」；
   那份设计原先的 5.3"每个 parent 节点存自己的隐藏字段"不做），所以 selector Simpset 里带条件的等式还是今天的那些，只是截断换成了视图【concept 0 的通知】。
@@ -549,15 +549,17 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 
 ## 8. 没有定的与还没有设计的
 
-要作者定、还没有问的（第 1 项 2026-12-02 由 concept B2 定了，留在这里是为了不改后面各项的编号）：
-1. **`mon S` 被拆时，它与祖先的不带前提的子句的结论不自动成为手上的 fact**【concept B2 2026-12-02 定，照作者已有的两条；报给他，他可以改】。
+要作者定的（第 1 项 2026-12-02 由 concept B2 定了，属于下面"要作者确认的"，留在这里是为了不改各项的编号；第 2 项列给过他，他没有答）：
+1. **`mon S` 被拆时，它与祖先的不带前提的子句的结论不自动成为手上的 fact**【concept B2 2026-12-02 定，照作者已有的两条；要作者确认，写在给他的汇报里】。
    问题是：`mon` 的一条不带前提的子句（如 `mon ?S ⟹ one ?S ∈ carrier ?S`）要不要在每条 `mon G` 被拆时都代进去，让 `one G ∈ carrier G` 在手上，不看它标没标 `[simp]`。
+   下面说的 3.5、3.6 都是 `CONCEPT_FACT_ENTRY_PLAN.md` 的节。
    - 不做的依据一：每条 concept fact 出现时把 concept 的每条子句都代一遍，正是 locale 做的事，
-     是他要 concept 避开的开销（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5 开头他 2026-12-01 14:53:52 UTC 的话）。
-   - 依据二：证条件是 simplifier 的事（同一份文件 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。子句标了 `[simp]` 就是一条带条件的改写规则，
-     它的条件 `mon G` 由 `concept_fact` 证；这与 concept 的 header 里的关系假设由写 concept 的人标 `[simp]` 是同一个办法（3.6）。
-   - 没标 `[simp]` 的子句按名字用。要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`：
-     它是第一个前提是 concept fact、结论不是 concept fact 的引理，3.6 的检查接受它（结论只说前提的结构的各部分），等 3.5 的向前用规则做出来就能用。
+     是他要 concept 避开的开销（入口计划 3.5 开头他 2026-12-01 14:53:52 UTC 的话）。
+   - 依据二：证条件是 simplifier 的事（入口计划 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。子句标了 `[simp]` 就是一条带条件的改写规则，
+     它的条件 `mon G` 由 `concept_fact` 证；这与 concept 的 header 里的关系假设由写 concept 的人标 `[simp]` 是同一个办法（入口计划 3.6）。
+   - 没标 `[simp]` 的子句按名字用。要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`，等入口计划 3.5 的向前用规则做出来就能用。
+     入口计划 3.6 的检查照样管它：结论只把字段、视图恰好作用在结构上的子句（`one ?S ∈ carrier ?S`）被接受；
+     别的子句（`mon ?S ⟹ mult ?S (one ?S) (one ?S) = one ?S`，字段作用在别的参数上）flex mode 下报警、照用，strict mode 下报错，文案提示把它当普通的引理用。
    - 代价：没标 `[simp]` 也没标 `[concept_extraction]` 的子句，`auto`、`blast` 不会自己用上；写 concept 的人要像写 HOL-Algebra 的 locale 那样决定哪些子句标 `[simp]`。
 2. **selector Simpset 证不了是"或"的条件，要不要给它加一步。** 只在下面第一条"要作者确认的"不被确认、`concept_condition` 仍做带条件的改写时才有这个问题
    （`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 2 项）。
@@ -648,6 +650,21 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      子目标里的那一份被抹掉就不损失什么。用户 `simp` 里的入口本来是这个形状，等于各入口统一成一种。
    - 裁判否掉的两个修法：把"是前提的 fact"的规则筛掉（别的 fact 的一部分照样能抹掉前提）；先假设前提、再加规则分两遍跑（那就不再是用户的 simp）。
    - 修法由 concept B2 与 concept A1 加一个 Opus 小组做实、量出代价（裁判列了七个例子）之后报作者；还没有开始。它要改 concept A1 的一处实现。
+   - 新类型层上的搜索里问题原样还在【concept A1 2026-12-02 17:06 UTC 读 `ai-artifacts/concept_A_prototype/noext_search/concept_search.ML`，没有跑】：
+     `fact_rules` 仍为查找表里每个样子造一条 `F ≡ True`；起作用的假设仍只作为子目标的前提交给 solver（`solver_context_of` 把前提表置空）。
+   - 裁判的修法够得着的只是"既是子目标的前提、又在手上"的 fact（`using` 递进来的，或目标的一条前提同时交给了包）。
+     只在查找表里、不是子目标前提的 fact（Minilang 的钩子交过来的那些）它够不着：那里起作用的仍是他接受的限制
+     "手上的算术 fact 不交给算术过程"【concept A1，同一次】。
+   - AoA 的路径上 fact 怎样到 method 手里【一个 Opus agent 2026-12-02 读 Minilang 与 `auto_sledgehammer` 的代码，没有跑；
+     `ai-artifacts/concept_minilang_fact_passing_2026-12-02/report.md`，不提交】：`Intro` 之后目标没有前提，前提成了上下文里的 fact；
+     AoA 用 `HAMMER` 关目标（`END`、`NEXT` 不做搜索），它不把全部本地 fact 插进目标。agent 点名的 fact，与 `fastforce` 那一步用 MePo 挑出的本地 fact，
+     逐条分两种：提到本证明里固定的变量的、或可能推出 `False` 的，用 `Method.insert_tac` 插成目标的前提；别的加进 simpset 或 claset 当规则。
+     所以 `lt: 1 < n`（`n` 是固定的变量）被点名或被挑中时是目标的一条前提，`simp`、`auto`、`fastforce` 里的 simplifier 把它假设下来，算术读得到；
+     搜索在那里是从 simproc 里启动的，属于上面"不受影响的"一种。没有被点名也没有被挑中的 fact 只在查找表里，照他接受的限制。
+     所以这个毛病在 AoA 的路径上碰得到的只有一处：agent 用 `TACTIC` 直接调 method `concept_fact` 并递进 fact（它把 fact 当 `using` 递进去）。
+   - 更便宜的办法没有【concept A1】：筛掉"是子目标前提的 fact"的规则仍然不行，规则出自整张查找表，别的 fact 的一部分照样能把前提改写成 `True`。
+   - 时机【concept A1 的建议，concept B2 同意】：类型层与搜索提交之后，与调用的缓存一起做（`CONCEPT_FACT_CACHE_PLAN.md` 要从键重建消条件的 simpset）；
+     两件都改"一次调用的 simpset 怎样由前提造出来"的那一处，分开做要把那一处设计两遍。
 8. **带前提的条目化成形式时，它的前提要不要仍临时进查找表**（4.3 的那个例外，作者 2026-11-28 13:17:10 UTC 定的）。
    两份方案评审都建议不进：这些前提现在已经是子目标的前提，进表之后剩下的作用只是用自己的规则把那条前提抹掉（第 7 项）。
    等第 7 项的修法定了再问他；concept B1 先在现在的 solver 上跑去掉它的对照测试（还没有请它跑）。

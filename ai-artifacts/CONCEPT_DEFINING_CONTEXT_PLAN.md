@@ -12,6 +12,8 @@
 清单在 `ai-artifacts/concept_no_extension_2026-11-29/inventory_plans.md`。这些地方不照本文件施工，也不再整理：
 B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`，本文件各节的去向列在它的第 14 节。
 2.3"视图的 fact 留在激活列表里，带标记"一条本来就是照那份设计写的，仍是现行的。
+本文件里凡说 notation 一侧在项上拆假设、拿 fact 作 notation 的来源的地方（2.1、第 4 节、第 6 节里都有）也都不再成立：
+notation 只照 D 区的现行计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md`，那里没有在项上拆的那一遍，也不用 extraction rule。
 
 由 concept B 会话写。会话 concept B 2026-11-27 分成两个之后：本文件由 concept B2 维护；代码与"assumption destruction 怎样停"的设计归 concept B1，它定的东西转来后由 concept B2 写进本文件。
 作者 2026-11-19 11:20：「此外我建议你从现在开始尽量不要动计划文件了，要把决策写到新的文件中去，旧的计划只留链接」；
@@ -747,9 +749,9 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
   - 一条 concept fact 的结构项化简时到达步数上限：激活把列表在写的样子的项上实例化（第 2.1 节"碰到总量上限时集合里留什么"的最后一点）。
   - 每条激活结果化简时各是一次调用，各有自己的步数上限；到达的那一条照写的样子进表。
   - 进表时的查重比的是写的样子；没有东西记着"这里到达过步数上限"。
-- 显式写结构的 notation（如 `A *⇘G.quotient (X.N G)⇙ B`）不查 intro table，也不用 concept extraction：
-  intro table 只作 `concept_fact` 搜索的索引；notation 只来自用户写的标记，读符号不看 concept fact
-  【`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节，作者 2026-11-27；会话 concept D 2026-12-01 15:01:01 UTC 与 2026-12-02】。
+- 显式写结构的 notation（如 `A *⇘G.quotient (X.N G)⇙ B`）不读 intro table，不看 concept fact，也不用 concept extraction。
+  带下标的写法怎样读在 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.4（下标里写的 concept、标记、实例的表、类型）
+  【作者 2026-11-29 在会话 concept D 里：「批准带下标的写法不再看 concept fact」；会话 concept D 2026-12-01 15:01:01 UTC 与 2026-12-02】。
 
 ### 2.3 激活列表
 

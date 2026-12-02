@@ -530,8 +530,7 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 2. 只在第 1 项不被确认、仍做带条件的改写时才有的问题：selector Simpset 证不了是"或"的条件。
    它清掉了改写规则（`Simplifier.clear_simpset` 只留 `mk_rews`、项序、subgoaler、solver），
    HOL 的 solver 只做自反、`True`、前提、`assumption`、`FalseE`、`conjI`；条件是"或"时那条带条件的改写不出声地用不上。
-   补法（列给过他三次，2026-11-28 13:02:52 与 11-29 03:42:20、10:03:34 UTC，他没有答；改的是 concept A1 的 `put_selector_simpset`）：
-   加一步 solver，先试左支、再试右支。
+   补法（列给过他，他没有答；改的是 concept A1 的 `put_selector_simpset`）：加一步 solver，先试左支、再试右支。
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
 4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计归 concept B1，还没有做。**
@@ -565,6 +564,12 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
      - 接受并写明，作为一条规矩"一个声明存下的东西，按声明处的上限定死"（激活列表已经是这样）。
      - 被截的登记的条目记着截住时的上限，证明里上限更高时不算挡。代价：存下的条目多一个字段、合并两个 theory 时多一条规矩，碰到这种条目又调高了上限的证明整段重做。
    - 裁判否掉的：给被截的登记的条目一个"不挡"的布尔标记（以后每个证明在同样的上限下重做同样的工作、再 warning 一次）。
+5. **要作者确认**：concept B2 2026-12-02 夜里定的几项，都写在给他的汇报里，他没有答之前是本会话的决定：
+   - "让搜索知道一条 fact"与"把它拆开"不分成两个入口（3.5"两个小组答了的"）。
+   - 规则声明得晚时循环可能多转一圈：接受（3.5"结果随声明的次序变不变"）。
+   - concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
+   - simp 的前提只拆一次的缓存与打开 concept 的块的缓存不做（`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项）。
+   - 3.6 的检查对合并小组设计的三处改动与补的三处，文案草稿的各项取舍（都在 3.6）。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
 
@@ -629,23 +634,20 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 
 **向前用规则（3.5）做出来时要的三句，草稿，没有批**
 【出自小组的报告 `ai-artifacts/concept_forward_rule_shape_2026-12-01/report.md` 1.6；concept B1 做声明时的检查时把它们报给作者，可能改字】。
-第一句照 3.6 改了：这种引理现在照两个模式，文案在 3.6 的"文案草稿"里（查出造出来的项时用那里的第一种第一句，查不出时才用下面这一句的样子）。
-- 取代上面第 4 句，第一个前提是 concept fact 而结论倒着用得了时印：
+其中两句现在在 3.6 的"文案草稿"里，照那里的为准：
+- 取代上面第 4 句的那一句（第一个前提是 concept fact、结论是结构项头上是常量的 concept fact 的引理）：这种引理现在照两个模式；
+  那一遍查出造出来的项时（`center_comm` 的 `center ?G`）用 3.6 列查出的子项的那一句，查不出时（`C ?S ⟹ D (C.q ?S)`）用 3.6 说形状的那一句。
+- 结论是 concept fact、说的是第一个前提里没有的结构变量时印的那一句：两个模式下都报错，3.6 给它加了一句出路。
+留在这里的一句，`[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印
+（例 `fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R`；恰好是 `C ?S ⟹ D ?S` 的引理两个 attribute 都登记成 entailment，不会得到它）：
 
-`A concept_extraction rule cannot have a concept fact as its premise and a concept fact about the structure "center ?G" as its conclusion. Declare your rule concept_intro, which proves "cgrp (center ?G)" whenever a goal needs it`
-
-- `[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印：
-
-`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Declare your rule concept_extraction to apply it to each fact that matches "fin_domain ?R"`
-
-- 新的一句，规则有两个以上前提、结论是 concept fact、说的是第一个前提里没有的结构变量时印：
-
-`A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?H`
+`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Declare your rule concept_extraction to apply it to each fact that matches "domain ?R"`
 
 ### 3.5 向前用规则
 
 **本质**：一条关于 concept fact 的引理，倒着搜索用不了它（它的结论没有给搜索留下可查的键），包就在每一条它对得上的 concept fact 出现时向前用一步，
-把结论加进来，再照常往下拆。例 `pg: group (prod ?G ?H) ⟹ group ?G`。倒着用得了的引理（`center_comm: grp G ⟹ cgrp (center G)`）只作 `[concept_intro]`，从不向前用。
+把结论加进来，再照常往下拆。例 `pg: group (prod ?G ?H) ⟹ group ?G`。倒着用得了的引理（`center_comm: grp G ⟹ cgrp (center G)`）该作 `[concept_intro]`，不向前用；
+用户在 flex mode 下硬给它标 `[concept_extraction]` 时是报警、照他标的向前用（3.6）。
 恰好是 `C ?S ⟹ D ?S` 的引理（`fd: fin_domain R ⟹ field R`）也不向前用：它登记成一条 entailment "`C` entails `D`"，由搜索来查
 （下面"`C ?S ⟹ D ?S` 这一种形状"一条）。
 
@@ -703,7 +705,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
     （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收：
     一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。
-    3.6 的检查启用之后，`[concept_extraction]` 在它上面 flex mode 报警、照旧登记，strict mode 报错。）
+    3.6 的检查启用之后，结论里有第一个前提没有的东西的这种引理（这个例子的 `center ?H`），`[concept_extraction]` 在它上面 flex mode 报警、照旧登记，
+    strict mode 报错；结论只说前提各部分的仍被接受，如 `ideal ?I ?R ⟹ comm_group (ring.add ?R)`。）
     3.6 改了本条的一处：flex mode 下，`[concept_extraction]` 写在第一个前提是 concept fact、通得过这个判据的引理上时只报警、照用户标的向前用，
     所以"没有一条两个 attribute 都收"只在 strict mode 下成立。
   - **`C ?S ⟹ D ?S` 这一种形状：方向改成登记成一条 entailment、由搜索来查，不作向前用的规则**【作者 2026-12-01 16:21:29 UTC：「…1 和 3 方向上同意…」，第 3 件；上面】。
@@ -787,7 +790,7 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     | 结论是 concept fact，结构项以常量开头（`center_comm`、`units_group`、`C ?S ⟹ D (C.q ?S)`） | introduction rule，照旧 | strict mode 拒绝，文案说出 `concept_intro`；flex mode 报警、向前用（3.6） |
     | 恰好是 `C ?S ⟹ D ?S`（`fd`） | 登记成一条 entailment（上面） | 登记成一条 entailment（上面） |
     | 结论是 concept fact，说第一个前提里的一个结构变量，上一行之外的（`fdc`、`pg`） | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
-    | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用 |
+    | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用；3.6 的检查不接受的，flex mode 报警、strict mode 报错 |
     | 结论是 concept fact，说一个第一个前提里没有的变量（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`） | 拒绝，已批的文案 | 拒绝（新文案） |
     | 第一个前提不是 concept fact（`sub ?C ?H ?G ⟹ ?C ?H`） | 照旧 | 普通的 extraction rule；3.6 的检查不接受的，flex mode 报警、strict mode 报错 |
 
@@ -927,7 +930,7 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   例【concept B2 推的，小组没有走过这个例子】：`hd: grp G ⟹ has_derived G`（列表里有 `grp (derived ?S)`）先于实例 `zx`，
   `ho: grp G ⟹ has_opp G`（列表里有 `grp (opp ?S)`）后于它。声明 `ho` 时从存下的 `grp (derived zx)` 起补全，那次遍历的链上只有 `ho`，不知道 `grp (derived zx)` 是 `hd` 造的；
   于是 `hd` 在 `grp (opp (derived zx))` 上被当成第一次用，比两条规则都先声明多存 `has_derived (opp (derived zx))` 与 `grp (derived (opp (derived zx)))`。
-  接受它【concept B2 2026-12-02 定；报给作者】：多出来的是正确的 fact，只多这一圈（那次补全自己的循环探测在下一圈扣下规则；论证的，没有跑过）；
+  接受它【concept B2 2026-12-02 定；要作者确认，3.3 第 5 项】：多出来的是正确的 fact，只多这一圈（那次补全自己的循环探测在下一圈扣下规则；论证的，没有跑过）；
   要去掉它，每条存下的条目都得带着造出它的那条链，存的与合并的都变多，而结果随次序变的情形上面本来就有四种。
   怎样补代价最低的设计（下面"迭代小组的结果"）若让存下的条目带上别的东西，这一条随之重看。
 所以哪份计划都不该不带这些限定地说"结果不随次序变"。
@@ -981,18 +984,23 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 声明时补全（2.5）：保留（各版都保留；定它的例子在报告第 5 节）。
 - 向前用的规则声明得晚时怎样补（上面"规则声明在它管得到的 fact 之后时"）：候选是声明时带着变量把它拆一次、存着，每条对得上的条目只代入并过闸激活；
   后来的 extraction rule 或用户登记的 entailment 够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
-- "规则声明得晚时循环可能多转一圈"：接受（上面"结果随声明的次序变不变"里的那一条）。
 
-**两个小组答了的**（`ai-artifacts/concept_relation_facts_redesign_2026-12-02/report.md` 与 `ai-artifacts/concept_relation_and_label_joint_2026-12-02/`，都不提交）：
-- "让搜索知道一条 fact"与"把它拆开"要不要分成两个入口：不分【concept B2，照前一份报告第 5 节；2026-12-01 15:55:25 UTC 对他说过「到时请你定」，
-  答案 2026-12-02 14:56:14 UTC 报给了他，他没有另说】。只让搜索知道一条 fact 而不拆它的入口已经有一个，`put_premise`；别的入口都拆。
-  没有哪个调用者需要第二个：第一个前提不是 concept fact 的 extraction rule 拆出的东西受形状限制（结论只说第一个前提已经含有的，3.6）。
+**concept B2 2026-12-02 定的**（要作者确认，3.3 第 5 项；头一条出自 `ai-artifacts/concept_relation_facts_redesign_2026-12-02/report.md` 第 5 节，不提交）：
+- "让搜索知道一条 fact"与"把它拆开"不分成两个入口。本会话原先对他说这一条到时请他定；答案写在给他的汇报里（2026-12-02 14:56:14 UTC），他没有答。
+  交给包的每个入口都把 fact 拆开；只放不拆的只有包内部化形式时用的 `put_premise`（它只放 concept fact，不是给调用者的入口）。
+  没有哪个调用者要一个"只让搜索知道、不拆"的入口：拆一条 fact 花多少由规则决定，检查接受的 extraction rule 拆出的东西受形状限制
+  （结论只说第一个前提已经含有的，3.6）。flex mode 下带着报警登记的规则不受这个限制，那是用户看着报警自己选的，由上限与循环探测结束。
   simp 每次调用把它假设的前提拆一遍，这一遍花多少量过了，不为它做缓存：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
+- 规则声明得晚时循环可能多转一圈：接受（上面"结果随声明的次序变不变"里的那一条）。
+- concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）：标 `[simp]` 的子句由 simplifier 用；
+  要某条子句向前给出结论的人给它标 `[concept_extraction]`，它就是本节的一条向前用的规则，3.6 的检查照样管它。
 - 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：写在 3.6（检查的各条判法、查出之后怎么办、文案草稿）。
 
 没有定的：
 - 上面的代价。
-- 向前用的那一批规则做细设计时，要对照循环裁决 2.3 的那张封闭的表逐项核【会话 concept 0 2026-12-01 08:32:31 UTC 的提醒；归 concept B1】。
+- 向前用的那一批规则做细设计时，要对照会话 concept 0 的算法核对裁决 2.3 的那张表逐格核
+  （`ai-artifacts/concept_no_extension_2026-11-29/algorithm_check_ruling.md`，不提交；表的行是系统倒着用的各种陈述，列是各种改写，
+  每格说两者碰到一起时结果对不对）【会话 concept 0 2026-12-01 08:32:31 UTC 的提醒；归 concept B1】。
 - 小组读不出来、没有人定的【那份报告第 7 节】：合并处的钩子用哪个 `concept_extraction_limit` 的值、warning 印在哪里、被上限拦下的工作怎样；
   前提里写着 selector Simpset 会改写的常量的规则（`grp (X.G ?S)`）要不要也对着条目化成形式之前的实例去匹配（激活口子的裁决要为这类规则建一份索引）；
   `concept_instance` 判断宿主前提时用不用向前规则；声明规则时的工作量、真实的库上后声明的规则多出多少条目，都没有量。
@@ -1011,8 +1019,6 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   （现在定下的文档只讲眼下要实现的部分，这一句等向前用的规则做出来时补；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 3 项）。
 - 激活口子的裁决第 8 节第 4 项的方向（上面"一个没有定的方向"一条）现在与两个 attribute 对得上：在那个机制里，向前用的规则的结果总是存下，
   陈述在视图上的 `[concept_intro]` 规则只在化简与实例化不可交换的地方才存（裁决的原话：One framework, two storage policies）。
-- concept 的不带前提的子句的结论不自动成为手上的 fact【concept B2 2026-12-02 定，条件计划第 8 节第 1 项】：
-  要它向前给出结论的人给那条子句标 `[concept_extraction]`，它就是本节的一条向前用的规则；标 `[simp]` 的由 simplifier 用。
 
 ### 3.6 `[concept_extraction]` 标在检查不接受的引理上：strict mode 与 flex mode
 
@@ -1022,34 +1028,48 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 证明不了的，包不替用户定，flex mode 下只报警，用户看见了就知道了。没有实现。
 
 **检查**【设计，没有实现。出自合并小组最终设计的第 1 节（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）；
-concept B2 改了两处：结论只有三种（下面"包不另存结论是关系的定理"），每条引理都走同一遍（那份设计让第一个前提与结论都是 concept fact 的引理只照 3.5 的表）。
-各条判法没有逐条经作者批。它们只分出"接受"与"不接受"，不接受的照两个模式，所以没有一条判法在 flex mode 下拒绝什么】：
+concept B2 改了三处：结论只有三种（下面"包不另存结论是关系的定理"）；每条引理都走同一遍（那份设计让第一个前提与结论都是 concept fact 的引理只照 3.5 的表）；
+提示哪一种改用 `[concept_intro]` 自己的判据（那份设计是在带结构的原子命题里查出造出来的项才提示它）。
+那一遍的第 4 步里标着【concept B2 补】的三处是那份设计没有写到的情形。各条判法没有逐条经作者批】：
 - 本质：extraction rule 把一条 fact 拆开，所以它的结论只许说它的第一个前提已经含有的东西。
-  检查只读引理的文字（β-η 范式），不做推理，不拆规则的前提，不找循环。
-- 它排在 3.4 的九句拒绝之后，只在 theory 里做（证明里写 `[concept_extraction]` 本来就报错）。结果是三种之一：
-  - 接受：照用户标的登记，是 extraction rule、向前用的规则还是一条 entailment，照 3.5 的表。
-  - 不接受，提示改标 `concept_intro`。
-  - 不接受，提示 Isabelle 自己的办法。
-- 提示哪一种，用的是 `[concept_intro]` 判形状的那一条判据（3.5）：结论是 concept fact、它的结构项化成形式之后头上不是 schematic 变量的，提示 `concept_intro`；
-  别的提示 Isabelle 自己的办法。所以提示不会指向一个不收这条引理的 attribute。
-  判的做法照 `[concept_intro]` 的 `check_rule`：形式是带着规则自己的前提化出来的，在它上面问头是不是 schematic 变量【concept B1 的提醒】。
-- 不接受的有两种。第一种：下面那一遍在结论里查出了第一个前提没有的东西。
-  第二种：第一个前提是 concept fact，结论是结构项头上是常量的 concept fact（3.5 的表的第一行）。这种引理倒着用就够。
-  第二种里那一遍查不出东西的例子：`C ?S ⟹ D (C.q ?S)`（结论说的是前提的结构的一个字段或视图），`grp (center ?G) ⟹ cgrp (center ?G)`（结论的结构项就写在前提里）。
+  在结论里查的那一遍只读引理的文字（β-η 范式），不做推理，不拆规则的前提，不找循环。
+  要化出结论的形式的有两处（下面的第 1 步与选提示），照 `[concept_intro]` 的 `check_rule` 跑一次 selector Simpset。
+- 它排在 3.4 的九句拒绝之后，只在 theory 里做（证明里写 `[concept_extraction]` 本来就报错）。次序与结果：
+  1. 先看结论是不是这样一条 concept fact：它的结构项化成形式之后头上是 schematic 变量，而这个变量不在第一个前提里。
+     是的话两个模式下都报错（下面"证明得了、两个模式下都报错的"）。
+  2. 否则得到三种结果之一：
+     - 接受：照用户标的登记，是 extraction rule、向前用的规则还是一条 entailment，照 3.5 的表。
+     - 不接受，提示改标 `concept_intro`。
+     - 不接受，提示 Isabelle 自己的办法，即把它当普通的引理用：标 `[simp]`，或按名字用、配 `OF`。
+     后两种照两个模式。所以除了第 1 步那一种，没有一条判法在 flex mode 下拒绝什么。
+- "`[concept_intro]` 收它的形状"下面用两次，指 `[concept_intro]` 的 `check_rule` 不因形状拒绝这条引理，直接调 `check_rule` 的那两处来问：
+  结论是 concept fact；它的结构项化成形式之后，头上不是 schematic 变量，去掉外面 major parent 的视图之后也不是一个变量作用在项上。
+  形式是带着规则自己的前提化出来的【concept B1 的提醒】。这就是 3.5 说的那一条判据。
+- 不接受的条件有两个，满足一个就不接受：
+  - 下面那一遍在结论里查出了第一个前提没有的东西。
+  - 第一个前提是 concept fact，而 `[concept_intro]` 收它的形状（3.5 的表的第一行）。这种引理本该标 `[concept_intro]`。
+    那一遍在这种引理上查不出东西的例子：`C ?S ⟹ D (C.q ?S)`（结论说的是前提的结构的一个字段或视图），
+    `grp (center ?G) ⟹ cgrp (center ?G)`（结论的结构项就写在前提里）。
+- 提示哪一种：`[concept_intro]` 收它的形状的，提示 `concept_intro`；别的提示 Isabelle 自己的办法。
+  所以提示不会指向一个因形状不收这条引理的 attribute。
+  提示得不够好的一种：结论打开之后里面才是 concept fact 的，如 `normal ?N ?G ⟹ (P ?G ⟶ group (sub ?G ?N))`，得到的是 Isabelle 自己的办法；
+  更合适的写法是把 `P ?G` 挪成前提再标 `concept_intro`。文案不为它另设一句。
 - **在结论里查第一个前提没有的东西，这一遍怎样走**：
   1. 打开结论：`⟶`、`∧`、`∨`、`¬`、`∀`、`∃`、`∀x∈A`、`∃x∈A` 一层层打开，剩下一个个原子命题；量词绑定的变量此后算被绑定的变量。`⟷` 不打开。
   2. 映射属于一个集合，读作一个关系：`t ∈ c a₁ … aₙ` 里 `c` 是一个不是字段也不是视图的常量、`t` 是函数类型时，
      读作头是 `c`、参数是 `t, a₁, …, aₙ` 的原子命题。例：`?h ∈ hom ?G ?H` 读作"`hom` 在 `?h`、`?G`、`?H` 之间成立"，`hom ?G ?H` 不算造出来的项。
   3. 头是变量的原子命题不往里看（`mp` 的 `?Q`，`bspec` 的 `?P ?x`，`sub ?C ?H ?G ⟹ ?C ?H` 的 `?C ?H`）。
-  4. 头是常量的原子命题，它的每个参数从外往里走。走到一个子项 `t`：
-     - `t` 是第一个前提的子项，或不含变量（`{}`、`Z7`），或是被绑定的变量：`t` 与它里面的都不算。
+  4. 头是常量的原子命题，它的每个参数从外往里走。走到一个子项 `t`，下面各条从上到下看，照第一条对得上的办：
+     - `t` 是第一个前提的子项，或不含变量（`{}`、`Z7`），或就是一个被绑定的变量：`t` 与它里面的都不算。
+       "不含变量"指既没有 schematic 变量、也没有被绑定的变量【concept B2 补：那份设计没有说被绑定的变量算不算】。
      - `t` 是字段或视图恰好作用在它的结构上（`carrier ?G`、`ring.add ?R`）：`t` 不算，接着走那个结构。
      - `t` 是 `?F u₁ … uₖ`、`?F` 是第一个前提的变量（`?h (one ?G)`）：`t` 不算，接着走每个 `uᵢ`。
        只有一种 `uᵢ` 不走：`t` 是结构项（它的类型是某个 concept 的结构类型）、`uᵢ` 不含第一个前提的变量。它是一族结构的下标，
        如 `fam ?F ?I ⟹ ?i ∈ ?I ⟹ group (?F ?i)` 的 `?i`。
-     - `t` 是第一个前提没有的变量：查出。
+     - `t` 是一个被绑定的变量作用在参数上（`∀f∈hom ?G ?H. f (one ?G) = one ?H` 的 `f (one ?G)`）：`t` 不算，接着走各参数【concept B2 补】。
+     - `t` 是第一个前提没有的变量，或这样一个变量作用在参数上（`?h (one ?G)` 而 `?h` 不在第一个前提里）：查出，列的是这个变量【后一半 concept B2 补】。
      - `t` 是字段作用在它的结构之外还有别的参数上（`mult ?G ?x ?y`），或是一个 λ 抽象：查出。
-     - `t` 的头是别的常量：它是造出来的项，查出（`sub ?G ?H`、`normalizer ?G ?H`、`?h ` carrier ?G`）。
+     - `t` 的头是别的常量：它是造出来的项，查出（`sub ?G ?H`、`normalizer ?G ?H`、`?h ` carrier ?G`；含被绑定的变量的 `i + 1` 也是）。
      查出的子项不再往里走。文案里列的就是这些查出的子项，照书写的次序。
   5. 什么都没查出：这一遍通过。
 - 例（合并小组设计 1.3 的表照三种结论改过；论证的，没有跑过）：
@@ -1058,9 +1078,10 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
     第一个前提是 concept fact 的 `pg`、`fdc`、`fd`（3.5），与 `group ?G ⟹ subgroup (carrier ?G) ?G`。
   - 不接受、提示 `concept_intro`：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；`center_comm: grp ?G ⟹ cgrp (center ?G)`。
   - 不接受、提示 Isabelle 自己的办法：`subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`；`grp ?G ⟹ normal_sub (center ?G) ?G`；
-    `ghom ?G ?H ?h ⟹ subgroup (?h ` carrier ?G) ?H`；`incl_subgroup`（`?I`）；`exact_seq (?G # ?K # ?l, ?g # ?q) ⟹ exact_seq (?K # ?l, ?q)`（`#` 造项）。
-- 给工具用的导出函数与 attribute 走同一段代码：对一条引理答出上面三种结果之一，或下面"证明得了"的那几种报错之一，连同文案。
-- 本节定的是查出之后怎么办；检查与文案一起启用（下面"没有定的"第 2 项）。
+    `ghom ?G ?H ?h ⟹ subgroup (?h ` carrier ?G) ?H`；`incl_subgroup`（`?I`）；
+    `exact_seq (?G # ?K # ?l, ?g # ?q) ⟹ exact_seq (?K # ?l, ?q)`（查出的是 `(?K # ?l, ?q)`：`exact_seq` 的参数是一个 pair，这个 pair 是 `Pair` 造的）。
+- 给工具用的导出函数与 attribute 走同一段代码：对一条引理答出第 1 步的报错（或 3.4 的九句之一），或第 2 步的三种结果之一，连同文案。
+- 检查与文案一起启用（下面"没有定的"第 2 项）。
 
 **查出之后怎么办**【已定：作者 2026-12-02 12:24:13 UTC：「否则，我建议只是报警，但在 TAT 中是报错且拒绝。可以给 TAT 事先留好进行这种检查的接口。
 例如一个 configuration option 用于切换 concept flex mode 或者 strict mode，然后让 TAT 工作在 strict mode 下，此时你这里就是报错」。
@@ -1104,14 +1125,14 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
 - 2026-11-23 04:31 UTC「好」（"结论比前提小"的检查不加，bypass 标记不做；DC 计划 4A.1）：现在加的是只读文字的另一种检查。
   他当时不加的理由是那项检查会拒掉 `sub group ?H ?G ⟹ sub group (?G.normaliser ?H) ?G`；这条引理现在也不被接受：flex mode 报警、照旧向前用，strict mode 报错。
   他 2026-11-21 15:56 提的强行声明的 flag，本节的设计里没有；要不要，他没有单独说【concept B2 的读法：不加。人的出路是 flex mode；工具正是要被挡住的】。
-- 2026-11-29 04:03:35 UTC「…就所有用户 rule 都进行拆解，只使用宽度限制来约束停机」与 06:25:09 UTC「…停机检查尽力而为但不能牺牲功能…」（结束计划第 2 节）：
-  strict mode 下有些用户的规则在声明处被拒绝。flex mode 下没有一条规则因为这个检查被拒绝。
-- concept B1 在他 2026-11-30 12:31:35 UTC「交给你自决了」之下定的"声明一条 extraction rule 时不拆它的前提，不给 warning，也不给诊断"（结束计划第 2 节）：
-  声明处现在有报警或报错。声明时仍不拆规则的前提、不找循环：检查只读文字。
+- 2026-11-29 04:03:35 UTC「…就所有用户 rule 都进行拆解，只使用宽度限制来约束停机」与 06:25:09 UTC「…停机检查尽力而为但不能牺牲功能…」（结束计划第 1 节）：
+  strict mode 下有些用户的规则在声明处被拒绝。flex mode 下因为这个检查被拒绝的只有向前用永远给不出东西的那一种（下面"证明得了"）。
+- concept B1 在他 2026-11-30 12:31:35 UTC「交给你自决了」之下定的"声明一条 extraction rule 时不拆它的前提，不给 warning，也不给诊断"（结束计划第 4 节）：
+  声明处现在有报警或报错。声明时仍不拆规则的前提、不找循环。
 - 3.4"extraction rule 的形状"里的"结论里的变量要出现在某一个前提里，不限于第一个"：只出现在后面的前提里的变量不被接受
   （下面 `incl_subgroup` 的 `?I`）；flex mode 报警，strict mode 报错。
 - 3.5 的"第一个前提是关系、结论以常量开头的引理…两个 attribute 都收，照旧"【concept B1 在他 2026-12-01 12:28:54 UTC 的委托下定】：
-  `[concept_extraction]` 在它上面 flex mode 报警、strict mode 报错。3.5 的那一句与表的末行已照此写。
+  其中结论里有第一个前提没有的东西的，`[concept_extraction]` 在它上面 flex mode 报警、strict mode 报错。3.5 的那一句与表的末行已照此写。
 - 3.5 的"结论不是 concept fact 的那一种允许向前用"【concept B2 在他 2026-12-01 12:39:27 UTC 的委托下定，没有实现过】：
   检查不接受的，flex mode 下带着报警向前用，strict mode 下报错（下面"各类引理的待遇"）。
 - 3.5 的"`[concept_extraction]` 写在本该是 introduction rule 的引理上时报错并提示改用 `concept_intro`"【他 2026-12-01 12:48:20、13:32:08 UTC】：
@@ -1123,7 +1144,7 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
   14:47:26 UTC：「除非你 100% 肯定且可以证明不会误杀，不要自以为是替用户做决定！」；
   14:48:41 UTC：「但如果你能证明这不是误杀，这个检查是安全，就一定要做！要拒绝！要报错！」；
   14:49:03 UTC：「我说的很清楚了。你自己看着办，不要像墙头草一样。你是有智能的！」。
-  起因是评审的第一问（下面第二种引理是不是两个模式下都报错）：他 14:43:39 UTC 把它交给本会话
+  起因是评审的第一问（第一个前提是 concept fact、又不被接受的引理是不是两个模式下都报错）：他 14:43:39 UTC 把它交给本会话
   （「交给你自决了，我觉得我的态度已经很明确了，你自己好好想想我的态度，自己好好思考，你是有脑子的！」），本会话先定成都报错，他用上面几句纠正】：
   - 证明得了拒绝不是误杀的，两个模式下都拒绝、报错。
   - 证明不了的，包不替用户定：flex mode 报警，照用户标的登记；strict mode 报错（TAT 与 AoA 是工具，见上面"查出之后怎么办"）。
@@ -1136,7 +1157,9 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
     第一个前提是关系时同样成立【concept B1 2026-12-02 读移植的代码并跑过，`ai-artifacts/concept_B_prototype/port/corner4/Head.thy`，不提交】：
     `sg ?J ?G ⟹ iso ?G ?K ⟹ group ?K` 配上交过来的 `sg J G`、`iso G K`，`group K` 没有条目，查找表里只有那两条关系，`concept_fact` 与 `simp` 都证不出；
     把含 `?K` 的关系写在前面（`iso ?G ?K ⟹ sg ?J ?G ⟹ group ?K`）就存下 `sg ?J G ⟹ group K`，两个都证出。所以这一种不分第一个前提是什么，都报错。
-- **证明不了、照两个模式的**：检查不接受的其余一切引理，三种：
+    没有核过、所以不在这一种里的：结论打开之后里面才是这样一条 concept fact 的（`grp ?G ⟹ iso ?G ?H ⟹ (P ⟶ grp ?H)`）。
+    照道理它同样给不出东西（`mp` 打开之后产物的头还是 schematic 变量），但没有人跑过；它照两个模式。
+- **证明不了、照两个模式的**：检查不接受的其余一切引理。例如下面三种：
   - 第一个前提不是 concept fact 的。它今天就是向前用的，拒绝它会丢目标。例：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
     结论里有第一个前提没有的变量的 `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`；
     前提里没有结构的 `exact_seq (?G # ?K # ?l, ?g # ?q) ⟹ exact_seq (?K # ?l, ?q)`；
@@ -1206,37 +1229,42 @@ concept B2 改了两处：结论只有三种（下面"包不另存结论是关�
 - 报警与报错是同一句，只差一个词：flex mode 的报警写 `should not have`，strict mode 的报错写 `cannot have`（与 3.4 已批的九句同一种句式）。
   理由：flex mode 下这条规则登记了，说 `cannot` 不是实情。下面各句写的是报警的样子。
 - 每条文案两句：第一句说查出了什么，第二句说更合适的办法。规则只有一个前提时 `its first premise` 换成 `its premise`。
-- 第一句，那一遍查出了东西时（查出的子项照书写的次序列在冒号后面，用 `Concept_Type.commas_and` 连接）：
-  - 一个造出来的项：
+- 第一句，那一遍查出了东西时。查出的子项照书写的次序列在冒号后面，用 `Concept_Type.commas_and` 连接；
+  冒号前面的名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种：
+  - 查出一个项（造出来的项、字段作用在别的参数上、λ 抽象，都叫 term）：
     `A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain: "sub ?G ?H"`
   - 几个：`… containing terms that its first premise does not contain: "sub ?G ?H" and "normalizer ?G ?H"`
   - 一个变量：`… containing a variable that its first premise does not contain: ?I`
   - 几个变量：`… containing variables that its first premise does not contain: ?I and ?K`
-  - 变量与项都有，各按个数取单复数：`… containing a variable and a term that its first premise does not contain: ?g and "λx. ?f x ⊗ ?g x"`
-- 第一句，那一遍没查出东西、不接受只因为是"检查"里说的第二种时（3.4 末的草稿第一句改成的）：
-  `A concept_extraction rule should not have a concept fact as its first premise and a concept fact about the structure "C.q ?S" as its conclusion`
-- 第二句，三种里取一种：
+  - 变量与项都有：`… containing a variable and a term that its first premise does not contain: ?g and "λx. ?f x ⊗ ?g x"`；
+    项先出现时是 `… containing a term and a variable that …: "sub ?G ?H" and ?I`
+- 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）：
+  `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
+- 第二句，两种里取一种：
   - 提示 `concept_intro` 时：`Declare your rule concept_intro, which proves "group (sub ?G ?H)" whenever a goal needs it`
-  - 提示 Isabelle 自己的办法、各前提的变量都在结论里时：`Declare your rule simp, which lets the simplifier prove "subgroup (normalizer ?G ?H) ?G"`
-  - 提示 Isabelle 自己的办法、有前提的变量不在结论里时（simp 规则给不了它值）：`Use your rule by its name where a proof needs it, for example with OF`
+  - 提示 Isabelle 自己的办法时：`Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
+  提示 Isabelle 自己的办法的这一句不再细分【concept B2】：说得更具体的句子在有些引理上是错的。等式标了 `simp` 是拿它改写，不是证它；
+  有前提的变量不在结论里的引理，simp 只在自己的前提里恰有一条对得上时才给得了那个变量值；
+  同态的像那一条在 simp 改写了 `carrier` 的实例上标 `simp` 也对不上，要 `OF`。
 - 拼起来的三个例子（印出来各是一行，两句之间一个句号，行末没有句号）：
   - `sg_group`：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain: "sub ?G ?H".`
     接着 `Declare your rule concept_intro, which proves "group (sub ?G ?H)" whenever a goal needs it`
   - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，项是 `"normalizer ?G ?H"`；
-    第二句 `Declare your rule simp, which lets the simplifier prove "subgroup (normalizer ?G ?H) ?G"`
-  - `incl_subgroup`：`… containing a variable that its first premise does not contain: ?I. Use your rule by its name where a proof needs it, for example with OF`
-- 两个模式下都报错的那一种（结论的结构项头上的变量不在第一个前提里）用 3.4 末的草稿第三句，写 `cannot have`，后面加一句出路：
+    第二句 `Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
+  - `incl_subgroup`：`… containing a variable that its first premise does not contain: ?I.` 接着同一句 `Use your rule as an ordinary lemma instead: …`
+- 两个模式下都报错的那一种（结论的结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
-  （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。）
+  （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
 - strict mode 的报错里不提 `concept_strict` 这个 option【concept B2 的建议，没有批】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **没有定的**：
 1. 上面的文案草稿，逐句由他批。连同两件：strict mode 的报错里提不提 `concept_strict`；3.4 第 4 句的后半句在向前用规则做出来之前删不删。
-2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查只读文字；concept B1 的那次运行里照提示标比全标
+2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
-3. 两个 attribute 同写在一条检查不接受的引理上时还报不报警。候选：照报，一条规矩、没有特例。随文案定。
+3. 两个 attribute 同写在一条检查不接受的引理上时还报不报警（`[concept_intro, concept_extraction]`，或已经标了 `simp` 的引理再标 `concept_extraction`，
+   那时文案提示的办法用户已经做了）。候选：照报，一条规矩、没有特例。随文案定。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
 5. concept 的 header 里标了 `[simp]` 的关系假设，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）。没有跑过；

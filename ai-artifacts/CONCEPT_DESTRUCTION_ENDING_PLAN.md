@@ -209,8 +209,9 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 - 判断宿主前提的 50【作者 2026-11-23 14:35 UTC 提议由 30 改成 50】。它是常数，不随配置项变；到了就停，后果只是多留一条本可省掉的宿主前提。
   判断用的上下文、它自己的集合与表，照旧文件 4A.3 表后的各条（第 10 节）。
 - warning 由带着命令的上下文的那一层印，不由遍历印。同一条封顶的 fact 在同样的上限下再交给包，不再印；在更高的上限下再交给包，重新拆，再被停下就再印一次。
-- 声明一条 extraction rule 时不拆它的前提，不给 warning，也不给诊断；会循环的规则在第一条碰到它的 fact 上报
+- 声明一条 extraction rule 时不拆它的前提、不找循环，不为会不会停给 warning 或诊断；会循环的规则在第一条碰到它的 fact 上报
   【concept B1 定；作者 2026-11-30 12:31:35 UTC，对"声明 extraction rule 时出不出 warning"：「交给你自决了」】。
+  声明处另有 `CONCEPT_FACT_ENTRY_PLAN.md` 3.6 的检查（2026-12-02 的设计，没有实现）：它读规则的形状，flex mode 报警、strict mode 报错。
 - notation 一侧没有在项上拆的那一遍：notation 只来自用户写的标记，读符号不看 concept fact、不做 destruction
   （`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节，作者 2026-11-27；会话 concept D 2026-12-02 确认）。所以这里没有它怎样停的问题。
 
