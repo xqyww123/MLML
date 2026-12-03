@@ -1163,9 +1163,14 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   一个人写的、明写了 flex mode、建在迁移库上的 theory 时，它就是 flex mode，工具标错的引理只得一句报警。
   此前想的办法是 TAT 在每个 forest theory 的 `begin` 之后写一句声明；TAT 今天做不了
   【会话 TAT concept 2026-12-02 读 TAT 的代码：forest theory 的头部是一整段、到 `begin` 为止，写出的文件与求值用的是同一段，`begin` 之后没有位置】。
-  他建议的办法是 theory 开头的钩子。它要顾到的一处【concept B2 转给 TAT concept 的】：钩子若挂在 `TAT_Std` 上、对它下面每个 theory 都设 strict mode，
-  人写的 theory 里"切回 flex mode"的声明就只在写它的那一个 theory 里有效，导入它的人写的 theory 又回到 strict mode，与 Isabelle 别的选项不一样；
-  钩子只对 forest theory 动手就没有这件事。`TAT_Std` 里那一句不受影响。
+  他建议的办法是 theory 开头的钩子。**定了的做法**【作者 2026-12-03 05:31:44 UTC 在会话 TAT concept 里，对它的设计：
+  「strict mode 那个设计（由 TAT 自己的 begin_theory 给每个 forest theory 打开 concept_strict_mode）同意」；本会话在它的转录里核过】：
+  钩子是 TAT 自己的 `begin_theory`，每个 forest theory、也只有 forest theory 从那里开始；plugin `Isabelle_Std` 登记把 `concept_strict_mode` 打开的设置。
+  它只在 TAT 求值时起作用，写出的文件里不加一行；人写的 theory 照 Isabelle 平常的继承；`TAT_Std` 里那一句留着。
+  文件里不用加一行的依据【concept B2 在检查的代码里核过，concept B1 的移植】：这个选项只在两处被读，
+  theory 层声明 `[concept_extraction]` 时不被接受的引理报错还是报警，与给工具用的函数的文案里的 `cannot`/`should not`；
+  所以在 strict mode 下求值成功的 forest theory 里只有被接受的声明，构建时在 flex mode 下读它，登记的东西相同，也不印报警。
+  以后若有别处读这个选项，这条依据要重看。TAT 挪到 Isabelle2026、选项提交之后由 TAT concept 做。
 - 选项的名字：布尔选项 `concept_strict_mode`，默认 `false`（flex mode）；`declare [[concept_strict_mode]]` 切到 strict mode
   【已定：他 2026-12-03 05:00:48 UTC，对本会话草拟的 `concept_strict`：「2 批准，但建议叫 concept_strict_mode」；
   草拟是他 2026-12-02 12:27:17 UTC 交的：「3. 请你草拟」】。
