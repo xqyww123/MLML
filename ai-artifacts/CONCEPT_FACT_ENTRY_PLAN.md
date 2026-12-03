@@ -1164,8 +1164,9 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     `sg ?J ?G ⟹ iso ?G ?K ⟹ P ?J ⟶ group ?K`、`… ⟹ Q ?K ⟶ group ?K`、`… ⟹ ∀x. x ∈ ?J ⟶ group ?K` 三条，交过来相应的 fact 之后
     `group K` 都没有条目，查找表里只有交过来的那几条，`concept_fact` 与 `simp` 都证不出；结构在第一个前提里的对照 `sg ?J ?G ⟹ P ?J ⟶ group ?G` 存下一条、证得出。
     决定它的是同一处代码（一条产物的结构项头上是 schematic 变量时什么都不放）。
-    跑过的只是：在证明的上下文里、第一个前提是关系、打开一层。打开多层、`∀x∈A`、theory 层与第一个前提是 concept fact 的，是读同一处代码推的；
-    concept B1 写这项检查时各补跑一例。
+    打开两层（`… ⟹ P ?J ⟶ Q ?J ⟶ group ?K`）、`∀x∈?J. group ?K`、theory 层（规则与两条标了 `[extract_concepts]` 的定理）也各跑了一例，
+    同样什么都存不下，theory 层的对照存下一条、证得出【concept B1 2026-12-03，同一目录的 `Head4.thy`】。跑过的都是第一个前提是关系的；
+    第一个前提是 concept fact 的要等向前用的规则做出来才跑得了，眼下是读同一处代码推的。
 - **证明不了、照两个模式的**：检查不接受的其余一切引理。例如下面三种：
   - 第一个前提不是 concept fact 的。它今天就是向前用的，拒绝它会丢目标。例：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
     结论里有第一个前提没有的变量的 `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`；
