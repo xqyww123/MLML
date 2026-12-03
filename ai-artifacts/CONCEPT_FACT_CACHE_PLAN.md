@@ -58,6 +58,8 @@
      这是一直以来提交的行为，03:20 定的做法没有实现过。
      作者 2026-12-03 03:24:44 UTC 在 concept B2 的会话里（concept A1 在转录里核过）：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」；
      concept B2 把这句当作他的确认，写进了条件计划第 8 节与 fact-entry 计划 3.2、3.3 第 1 项（MLML `86ff8b19`）。代码不因此改动。
+   - 这个 procedure 由 simproc 改成 selector Simpset 的 solver【作者 2026-12-03 05:44:26 UTC 在 concept B2 的会话里：「我跟 B1 都倾向于 solver」；转录里核过】：
+     本文件里说"selector Simpset 里的 simproc `concept_condition`"的地方都读作这个 solver；它起嵌套的搜索的时机只剩"关一条等式的条件"。
      作者 2026-11-29 06:05:24 UTC 的「交给你自决了」说的是另一个 simproc，用户的 simp 里 `concept_fact` 的那一个（旧计划 4.4 的注）；concept A1 核过 concept B2 的转录。
      `concept_condition` 调的是只要不留条件的搜索；`host_premise` 也是。
    - 对本文件：这个 procedure 起的嵌套的搜索现在是只要不留条件的搜索。作者若定为照 03:20 交回带条件的改写，它起的就是带条件的嵌套的搜索。

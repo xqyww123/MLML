@@ -406,7 +406,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 - 各个选项的名字与默认值照旧；数出来的东西有两处变：深度上限早到一步（4.4），目标数多（4.7）。
 - 嵌套的搜索怎样放下一条路、怎样放弃：缓存计划第 4 节。条件怎样交给 solver、目标连同它那里成立的假设来认：缓存计划第 9 节（改读的句子在 4.3）。一次调用的工作量上限：缓存计划 9.8（4.7）。
 - 给规则留下的变量取值、消条件的 solver：缓存计划第 10 节的设计不变；其中三句里的"目标"改读成这个目标自己的命题（4.3、4.4）。
-- 各入口（方法、attribute `[[concept_fact "…"]]`、两个 simproc、`host_premise`）怎样调搜索：照旧。simproc `concept_condition` 的模式要随 base 类型改（第 9 节）。
+- 各入口（方法、attribute `[[concept_fact "…"]]`、两个 simproc、`host_premise`）怎样调搜索：照旧。其中 selector Simpset 里的 `concept_condition` 由 simproc 改成 solver（第 9 节）。
   `of_concept` 的 attribute 代码里还没有（7.3）。
 
 **随之要变的用户可见文字**：
@@ -505,7 +505,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     `given_along_parent_edges` 走的就是这张表，它只读 `concept` 与 `views`，不取规则；B 区登记视图条目（`add_view_entries`）与打标记读同一张表，所以"走到的"与"登记了的"是一张表，不是两处各列一遍。
     【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 1.2 要这个函数由 concept A1 写在这里；签名与 concept B1 2026-12-02 定】
   `concept_distance`（5.2）留在 `concept_reasoner.ML`，由这两个函数拼出来；搜索里"前提的距离保持"（5.3）同样。
-- **`concept_fact.ML`（concept B1）**：各入口不变；simproc `concept_condition` 的模式今天按 base 谓词的类型写，base 类型没有了之后要改（设计 5.1）。
+- **`concept_fact.ML`（concept B1）**：各入口不变，除了 `concept_condition`：它由 selector Simpset 的 simproc 改成 selector Simpset 的一个不安全 solver
+  【作者 2026-12-03 05:44:26 UTC 在 concept B2 的会话里：「我跟 B1 都倾向于 solver」；转录里核过；依据与实测在条件计划第 8 节第 6 项】。它起的仍是只要不留条件的搜索。
+  对搜索的后果：条件读给用户时（`selector_equation`），条件里面的 `concept t` 不再被改写成 `True`；只有 selector Simpset 的等式的条件由它关掉。
 
 ## 10. 测试
 

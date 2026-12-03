@@ -404,7 +404,10 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   随去掉的各项一起没有的：调 `add_derived_congs`（`:440`）、`mk_truncate`（`:448`）的地方，与它自己定义的 `truncation_equation`（`:344-345`）；字段名的检查只留 `equality` 一种（第 3 节）。
 - `concept_instance.ML`（concept C）：今天只读 `instance` 的 `name`、`concept`、`family` 与 `instances`、`get_info`、`the_info`，这些不变；
   新的命令另要 `define_instance` 的两种参数与认出的来源（6.3）、`source_equation`、`名字: "t"` 的等式（6.4）与读 `rewrites` 时的那一步（6.4 末条）。
-- `concept_fact.ML`（concept B1）：simproc `concept_condition` 的模式今天从 base 谓词的类型取，改成 `'a::concept ⇒ bool`。
+- `concept_fact.ML`（concept B1）：selector Simpset 里证 `concept _` 条件的 `concept_condition` 由 simproc 改成 selector Simpset 的一个不安全 solver，经 `map_selector_simpset` 加进去，simproc 去掉
+  【作者 2026-12-03 05:44:26 UTC 在 concept B2 的会话里，对"concept_condition 用 simproc 还是 solver"：「我跟 B1 都倾向于 solver」；concept A1 在转录里核过】。用户 simpset 里的 simproc `concept_fact` 照旧。
+  随之要知道的：站在一个被 selector Simpset 整个改写的命题里面的 `concept t`（`selector_full_conv`、`selector_simplify`、`selector_conv` 作用在公式上）不再被改写成 `True`，只有等式的条件被关掉。
+  类型层与搜索里没有依赖前一种行为的调用（凭对代码的记忆，没有重新核；concept B1 的文件换过来之后用两个会话的测试核）。
 
 ## 11. 没有了的东西
 
