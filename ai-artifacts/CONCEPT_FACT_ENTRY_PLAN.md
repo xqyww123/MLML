@@ -568,8 +568,8 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
    - "让搜索知道一条 fact"与"把它拆开"不分成两个入口（3.5"两个小组答了的"）。
    - 规则声明得晚时循环可能多转一圈：接受（3.5"结果随声明的次序变不变"）。
    - concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
-   - simp 的前提只拆一次的缓存与打开 concept 的块的缓存：建议不做；他 2026-12-03 要看数据，等他定
-     （`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项）。
+   - （已不在此列：simp 的前提的缓存，他 2026-12-03 要求做；concept 的 header 里的陈述，他 2026-12-03 定了由包自动加 simp 规则。
+     本会话原先两处定的都是"不做""包不加东西"，都被他改了。`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项，本文件 3.6。）
    - 3.6 的检查对合并小组设计的三处改动与补的三处，文案草稿的各项取舍（都在 3.6）。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
@@ -991,9 +991,9 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   交给包的每个入口都把 fact 拆开；只放不拆的只有包内部化形式时用的 `put_premise`（它只放 concept fact，不是给调用者的入口）。
   没有哪个调用者要一个"只让搜索知道、不拆"的入口：拆一条 fact 花多少由规则决定，检查接受的 extraction rule 拆出的东西受形状限制
   （结论只说第一个前提已经含有的，3.6）。flex mode 下带着报警登记的规则不受这个限制，那是用户看着报警自己选的，由上限与循环探测结束。
-  simp 每次调用把它假设的前提拆一遍，这一遍花多少量过了；为它做不做缓存等作者定：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
+  simp 每次调用把它假设的前提重拆一遍，这一处要做缓存（作者 2026-12-03）：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
 - 规则声明得晚时循环可能多转一圈：接受（上面"结果随声明的次序变不变"里的那一条）。
-- concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）：标 `[simp]` 的子句由 simplifier 用；
+- concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）：包自己给这样的子句加一条 simp 规则（3.6），由 simplifier 用；
   要某条子句向前给出结论的人给它标 `[concept_extraction]`，它就是本节的一条向前用的规则，3.6 的检查照样管它。
 - 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：写在 3.6（检查的各条判法、查出之后怎么办、文案草稿）。
 
@@ -1223,12 +1223,19 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 这次运行没有覆盖的【concept B1】：simp 改写了实例的字段之后才碰到的条件（上面同态的像那一条；`[simp]` 也对不上，要 `OF` 或把引理写进 concept 的块里）；
   前提里有结论没有的变量的关系引理（simp 规则给不了值，按名字用）；带别的前提的 `sub`。
   全局 `[simp]` 在大的 simpset 里会不会拖慢或转圈，由写库的人负责，和平常用 Isabelle 一样；没有量过。
-- concept 自己的 header 里的关系假设（`ring_ideal` 的"`I` 是这个环的理想"）也照这个办法：写 concept 的人给这条假设标 `[simp]`，
-  如 `assumes iI [simp]: "ideal I (C.ring 𝒮)"`。包不为它加东西，激活也不多做事【concept B2 定，照上面的原则；办法是 concept B1 提的、量过，它报 concept A1 同意】。
-  量到的【concept B1，新类型层加搜索，`ai-artifacts/concept_B_prototype/port/abuse/blocks_header/Header.thy` 与 `out/run32_header/`，不提交；
-  本会话读到用例在】：不标时，这条关系与靠它的三个 concept fact 的目标，在块里、作为 simp 的前提、交给包之后，三种情形下都证不出；
-  标了之后 `simp` 与 `auto` 四个全证出，`concept_fact` 证出三个 concept fact 的目标。开块的时间没有差别。
-  要告诉用户的：concept 的文档写明 header 里的关系假设要标 `[simp]`；TAT 迁移出的 concept 照此标（`CONCEPT_TAT_NOTES.md` 第 25 节）。
+- concept 自己的 header 里的陈述（`ring_ideal` 的"`I` 是这个环的理想"）：**包自己给它加一条 simp 规则 `C ?S ⟹ 陈述 ≡ True`**，写 concept 的人不用标
+  【已定：作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里，对它的问「包自动加这一条，范围照上面两个条件，同意吗？我建议同意。」：「同意」；
+  提议是他自己的，2026-12-02 16:03:09 UTC 在同一会话里：「建议只自动加 `the_fact ≡ True` 是否更安全一点？也能达到同等效果？」；
+  本会话在 concept B1 的转录里核过这两句】。
+  - 范围是两个条件：导出之后这条陈述除了 `C ?S` 没有别的前提；它不是 concept fact。
+    自己带前提的陈述（`x ∈ I ⟹ x ∈ carrier` 作全局规则会在每个"属于 carrier"的地方被试）留给写 concept 的人。
+  - `[intro]` 自动加不加，他在 concept B1 的会话里还在问（02:13:17 UTC「> 不自动加 [intro]／讲一下」）；concept B1 的建议是不加。
+  - 对他说过的限度【concept B1】：陈述是等式时，这条规则只证这条等式、不拿它改写；字段被改写过的实例上对不上（论证的，没有跑）；
+    写 concept 的人自己再标一遍 `[simp]` 没有试过。
+  - 它取代 concept B2 2026-12-02 定的"包不为它加东西，由写 concept 的人标 `[simp]`"。实现在 concept A1 的 `concept_package.ML`，没有做。
+  量到的【concept B1，新类型层加搜索，`ai-artifacts/concept_B_prototype/port/abuse/blocks_header/`、`blocks_header2/` 与
+  `out/run32_header/`、`out/run34_header2/`，不提交】：没有这条规则时，这条关系与靠它的三个 concept fact 的目标，在块里、作为 simp 的前提、
+  交给包之后，三种情形下都证不出；有了之后 `simp` 与 `auto` 四个全证出，`concept_fact` 证出三个 concept fact 的目标。开块的时间没有差别。
   没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把 header 的每条陈述交给包；为原子陈述加激活列表的项。
 
 **文案草稿**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。他 2026-12-03 01:40:13 UTC 批了两种第一句、改了一种第二句，原话在各条里；别的没有批】：
@@ -1275,7 +1282,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    那时文案提示的办法用户已经做了）。候选：照报，一条规矩、没有特例。随文案定。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
-5. concept 的 header 里标了 `[simp]` 的关系假设，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）。没有跑过；
+5. 包给 concept 的 header 里的陈述自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）。没有跑过；
    它与上面同态的像那一条是同一种缺口。
 6. `[concept_extraction]` 要不要有 `del`，像 Isabelle 的 `[simp del]`（新评委的裁决末尾提的）。没有设计，没有人要过。
    有了它，flex mode 下的人可以撤掉库里一条自己不想要的规则；这条规则已经存下的结果不会跟着撤（2.3）。

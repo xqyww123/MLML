@@ -555,12 +555,14 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
    下面说的 3.5、3.6 都是 `CONCEPT_FACT_ENTRY_PLAN.md` 的节。
    - 不做的依据一：每条 concept fact 出现时把 concept 的每条子句都代一遍，正是 locale 做的事，
      是他要 concept 避开的开销（入口计划 3.5 开头他 2026-12-01 14:53:52 UTC 的话）。
-   - 依据二：证条件是 simplifier 的事（入口计划 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。子句标了 `[simp]` 就是一条带条件的改写规则，
-     它的条件 `mon G` 由 `concept_fact` 证；这与 concept 的 header 里的关系假设由写 concept 的人标 `[simp]` 是同一个办法（入口计划 3.6）。
-   - 没标 `[simp]` 的子句按名字用。要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`，等入口计划 3.5 的向前用规则做出来就能用。
+   - 依据二：证条件是 simplifier 的事（入口计划 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。
+     包自己给每条这样的子句加一条 simp 规则 `mon ?S ⟹ 子句 ≡ True`（除了 `mon ?S` 没有别的前提、又不是 concept fact 的子句；
+     作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里定，入口计划 3.6"包不另存结论是关系的定理"末条），它的条件 `mon G` 由 `concept_fact` 证。
+     所以子句的结论不用在手上，simplifier 证条件时也用得上它。子句是等式而要拿它改写的，写 concept 的人自己标 `[simp]`。
+   - 要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`，等入口计划 3.5 的向前用规则做出来就能用。
      入口计划 3.6 的检查照样管它：结论只把字段、视图恰好作用在结构上的子句（`one ?S ∈ carrier ?S`）被接受；
      别的子句（`mon ?S ⟹ mult ?S (one ?S) (one ?S) = one ?S`，字段作用在别的参数上）flex mode 下报警、照用，strict mode 下报错，文案提示把它当普通的引理用。
-   - 代价：没标 `[simp]` 也没标 `[concept_extraction]` 的子句，`auto`、`blast` 不会自己用上；写 concept 的人要像写 HOL-Algebra 的 locale 那样决定哪些子句标 `[simp]`。
+   - 代价：子句的结论不是手上的 fact，`blast` 这类不经 simplifier 的 method 不会自己用上它；自己带前提的子句要写 concept 的人决定标不标 `[simp]`。
 2. **selector Simpset 证不了是"或"的条件，要不要给它加一步。** 只在下面第一条"要作者确认的"不被确认、`concept_condition` 仍做带条件的改写时才有这个问题
    （`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 2 项）。
 
