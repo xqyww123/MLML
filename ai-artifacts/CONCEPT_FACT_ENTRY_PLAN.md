@@ -568,7 +568,8 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
    - "让搜索知道一条 fact"与"把它拆开"不分成两个入口（3.5"两个小组答了的"）。
    - 规则声明得晚时循环可能多转一圈：接受（3.5"结果随声明的次序变不变"）。
    - concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
-   - simp 的前提只拆一次的缓存与打开 concept 的块的缓存不做（`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项）。
+   - simp 的前提只拆一次的缓存与打开 concept 的块的缓存：建议不做；他 2026-12-03 要看数据，等他定
+     （`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项）。
    - 3.6 的检查对合并小组设计的三处改动与补的三处，文案草稿的各项取舍（都在 3.6）。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
@@ -615,11 +616,11 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 1. `A concept_extraction rule must have at least one premise`
 2. `A concept_extraction rule cannot have a conclusion that is not a proposition of HOL: "?x ≡ ?y"`
 3. `A concept_extraction rule cannot have a conjunction as its conclusion. Split your rule into one rule for each conjunct`
-4. `A concept_extraction rule cannot have a concept fact as its premise. The "grp ?G" in your rule is taken apart by concept instances`
-   后半句没有定【作者 09:15:34 UTC：「The "grp ?G" in your rule is taken apart by concept instances 我还是看不懂你想说什么」；
-   09:25:19 UTC：「那这件先搁置」】。代码里印的是上面这一句。
+4. `A concept_extraction rule cannot have a concept fact as its premise`
+   原先后面还有半句 `The "grp ?G" in your rule is taken apart by concept instances`，删掉了
+   【作者 2026-11-28 09:15:34 UTC：「…我还是看不懂你想说什么」；2026-12-03 01:45:54 UTC，对 concept B2"先把后半句删掉、只留前半句"的建议：「按你建议来」】。
+   提交了的代码里还印着那半句，由 concept B1 删。
    向前用规则（3.5）做出来时这一句整个不再印：那时第一个前提是 concept fact 的引理要么被接受，要么得到 3.6"文案草稿"里的句子。
-   所以搁置的后半句不用再拟；在那之前代码照旧印它。要不要在那之前先删掉后半句，随 3.6 的文案一起请他定【concept B2 的建议：删，只留他批过的前半句】。
 5. `A concept_extraction rule cannot have a conjunction as its premise. The "A ∧ B" in your rule is split before any concept_extraction rule is tried`
    （全称量词的一句同此，写 `a universal quantification`。）
 6. `A concept_extraction rule cannot have a premise that fits any proposition. The ?P in your rule must not be a variable`
@@ -1243,27 +1244,30 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）
   【已批：他 01:40:13 UTC「2. 批准」】：
   `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
-- 第二句，两种里取一种：
-  - 提示 `concept_intro` 时【他 01:40:13 UTC：「3. Declare your rule `[concept_intro]`. 就够了不需要后面的解释，但第二句完整的是怎样的？
-    就只有 "Declare your rule concept_intro"？」】：`Declare your rule concept_intro`，后面不再跟解释。
-    attribute 的名字印不印方括号没有定：他这句话里两种写法都有；已批的各句里 `concept_extraction`、`concept_intro` 都不带方括号。回他时问了。
-  - 提示 Isabelle 自己的办法时【没有批】：`Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
-  提示 Isabelle 自己的办法的这一句不再细分【concept B2】：说得更具体的句子在有些引理上是错的。等式标了 `simp` 是拿它改写，不是证它；
+- 第二句，两种里取一种【已批：他 2026-12-03 01:45:54 UTC「3. 批准 Declare your rule `[concept_intro]` instead. 中括号要加，反引号可加也可不加／
+  Use your rule as an ordinary lemma instead: declare it `[simp]`, or use it by its name with the attribute OF」；
+  头一种后面不跟解释是他 01:40:13 UTC 定的：「Declare your rule `[concept_intro]`. 就够了不需要后面的解释」】：
+  - 提示 `concept_intro` 时：`Declare your rule [concept_intro] instead`
+  - 提示 Isabelle 自己的办法时：`Use your rule as an ordinary lemma instead: declare it [simp], or use it by its name with the attribute OF`
+  方括号照他说的加在"要用户去标的 attribute"上；反引号不加（Isabelle 的输出里它不是标记）【concept B2 取的，他说可加可不加】。
+  句首的 `A concept_extraction rule` 照他批的第一句，不带方括号。
+  提示 Isabelle 自己的办法的这一句不细分：说得更具体的句子在有些引理上是错的。等式标了 `simp` 是拿它改写，不是证它；
   有前提的变量不在结论里的引理，simp 只在自己的前提里恰有一条对得上时才给得了那个变量值；
   同态的像那一条在 simp 改写了 `carrier` 的实例上标 `simp` 也对不上，要 `OF`。
 - 拼起来的两个例子（印出来各是一行，两句之间一个句号，行末没有句号）：
-  - `sg_group`：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain. Declare your rule concept_intro`
+  - `sg_group`：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain. Declare your rule [concept_intro] instead`
   - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，
-    第二句 `Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
-- 两个模式下都报错的那一种【没有批】（结论或它打开到头的那条 concept fact，结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
+    第二句 `Use your rule as an ordinary lemma instead: declare it [simp], or use it by its name with the attribute OF`
+- 两个模式下都报错的那一种【已批：他 01:45:54 UTC「4. 批准」】（结论或它打开到头的那条 concept fact，结构项头上的变量不在第一个前提里），
+  写 `cannot have`，后面有一句出路：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
   （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
-- strict mode 的报错里不提 `concept_strict` 这个 option【concept B2 的建议，没有批】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
+- strict mode 的报错里不提 `concept_strict` 这个 option【他 01:45:54 UTC：「赞同strict mode 的报错里提不提选项 concept_strict」，
+  concept B2 读作赞同它"不提"的建议，回他时说了这个读法】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **没有定的**：
-1. 上面的文案里没有批的：第一句的几种变体列不列查出的东西；attribute 的名字印不印方括号；提示 Isabelle 自己的办法的那一句；
-   两个模式下都报错的那一句。连同两件：strict mode 的报错里提不提 `concept_strict`；3.4 第 4 句的后半句在向前用规则做出来之前删不删。
+1. 上面的文案里没有批的只剩一处：第一句的几种变体（查出的是变量、或不止一个东西时）列不列查出的东西。
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
