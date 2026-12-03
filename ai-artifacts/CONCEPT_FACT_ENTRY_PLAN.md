@@ -696,8 +696,9 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   - 照这条原则要重看的（重看完之前，本节下面各段与 2.5 仍是此前的设计）：声明向前用的规则时与合并时对存下的条目的补全
     （补，定了；怎样补代价最低在设计，下面"规则声明在它管得到的 fact 之后时"）；结论是关系的引理向前用（下面）；声明时补全（2.5）把补出来的条目拆开、激活（报告建议照第 1 件少存）；
     E 区的副本（报告建议照第 1 件登记）。后两条报告的建议还没有问他。
-    下面走一遍的例子与"一次激活里"几段把 `fd: fin_domain R ⟹ field R` 当向前用的规则来讲；照下面"`C ?S ⟹ D ?S` 这一种形状"一条它现在是用户登记的一条 entailment，
-    这几段等迭代小组的结果一起重写。仍然向前用的例子是 `fdc`（带别的前提）与 `pg`（拆开一个构造）。
+    下面走一遍的例子与"一次激活里"几段用的向前规则是 `fdc: domain R ⟹ finite (carrier R) ⟹ field R`（带别的前提）；另一条仍然向前用的例子是 `pg`（拆开一个构造）。
+    恰好是 `C ?S ⟹ D ?S` 的 `fd: fin_domain R ⟹ field R` 不是向前用的规则，它是用户登记的一条 entailment（下面"`C ?S ⟹ D ?S` 这一种形状"一条）。
+    `fdc` 这类引理以后是向前用、还是由搜索在目标来时试，是量过之后要问他的三件之一（下面"迭代小组的结果"）。
 - **哪些引理向前用**【concept B1 定，在作者的委托下。他 2026-12-01 12:28:54 UTC 直接对 concept B1，引着它 08:45:34 UTC 的报告里那一节的标题：
   「> 要你知道的四件事／好的，请你自决／请继续」。那一节的第 1 件的原文：「我现在同意小组的建议：向前用的规则留着，但只给倒着用不了的那一类，
   方向由一条判据决定。最终由你定，concept B2 会把报告报给你。」concept B1 与 concept B2 把他那句读作也管这第 1 件；
@@ -785,8 +786,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     这与他 13:32:08 UTC 定报错的 `center_comm` 是同一种循环；区别在退路：`center_comm` 有 `[concept_intro]` 这一种更好的写法，结论是关系的引理没有。
     拒绝它的话，用户要为每个构造、每条由它推出的关系各写一条 `[simp]` 引理（如 `normal_sub (center G) G`）【第二个小组的攻击 3 第 5 节，论证的】。
   - 向前用的引理的结论因此是两种之一。
-    一种是 concept fact，说的是第一个前提的结构项里的一个结构变量：那个项自己（`fd`；带别的前提也行，`fdc: domain R ⟹ finite (carrier R) ⟹ field R`），
-    或它的一部分（把一个构造拆开，`pg: group (prod ?G ?H) ⟹ group ?G`）。
+    一种是 concept fact，说的是第一个前提的结构项里的一个结构变量：那个项自己，而且引理带别的前提（`fdc: domain R ⟹ finite (carrier R) ⟹ field R`；
+    不带别的前提的 `fd` 登记成 entailment，下表第二行），或它的一部分（把一个构造拆开，`pg: group (prod ?G ?H) ⟹ group ?G`）。
     另一种不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`）；它的产物由 extraction rule 接着拆。
   - 各种形状在两个 attribute 下：
 
@@ -866,17 +867,21 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 循环裁决以它为底（裁决 2.3 的第 3 处缺口）；它写在这里，concept B1 没有另说。
 怎样数、怎样停归 concept B1（`CONCEPT_DESTRUCTION_ENDING_PLAN.md`）。下面的代价，除了收窄的第一条（他 12:48:20 UTC 接受），作者还没有批】。
 
-走一遍的例子【报告第 0 节，论证的】。`fin_domain` 与 `field` 是同一个类型上的两个 concept，谁也不给出谁；`fd [concept_extraction]: fin_domain R ⟹ field R`；
-concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 parent 是视图 `ofd.fin_domain`，列表里有带标记的条目 `fin_domain (ofd.fin_domain ?S)`。
-1. 声明 `fd`：它的结论说的是 `?R`，一个 schematic 变量，搜索没有键可以找到它，所以它是向前用的规则。写成 `[concept_intro]` 会被拒绝，文案提示 `concept_extraction`。
-2. 证明里 `assume "fin_domain R"`（交给了包）：`fd` 对上，`field R` 进表，用 `field` 的列表激活；它在手上。
-3. 声明 `ofd`：算它的列表时向前用的规则关着，列表里没有 `field` 的东西。登记它的视图规则 `ofd ?S ⟹ fin_domain (ofd.fin_domain ?S)` 时向前用的规则开着，
-   `fd` 做出条目 `ofd ?S ⟹ field (ofd.fin_domain ?S)`，存下。`fd` 若声明在 `ofd` 之后，声明 `fd` 时的补全存下同一条。
-4. 证明里 `assume "ofd S"`：带标记的条目在闸后面，不实例化，`fd` 什么都看不见。目标 `field (ofd.fin_domain S)` 仍证得出：
-   它的键是 `ofd.fin_domain`，照字面对上第 3 步存下的条目，前提 `ofd S` 在手上。它证得出，但不在手上。
-5. 实例 `x0 : ofd` 接在 family 成员 `zp : fin_domain` 上，`ofd.fin_domain x0` 化成 `zp`：激活 `ofd x0` 把带标记的条目实例化、化成 `fin_domain zp`，
-   它是一个节点（存不存都是）；`fd` 在那里做出 `field zp`，连同它的列表存下。目标 `field (ofd.fin_domain x0)` 化成 `field zp`，表里有。
-6. `fd` 声明在 `x0` 之后时，声明 `fd` 的补全在存下的 `fin_domain zp` 上做出同样的东西。
+走一遍的例子【报告第 0 节的例子，那里用的是 `fd`；concept B2 2026-12-03 换成仍然向前用的 `fdc`，各步的产物因此多带一个前提；论证的，没有跑】。
+`domain` 与 `field` 是同一个类型上的两个 concept，谁也不给出谁；`fdc [concept_extraction]: domain R ⟹ finite (carrier R) ⟹ field R`；
+concept `od` 给 `domain` 加了字段，所以有自己的类型，它的 parent 是视图 `od.domain`，列表里有带标记的条目 `domain (od.domain ?S)`。
+1. 声明 `fdc`：它的结论说的是 `?R`，一个 schematic 变量，搜索没有键可以找到它，所以它是向前用的规则。
+   写成 `[concept_intro]` 会被拒绝，文案提示 `[concept_extraction]`（3.4 末的那一句草稿）。
+2. 证明里 `assume "domain R"`（交给了包）：`fdc` 对上，产物是带前提的 fact `finite (carrier R) ⟹ field R`；它作为带前提的条目进表（3.1），
+   在这个前提之下用 `field` 的列表激活。目标 `field R` 由它证出，留下条件 `finite (carrier R)`，消条件时当场证。
+3. 声明 `od`：算它的列表时向前用的规则关着，列表里没有 `field` 的东西。登记它的视图规则 `od ?S ⟹ domain (od.domain ?S)` 时向前用的规则开着，
+   `fdc` 做出条目 `od ?S ⟹ finite (carrier (od.domain ?S)) ⟹ field (od.domain ?S)`，存下。`fdc` 若声明在 `od` 之后，声明 `fdc` 时的补全存下同一条。
+4. 证明里 `assume "od S"`：带标记的条目在闸后面，不实例化，`fdc` 什么都看不见。目标 `field (od.domain S)` 仍证得出：
+   它的键是 `od.domain`，照字面对上第 3 步存下的条目，前提 `od S` 在手上，`finite (carrier (od.domain S))` 留作条件。它证得出，但不在手上。
+5. 实例 `x0 : od` 接在 family 成员 `zp : domain` 上，`od.domain x0` 化成 `zp`：激活 `od x0` 把带标记的条目实例化、化成 `domain zp`，
+   它是一个节点（存不存都是）；`fdc` 在那里做出 `finite (carrier zp) ⟹ field zp`，连同它的列表存下。
+   目标 `field (od.domain x0)` 化成 `field zp`，表里有那一条，留下条件 `finite (carrier zp)`。
+6. `fdc` 声明在 `x0` 之后时，声明 `fdc` 的补全在存下的 `domain zp` 上做出同样的东西。
 
 **一次激活里**（各处一样）。对一条放进表的、新的 fact `C t`，`C` 的列表的每一条：
 - 不带标记的条目：照旧；它的结果是一个节点。
@@ -893,12 +898,23 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 不放进表的节点不是新的种类：关系 fact 本来就是节点而从不是条目。
 - 算列表之外，向前用的规则还在两处关着：selector Simpset 里面；落在一条登记的规则自己的变量上的 fact。
 - 声明 concept 时登记的各个视图（2.2）经 `add_system_entries` 进表，那里向前用的规则开着：
-  条目 `ofd ?S ⟹ field (ofd.fin_domain ?S)` 存下，不管 `fd` 声明在 `ofd` 之前（登记时得到）还是之后（声明规则时补上）。
+  条目 `od ?S ⟹ finite (carrier (od.domain ?S)) ⟹ field (od.domain ?S)` 存下，不管 `fdc` 声明在 `od` 之前（登记时得到）还是之后（声明规则时补上）。
 - 层次上的检查（2026-11-28 那版设计的，留着）：一条规则不用在 fact `D′ t` 上，若它的结论是同一个结构项上的 `E t`，而 `E` 就是 `D′` 或 `D′` 的祖先。
   没有它，`fdc: domain R ⟹ finite (carrier R) ⟹ field R` 会在每条 `field t` 上放一条更弱的 `finite (carrier t) ⟹ field t`，并在它之下把 `field` 的整张列表再激活一遍。
 
 **规则声明在它管得到的 fact 之后时，给已存的条目补上它的结果：定了**【作者 2026-12-02 02:51:22 UTC：「那就补」】。
-怎样补代价最低（要不要索引、每条存什么、合并 theory 时怎样）在设计，小组的任务书与报告在 `ai-artifacts/concept_late_rule_completion_2026-12-02/`（不提交）。
+怎样补代价最低，小组的报告回来了（裁判的报告 `ai-artifacts/concept_late_rule_completion_2026-12-02/report.md`，不提交）；它的建议是候选，没有定：
+- 他问的"扫库是不是扫 intro table、能不能用索引加快"：是对 intro table 的 theory 部分走一遍；不用索引。
+  看一条条目的 concept 对不对得上只是一次查表；原先贵的是每条对得上的条目上各做一次完整的拆与激活。建议去掉那份工作，而不是把条目找得更快。
+- 声明一条向前用的引理时，带着它自己的变量、把前提挂在上面，把它拆一次；搜索用得上的结果存成带着引理前提的规则，只存一次
+  【他 2026-12-02 03:03:46 UTC「副本先带着变量做好、存着，不声明进全局」与 02:40:10 UTC「你就增加了一条新的 rule 而已，直接作用就好了」，报告引的】。
+- 之后每条它对得上的存下的条目只做实例化：把引理其余的结果代入、化成形式、存下，不遍历、不激活。
+  fact 登记在引理之后时、theory 开头各 parent 不同时，做的是同一个实例化；theory 开头读各 parent 就知道哪条条目缺哪条引理，不要"记录取交"。
+- 结论是 concept fact、说的就是 concept 前提的那个结构变量的引理（`fdc`；HOL-Algebra 的 `group_comm_groupI`、`cring_fieldI`）：报告建议根本不向前用，
+  由搜索在目标问到结论的 concept 时试它；什么都不存、不补，声明的先后不起作用。代价：它的结论在证明里从不在手上（`simp`、`auto` 经 simproc 够得着，`blast` 不行）。
+  理由的例子：`group_comm_groupI` 若照补全做，每条存下的 `group` 条目上多一条带条件的 `comm_group t`，此后每个 `group t`、`monoid t` 的目标都要为那个交换性条件跑一次 simp。
+- 丢的一种：声明在这条引理之后的 extraction rule 进不了这条引理的结果，登记在两者之后的 fact 上也一样。
+- 它要问他的两件（实例化式的补全改他 2026-11-27 06:04 的一处；`fdc` 这类引理不向前用）并进了下面"迭代小组的结果"，在新的类型层上量过之后问。
 下面三段是此前的设计，定下新的之前不动。
 
 **声明一条向前用的规则时**（补全存下的条目）：
@@ -917,12 +933,12 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   【concept B1 2026-12-01 14:22:40 UTC 的裁定；设计的，没有跑过】。
   它不能是自己的一项 theory 数据：Isabelle 合并一种数据时只看存着这种数据的 parent，只有一个 parent 存着时原样取它的值、不调合并函数
   （`Pure/context.ML` 的 `merge_data`；"声明时补全"的小组读出来的，concept B1 读了同样的几行）。
-  下面的例子里 B 从没写过这种数据，C 会原样拿到 A 的记录，钩子什么都不做，`field zb` 永远做不出来。
+  下面的例子里 B 从没写过这种数据，C 会原样拿到 A 的记录，钩子什么都不做，`finite (carrier zb) ⟹ field zb` 永远做不出来。
   放在 `Static` 里时：存着条目的 parent 都带着记录，参加取交；没有 `Static` 的值的 parent 没有条目，没有东西要补，原样取另一个 parent 的值是对的。
-  例：A 有规则 `fd`，记录 {`fd`}；B 有 `zb`，记录 {}；C 取交得 {}，开头的钩子对每条条目用 `fd`（A 的条目上得到的是已经存着的），再把记录置成 {`fd`}。
+  例：A 有规则 `fdc`，记录 {`fdc`}；B 有 `zb`，记录 {}；C 取交得 {}，开头的钩子对每条条目用 `fdc`（A 的条目上得到的是已经存着的），再把记录置成 {`fdc`}。
   先例：Isabelle 的 `Plugin`，与内核在 `Theory.at_begin` 里补全 class relation 的做法。
-- 不在合并时补的话：C 导入 A（规则 `fd`）与 B（实例 `zb : fin_domain`）；`field zb` 在哪个 parent 里都没有存下，
-  C 里的目标 `field zb` 证不出，除非用户把 `fin_domain zb` 再交给包一次（遍历的根总是做那一批向前用的规则，上面）
+- 不在合并时补的话：C 导入 A（规则 `fdc`）与 B（实例 `zb : domain`）；`finite (carrier zb) ⟹ field zb` 在哪个 parent 里都没有存下，
+  C 里的目标 `field zb` 证不出，除非用户把 `domain zb` 再交给包一次（遍历的根总是做那一批向前用的规则，上面）
   【那份报告的例子用的是一条结论以常量开头的规则，它现在只作 `[concept_intro]`；concept B2 换成了这一条，论证的】。
 
 **结果随声明的次序变不变**。自己会停、没有碰到上限的运行：不变，下面头四种除外。碰到上限或有循环被剪时：可以变。哪里都不会存下错的 fact。
@@ -946,11 +962,13 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 - 每个 theory 开头的钩子：各 parent 一致时便宜；parent 的向前规则不同时，等于为每个 parent 的条目各做一次声明的工作。`Static` 里多一份记录。
 - 上面随次序变的各种。
 - 第二个小组点出的三条【它的报告 8.4，论证的；没有请他批】：
-  - 没有带向前规则的遍历跑过的地方，`fd` 这种规则的结论证不出：前提之下化成形式时与 selector Simpset 里面（向前用的规则在那里关着）；
+  这三条在它的报告里是用 `fd: fin_domain R ⟹ field R` 讲的；`fd` 现在登记成 entailment，下面换成向前用的 `fdc` 来讲【concept B2】。
+  - 没有带向前规则的遍历跑过的地方，`fdc` 这种规则的结论证不出：前提之下化成形式时与 selector Simpset 里面（向前用的规则在那里关着）；
     被 theory 层上限拦下的工作，在"接着做被拦下的工作"（3.3 第 4 项）做出来之前。
-  - 带条件的产物（`cring ?R ⟹ maximal ?I ?R ⟹ field (quot ?R ?I)`，由 `fd` 在一条 `[concept_intro]` 规则登记时做出）把那些条件直接记成 `field` 的条件，
-    `fin_domain` 到 `field` 的那一步不计进 leap；带条件的方案的排序因此可以与他的「每一个 gap 都是一个 leap」（搜索计划）有出入。
-  - xOF 不会用一条 `fin_domain` 的 fact 去填 `field` 的前提；用户写 `[OF fd[OF h]]`。
+  - 带条件的产物（一条结论是 `domain (quot ?R ?I)` 的 `[concept_intro]` 规则登记时，`fdc` 在它的结论上做出一条结论是 `field (quot ?R ?I)` 的条目）
+    把规则的那些条件直接记成 `field` 的条件，`domain` 到 `field` 的那一步不计进 leap；
+    带条件的方案的排序因此可以与他的「每一个 gap 都是一个 leap」（搜索计划）有出入。
+  - xOF 不会用一条 `domain` 的 fact 去填 `field` 的前提；用户写 `[OF fdc[OF h fin]]`。
 - 把向前用的规则收窄到"倒着用不了的引理"让用户少得到的（第一个小组的报告 5.4）。
   这一收窄放宽了他 2026-11-29 06:25:09 UTC 的「停机检查尽力而为但不能牺牲功能」（那份报告 5.2）；"这是放宽那一句"对他说了（2026-12-01 14:01:12 UTC），他没有另说。
   - 结论以常量开头的引理从不给出手上的 fact：它的结论不是 `blast`、`auto` 的 safe introduction rule；用户要它在手上时，把它陈述出来并标 `[extract_concepts]`。
