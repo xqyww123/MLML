@@ -645,6 +645,9 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      - Isabelle 的线性算术两样都登记：simproc `fast_arith`（`HOL/Int.thy`）与 solver `lin_arith`（`HOL/Tools/lin_arith.ML`）。
    - 现状：用户的 simpset 里留 simproc，依据是上面量到的损失，他可以推翻。selector Simpset 那一处没有定：
      concept B2 2026-12-03 请 concept B1 在一份拷贝上把它换成 solver、跑全部测试，结果出来带着建议报他。
+     跑过的【concept B1 2026-12-03，拷贝 `ai-artifacts/concept_B_prototype/port/abuse/concept_solver`，不提交】：各套测试结果都不变，
+     P7 探针两种登记的输出除了四处时间之外逐行相同。这还说明不了什么：这些测试里 `concept_condition` 被调到多少次没有数过；
+     它排了一次计数的运行（两种登记、每套测试，每次调用记下结果是证掉、没证掉还是带变量）。
 9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
    它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题。

@@ -571,7 +571,8 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
      他定了的是另一半：包给满足三个条件的 header 假设加一条 simp 规则（3.6）。
    - 3.6 的检查对合并小组设计的三处改动与补的三处（3.6"检查"）。
    - 3.6 第 1 步的范围：两个模式下都报错的只有结论自己、或只隔着 `∀` 的那条 concept fact，结构是结论自己的 `∀` 绑定的也在内；
-     隔着 `⟶` 或 `∀x∈A` 的照两个模式。检查的代码评审的裁决第 2 条把这一处交给他定；concept B1 在跑裁决点名的三例。
+     隔着 `⟶` 或 `∀x∈A` 的照两个模式。检查的代码评审的裁决第 2 条把这一处交给他定；裁决点名的三例 concept B1 跑过了（3.6"证明得了"一段）：
+     隔着 `∀x∈A` 的规则确实让今天的目标证出，隔着 `⟶` 的在那三例里没有给出东西。
    - 3.6 的那一遍里，量词之下的子项怎样算"第一个前提的子项"（3.6"检查"第 4 步；裁决的 S5 交给他定）。
    - 3.6 的文案里不是他逐字批的三处：查出不止一个项时的复数句；结构是结论自己的 `∀` 绑定时的那一句；方括号之外不加反引号。
 
@@ -1212,11 +1213,16 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     结构被结论的 `∀` 绑定的一例 concept B1 跑过：`sg J G ⟹ ∀K. group K`，`corner4/head2.out`，声明不报什么，没有条目，`concept_fact` 与 `simp` 都证不出】。
     第一个前提是 concept fact 的要等向前用的规则做出来才跑得了。
     **隔着 `⟶` 或 `∀x∈A` 的不在这一种里**：有别的规则去接 `⟶` 或 `∀x∈A` 的产物时，产物给得出东西
-    【同一份裁决，论证的；concept B1 在跑它点名的三例】：
-    - `fam ?F ?I ⟹ isos ?F ?K ?I ⟹ ∀i∈?I. group (?K i)` 的产物是一条关系，另一条规则 `∀i∈?I. group (?F i) ⟹ group (DirProd ?I ?F)` 接得住它，
-      存下 `isos F ?K I ⟹ group (DirProd I ?K)`。
-    - `grs ?S ⟹ ∀K∈?S. group K`（"`?S` 是一族群"）的产物 `∀K∈S. group K` 进查找表，证得掉条件 `∀i∈S. group i`。
-    所以它们的拒绝证明不了不是误杀，照两个模式。那三例若跑出来什么都存不下、用不上，这一段再改回去。
+    【同一份裁决论证的；concept B1 2026-12-03 跑了它点名的三例，在没有检查的代码上，各一次，
+    `ai-artifacts/concept_B_prototype/port/corner7/Head6.thy` 与 `corner4/Head5.thy`，不提交】：
+    - `fam ?F ?I ⟹ isos ?F ?K ?I ⟹ ∀i∈?I. group (?K i)` 的产物是一条关系，另一条规则 `B: ∀i∈?I. group (?F i) ⟹ group (DirProd ?I ?F)` 接得住它：
+      交过来 `fam F0 I0` 之后存下 `isos F0 ?K I0 ⟹ group (DirProd I0 ?K)`，`concept_fact` 与 `simp` 证出 `group (DirProd I0 K0)`；只有 `B` 时什么都没有。
+      配一条检查接受的规则（结论里是 `ring.add`）时同样：存下 `⟦isosr F1 ?K I0; ?i ∈ I0⟧ ⟹ comm_group (ring.add (?K ?i))`，目标证出。
+    - `grs ?S ⟹ ∀K∈?S. group K`（"`?S` 是一族群"）配上作 `[concept_intro]` 的 `B`：交过来 `grs S0` 之后 `Ball S0 group` 进查找表，
+      `concept_fact` 与 `simp` 证出 `group (DirProd S0 (λK. K))`；只有 `B` 时证不出。
+    - 同样的结论写成 `∀i. i ∈ ?I ⟶ …`、`∀K. K ∈ ?S ⟶ …` 时：这三例里产物进了查找表（`?x ∈ S0 ⟶ group ?x`），但目标没有证出，条目也没有存下。
+    所以隔着 `∀x∈A` 的，拒绝会丢掉今天证得出的目标，不是误杀就证明不了，照两个模式。
+    隔着 `⟶` 的在这三例里什么都没给出；三个例子不是证明，它也留在照两个模式的一边。
 - **证明不了、照两个模式的**：检查不接受的其余一切引理。例如下面三种：
   - 第一个前提不是 concept fact 的。它今天就是向前用的，拒绝它会丢目标。例：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；
     结论里有第一个前提没有的变量的 `incl_subgroup: subgroup ?J ?G ⟹ subgroup ?I (sub ?G ?J) ⟹ subgroup ?I ?G`；
