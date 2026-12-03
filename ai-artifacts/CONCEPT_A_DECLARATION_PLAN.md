@@ -134,9 +134,14 @@ concept ('a, 'b) C = "'a Base"
   - 对一条关系，它就是 `[simp]` 生成的那一条。对一条等式不同：`≡ True` 只证这条等式本身，不拿它去改写别的项。
   - 包只加这一条 simp 规则，不给 header 假设自动加 `[intro]`；要 intro 规则的人自己在假设上写 `[intro]`
     【已定，作者 2026-12-03 02:15:04 UTC 在同一个会话里：「同意」，答的是「不自动加 `[intro]`，同意吗？」；转录里核过】。
-  - 还没有实现（在 `concept_package.ML` 里，随去掉 record extension 的那次改动一起做）。实现时要跑、concept B1 列出而没有跑过的四种：
-    写的人自己又在同一条假设上标了 `[simp]`（包不该因此让用户看到"重复的规则"）；假设是一条等式；假设的头是全称量词或有界量词；实例的字段被 selector Simpset 改写之后，规则的左边对不上。
-    其中哪一种说明这两个条件不够，回去报作者，不自己收窄。
+  - 实现在 `concept_package.ML` 的 `define` 里：对每条导出后只有 `C ?S` 一个前提、结论又不是 concept fact（`Concept.is_concept_prop`）的假设，把 `C ?S ⟹ 假设 ≡ True` 加进 theory 的 simpset。
+    在副本 `noext_derived/` 里写了、测了、做了变异（`Command_Test` 末节，`derived23.log`）；没有经代码评审，没有并入工作副本。
+  - concept B1 列出而没有跑过的四种，跑的结果，都不要求改那两个条件：
+    - 写的人自己又在同一条假设上标了 `[simp]`：两条规则相同，simplifier 本来要印 `Ignoring duplicate rewrite rule`；包的那一条加在不印警告的上下文上，用户看不到这句（去掉这一点的变异体印出这句，被测试抓到）。
+    - 假设是一条等式（`mult one one = one`）：simp 证得出这条等式本身；`P (mult one one) ⟹ P one` 证不出，即没有拿它改写。
+    - 假设的头是全称量词或有界量词（`∀x. x ∈ sel ⟶ x ∈ carrier`、`∀x∈sel. mult x one ∈ carrier`）：simp 都证得出。
+    - 实例的字段被 selector Simpset 改写之后规则的左边对不上：证实了，`rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出；与自己写 `[simp]` 时相同，作者定这一条时已被告知。
+  - 没有跑、两个条件也不排除的一种：假设里根本不出现结构（如 `(0::nat) < 1`），规则的 `?S` 只在前提里。这样的假设写在 header 里没有意义，没有为它加条件。
 - **激活列表**【已定，作者 2026-11-20 15:43 对 concept B；2026-11-20 16:45 UTC 改写本条】：
   声明 concept 时，把 header 里的 concept 假设拆开得到的 concept fact 记成这个 concept 的激活列表。
   一条 concept fact `X t` 进 intro table 时（上下文里的 assumption destruction，以及声明 `concept_instance` 时），把列表对 `t` 实例化、化简，结果也放进 intro table。
