@@ -392,6 +392,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
 `making_form`、`replaced_simpset`、`contextual_simpset`、`trace`、`restoring`、`with_restoring`；`selector_rewrite`、`selector_conv`、`selector_simp_tac`、`selector_simplify`、`map_selector_simpset`、`may_rewrite`；
 `closing_simpset`、`selector_simp_step_limit`、`condition_solver_step_limit`、`put_closing_simpset`、`closing_rewrite`；`holds`、`plural`、`commas_and`；`extra_type_variables`、`substitute`。
+新添一项 `selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
 
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
