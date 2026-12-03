@@ -1071,7 +1071,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
      - `t` 是第一个前提没有的变量，或这样一个变量作用在参数上（`?h (one ?G)` 而 `?h` 不在第一个前提里）：查出，列的是这个变量【后一半 concept B2 补】。
      - `t` 是字段作用在它的结构之外还有别的参数上（`mult ?G ?x ?y`），或是一个 λ 抽象：查出。
      - `t` 的头是别的常量：它是造出来的项，查出（`sub ?G ?H`、`normalizer ?G ?H`、`?h ` carrier ?G`；含被绑定的变量的 `i + 1` 也是）。
-     查出的子项不再往里走。文案里列的就是这些查出的子项，照书写的次序。
+     查出的子项不再往里走。文案只说查出的是项还是变量、各一个还是几个，不把它们列出来（下面"文案草稿"）。
   5. 什么都没查出：这一遍通过。
 - 例（合并小组设计 1.3 的表照三种结论改过；论证的，没有跑过）：
   - 接受：`normal ?N ?G ⟹ group ?G`；`normal ?N ?G ⟹ subgroup ?N ?G`；`ideal ?I ?R ⟹ normal ?I (ring.add ?R)`；`bspec`、`mp`、`sub ?C ?H ?G ⟹ ?C ?H`；
@@ -1230,41 +1230,40 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   要告诉用户的：concept 的文档写明 header 里的关系假设要标 `[simp]`；TAT 迁移出的 concept 照此标（`CONCEPT_TAT_NOTES.md` 第 25 节）。
   没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把 header 的每条陈述交给包；为原子陈述加激活列表的项。
 
-**文案草稿，没有批**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。规则本身不印，只印查出的子项与提示要用的那条结论（3.4）】：
+**文案草稿**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。他 2026-12-03 01:40:13 UTC 批了两种第一句、改了一种第二句，原话在各条里；别的没有批】：
 - 报警与报错是同一句，只差一个词：flex mode 的报警写 `should not have`，strict mode 的报错写 `cannot have`（与 3.4 已批的九句同一种句式）。
   理由：flex mode 下这条规则登记了，说 `cannot` 不是实情。下面各句写的是报警的样子。
 - 每条文案两句：第一句说查出了什么，第二句说更合适的办法。规则只有一个前提时 `its first premise` 换成 `its premise`。
-- 第一句，那一遍查出了东西时。查出的子项照书写的次序列在冒号后面，用 `Concept_Type.commas_and` 连接；
-  冒号前面的名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种：
-  - 查出一个项（造出来的项、字段作用在别的参数上、λ 抽象，都叫 term）：
-    `A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain: "sub ?G ?H"`
-  - 几个：`… containing terms that its first premise does not contain: "sub ?G ?H" and "normalizer ?G ?H"`
-  - 一个变量：`… containing a variable that its first premise does not contain: ?I`
-  - 几个变量：`… containing variables that its first premise does not contain: ?I and ?K`
-  - 变量与项都有：`… containing a variable and a term that its first premise does not contain: ?g and "λx. ?f x ⊗ ?g x"`；
-    项先出现时是 `… containing a term and a variable that …: "sub ?G ?H" and ?I`
-- 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）：
+- 第一句，那一遍查出了东西时【已批：他 01:40:13 UTC「1. 批准。此时不需要重复 the term. 直接 "A concept_extraction rule should not have a conclusion
+  containing a term that its first premise does not contain."」】。查出的子项不列出来：
+  `A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain`
+  - 他批的是查出一个项的样子（造出来的项、字段作用在别的参数上、λ 抽象，都叫 term）。
+  - 查出别的东西时的名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种：`terms`、`a variable`、`variables`、
+    `a variable and a term`、`a term and a variable` 等。这几种变体也不列查出的东西，是 concept B2 的读法【2026-12-03 回他时说了，等他说对不对】。
+- 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）
+  【已批：他 01:40:13 UTC「2. 批准」】：
   `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
 - 第二句，两种里取一种：
-  - 提示 `concept_intro` 时：`Declare your rule concept_intro, which proves "group (sub ?G ?H)" whenever a goal needs it`
-  - 提示 Isabelle 自己的办法时：`Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
+  - 提示 `concept_intro` 时【他 01:40:13 UTC：「3. Declare your rule `[concept_intro]`. 就够了不需要后面的解释，但第二句完整的是怎样的？
+    就只有 "Declare your rule concept_intro"？」】：`Declare your rule concept_intro`，后面不再跟解释。
+    attribute 的名字印不印方括号没有定：他这句话里两种写法都有；已批的各句里 `concept_extraction`、`concept_intro` 都不带方括号。回他时问了。
+  - 提示 Isabelle 自己的办法时【没有批】：`Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
   提示 Isabelle 自己的办法的这一句不再细分【concept B2】：说得更具体的句子在有些引理上是错的。等式标了 `simp` 是拿它改写，不是证它；
   有前提的变量不在结论里的引理，simp 只在自己的前提里恰有一条对得上时才给得了那个变量值；
   同态的像那一条在 simp 改写了 `carrier` 的实例上标 `simp` 也对不上，要 `OF`。
-- 拼起来的三个例子（印出来各是一行，两句之间一个句号，行末没有句号）：
-  - `sg_group`：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain: "sub ?G ?H".`
-    接着 `Declare your rule concept_intro, which proves "group (sub ?G ?H)" whenever a goal needs it`
-  - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，项是 `"normalizer ?G ?H"`；
+- 拼起来的两个例子（印出来各是一行，两句之间一个句号，行末没有句号）：
+  - `sg_group`：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain. Declare your rule concept_intro`
+  - `subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`：第一句同上，
     第二句 `Use your rule as an ordinary lemma instead: declare it simp, or use it by its name with the attribute OF`
-  - `incl_subgroup`：`… containing a variable that its first premise does not contain: ?I.` 接着同一句 `Use your rule as an ordinary lemma instead: …`
-- 两个模式下都报错的那一种（结论或它打开到头的那条 concept fact，结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
+- 两个模式下都报错的那一种【没有批】（结论或它打开到头的那条 concept fact，结构项头上的变量不在第一个前提里），写 `cannot have`，后面加一句出路：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
   （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
 - strict mode 的报错里不提 `concept_strict` 这个 option【concept B2 的建议，没有批】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **没有定的**：
-1. 上面的文案草稿，逐句由他批。连同两件：strict mode 的报错里提不提 `concept_strict`；3.4 第 4 句的后半句在向前用规则做出来之前删不删。
+1. 上面的文案里没有批的：第一句的几种变体列不列查出的东西；attribute 的名字印不印方括号；提示 Isabelle 自己的办法的那一句；
+   两个模式下都报错的那一句。连同两件：strict mode 的报错里提不提 `concept_strict`；3.4 第 4 句的后半句在向前用规则做出来之前删不删。
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
