@@ -141,7 +141,12 @@ concept ('a, 'b) C = "'a Base"
     - 假设是一条等式（`mult one one = one`）：simp 证得出这条等式本身；`P (mult one one) ⟹ P one` 证不出，即没有拿它改写。
     - 假设的头是全称量词或有界量词（`∀x. x ∈ sel ⟶ x ∈ carrier`、`∀x∈sel. mult x one ∈ carrier`）：simp 都证得出。
     - 实例的字段被 selector Simpset 改写之后规则的左边对不上：证实了，`rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出；与自己写 `[simp]` 时相同，作者定这一条时已被告知。
-  - 没有跑、两个条件也不排除的一种：假设里根本不出现结构（如 `(0::nat) < 1`），规则的 `?S` 只在前提里。这样的假设写在 header 里没有意义，没有为它加条件。
+  - 两个条件不排除、**等作者答复**的一种：假设里不出现结构，规则的 `?S` 只在前提里。例：`concept 'a fz = c :: "'a set" + assumes fu: "finite (UNIV :: 'a set)"`，只说类型的一句话，
+    规则是 `fz ?S ⟹ finite (UNIV :: ?'a set) ≡ True`，左边对得上任何类型的 `finite UNIV`。
+    concept B1 2026-12-03 跑了（它的 `port/corner6/Type_Only.thy`，一次运行，41 次取中位数）：它有用（有 `fz X` 作前提时 `finite (UNIV :: 'a set)` 证得出，没有这条规则证不出）；
+    代价落在与 `fz` 无关的目标上（`finite (UNIV :: 'b set)` 由 149 微秒变 507，`finite (UNIV :: nat set)` 由 154 变 217），每个这样的 concept 多一条；假设里有结构的规则在这些目标上不花时间。
+    concept B1 向作者提第三个条件"结构出现在这句话里"，要另一种的人自己写 `[simp]`。作者答复之前副本里的代码不动（现在对这种假设也加规则）。
+    concept A1 此前在这里写过"这样的假设写在 header 里没有意义"，是错的。
 - **激活列表**【已定，作者 2026-11-20 15:43 对 concept B；2026-11-20 16:45 UTC 改写本条】：
   声明 concept 时，把 header 里的 concept 假设拆开得到的 concept fact 记成这个 concept 的激活列表。
   一条 concept fact `X t` 进 intro table 时（上下文里的 assumption destruction，以及声明 `concept_instance` 时），把列表对 `t` 实例化、化简，结果也放进 intro table。
