@@ -576,7 +576,7 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
      隔着 `⟶` 或 `∀x∈A` 的照两个模式。检查的代码评审的裁决第 2 条把这一处交给他定；裁决点名的三例 concept B1 跑过了（3.6"证明得了"一段）：
      隔着 `∀x∈A` 的规则确实让今天的目标证出，隔着 `⟶` 的在那三例里没有给出东西。
    - 3.6 的那一遍里，量词之下的子项怎样算"第一个前提的子项"（3.6"检查"第 4 步；裁决的 S5 交给他定）。
-   - 3.6 的文案里不是他逐字批的三处：查出不止一个项时的复数句；结构是结论自己的 `∀` 绑定时的那一句；方括号之外不加反引号。
+   - 3.6 的文案里不是他逐字批的两处：查出不止一个项时的复数句；方括号之外不加反引号。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
 
@@ -1154,19 +1154,21 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     人把某条引理再声明成向前用，要先切回 flex mode，换一句报警【本会话 12:25:38 UTC 对他说了】。
   - 建在迁移库上的人默认在 strict mode 下，自己标错时读到的是报错；`TAT_Std` 导入 `Concept` 给不用 concept 的 forest 带来多少开销，没有量过
     【评审的裁判指出；本会话 13:28:57 UTC 报给了他】。
-- TAT 保证每个 forest theory 都在 strict mode 下，不论它导入什么：除了 `TAT_Std` 里那一句，TAT 写头部的那一处代码在每个 forest theory 的
-  `begin` 之后写一句打开 strict mode 的声明【concept B2 定，在作者的委托下（原话在下面"各类引理的待遇"）；评审的裁判建议相同，是它的第二问】。
+- TAT 保证每个 forest theory 都在 strict mode 下，不论它导入什么【要求是 concept B2 定的，在作者的委托下（原话在下面"各类引理的待遇"）；
+  评审的裁判建议相同，是它的第二问】。怎样做到归 TAT concept
+  【作者 2026-12-03 05:00:48 UTC：「这个你交给 TAT concept agent 去做。我建议用 begin_theory 等 hooks 设置」；concept B2 当天转给了它】。
   依据是他 12:24:13 的"在 TAT 中是报错且拒绝"与 12:27:17 的「2. 那肯定是 strict 啊！…」：TAT 的 theory 不许因为导入了什么而落到 flex mode。
   起因【本会话核过 `Pure/context.ML`、`Pure/config.ML` 与 TAT 的 `model.py`】：Isabelle 算一个 theory 的 parent 时丢掉被别的导入包含的导入；
   一个 configuration option 在合并时取第一个 parent 明写的值。所以只靠 `TAT_Std` 里那一句，一个 forest theory 的第一个或唯一的 parent 是
   一个人写的、明写了 flex mode、建在迁移库上的 theory 时，它就是 flex mode，工具标错的引理只得一句报警。
-  这一行 agent 写不了也删不掉（裁判读的 TAT 文档，本会话没有核）。它字面上超出他说的「在 boost strap theory 上设」。
-  定下的是"每个 forest theory 都在 strict mode 下"这个要求；"`begin` 之后写一句"这个办法 TAT 今天做不了
-  【会话 TAT concept 2026-12-02 读 TAT 的代码：forest theory 的头部是一整段、到 `begin` 为止，写出的文件与求值用的是同一段，`begin` 之后没有位置；
-  要一个新的 framework 机制，让 plugin 声明一行、既写进文件又在头部求值之后生效】。
-  它是 TAT 的一项设计，由 TAT concept 在它的会话里报给作者；`TAT_Std` 里那一句不受影响。
-  不采用的：`TAT_Std` 挂一个在它下面每个 theory 开头都设 strict mode 的钩子（人写的"切回 flex mode"就只在写它的那一个 theory 里有效，与 Isabelle 别的选项都不一样）。
-- 选项的名字由本会话草拟【12:27:17 UTC：「3. 请你草拟」】：布尔选项 `concept_strict`，默认 `false`。他没有单独批过这个名字。
+  此前想的办法是 TAT 在每个 forest theory 的 `begin` 之后写一句声明；TAT 今天做不了
+  【会话 TAT concept 2026-12-02 读 TAT 的代码：forest theory 的头部是一整段、到 `begin` 为止，写出的文件与求值用的是同一段，`begin` 之后没有位置】。
+  他建议的办法是 theory 开头的钩子。它要顾到的一处【concept B2 转给 TAT concept 的】：钩子若挂在 `TAT_Std` 上、对它下面每个 theory 都设 strict mode，
+  人写的 theory 里"切回 flex mode"的声明就只在写它的那一个 theory 里有效，导入它的人写的 theory 又回到 strict mode，与 Isabelle 别的选项不一样；
+  钩子只对 forest theory 动手就没有这件事。`TAT_Std` 里那一句不受影响。
+- 选项的名字：布尔选项 `concept_strict_mode`，默认 `false`（flex mode）；`declare [[concept_strict_mode]]` 切到 strict mode
+  【已定：他 2026-12-03 05:00:48 UTC，对本会话草拟的 `concept_strict`：「2 批准，但建议叫 concept_strict_mode」；
+  草拟是他 2026-12-02 12:27:17 UTC 交的：「3. 请你草拟」】。
 - 给 TAT 留的接口：他说的是这个 option。合并小组设计里给工具用的那个导出函数（对一条引理答出检查的结论：该标哪个 attribute，或都不合适；连同文案）照留
   【concept B2；12:25:38 UTC 对他说了"照留，它就是给 TAT 留的接口的另一半"，他没有另说】。
 
@@ -1312,8 +1314,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把每条 header 假设交给包；为原子的 header 假设加激活列表的项。
 
 **文案草稿**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。他 2026-12-03 01:40:13 与 01:45:54 UTC 批了两种第一句、两种第二句、
-两个模式下都报错的那一句，原话在各条里。不是他逐字批的有三处，各条里标着，列在 3.3 第 5 项：查出不止一个项时的复数句；
-结构是结论自己的 `∀` 绑定时的那一句；方括号之外不加反引号】：
+两个模式下都报错的那一句，05:00:48 UTC 批了结构是结论自己的 `∀` 绑定时的那一句，原话在各条里。
+不是他逐字批的有两处，各条里标着，列在 3.3 第 5 项：查出不止一个项时的复数句；方括号之外不加反引号】：
 - 报警与报错是同一句，只差一个词：flex mode 的报警写 `should not have`，strict mode 的报错写 `cannot have`（与 3.4 已批的九句同一种句式）。
   理由：flex mode 下这条规则登记了，说 `cannot` 不是实情。下面各句写的是报警的样子。
 - 每条文案两句：第一句说查出了什么，第二句说更合适的办法。规则只有一个前提时 `its first premise` 换成 `its premise`。
@@ -1347,12 +1349,12 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
   （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
   这个变量是结论自己的 `∀` 绑定的时候，没有名字可印，也没有前提可挪：第一句到 `first premise` 为止，第二句换成"当普通的引理用"那一句
-  【concept B2 拼的草稿，两半各是他批过的句子，拼成的这一句他没有见过；裁决把这一句交给他批（3.3 第 5 项）】：
+  【已批：他 2026-12-03 05:00:48 UTC，对这一句：「1 批准」；concept B2 拼的，两半各是他此前批过的句子】：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise. Use your rule as an ordinary lemma instead:`
   `declare it [simp], or use it by its name with the attribute OF`（印成一行）
   规则只有一个前提时（`sg ?J ?G ⟹ ∀K. group K`），这一句里的 `the first premise` 换成 `the premise`，照 3.4 的规矩。
   带 `?K` 的那一句用不着这一条：`?K` 是后面某个前提的变量，规则至少两个前提。
-- strict mode 的报错里不提 `concept_strict` 这个 option【他 01:45:54 UTC：「赞同strict mode 的报错里提不提选项 concept_strict」，
+- strict mode 的报错里不提 `concept_strict_mode` 这个 option（那时的草稿名是 `concept_strict`）【他 01:45:54 UTC：「赞同strict mode 的报错里提不提选项 concept_strict」，
   concept B2 读作赞同它"不提"的建议，回他时说了这个读法】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
@@ -1363,7 +1365,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
 
 **没有定的**（各项的编号不改，定了的留一行）：
-1. （文案：见上面"文案草稿"；不是他逐字批的三处列在 3.3 第 5 项。）
+1. （文案：见上面"文案草稿"；不是他逐字批的两处列在 3.3 第 5 项。）
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
@@ -1406,7 +1408,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 7. 结论自己的 `∀` 绑定的变量当结构的规则，**要作者确认**（3.3 第 5 项；裁决第 2 条把它与第 1 步的范围一起交给他定）：
    只隔着 `∀` 的（`sg ?J ?G ⟹ ∀K. group K`）在"两个模式下都报错"的那一种里【concept B2 定，照他的原则；concept B1 跑过这一例：声明不报什么，没有条目】；
    隔着 `⟶` 或 `∀x∈A` 的（`grs ?S ⟹ ∀K∈?S. group K`）不在，那一遍接受它（上面"证明得了"一段）。
-   文案在"文案草稿"里，是 concept B2 拼的草稿，等他批；被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
+   文案在"文案草稿"里，他 2026-12-03 05:00:48 UTC 批了（问他时写明了这种引理两个模式下都报错）；
+   被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
 8. "包不另存结论是关系的定理"丢掉的那一种功能要不要补（前提里有结论没有的变量的关系引理，上面那一段末条）。**没有定；归 concept B2，等条件计划第 8 节第 7 项的设计。**
    - 数过了【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/count/`（`count.out`、`count_list.out`），Isabelle2026 的 HOL-Algebra，不提交】：
      7667 条定理里，结论是关系（HOL-Algebra 的常量作用在两个以上参数上、类型是 `bool`）而且有前提的 1089 条；其中前提里有结论没有的变量的 185 条。

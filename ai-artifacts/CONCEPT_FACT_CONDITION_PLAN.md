@@ -173,7 +173,9 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 `closing = {solver: Simplifier.solver, bound: int option}`。
 - 每个调用点两格都明写，没有默认值
   【作者 2026-11-28 11:15 UTC：「默认值是什么？为什么这个参数有默认值？你是在说某种特定调用下的默认值吗？」】。
-- 它是给调用搜索的 ML 代码的；Isar 层没有选 solver 的写法。这一条是本会话与 concept A1 定的，在第 8 节"要作者确认的"里。
+- 它是给调用搜索的 ML 代码的；Isar 层没有选 solver 的写法，也不加
+  【已定：作者 2026-12-03 05:00:48 UTC：「"应当允许用户任意配置 the condition solver" 此处我说的是 ML 层用户。对于 Isar 用户，我们把各方面设置好。
+  不需要 Isar 用户来决定 concept_fact_condition_solver／the concept_fact simproc 就是我说的一个用户。」】。
 - 类型用 Isabelle 自己的 `Simplifier.solver`【作者 2026-11-29 06:12:18 UTC：「交给你自决了」；concept B2 定】；
   要用的 `solver_name`、`eq_solver` 经 generic_mksimps 导出。
 - `bound` 是 simplifier 的步数上限（4.5）：给了就在 `Simp_Steps.limited` 之下跑；`NONE` 是不设。
@@ -579,8 +581,6 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 要作者确认的（会话定了或对他说了，他没有明说同意）：
 - 本包自己算形式或样子的两处只把假设下来的前提告诉搜索，不拆（第 2 节）。concept B1 定的，依据他 11:34:23 UTC 同一条里的
   「求你有一点主动性，不要把一切都推给我，求你自己多想一想」；它已把这一句报给他。
-- condition solver 的配置只在 ML 层，Isar 层没有选 solver 的写法（4.1）。他 2026-11-29 05:15:30 UTC 要的是"用户任意配置"；
-  本会话 06:09 UTC 问他"用户"指谁，他 06:12:18 UTC 答「我看不懂你的问题」；本会话读作 ML 层的调用者。Isar 层的写法以后可以再加，不改现在的东西。
 - 钩子交来的 concept fact 也不进查找表（4.3）。
 - `simp add: facts` 的语义下对不上的两种情形，与结果随上下文的 fact、随语句的先后变（第 6 节）。
 - 钩子化简一条 fact 时启动的搜索，读得到已经在手上的别的 fact；同一个 `assume` 里靠后的也看得见靠前的
