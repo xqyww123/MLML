@@ -366,7 +366,8 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
   - 扣过规则的节点不记进"走过第一阶段的命题的集合"。
   - 一次遍历的根上，即使表里已有一模一样的条目，也做那一批向前用的规则；别的节点照旧跳过（"那条条目已经得到过它们"）。
 - **声明一条向前用的规则时的检查**：第一个前提是 concept fact 的定理，只在 `[concept_intro]` 收不下它时才是向前用的规则（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5 的判据）；
-  `check_extraction` 的其余各条拒绝照旧，另加一处新的拒绝。文案是草稿，没有批（那份文件 3.4）。
+  `check_extraction` 的其余各条拒绝照旧，另加的那一处现在是那份文件 3.6 的检查（flex mode 下报警、strict mode 下报错；证明得了的两个模式下都报错）。
+  它的文案作者批了（那份文件 3.6"文案草稿"：2026-12-03 01:40:13、01:45:54、05:00:48 UTC）；3.4 里只剩 `[concept_intro]` 的一句草稿没有批。
 - **例**：`hd: grp G ⟹ has_derived G`，`has_derived` 的定义给出 `grp (derived \<S>)`（`derived` 是普通的常量），`assume "grp G"` 并交给了包。
   - 得到 `has_derived G`；它的列表给出 `grp (derived G)`。
   - 在 `grp (derived G)` 上 `hd` 要再用一次。这一段（`hd`，再是列表的那条条目）合成 `grp ?G ⟹ grp (derived ?G)`，三个条件都成立；
@@ -424,15 +425,31 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
    这个数法提交了（`96e1a22`）。在动的：本文件里的条数与时间要重量；默认值等新的类型层上量到的时间定（第 4 节）。
 2. **撞上限时的提示：文字定了（第 7 节），trace 下那两处第一行的文字他 2026-12-02 02:34:53 UTC 也批了（第 7 节 (a)、(b)）。**
    - 长稿里的细节（一直在造新 fact 的规则那一行；被拦下的那条链）不印，开着 `concept_extraction_trace` 时也不印；默认只印那一行
-     【concept B1 2026-12-02 定，在同一句委托下：作者 2026-11-30 15:54:48 UTC「这个交给你自决了」；这一处还没有报给他】。
+     【concept B1 2026-12-02 定，在同一句委托下：作者 2026-11-30 15:54:48 UTC「这个交给你自决了」；
+     它 2026-12-02 04:02:06 UTC 报给了他（"有一处决定欠你一句报告…你若想要，告诉我"），他没有答。
+     它丢掉的是他 2026-11-29 06:25:09 UTC 要的那种提示（哪些规则在哪些项上不停）；他半分钟后又说「如果有了停机探测机制，能帮助用户 debug 我觉得也够了」。
+     concept B2 2026-12-03 把这一处讲给他，他 08:04:56 UTC：「交给你自决」；concept B2 定：照 concept B1 的，不印
+     （查得出的循环已把那一圈印在 warning 里；印回来要新的文案与每个节点一份只为 trace 的记录）。有真实的例子显示用户找不出是哪条规则时重看】。
      开着 trace 时，第 7 节 (a) 那一段列出被拦下的东西（`not taken further:`、`without its further work:`、`instance not taken apart:`）。
      不印的理由：要印一直在造新 fact 的规则连同一条示例的链，得为每个节点记下是什么造了它，这份记录只有 trace 用。
    - 提示说"缺的 concept fact 用 attribute `extract_concepts` 证出来"，与"被上限拦下的登记在证明里补不回来"（`CONCEPT_FACT_ENTRY_PLAN.md` 3.3 第 4 项）不矛盾：
      那一项说的是把登记过的那条 fact 自己再交一遍会被存下的条目挡住；一条表里没有的 concept fact 交给包，照常进表、激活【concept B1 的读法，措辞是本会话的】。
-3. **选项 `concept_extraction_limit` 的文档：定了。** concept B1 2026-12-02 定，在作者 2026-11-26 05:43:13 UTC 的委托下（与测试、文档相关的它可以自决）；
-   全文与委托的原话在 `CONCEPT_B_FACT_PLAN.md` 10.1（三）；连同 `concept_extraction_limit_in_nested` 的那一段在
-   `ai-artifacts/concept_B_ending_review_2026-12-01/option_documentation_2026-12-02.txt`（不提交）。
-   两个选项提交了（`96e1a22`）；文档在包里还没有地方放，没有进提交。
+3. **选项 `concept_extraction_limit` 与 `concept_extraction_limit_in_nested` 的文档：定了，是 2026-12-03 的简洁版。**
+   全文在 `ai-artifacts/concept_option_documentation_proofread_2026-12-03/option_documentation_final.txt`（不提交）。
+   concept B2 定，在作者 2026-12-03 07:38:36 UTC 的委托下：
+   「concept_extraction_limit 和 concept_extraction_limit_in_nested 我决定交给你自决，但必须通过 Opus agent proof reader 的通过」；
+   他先嫌两段长（07:35:40「这个为何这么长？能简洁一点吗？」；07:37:38「…也要简洁一点，别太简洁，要适可而止，要依旧清晰可读」）。
+   校对的 Opus agent 三轮之后两段都通过（任务书在同一目录的 `brief.md`）。
+   作者看了定稿，2026-12-03 07:55:39 UTC：「批准 concept_extraction_limit 和 concept_extraction_limit_in_nested 的说明／
+   concept_extraction_limit_in_nested 这里“The same limit as concept_extraction_limit”」；第二段的开头照他这一句改了，文件里是改后的。
+   它取代 concept B1 2026-12-02 在文档的委托下写的那一版（`CONCEPT_B_FACT_PLAN.md` 10.1（三）；
+   `ai-artifacts/concept_B_ending_review_2026-12-01/option_documentation_2026-12-02.txt`，不提交）。
+   与那一版不同的：不讲"一步开始了就做完"；警告"印几次"不写；规则不停时上限调多高都会撞到，这一句挪到讲循环的那一段开头；
+   嵌套的那一段不讲重拆与缓存（缓存只给设置相同的运行用，用户看到的总是当前的上限，`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 15.4）。
+   校对留的一处，等入口计划 3.3 第 4 项的修法做出来时重看："raise the limit and state the fact again" 对 theory 层声明过、后来又陈述的 fact 不成立。
+   两个选项提交了（`96e1a22`）。**文档放在声明这两个选项的 ML 代码处，写成 ML 注释**
+   【作者 2026-12-03 10:19:54 UTC：「如果这两个 configuration options 是写在 ML 中的话，以 ML 注释给在那里」；它们在 `concept_reasoner.ML` 里】。
+   归 concept B1 放，照上面定下的文字逐字；还没有放。选项 `concept_fact_solver_in_simp` 的说明同样（条件计划第 8 节第 6 项），它已经放了。
    它讲的是眼下要实现的部分。文档上还没有做完的两句，等向前用的规则与 5.7 做出来时补【concept B1】：
    讲循环的句子要说到"一圈里的步也可以是向前用的规则的步与 concept 的定义给出的步"（循环裁决 6.1 第 5 项）；
    向前用的规则用 `concept_extraction` 声明（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5）。
@@ -571,7 +588,7 @@ concept extraction stopped a loop of rules after one round: repeated, the round 
     the type "?'a" becomes "?'a list"
 ```
 
-**此前列在"还没有批的"里的三样，现在都不等他批**：trace 下长稿里细节的那几行不印了（第 6 节第 2 项；concept B1 定，还没有报给他）；
+**此前列在"还没有批的"里的三样，现在都不等他批**：trace 下长稿里细节的那几行不印了（第 6 节第 2 项；concept B1 定，2026-12-02 04:02:06 UTC 报给了他，他没有答）；
 选项的文档由 concept B1 在作者的委托下定了（第 6 节第 3 项）；
 文档里"把一圈最后那条 fact 陈述出来"那一句不另写，措辞照选项的文档（第 6 节第 4 项）。
 trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第一行照上面 (b)；T1、T2 随检查去掉；T3 由撞上限的提示取代，trace 下它那一段的第一行照上面 (a)。
@@ -692,7 +709,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
   【作者 2026-12-02 08:23:03 UTC 直接对 concept B1：「可以，提交并推送」】。
   动了三个文件：`concept_reasoner.ML`，`Concept.thy`（一行），新文件 `forward_loop_detection.ML`。
   带检查的旧做法（`Concept_Check`、它的第二遍、放到一边的 fact）随它去掉。
-  它的测试在 `ai-artifacts/concept_B_prototype/hook/ending2/`（照例不提交）；两个选项的文档在包里还没有地方放，没有进提交（第 6 节第 3 项）。
+  它的测试在 `ai-artifacts/concept_B_prototype/hook/ending2/`（照例不提交）；两个选项的文档放在声明它们的 ML 代码处，作 ML 注释（第 6 节第 3 项），还没有放。
   - 有的：每一处的上限（theory 层也有；内部调用读 `concept_extraction_limit_in_nested`，第 4 节）与大小的上限；第 2 节的数法；
     撞上限时第 7 节的那一行，照第 4 节印；两个默认值 300 与 100 是暂定的（第 4 节）。
     第 7 节 (a) 至 (d) 四处文字，有测试钉住。规则的产物里重复的前提去掉（`elim_first`）。
@@ -709,7 +726,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
     提交的三个文件与 concept B1 验证过的那一份逐字节相同；那一份上六个测试会话通过（表的测试 702 项，核心的 49 项），
     用例文件的 2287 行相同，探针不变，55 个变异体全被抓到
     【concept B1 的报告；本会话只核了提交在 origin 上、动的是哪三个文件、各处的上限在代码里】。数字的出处与经过在记录文件。
-  - 没有的：`[concept_extraction]` 的新拒绝文案（要报他批）；计时；被上限拦下的工作接到 theory 层；5.7（随向前用的规则一起做）。
+  - 没有的：`[concept_extraction]` 的检查（文案他批了，`CONCEPT_FACT_ENTRY_PLAN.md` 3.6；代码在 concept B1 的移植里，提交了的代码里没有）；计时；被上限拦下的工作接到 theory 层；5.7（随向前用的规则一起做）。
 - 探测的原型在小组的拷贝里：`ai-artifacts/concept_loop_detection_2026-11-29/iteration/work/final_reporter3/final_concept_intro_table.ML`，只在 cslh19 上构建、跑过。
   它相对原型加了 1846 行，其中很多是只为测量与变异检查用的开关。与不开探测比时间的测试不进回归测试。
 - 次序：concept B1 自己那一批（钩子、查找表、两个 simproc、fact 的前提、选项默认关与 `[extract_concepts]`）提交了（`40f3dd0`），

@@ -57,7 +57,7 @@ concept A1 定为删除，代码在 `contrib/concept` `c82988f`】：这个选�
   **第九批是 2026-11-24 14:03 至 2026-11-25 11:20 UTC 定的，2026-11-25 11:22 至 11:25 UTC 写。**
   作者的话：Sledgehammer 里每条 concept fact 统一写成 `[[concept_fact "P"]]`（印命题、读命题，三级打印）；登记时不核对名字；"不写名字的规则报错"撤掉；
   以后加缓存的键；trigger 的接口改成直接交 lazy 的定理。
-  concept B 由此推出的：登记时不读 name hint、不绑名字、条目不存名字（列给作者时他没有反对）；
+  concept B 由此推出的：登记时不读 name hint、不绑名字、条目不存名字（作者 2026-11-26 06:29:51 UTC 对"可否明说一句"：「3. 好的。可以。」）；
   作者 2026-11-20"intro rule 都必须有 name binding"那条要求随之撤掉（当时是 concept B 的推论；他 12:21 UTC 撤了，见第十批）。
   它改的是：7.1 `name_of` 一条开头加"2026-11-25 定"一块（权威的一处）；
   7.3 第 (3) 类"规则的名字从哪里来"一块里加一条 11:22 UTC 的状态注与"登记时不看名字"一块；
@@ -390,7 +390,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
        - 上限仍拦得住不结束的化简【concept B 的论证】：每一段不计步的工作都有限，它们之间隔着计步的步子（selector Simpset 每用一条规则、每调一次 simproc 各计一步），
          所以一次不结束的运行仍然要走无穷多计步的步子。
        - 做法（concept A1）：类型层的小函数 `uncounted` 交回去掉计数器的 context，只在那两处调用。
-         `Simp_Steps` 里还没有正名的函数，那份方案第 5 节"哪些 context 带着这次运行的计数器"一条（它要 `f` 在那三种 context 上做化简）也没有写这处例外；会话 `simplifier 限步数` 不在线，concept B 15:49 UTC 报了作者，由谁补没有定。
+         `Simp_Steps` 里还没有正名的函数，那份方案第 5 节"哪些 context 带着这次运行的计数器"一条（它要 `f` 在那三种 context 上做化简）也没有写这处例外；会话 `simplifier 限步数` 不在线，concept B 15:49 UTC 报了作者；
+         由谁补他交给了 concept B（2026-11-26 06:33:56 UTC：「…这里我交给你自决了，你可以跟 concept A1 讨论一下谁来做」）。
        - 改了之后（concept A1 实测）：全部测试 806 个受限的单元，正常结束的最多 42 步；缓存命中与不命中记的步数相同。
        - 代价：不计步的工作不受任何上限管。concept A1 实测的数看起来随结构的大小是多项式增长（视图套视图它说像五次式）。实例一个套一个是层数的二次式；
          视图套视图在层数小的时候每多一层约乘 2，8 个字段、套 8 层时第一次要 2.2 秒，之后进缓存。
@@ -509,7 +510,7 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    - 作者 2026-11-25 10:51 UTC：「现阶段可以先就 `[[concept_fact "monoid G"]]` 但之后的缓存索引我认为是很有必要去做的」；
      「然后我建议无论使用用缓存索引，都要统一，就走 parsing/printing term + the cache key 了」。
    - **没有了的**：名字的 OF 链；xOF 的名字表达式；"何时出 OF 链"的六条规矩；条目里的名字一栏与 `Slot`、`Ref`、`Of`、`XOf`（7.3 第 (3) 类、下文签名）。
-     （条目里的名字一栏是 concept B 由此推出的，作者没有反对、也没有明说确认，见 7.3 第 (3) 类。）
+     （条目里的名字一栏是 concept B 由此推出的；作者 2026-11-26 06:29:51 UTC 确认：「3. 好的。可以。」。）
      被取代的作者的两条：2026-11-16「让 Concept_Fact.name_of 的输出使用 xOF 这样整体还是会很短」；2026-11-18 的"`[[concept_fact "P"]]` 只作后备"（他那天的「2. 赞同」）。
      xOF 作为给用户的 attribute 不受影响。
    - **attribute 证命题的那一半不变**：用 `concept_fact` 证 P，交回 `条件 ⟹ P`；三种报错与那句 warning 照下面"后备"一条 2026-11-24 的各点与 10.1。
@@ -952,8 +953,9 @@ end
       - 计数照专题文件 4A.3（排在队里没有轮到的也算出现过）；接着做的一步与平常的一步共用同一组函数；补充激活在同一个结构上按整条命题取差；注释五处；
       - 评审给的测试都加了，运行与两位裁判的预言逐条一致；变异 29 处全部抓到。下层 md5 `6602bd8e…`（2234 行，`build104.log` exit 0），上层不变（`buildf61.log` exit 0）。
       - 短复审的裁判：除下面作者未定的一件之外，"assumption destruction"一节被接受。
-      - **等作者定**：带前提而结论是 concept fact 的 fact（进来的、实例条件里的、header 假设里的）怎么办；现在的代码把它作为不安全的规则放进表，不拆、不激活。
-        另有两处措辞等他准许写进专题文件（4A.5 讲 mask 的三句；4A.4、4A.5 讲内部调用的三句），代码是对的、文字要改。
+      - 带前提而结论是 concept fact 的 fact（进来的、实例条件里的、header 假设里的）：作为不安全的规则放进表
+        【作者 2026-11-26 11:30:43 UTC：「1. 赞同 进表当一条不安全的规则。…」；拆不拆、激活不激活后来另定：2026-11-27 04:06:08、06:04:04 UTC 定为也拆、也激活】。
+        另有两处措辞写进专题文件（4A.5 讲 mask 的三句；4A.4、4A.5 讲内部调用的三句）他准许了（同一条消息：「2. 准许」）。
     - 【2026-11-27 的状态】
       - **`concept_intro_table.ML`、`concept_fact.ML` 已提交**：`contrib/concept` `4e7b7e6`（2026-11-26）；
         `Concept.thy` 在 `concept_package.ML` 之后加载 `concept_intro_table.ML`、`concept_search.ML`、`concept_fact.ML`。
@@ -967,6 +969,8 @@ end
       - **trigger**（细节在 `contrib/sledgehammer_fact_trigger/ai-artifacts/RELEASE_4_WORK_PLAN.md` 第 11 节）：
         候选的接口改动已提交并沿 `default_fact_qualifiers`、`global_form`、`generic_mksimps`、concept 四棵树合并下来；
         第 4 版的标签没有打（作者 2026-11-27：「先做代码评审」；评审回来了，建议标签等到发 conda 时再打）。
+        **定了：等整体发布时打**【作者 2026-12-03 10:19:54 UTC，对"现在打还是等整体发布"：「最后统一跟整个系统一起发布。但你现在打标签也行」；
+        concept B2 取前一半：现在不打】。
       - **仍没有写**：挂在钩子上的函数（连同 `auto_concept_extraction`、`concept_extract`）；
         `fact_context`、`add_instance_entries`、`add_system_entries` 与 theory 层 `[concept_intro]` 登记时的激活；
         `condition_proc` 改成允许条件；mksimps 处理器；`concept_fact` 的 simproc；trigger 的登记。
@@ -991,8 +995,9 @@ end
   【2026-11-27：其中三项定了，都写在 `CONCEPT_FACT_ENTRY_PLAN.md`：
   实例的规则与激活谁先（一次调用，第 2 节）；钩子收不带 hyps 的 `have`（第 1 节）；TAT 的做法（1.3）。
   E 的副本的标记只定了接口（`safety option`），带哪个由 concept E 选，还没有选（2.3）。
-  simp 那一路怎样顾及 mask：讨论小组回来了，等作者定一件并准许写入（第 4 节）。】
-  【2026-11-25：其中两项没有了。Sledgehammer 不再对候选的文字求值；登记时不读 name hint（concept B 推出的后果，作者没有明说确认，7.3 第 (3) 类）。】
+  simp 那一路怎样顾及 mask：讨论小组回来了；作者 2026-11-27 01:49:17 UTC：「这是实现上的事情，你自己决定吧，最好跑 Opus agent team」，
+  04:06:49 UTC：「交给你自决了。准许写入计划」。】
+  【2026-11-25：其中两项没有了。Sledgehammer 不再对候选的文字求值；登记时不读 name hint（concept B 推出的后果；作者 2026-11-26 06:29:51 UTC 确认）。】
 
 下面是 2026-11-18 的那一版，留作经过。
 **`Concept_Fact` 的签名**【2026-11-18 的提案，**2026-11-22 作废**；concept B 的设计，`Q12_resolution_v4.md`】。
@@ -1061,11 +1066,13 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
 - **`concept_fact_trace`**【已定，作者 2026-11-17】：布尔，默认关。作者提出：「我进一步建议一个 configuration option 一旦打开就 trace and log the rules applied (including sys and user rules)，名字你自拟」；名字由我定，照 stock 的 `simp_trace`、`blast_trace` 的叫法。
   - 打开后：搜索每用一条规则输出一行——当前要证的 concept fact、用的是哪条规则（有名字印名字，没有名字印命题）、留下了哪些剩余条件；内置规则与用户规则都输出；搜索失败时输出原因。
     【2026-11-25：条目不存名字了，"有名字印名字"没有了来源；规则在 trace 里印命题。
-    条目的定理上还带着 name hint 时要不要连名字一起印，没有定；搜索的 trace 归 concept A1 写，已转告。】
+    条目的定理上还带着 name hint 时不印名字：印命题，有位置的话印位置
+    【作者 2026-11-26 05:43:13 UTC：「4. 可以只印 proposition，如果有 position 的话也记录一下并打印。…」】；搜索的 trace 归 concept A1 写，已转告。】
   - 失败的原因有三种（`CONCEPT_FACT_SEARCH_PLAN.md` 4.3）：没有方案；触到 `concept_fact_user_limit`；目标不是 `C _` 形状。
   - 【2026-11-25 记，concept A1 转告，concept B 没有核它的转录】这个选项的声明在类型层（`Concept_Type.trace`，`contrib/concept` 的 `50faedb`）；印的通道是 tracing：
     作者 2026-11-24 17:10 UTC 对 concept A1 批了类型层到达步数上限时的两行与通道（`0e99087`）。下层文件 `match_rule` 的那一行用同一条通道，那一行的文字还没有批（10.2）。
-    `concept_extraction_trace` 的七种消息用 tracing 还是 warning，作者还没有对 concept B 答（他批那七种时说的是「被打开时才 warn」）。
+    `concept_extraction_trace` 的七种消息用 warning 通道【作者 2026-11-26 05:43:13 UTC 交 concept B 定：「3. 这个交给你自主决策了」；
+    concept B 05:47:06 UTC 定：warning，照他批那七种时说的「被打开时才 warn」】。
   - 凡是搜索运行的地方都生效，包括后备 attribute【concept B 的设计：原是 B 区评审 B18 里我自决的改法，2026-11-22 复审认为可以接受，措辞照复审改
     （`ai-artifacts/concept_B_rereview_self_decided_2026-11-22/rulings.md`，不提交）】：上限与 trace 是搜索本身的性质。
     - 搜索让调用方得知它碰到了什么：失败时连同原因；已有结果之后才触到 `concept_fact_user_limit` 时也让调用方得知
@@ -1258,7 +1265,8 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
     【已定，作者 2026-11-25 12:21:52 UTC：「1. 撤掉」，答的是 concept B 问的"这条要求现在算不算撤掉"】。
     经过：14:03 他答「1. 好」时，设计是系统给每条规则取名，那条要求仍满足；后来不取名了，concept B 把"随之撤掉"作为自己的推论报他，他撤了。
     用户要手动用一条规则时，自己起名，或写 `[[concept_fact "P"]]`。
-  - "条目不存名字、登记时不读 name hint"他仍没有明说确认：12:21 他就此问的是「不存名字的话推理的写入 proof store 怎么做？」。
+  - "条目不存名字、登记时不读 name hint"：12:21 他就此问的是「不存名字的话推理的写入 proof store 怎么做？」；
+    2026-11-26 06:29:51 UTC 他确认了（「3. 好的。可以。」）。
     concept B 答（设计，现阶段不做）：store 里每一步记所用规则的命题（规范化后，或它的 64 位摘要）连同子推导；
     重放时照搜索的同一个函数取目标的键下的条目，按命题找到那一条，匹配，往下走；找不到就当缓存没中、重新搜索。
     表本来就是"键 → 规范化后的命题 → 条目"；名字当不了这个键（拆出的、激活出的、补强的条目没有名字，同一个名字在不同上下文指不同的定理）。
@@ -1505,7 +1513,7 @@ Users are not allowed to declare a concept_extraction rule whose premise applies
    - 参数是 λ 绑定的变量时印它的名字。此前印的是内部记号（`R (λx. ?f x x) ⟹ …` 印成 `must not be applied to B.0`）；作者 08:09 UTC：「这个不能接受」。
    - 参数是复合的项时加引号【作者 08:09 UTC：「参数是复合的项时（R (λx. ?f (center x))），这一格要加引号」】：`… must not be applied to "center x"`。
    - 参数是单个 schematic 变量时照已批的例句不加引号（`… must not be applied to ?x`）。
-   - 参数是单个绑定变量时 concept B 也加了引号（`… must not be applied to "x"`），依据是公共文件第 10 节"句子里提到的名字加双引号"；作者只说了复合的要加，这一处 08:12 UTC 报了他，他没有答。
+   - 参数是单个绑定变量时 concept B 也加了引号（`… must not be applied to "x"`），依据是公共文件第 10 节"句子里提到的名字加双引号"；作者只说了复合的要加，这一处 08:12 UTC 报了他；他 2026-11-26 06:43:16 UTC 批了（「9. 批准」）。
    - 参数是单个常量或固定变量（`?f a`）时也加引号（`… must not be applied to "a"`），同复合的项：代码就是"不是单个 schematic 变量就加引号"【concept B 定】。
    代码与测试 2026-11-24 08:10 UTC 已改。
 
@@ -1532,7 +1540,20 @@ Cannot declare a concept_extraction rule inside a proof context
 - 证明里的声明（`note r [concept_extraction]`）与写在语句的假设上的（`lemma assumes r [concept_extraction]: "…"`）都报这一句；规则只存在 theory 的数据里（专题文件第 4 节）。
 - theory 里的声明照常，包括 concept 的块与 `context … begin … end` 里的（那时各层上的作用什么都不做，靠 theory 的那一次）。
   stock 的 locale（`locale L … begin`、`context L begin`）里，L 没有 interpretation 时没有 theory 的那一次，声明不生效（专题文件 4A.3 表后那一条末尾的探针结果）。
-- 他的原文句末有句号；concept B 照公共文件第 10 节"句末不带句号"没有带，08:36 UTC 报了他，他没有答。
+
+在还没有 interpretation 的 stock locale 里声明 `[concept_intro]` 或 `[concept_extraction]`（没有实例的 class 同样）：warning，两种模式下都是 warning
+【文案已定，作者 2026-12-03 08:42:54 UTC 对 concept B2：「这两句文案批」；代码归 concept B1，还没有做】：
+
+```
+A concept_intro rule⌂ declared inside the locale "L" takes effect only where the locale is interpreted
+A concept_extraction rule⌂ declared inside the locale "L" takes effect only where the locale is interpreted
+```
+
+- `⌂` 是声明所在的位置，`"L"` 填 locale 的名字。每个这样的声明只报一次（块里嵌着 `context begin` 时，各层上的作用不重复报）。
+- 声明本身没有错：之后的 interpretation 会执行存着的声明，那时规则才登记、才受检查。所以不报错，strict mode 下也是 warning。
+- 怎样认出这种情形【concept B1 2026-12-03 读 Isabelle2026 的源码，没有跑】：`Named_Target.bottom_locale_of ctxt` 是 `SOME l`，而 `Locale.registrations_of (Context.Proof ctxt) l` 为空。
+  theory 上的 `context … begin … end` 与 concept 的块是 `NONE`，不受影响。
+- 他的原文句末有句号；concept B 照公共文件第 10 节"句末不带句号"没有带，08:36 UTC 报了他；他 2026-11-26 06:43:16 UTC：「10. 按你建议来」。
 - 代码与测试 2026-11-24 08:36 UTC 已改。此前这种声明什么都不做、也不报错。
 
 8. 同一个关系的两条规则段名相同（声明第二条时报；末尾印已有的那一条）：
@@ -1718,13 +1739,13 @@ concept extraction did not continue 1 piece of work that the limit had stopped: 
 
 T6、T7 各有单复数两版，上面各列了两行第一行，印的时候只印对应的一行。
 【concept B 的说明】T7 的单数版把 `reached them` 写成 `reached it`：他批的时候看到的单数版只写到 `did not continue 1 piece of work …`，后半句是 concept B 照单数补的。
-这半句他没有批过：concept B 2026-11-24 03:44 UTC 向他说了有这一处，他没有答；算待批。
+这半句他 2026-11-26 06:47:22 UTC 批了（「14. 批准」）；T7 后来整句被结束计划第 7 节的文字取代。
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
 【2026-11-24：本节里 B 区自己的三样都办了，文案在 10.1"2026-11-24 批的四样"：后备 attribute 的报错（设计也改了，只剩三种情形、四句）、它的 warning、assumption destruction 的 trace 连同配置项名。
-还开着的：trace 用哪条通道印；T7 单数版的后半句待批（10.1 那一处的说明）。下面的文字留作经过。】
+这两处都定了：trace 用 warning 通道（2026-11-26 05:43:13 UTC 交 concept B 定）；T7 单数版的后半句他 06:47:22 UTC 批了。下面的文字留作经过。】
 
 【2026-11-26 作者 06:43:19 UTC 答了 concept B 05:07 UTC 列的六处文案里的头四处（他的原话在导出文件里）：
 - extraction rule 的前提把变量作用到约束变量上时，报错里那个约束变量带引号（`… must not be applied to "x"`）：「9. 批准」。
@@ -1996,7 +2017,7 @@ A 区文件 11.2 开头那一条（随 3.5 开头与 3.7 而来的待定事项�
   2026-11-23 起把实例项拆开得到的东西也数（专题文件第 4A.3 节；作者交给 concept B 定的）。
   另一个拟的名字 `concept_extraction_trace`（打开 assumption destruction 的 trace）作者还没有批，10.2。
   【2026-11-24 定了：`concept_extraction_trace`，布尔，默认关。作者 03:41 UTC：「需要一个 configuration option `concept_extraction_trace` 被打开时才 warn 否则正常情况下没有任何报警」。
-  它印的七种消息已批，在 10.1"2026-11-24 批的四样"（四）；用哪条通道印没有定。向用户讲 `concept_extraction_limit` 的文档同日批了，在同一处（三）。】
+  它印的七种消息已批，在 10.1"2026-11-24 批的四样"（四）；用 warning 通道印（2026-11-26 05:43:13 UTC 交 concept B 定，它定 warning）。向用户讲 `concept_extraction_limit` 的文档同日批了，在同一处（三）。】
 - 2026-11-23 Pure 里认 concept 前提的函数，登记与搜索共用：`Concept.concept_of_premise: Proof.context -> term -> string option` 与 `Concept.is_concept_premise`。
   实现名，concept B 起的（concept A1 让 concept B 定），没有问作者；同日早些时候起的 `concept_of_fact`、`is_concept_fact` 作废。
   什么算 concept 前提是作者 2026-11-23 定的；定义、语义与原话在专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.2"'concept 条件'精确指什么"。
