@@ -392,7 +392,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
 `making_form`、`replaced_simpset`、`contextual_simpset`、`trace`、`restoring`、`with_restoring`；`selector_rewrite`、`selector_conv`、`selector_simp_tac`、`selector_simplify`、`map_selector_simpset`、`may_rewrite`；
 `closing_simpset`、`selector_simp_step_limit`、`condition_solver_step_limit`、`put_closing_simpset`、`closing_rewrite`；`holds`、`plural`、`commas_and`；`extra_type_variables`、`substitute`。
-新添一项 `selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
+新添两项。`selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
+`is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（第 13 节）。
 
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
@@ -513,16 +514,22 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 已经知道、还没有补的两处（同一个节点有两种化不到一处的写法；都在节点的等式上，实测）：
 1. 子句给的不是整个视图、而是视图下面正好是节点的等式的那个节点时，节点的等式化到的那个节点没有来源。
    `ee` 的实例 `int.ee7` 写 `v.ord = int.order`（另给 `v` 的其余叶子）：`ordered_group.ord (ee.v int.ee7) = int.order` simp 证得出，`ee.od int.ee7 = int.order` 证不出，`ee.od int.ee7` 没有来源。
-   6.5 的派生只看来源路径上最后一个视图。补法用得上同一个函数：来源的路径是"前面的视图、带 qualifier 的视图 `c`、`c` 下面的一串 `M`"，节点的等式的节点是 `M` 接上一串 `N'` 时，
-   用 `N'` 与这条来源自己逐叶子的等式（`M` 就是那个节点时什么也不读）。来源比节点的等式的节点更深时，要把来源改记在节点的等式化到的那个节点下面，是另一件事。
+   6.5 的派生只看来源路径上最后一个视图。
+   补法（在副本 `noext_derived/` 里做了、测了、做了变异，`derived15.log`；还没有经代码评审，没有并入工作副本）：看来源路径上每一个带 qualifier 的视图 `c`。
+   路径是"前面的视图、`c`、`c` 下面的一串 `M`"，`c` 的节点的等式的节点是 `N`，右边是结构套着一串视图 `r`：
+   - `M` 就是 `N`、或在 `N` 下面（`M` 是 `N` 接一串 `M'`）：来源所在的节点另有一个名字，照那个名字再记一条，路径是"前面的视图、`r`、`M'`"，项不变；
+     逐叶子的等式是原来那条的，左边由节点的等式换过去（`moved_equations`）。
+   - `M` 在 `N` 上面（`N` 是 `M` 接一串不空的 `N'`）：就是 6.5 的派生，路径是"前面的视图、`r`"，项是 `N' K`。
+   换了名字的来源不再往下派生，由换名之后的那一条派生；派生或换名得到的来源若还要再换名，它只是中间一步，证明里用它、记录里不存。子句给出的来源照旧都存。
+   测试：`int.ee7` 的两个名字都化到 `int.order`；`he` 的实例写 `v.h.GA = G` 时，`group_hom.GA (he.d X)`、`monoid_hom.MA (he.mh X)` 都有来源，存下的六条路径逐条断言。
 2. header 的 `where` 写的节点路径，不是 parent 自己的节点的等式化简之后的写法时，这个 header 的节点的等式不触发。
    `pl = ord: order + h: lat where order = ord` 有 `lat.order (pl.h ?S) = pl.ord ?S`；`el = od: order + v: pl where h.order = od` 的节点的等式左边是 `lat.order (pl.h (el.v ?S))`，
    它先被 `pl` 的那条化成 `pl.ord (el.v ?S)`，于是 `lat.order (pl.h (el.v S)) = el.od S` simp 证不出。写成 `where ord = od` 就没有这个问题。实例上的派生来源不受影响（`el.od (el.of G H) = pl.ord G` 证得出）。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
-- 别的区向类型层要、还没有定的两样查询（那两份设计还在评审里，concept B2 管）：一个常量是不是某个 concept 的字段或视图（`Kinds` 里的一次查表）；
-  selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
+- 别的区向类型层要的两样查询（那两份设计 concept B2 管）。第一样有了：一个常量是不是某个 concept 的字段，`is_field`（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的），是不是视图由 `view_concept` 答。
+  第二样还没有定：selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
   后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
 - family 的成员名字的表（concept C 2026-12-02 要的，C 区计划 5.6"不占任何节点的成员也要查"）：每个成员一项，不占节点的成员（带条件的 refinement 成员有常量、不带条件的只有一条 fact）也进；
   两种调用（`define` 是真是假）都登记；读它的两样：一个名字 `a.d` 是不是已经被占（要看得见导入来的成员）、一个 family 的各成员的名字；theory 合并时查一个名字只指一个成员。
