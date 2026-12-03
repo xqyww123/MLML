@@ -650,8 +650,17 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      数过的【同上，每次调用连同结果记下，`cond_calls.proc` 与 `cond_calls.solver`】：各套测试合计，simproc 被调 158 次，证掉 78 次、没证掉 80 次；
      solver 也是 158、78、80，两份记录逐行相同；solver 没有碰到带 schematic 变量的条件；P7 探针从不走到它。
      这些调用全都落在 selector Simpset 的等式的条件上；没有一次落在被改写的命题里面的 `concept t` 上，也没有一次落在含 `concept t` 的合取条件上。
-     所以在这些测试上两种登记分不出来；它们会不同的情形测试里没有，也没有人特意写过一个。concept B2 请 concept B1 特意写出来。
-     concept B1 的看法（它也对作者说了）：solver 更合它这一个用处，"只证掉条件"由构造成立；concept B2 的看法相同。等作者定。
+     所以在这些测试上两种登记分不出来；它们会不同的情形测试里没有。
+     特意写出来的三种情形【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/bench_cond/`（`bench.proc.out`、`bench.solver.out`），不提交】：
+     - 整个命题里有一条证得出的 `concept t`：simproc 在每个入口都把它改写成 `True`（`selector_conv`、`selector_full_conv`、`selector_simplify`），solver 留着。
+       存下的东西只差一处：交过来 `concept t ⟶ Q G` 时，simproc 那边的查找表多一条没有用的 `True ⟶ Q G`；`Q G` 两边都有。合取时两边的表相同。
+       它的目标没有一个因此走了别的路。
+     - 没有等式要的搜索：那份 theory 里 simproc 为命题里面的 `concept t` 起了 7052 次搜索，solver 0 次。每 200 次转换的 cpu 时间（七次的中位数）：
+       一个命题里三条 `concept t`，91.6 毫秒对 25.4；蕴含式 36.1 对 9.3；合取 25.7 对 1.0；没有 `concept t` 的对照 6.8 对 6.3。
+       条件要试而没证掉的两种情形，11.7 与 13.2 毫秒对 11.2 与 11.4，在波动之内。
+     - 条件是含 `concept t` 的合取的等式：没有测成（它手加的那条等式两种登记下都没有触发，原因没有找到）。
+       今天没有哪个命令会把用户的前提存成合取，`rewrites` 的命令还不存在，所以这一种眼下只是假想的。
+     concept B1 的看法（它也对作者说了）：solver 什么都不丢，还省掉没有等式要的那些搜索，"只证掉条件"由构造成立；concept B2 的看法相同。等作者定。
 9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
    它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题。
