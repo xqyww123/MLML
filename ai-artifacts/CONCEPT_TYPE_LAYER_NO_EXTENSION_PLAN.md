@@ -260,7 +260,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   - 由上一级来源与节点的等式推理得出（一次同余、一次传递）：不会失败，但 `N` 穿过带 qualifier 的视图时多带一个 `K` 的条件，记录要多一项说条件是谁的。
   - 重新读实例的值按叶子证：同一个叶子另有子句给了写法不同的值时证明失败，本来能定义的实例被拒绝
     （实测：`int.ee2` 再写一条 `od.le = "λx y. x ≤ y"`，`gh.of2` 再写一条 `MA.mult = "λx y. monoid.mult (group.monoid G) x y"`）。
-- 同一个节点由两条节点的等式各派生出一条来源时（`v: pair_order where o1 = od, o2 = od`）只记第一条；节点自己、或通往它的路上的节点已有来源时不记。
+- 同一个节点由两条节点的等式各派生出一条来源时（`v: pair_order where o1 = od, o2 = od`）只记第一条；通往它的路上的节点已有来源时不存（全部做出之后定一次，第 13 节）。
 - 耗时（50 个实例，各量十二遍取中位数；对照是推理得出的那种做法）：三层 hom 塔的实例（每个 4 条派生来源）在默认的并行证明下声明占 384 ms，对照 455 ms；`parallel_proofs=0` 下 643 ms，对照 583 ms。
   `ee.of`（1 条派生来源）两种做法相差在噪声之内。拼装放在主线程里时并行证明下比对照慢一成到两成半，所以放进了后台的目标。
 - 6.5 的证法由研究小组比较了上面三种做法后定下（四份研究、两份反驳、一份裁定）。试过的（第 14 节）：一层的情形，`ee` 的各种（`K` 是实例、`K` 是参数、另有子句给了同一个叶子、一个叶子给了三次），
@@ -281,6 +281,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - header 的 `where` 给一个叶子的值，是结构自己某个叶子的读法时，这个 slot 就是那个叶子，不论读法经过的是持有这个叶子的哪一个视图（`leaf_reads` 列出一个叶子的每一种读法）。
   三层的塔里 `OA: ordered_group where super = GA` 给 `OA.carrier` 的值是 `monoid.carrier (group.monoid (GA …))`，这是叶子 `MA.carrier` 经 `GA` 的读法，不是经第一个持有它的视图 `MA` 的读法。
   只认第一个视图的读法时，这个 slot 被当成"header 已经给了值"，实例写 `OA = G` 被拒绝（实测；`Corner_Test` 里 `ord3` 由 `order.le ord2` 给出的那一条因此一步读到 `order.le (og3.ord X)`）。
+  一个视图在两个位置上持有同一个叶子时（`v: pair where a = x, b = x`），两个位置上的读法都算（代码评审查出第一版只列第一个位置，`u: pair where a = "pair.b v"` 之后实例写 `u = G` 被拒绝；`Corner_Test` 的 `dd2`）；
+  有名字的叶子经持有它的视图的读法也算（`og6` 的 `o2: order where carrier = "order.carrier o1"`）。
 - 一个叶子被两条嵌套的 `where` 映射两次时类型层是否拒绝，没有核（第 13 节）。
 
 ## 8. selector Simpset
@@ -511,22 +513,31 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 3. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
 4. 第 11 节的行数是清点时的估计。
 
-已经知道、还没有补的两处（同一个节点有两种化不到一处的写法；都在节点的等式上，实测）：
+同一个节点有两种化不到一处的写法的三处（都在节点的等式上，实测）。前两处在副本 `noext_derived/` 里补了，代码评审（`concept_type_layer_code_review3_2026-12-03_ruling.md`）没有接受第一版，
+照它的裁定改过、测试与变异都过了（`derived29.log` 串行、`derived30.log` 并行），改过的部分送回去再看一次，看过才并入工作副本；第三处没有补：
 1. 子句给的不是整个视图、而是视图下面正好是节点的等式的那个节点时，节点的等式化到的那个节点没有来源。
    `ee` 的实例 `int.ee7` 写 `v.ord = int.order`（另给 `v` 的其余叶子）：`ordered_group.ord (ee.v int.ee7) = int.order` simp 证得出，`ee.od int.ee7 = int.order` 证不出，`ee.od int.ee7` 没有来源。
    6.5 的派生只看来源路径上最后一个视图。
-   补法（在副本 `noext_derived/` 里做了、测了、做了变异，`derived15.log`；还没有经代码评审，没有并入工作副本）：看来源路径上每一个带 qualifier 的视图 `c`。
+   补法：看来源路径上每一个带 qualifier 的视图 `c`。
    路径是"前面的视图、`c`、`c` 下面的一串 `M`"，`c` 的节点的等式的节点是 `N`，右边是结构套着一串视图 `r`：
    - `M` 就是 `N`、或在 `N` 下面（`M` 是 `N` 接一串 `M'`）：来源所在的节点另有一个名字，照那个名字再记一条，路径是"前面的视图、`r`、`M'`"，项不变；
      逐叶子的等式是原来那条的，左边由节点的等式换过去（`moved_equations`）。
    - `M` 在 `N` 上面（`N` 是 `M` 接一串不空的 `N'`）：就是 6.5 的派生，路径是"前面的视图、`r`"，项是 `N' K`。
-   换了名字的来源不再往下派生，由换名之后的那一条派生；派生或换名得到的来源若还要再换名，它只是中间一步，证明里用它、记录里不存。子句给出的来源照旧都存。
-   测试：`int.ee7` 的两个名字都化到 `int.order`；`he` 的实例写 `v.h.GA = G` 时，`group_hom.GA (he.d X)`、`monoid_hom.MA (he.mh X)` 都有来源，存下的六条路径逐条断言。
+   一个实例的来源对这两样封闭：子句给的来源连同由它们换名、派生、再换名、再派生得到的全部；一条路径只做一条，先做出的留下。换名与派生不分先后，都做
+   （第一版让"换了名字的来源不再派生"，评审举出反例：`gw = w: ordered_group + c: ee where v = w`，实例写 `c.v = int.og`，来源换名到 `[gw.w]` 之后，`ee.od (gw.c int.gw)` 就没有来源了，而改动之前有）。
+   存哪些，在全部做出之后定一次，所以不取决于子句的次序：子句给出的来源都存；做出来的来源，路径还能再换名的只是中间一步、不存，通往它的路上（它的路径的一段不空的真前缀上）已有来源的也不存。
+   测试：`int.ee7` 的两个名字都化到 `int.order`；`he` 的实例写 `v.h.GA = G` 时，`group_hom.GA (he.d X)`、`monoid_hom.MA (he.mh X)` 都有来源，存下的六条路径逐条断言；
+   `int.gw` 的三条路径与 `ee.od (gw.c int.gw) = int.order`；`he.o1` 与 `he.o2`（同样两条子句、两种次序）存下的是同一组；来源在视图下面、节点上面的 `el2`。
 2. header 的 `where` 写的节点路径，不是 parent 自己的节点的等式化简之后的写法时，这个 header 的节点的等式不触发。
    `pl = ord: order + h: lat where order = ord` 有 `lat.order (pl.h ?S) = pl.ord ?S`；`el = od: order + v: pl where h.order = od` 的节点的等式左边是 `lat.order (pl.h (el.v ?S))`，
    它先被 `pl` 的那条化成 `pl.ord (el.v ?S)`，于是 `lat.order (pl.h (el.v S)) = el.od S` simp 证不出。写成 `where ord = od` 就没有这个问题。实例上的派生来源不受影响（`el.od (el.of G H) = pl.ord G` 证得出）。
-   补法（与第 1 处在同一个副本里，同样的状态，`derived16.log`、`derived17.log`）：声明视图时，节点的等式记在节点化简之后的名字上——把 `where` 写的路径用路径上各视图自己的节点的等式换到不能再换（`normal_path`），
-   `el` 的这一条于是是 `pl.ord (el.v ?S) = el.od ?S`。换名用的就是第 1 处的那个函数（`moved_paths`），声明与实例两处共用。测试：上面证不出的那一条与 `pl.ord (el.v S) = el.od S` 都由 simp 证出。
+   补法：声明视图时，节点的等式记在节点化简之后的名字上——把 `where` 写的路径用路径上各视图自己的节点的等式换到不能再换（`normal_path`），
+   `el` 的这一条于是是 `pl.ord (el.v ?S) = el.od ?S`。换名用的就是第 1 处的那个函数（`moved_paths`），声明与实例两处共用。测试：上面证不出的那一条与 `pl.ord (el.v S) = el.od S` 都由 simp 证出；
+   要换两次名的 `xo = od2: order + w: el where v.h.order = od2`，`el.od (xo.w S) = xo.od2 S` 证得出。
+3. 没有补的一处【代码评审查出，实测；此前就有】：header 的节点的等式的节点，正好停在一个自己另有节点的等式的视图上时，那个视图下面的节点的另一个名字在变量上没有等式。
+   `gw = w: ordered_group + c: ee where v = w`：`ordered_group.ord (ee.v (gw.c S))` 被化成 `ordered_group.ord (gw.w S)`，`ee.od (gw.c S)` 原样不动，
+   所以 `ordered_group.ord (ee.v (gw.c S)) = ee.od (gw.c S)` simp 证不出（`Node_Test` 里钉着"证不出"，补上之后这条断言要翻过来）。实例上有来源，不受影响。
+   评审没有采纳"声明时再添一条 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`"：单独加它，会经"路上已有来源的不存"那一条让实例上的等式多带一个条件；要与那一条规矩一起设计。节点的等式归 concept 0 定（第 7 节）。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。

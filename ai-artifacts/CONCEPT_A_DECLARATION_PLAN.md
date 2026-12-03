@@ -137,12 +137,17 @@ concept ('a, 'b) C = "'a Base"
   - 包只加这一条 simp 规则，不给 header 假设自动加 `[intro]`；要 intro 规则的人自己在假设上写 `[intro]`
     【已定，作者 2026-12-03 02:15:04 UTC 在同一个会话里：「同意」，答的是「不自动加 `[intro]`，同意吗？」；转录里核过】。
   - 实现在 `concept_package.ML` 的 `define` 里：对每条导出后只有 `C ?S` 一个前提、结论又不是 concept fact（`Concept.is_concept_prop`）的假设，把 `C ?S ⟹ 假设 ≡ True` 加进 theory 的 simpset。
-    在副本 `noext_derived/` 里写了、测了、做了变异（`Command_Test` 末节，`derived23.log`）；没有经代码评审，没有并入工作副本。
+    规则经 Isabelle 给 theory 加 simp 规则的那条路进 simpset（`Simplifier.map_simpset`，它在 theory 上本来就不印"重复的规则"）。
+    在副本 `noext_derived/` 里：代码评审没有接受第一版（下面 meta 层等式的那一条），照裁定改过，测试与九个变异都过（`Command_Test` 末节，`derived29.log`）；改过的部分送回去再看一次，看过才并入工作副本。
   - concept B1 列出而没有跑过的四种，跑的结果，都不要求改那两个条件：
     - 写的人自己又在同一条假设上标了 `[simp]`：两条规则相同，simplifier 本来要印 `Ignoring duplicate rewrite rule`；包的那一条加在不印警告的上下文上，用户看不到这句（去掉这一点的变异体印出这句，被测试抓到）。
     - 假设是一条等式（`mult one one = one`）：simp 证得出这条等式本身；`P (mult one one) ⟹ P one` 证不出，即没有拿它改写。
     - 假设的头是全称量词或有界量词（`∀x. x ∈ sel ⟶ x ∈ carrier`、`∀x∈sel. mult x one ∈ carrier`）：simp 都证得出。
     - 实例的字段被 selector Simpset 改写之后规则的左边对不上：证实了，`rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出；与自己写 `[simp]` 时相同，作者定这一条时已被告知。
+  - **等作者确认读法的一种**【类型层与包的代码评审 2026-12-03 查出】：假设写成 meta 层的等式，`assumes u: "mult one one ≡ one"`（`&&&` 同理）。包一直接受这种写法，谓词的定义里把它写成 HOL 的 `mult one one = one`。
+    "`C ?S ⟹ 这条假设 ≡ True`"照字面是 `(mult one one ≡ one) ≡ True`，不是一个命题；第一版代码在这里抛出 ML 异常，声明失败。
+    现在的做法（评审建议的读法，不给作者的三个条件添条件）：先把结论化成 HOL 的公式，得到的规则与 `assumes u: "mult one one = one"` 的那一条相同，`rm ?S ⟹ (mult (one ?S) (one ?S) = one ?S) ≡ True`。
+    另一种读法是这种假设不加规则，改一行。测试 `rm`；去掉化成 HOL 公式那一步的变异体抛出原来的异常，被抓到。
   - 第三个条件为什么要有：假设里不出现结构时，规则的 `?S` 只在前提里。例：`concept 'a fz = c :: "'a set" + assumes fu: "finite (UNIV :: 'a set)"`，只说类型的一句话，
     规则会是 `fz ?S ⟹ finite (UNIV :: ?'a set) ≡ True`，左边对得上任何类型的 `finite UNIV`。
     concept B1 2026-12-03 跑了（它的 `port/corner6/Type_Only.thy`，一次运行，41 次取中位数）：这条规则有用（有 `fz X` 作前提时 `finite (UNIV :: 'a set)` 证得出，没有它证不出）；
