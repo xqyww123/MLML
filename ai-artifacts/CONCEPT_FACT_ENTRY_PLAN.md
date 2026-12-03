@@ -1292,10 +1292,16 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    那时文案提示的办法用户已经做了）。候选：照报，一条规矩、没有特例。随文案定。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
-5. 包给 concept 的 header 里的陈述自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）。没有跑过；
-   它与上面同态的像那一条是同一种缺口。
-6. `[concept_extraction]` 要不要有 `del`，像 Isabelle 的 `[simp del]`（新评委的裁决末尾提的）。没有设计，没有人要过。
-   有了它，flex mode 下的人可以撤掉库里一条自己不想要的规则；这条规则已经存下的结果不会跟着撤（2.3）。
+5. 包给 concept 的 header 里的陈述自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**要修，在设计**。
+   跑过了【concept A1 2026-12-03，它带这条规则的拷贝，`Command_Test.thy`；concept B1 转述】：`rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出。
+   修法的候选【concept B1 提，论证的】：声明实例时，包为这个实例把 header 的这条规则再加一次，左边先用 selector Simpset 化过
+   （`实例的前提 ⟹ rel evens int_ring ≡ True`，由实例的 `C t` 证出）。只在声明时做一次，激活与证明里都不多做事。
+   它管不到参数后来才被别的改写填上的实例项。另一种是此前没有采用的"为原子陈述加激活列表的项"（上面那一段末尾），每次激活都要付。
+   命令归 concept C，header 的规则归 concept A1；concept B2 2026-12-03 把候选交给了它们两个。它与上面同态的像那一条是同一种缺口。
+6. `[concept_extraction]` 加一个 `del`，像 Isabelle 的 `[simp del]`【concept B2 2026-12-03 提，等作者一句话；新评委的裁决末尾提过】。
+   - 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来【concept B1 读移植的代码】。
+   - 这条规则已经存下的结果不跟着撤（2.3）。
+   - `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
 7. 结论自己的 `∀` 绑定的变量当结构的规则（`sg ?J ?G ⟹ ∀K. group K`，或更像样的 `P ?G ⟹ ∀K. K ∈ subs ?G ⟶ group K`）。
    那一遍不把被绑定的变量算作查出，所以它被接受；向前用时 `∀` 打开之后产物的头是 schematic 变量，什么都给不出
    【concept B1 跑过头一例：声明不报什么，没有条目】。它进"两个模式下都报错"的那一种【concept B2 2026-12-03 定，照他的原则：
