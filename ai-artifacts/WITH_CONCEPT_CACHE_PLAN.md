@@ -549,7 +549,10 @@ val _ =
     **改法**（第 3 节第 22 条）：`add_rrules` 放进 `prems` 时把这一批倒过来：`add_prems (rev (map_filter I asms))`。列表于是严格地新的在前，恰好是规则加入次序的反序。
     - 规则的先后不变，所以 simp 优先取哪条规则不变。变的是 `prems_of` 的次序：HOL 的 solver、`lin_arith`、几个 simproc 按它逐条试前提，现有的证明可能有的会断，也会与没有这个 patch 的 Isabelle 不同。
     - 断多少没有量过。构建那棵树时 HOL 自己会查一遍；再多查几个库，到时列出来、连同构建命令一起问作者。
-      断得多到不值得的话，改用不改任何行为的做法：`prems` 的次序不动，`add_rrules` 另记下每批的条数，放进键里；已请 concept A1 核这条路。
+      断得多到不值得的话，改用不改任何行为的做法：`prems` 的次序不动，simpset 里在它旁边记下每批的条数，放进键里。
+      concept A1 2026-12-03 读代码核过，是严格的，要记在 `add_prems` 里（唯一写 `prems` 的地方），另带一位"这一批有没有带规则"；它自己倾向于这一种。
+    - 两种做法都管不到的一处：工具用 `add_prems` 放进来的前提不带规则（`lin_arith`、`measurable`、`old_recdef` 等），单看列表分不出它和带规则的同一个命题。
+      这些调用大多在 simp 调用之前，那时它们已在进来时的 simpset 里；在 simp 运行中途这样做的，归第 3 节第 3 条的前提。
     - 只动一处，不加数据，不用把前提重新做一遍规则，也不用在 `simp_handler` 里加标记。此前考虑过、由此不取的：重新做一遍规则（改了消条件时的先后，还要一个标记）；让 handler 记处理的次序。
   - 另一扇门是 mksimps handler 交回的 context。concept B1 2026-11-29 12:15 确认：本包的 handler 的每条路径交回的 context，simpset 都是交给它的那同一个值
     （`with_premise` 末尾把进来时的 simpset 放回；`hold_premises` 的 context 只活在定一个形式的那次转换里），它改的只是本包自己的数据；最后一步是 simpset 自己的 `mk`，与没有 handler 时相同。
