@@ -532,7 +532,7 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 ### 3.3 没有定的
 
 1. （已定，3.2：`concept_condition` 不做带条件的改写，作者 2026-12-03 04:44:35 UTC。）
-   没有定的是它登记成 simproc 还是 selector Simpset 的 solver：条件计划第 8 节第 6 项。
+   它从 simproc 换成 selector Simpset 的 solver【作者 2026-12-03 05:44:26 UTC：「我跟 B1 都倾向于 solver」】：条件计划第 8 节第 6 项。
 2. （不再有对象：它只在第 1 项定为仍做带条件的改写时才有。selector Simpset 证不了是"或"的条件，带条件的改写在那里会不出声地用不上。）
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。

@@ -626,7 +626,11 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      10:15:12 UTC：「这个你跟 Opus agent team 讨论一下最好的方法。然后我交给你自决了」】
    - 不取的修法：只在本包自己做化简的三处（钩子化简 fact、带前提的条目化成形式、登记）加上限，"不设上限"只留给用户自己的 `simp`。
      评审的裁判提的是它，concept B1 起先向他提的也是这一类；上面他 10:08:27 UTC 的那句是对这一类说的。
-6. **concept_fact 仍是 simproc，不换成 simplifier 的 solver；两个 simproc 都留着。**
+6. **用户的 simpset 里的 concept_fact 仍是 simproc；selector Simpset 里的 `concept_condition` 换成 solver**
+   【后一半：作者 2026-12-03 05:44:26 UTC 在会话 concept B2 里，对"concept_condition 用 simproc 还是 solver"：「我跟 B1 都倾向于 solver」；
+   concept B2 与 concept B1 的建议相同，照此定。前一半是 concept A1 与 concept B1 此前定的，concept B2 向他建议保持，他没有另说】。
+   `concept_condition` 没有实现成 solver：归 concept B1，照它测过的那份拷贝（`Concept_Type.map_selector_simpset` 加一个 unsafe solver，
+   用要求不留条件的搜索证掉 `concept t`）。下面是这一项的来历与依据。
    - 【作者 2026-11-30 03:37:01 UTC 对 concept A1：「…登记为 simproc 好还是 solver 好？我现在感觉 solver 更好？」；
      10:21:52 UTC 对 concept B1：「此外我记得我跟一个 agent 说过，提议把 concept_fact 作为 solver 而非 simproc／你怎么看？」】
      他后一句是问看法，没有把这一条交给谁定。
@@ -643,8 +647,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      - 上面量到的损失都在用户的 simpset 那一处；selector Simpset 那一处换成 solver 没有人比过。按代码读，那里要证的条件都是整条 `concept t`，
        solver 收得到；不同的只是 simproc 还把正在被化简的命题里出现的 `concept t` 改写成 `True`，solver 不碰。
      - Isabelle 的线性算术两样都登记：simproc `fast_arith`（`HOL/Int.thy`）与 solver `lin_arith`（`HOL/Tools/lin_arith.ML`）。
-   - 现状：用户的 simpset 里留 simproc，依据是上面量到的损失，他可以推翻。selector Simpset 那一处没有定：
-     concept B2 2026-12-03 请 concept B1 在一份拷贝上把它换成 solver、跑全部测试，结果出来带着建议报他。
+   - 用户的 simpset 里留 simproc，依据是上面量到的损失，他可以推翻。selector Simpset 那一处换成 solver，依据是下面的运行。
      跑过的【concept B1 2026-12-03，拷贝 `ai-artifacts/concept_B_prototype/port/abuse/concept_solver`，不提交】：各套测试结果都不变，
      P7 探针两种登记的输出除了四处时间之外逐行相同。
      数过的【同上，每次调用连同结果记下，`cond_calls.proc` 与 `cond_calls.solver`】：各套测试合计，simproc 被调 158 次，证掉 78 次、没证掉 80 次；
@@ -660,7 +663,8 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
        条件要试而没证掉的两种情形，11.7 与 13.2 毫秒对 11.2 与 11.4，在波动之内。
      - 条件是含 `concept t` 的合取的等式：没有测成（它手加的那条等式两种登记下都没有触发，原因没有找到）。
        今天没有哪个命令会把用户的前提存成合取，`rewrites` 的命令还不存在，所以这一种眼下只是假想的。
-     concept B1 的看法（它也对作者说了）：solver 什么都不丢，还省掉没有等式要的那些搜索，"只证掉条件"由构造成立；concept B2 的看法相同。等作者定。
+     concept B1 的看法（它也对作者说了）：solver 什么都不丢，还省掉没有等式要的那些搜索，"只证掉条件"由构造成立；concept B2 的看法相同。
+     换成 solver 之后的一个后果：被 selector Simpset 改写的命题里面的 `concept t` 不再被改写成 `True`（上面第一种情形），进查找表的样子少一条没有用的。
 9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
    它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题。
