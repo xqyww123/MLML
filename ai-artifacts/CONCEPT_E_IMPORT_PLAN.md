@@ -68,7 +68,7 @@
     结果是规则 `r` 在 `P` 说的那个结构上的副本，由与导入相同的那个函数做出（改写加 case 分解）。
   - **`r[of_concept _]` 与 `r[of_concept]`**：只是省去写项。在 concept 的块里与实例上下文里，`r[of_concept _]` 就是 `r[of_concept "D t"]`，`D t` 是所在的块或实例上下文自己的那条 concept fact，连同查登记表
     【concept C 定，2026-12-02，作者在它那边「交给你自决」；它采纳的是 concept E 的提案】。不写参数的 `r[of_concept]` 与 `r[of_concept _]` 等价【已定，作者 2026-12-02】。
-    concept 的块与实例上下文之外写这两种，报错。
+    concept 的块与实例上下文之外写这两种，报错（文案在 10.1）。
     - 块里：`_` 指块自己的结构 `\<S>`，concept fact 是块的假设；登记表里没有 `\<S>` 上的副本，查了也是现做，结果用块的假设消掉了规则开头的 concept 前提，只带这一个 hyp。
       与写出项时一样从 theory 建上下文，所以同一条规则在块里各处写 `[of_concept _]` 得到同一条定理，块里嵌套的证明中临时假设出来的东西够不到它。
       它取代 attribute `in_concept`【作者 2026-11-22 对 concept A1；归 A 区，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 4 节】。块里按短名取到的仍是全局形式，不自动变换【作者 2026-11-22 对 concept A1】。
@@ -97,7 +97,7 @@
   命令像 `interpret` 一样把 `P` 作为目标交给用户证，证完才导入。
   例：`use_concept "group (G.sub H)" by concept_fact`，之后 `a ∈ H ⟹ b ∈ H ⟹ a ⊗ b ∈ H` 这类目标 `simp` 证得出。
   带 `[extract_concepts]`（B 区的 attribute，`CONCEPT_FACT_ENTRY_PLAN.md` 1.3）是因为判据把没有变样的规则留给原规则：原规则的 concept 前提 `D t` 要在这个证明块里证得出，所以证出的 `P` 要交给 `concept_fact`。
-- 可以写几条命题，就是几个目标。一个前缀只管一条命题；几条都要起名时写 `use_concept K1: "P1" and K2: "P2"`；一个前缀后面跟几条命题时报错（文案待提，10.2）【已定，作者 2026-12-03】。
+- 可以写几条命题，就是几个目标。一个前缀只管一条命题；几条都要起名时写 `use_concept K1: "P1" and K2: "P2"`；一个前缀后面跟几条命题时报错（文案在 10.1）【已定，作者 2026-12-03】。
   不写前缀时可以连写几条，那时什么都不起名。
 - 导入的是什么：对 concept 的表里（"导入带来什么"）每条带声明的规则 `r`，取 `r[xOF 证出的那条 fact]`（与 `r[of_concept "P"]` 是同一条），
   通过判据的，照原声明放进证明上下文，到当前证明块结束为止。声明时不出"重复声明"的 warning（像 stock 的 `interpret`）。
@@ -710,19 +710,43 @@ The name "rewrites" is reserved and cannot be used as the name of an assumption
 The name "rewrites" is reserved and cannot be used as the name of a rewrite equation
 ```
 
+`import_concept` 的语法错误：格式是 A 区文件 10.1 已批的"Bad syntax 加一行正确写法的例子"，那里写明 `import_concept` 用同样的格式、例子由会话拟；下面的例子是 concept E 拟的。`⌂` 指向解析失败的那个词。
+
+```
+Bad syntax⌂. The correct syntax of import_concept is:
+  import_concept sub
+```
+
+`use_concept` 的语法错误【已定，作者 2026-12-03 08:30:50 UTC 逐字批准：「批准此文案」】。作者定过 concept 命令自己的语法错一律报 `Bad syntax` 并给出正确写法的例子（A 区文件 10.1）。
+一个前缀后面跟了几条命题（`use_concept K: "P1" "P2"`，作者 2026-12-03 定了要报错）也报这一句，`⌂` 指向前缀后面的第二条命题；别的语法错指向解析失败的那个词。
+它不是为提醒用户另加的检查：不报错的话几条命题的有名字的副本会抢同一个名字 `K.名字`。
+
+```
+Bad syntax⌂. The correct syntax of use_concept is:
+  use_concept "group (G.sub H)"
+  use_concept K: "group (G.sub H)"
+  use_concept K1: "group (G.sub H)" and K2: "group (G.sub J)"
+Every name is followed by exactly one proposition
+```
+
+concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]`（5.3"导入处与触发"）【已定，作者 2026-12-03 08:39:36 UTC 逐字批准：「批准」】。两种写法报同一句，`⌂` 指向这个 attribute 的名字（没有参数可指）。
+句式仿 C 区文件 10.1 已批的 `concept_instance⌂ cannot be used inside the context of the instance "group.normal"`。
+
+```
+of_concept⌂ can be used without a proposition only inside a concept or inside the context of an instance
+```
+
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
 "同一实例 `import_concept` 两次"不报错：对已经是导入处的实例再写一次什么都不做（5.3"保持最新"）。
-
-`use_concept` 的一个前缀后面跟了几条命题（`use_concept K: "P1" "P2"`）的报错，还没有拟【作者 2026-12-03 定了要报错；文案待拟、待批】。它不是为提醒用户另加的检查：不报错的话几条命题的有名字的副本会抢同一个名字 `K.名字`。
 
 `of_concept` 的报错（5.3"`of_concept` 的细节"）。参数定成 concept fact 的项、xOF 与它完全一样之后（作者 2026-11-23），E 区自己没有要报批的文案；各种情形的归属：
 - 证 `P` 那一步的报错（完全证不出；到了上限而一个方案都没找到；`P` 的结论不是 concept fact）与收集别的方案被打断时的 warning：
   都由 B 区的入口 `prove_proposition` 出，与 `[[concept_fact "P"]]` 相同，情形与文案以 B 区文件 7.1 与 10.1 为准（上限现在是目标数的上限，原来的 Config 选项已删除）。证到只剩条件时不报错（5.3"`of_concept` 的细节"第 1 步）。
 - 规则的第一条 concept 前提用这条 fact 填不上（规则的 concept 不是这条 fact 的 concept 或它的祖先；或者 `r` 根本没有 concept 前提）：这是 xOF 填前提那一步的报错，归 A 区措辞。
   A 区没有时可以用下面两块草稿（讨论小组拟的，作者未批）。它们是参数还是 fact 名时拟的，用之前要照项的写法改；没有名字的规则用它的陈述代替名字的那种变体（`Q10_synthesis.md` 第 6 节）没有收进来。
-- concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]` 的报错还没有拟。
+- concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]` 的报错：已批，在 10.1。
 
 这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。`⌂` 指用户写的那个参数。
 
