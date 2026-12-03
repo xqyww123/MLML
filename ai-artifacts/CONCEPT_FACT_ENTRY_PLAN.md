@@ -1378,37 +1378,41 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    或已经标了 `simp` 的引理再标 `concept_extraction`，那时文案提示的办法用户已经做了）：一条规矩，没有特例；文案里的 `instead` 说的正是去掉这个标记。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
-5. 包给 header 假设自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**要修，在设计**。
-   设计由 concept B2 推：做出一份带例子与代价的方案之后请作者定（它是一个新机制）；concept A1 在那之前不为它建东西。
+5. 包给 header 假设自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**要修；设计小组的终稿是候选，等作者定。**
    它与上面同态的像那一条是同一种缺口。
    - 跑过了【concept A1 2026-12-03，它带这条规则的拷贝，`Command_Test.thy`；concept B1 转述】：
-     `rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出。
-   - 候选【concept B1 提；做法与分工是 concept C 2026-12-03 发来的，它与 concept A1 商定，并转述 concept A1 的两个条件；论证的，没有跑】：
-     声明实例时把这条规则在实例上再加一次，左边先用 selector Simpset 化过（`实例的前提 ⟹ rel evens int_ring ≡ True`，由实例的 `C t` 证出）。
-     只在声明时做一次，激活与证明里都不多做事。声明实例处是唯一拿得到实例的 `C t` 的地方，类型层不用改【concept A1】。
-     - 时刻是 `concept_instance` 的第 7 步，证明之后、实例的 `rewrites` 等式存下之后；命令不改，仍是那一次对
-       `Concept_Reasoner.add_instance_entries` 的调用。活在这个函数里做（归 concept B1）：实例的 fact 拆出的每条 concept fact `E u`（根在内，
-       `u` 是实例或它的视图），`E` 的每条这样的规则，在 `u` 上实例化、消掉 `E u`、用 selector Simpset 化左边，左边变了才存一次、声明成 simp 规则，
-       并登记到 2.5 的补全读得到的地方（实例声明在后来的 `rewrites` 之前时，补全要够得着它）。
-     - 要重复的不只是被声明的那个 concept 的 header 假设：parent 的 header 假设在实例的视图上同样对不上（`int_ring: ring` 从头给出时，
-       `monoid` 的 header 关系在 `ring.monoid int_ring` 上）。化成来源的节点不用新做，来源自己的声明已经存了。
-     - concept A1 的一份是一个读的函数 `Concept_Package.statement_rules: theory -> string -> thm list`：一个 concept 得到了那条规则的各条 header 假设，
-       这样那三个条件只在一处判。它等作者定了设计、它的代码评审之后才加。
-     - 带参数或条件的实例：规则带一个前提 `concept (c ?xs)`，与命令存 `rewrites` 等式的样子相同；实例的隐藏字段字面上是 `True` 时不带这个前提。
-   - 候选里没有定的：
-     - 要一个筛【concept C 提，判据未定】：化过之后左边可能不再提到任何结构（`finite carrier` 在 `carrier = {0..n}` 的实例上成了
-       `concept (c ?n) ⟹ finite {0..?n} ≡ True`，每个 `finite {0..m}` 上都去试），正是"里面出现结构"那个条件要挡的代价【concept A1 同一点】；
-       候选是左边仍含某个 concept 类型的项才存，化成 `True` 的不存。不带参数的实例上规则是一条封闭的 fact，没有这个代价。
-     - 同一条规则出来第二遍时存不存【concept C】：family 的一个带常量的成员上，`monoid (group.monoid (sub.group G H))` 的形式是
-       `monoid (sub.monoid (group.monoid G) H)`，`monoid` 的规则会在另一个前提之下再出来一次；候选是已有存下的对得上时不存。
-     - 规则的条数【concept A1】：一个实例乘上沿 parent 边各个 concept 的每条 header 假设各一条，每个导入它的 theory 都带着。
-     - 管不到的：参数后来才被别的改写填上的实例项。
-   - 不取的两个放处：
-     - 为原子的 header 假设加激活列表的项（上面那一段末尾）：每次激活都要付。
-     - 查找表【concept A1 2026-12-03 读代码，没有跑】：它只有证明里的那一部分（`Lookup` 是 `Proof_Data`，每个上下文从空表开始），
-       theory 层交给包的定理只把拆出的 concept fact 存进 intro table 的 theory 部分，关系本身哪里都不留。要走这条路得先给查找表加 theory 部分，还要算两笔：
-       搜索每次最外层调用都把表里每个样子的规则加进 solver 的 simpset，theory 部分的规则得另放进一份只造一次的 simpset；
-       "selector Simpset 化过"与"再化简一次"两种样子在声明实例时造好之后，会被后来的 `rewrites` 或实例弄得过时（写出来的样子不会）。
+     `rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出。写 concept 的人自己在 header 假设上标的 `[simp]` 有同一个缺口。
+   - 终稿【concept B2 2026-12-03 起的小组：三份设计、两份攻击、裁判；`ai-artifacts/concept_header_rule_at_instances_design_2026-12-03/final.md`，不提交；
+     读代码与各计划论证的，没有跑；它靠的 E 区的导入只有设计、没有代码】：
+     - 本质：这条规则就是包替写 concept 的人在 header 假设上写的 `[simp]`，所以走 concept 的每条 `[simp]` 规则走的那条路：
+       记成这个 concept 的"体内 fact 登记表"的一行，由 E 区的导入抄到每个视图与实例上，抄的时候照那里 simp 看到的写法改写过
+       （`CONCEPT_E_IMPORT_PLAN.md`）。这是 Isabelle 在 `interpretation` 的 `rewrites` 之下重放 locale 的 note 的 concept 版；不另造机制。
+     - 谁做什么：concept A1 添一个读的函数（终稿叫它 `Concept_Package.header_rules: theory -> string -> thm list`，一个 concept 得到了这条规则的各条定理）
+       与下面第三个测试的判据；E 区的钩子在每个 concept 声明时把它们记成行，导入照常抄；`concept_instance`、`add_instance_entries`、
+       intro table、激活列表、查找表、搜索、2.5 的补全都不动；B 区与 C 区什么都不用建。
+     - 哪些副本被声明成 simp 规则，三个测试：导入本来的判据（副本的左边不是原来那一行左边的实例才声明）；导入本来的排除（两边相同的不声明）；
+       新的一条：带前提的副本，它的左边得仍然定得住那个前提（"里面出现结构"那个条件搬到副本上；两种写法由作者选，见下）。不带前提的副本总是声明。
+     - 带参数的实例与体内的实例，副本要在 `import_concept`、`use_concept` 之后才有，与别的每一行一样（作者 2026-11-22 的规矩，终稿引的 C 区与 E 区计划）。
+     - 例（终稿 B3，从头走了一遍，带七个目标）：不带参数的实例 `m5`（`carrier = {0..5}`）上得到封闭的副本 `good {0..5} 0 ≡ True`，
+       今天证不出的 `good (carrier …) (one …)` 化成它之后证出；视图 `twin.snd ?S` 上得到带前提 `twin ?S` 的副本，那里没有实例，此前的候选什么都给不了。
+     - 代价：HOL-Algebra 的九个 locale 若是 concept，得到这条规则的 header 假设共 6 条（其中 3 条原来就标着 `[simp]`）；
+       一个不带参数的实例上 1 到 5 条封闭的副本，声明时合计不到 1 毫秒；封闭的副本在不相干的目标上的开销在波动之内（一次运行）。
+   - 要作者定的四件（终稿 C(a) 节，各有例子与建议）：
+     - 这个设计本身（规则成为登记表的一行）。它做出来之前，实例上的缺口照旧；终稿不建议做临时的补法（那是给一种 simp 规则另造一个抄副本的地方）。
+     - 第三个测试的写法。强的（终稿建议）：前提里的每个 schematic 变量，项的与类型的，都出现在左边一个类型属于某个 concept 的子项里；
+       弱的：都出现在左边。只有强的挡得住的例：带参数的实例上 `concept (mn ?n) ⟹ good {0..?n} 0 ≡ True`（那里要它得写 concept 的人自己标 `[simp]` 或用 `use_concept`），
+       与自动得到的 `concept (fu :: ?'a pmon) ⟹ finite (UNIV :: ?'a set) ≡ True`（对得上每个 `finite UNIV`，它的条件又回到同一个目标）。
+     - 后来的 `rewrites` 等式之后，已经做出的副本不重做（他 2026-12-02 对 E 区定的）丢的比当时对他说的宽：等式说的可以正是副本自己的来源。
+       终稿建议让存等式时补全 intro table 条目的那同一遍也重做提到等式左边的副本；这改他那条决定。
+     - 字段的值 simp 还会接着改写时副本对不上（`carrier = "set [0, 1, 2]"`，目标被 simp 化成 `{0, 1, 2}`）：终稿建议写成限制，E 区抄的每个副本都一样。
+   - 只有跑了才定的（终稿 D 节五项）：端到端要等 E 区的导入有原型；带前提的副本在不相干的目标上的开销、条件会不会嵌回同一个目标，现在就能在 `corner6` 那一套上跑。
+   - 不取的，各有定它的例子：
+     - 此前的候选（声明实例时在 `add_instance_entries` 里把规则在实例上再加一次；concept B1、concept C、concept A1 商定的）：视图上什么都给不了；
+       它是 E 区之外的第二个抄副本的地方，要自己的筛、自己的"已有"测试、给 2.5 的登记。它多得的只是带参数的实例上自动有副本。
+     - 为原子的 header 假设加激活列表的项：激活只写 intro table，关系哪里都不留；每次激活都要付。
+     - 查找表【concept A1 2026-12-03 读代码】：只有证明里的那一部分（`Lookup` 是 `Proof_Data`）；加 theory 部分的话每次最外层的搜索都要加它的全部规则。
+     - 在 header 假设的头常量上挂一个 simproc、化过之后问 `concept_fact`：`good {0..5} 0` 里没有结构可问。
+     - 头一个目标来时才做：simproc 只能给手上那一项一条等式，证明写不进 theory。
 6. （`del`：已定，见上面"`[concept_extraction]` 的 `del`"。）
 7. 结论自己的 `∀` 绑定的变量当结构的规则，**要作者确认**（3.3 第 5 项；裁决第 2 条把它与第 1 步的范围一起交给他定）：
    只隔着 `∀` 的（`sg ?J ?G ⟹ ∀K. group K`）在"两个模式下都报错"的那一种里【concept B2 定，照他的原则；concept B1 跑过这一例：声明不报什么，没有条目】；
