@@ -35,9 +35,9 @@
   本文件靠截断的地方：2.2 的第一处收窄（"结构项剥掉截断之后"）、3.1 的"头是 schematic 变量的不进表"、3.2 起因的例子。
   这几处不照本文件施工：B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLAN.md`，这几处的去向列在它的第 14 节。
   `concept_condition` 本身留着：实例的 `rewrites` 等式也进 selector Simpset，可以带条件（C 区，还没有实现）【concept 0 2026-11-29 的更正】。
-  所以 3.2 的提议与 3.3 第 1、2 项仍有对象。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段
+  所以 3.2 讲的那个过程仍有对象。他 2026-11-30 02:17:52 UTC 在会话 concept 0 里定了沿用整个结构的隐藏字段
   （「赞同沿用整个结构的隐藏字段」；那份设计原先的 5.3"每个 parent 节点存自己的隐藏字段"不做），selector Simpset 里带条件的等式还是今天的那些。
-  提议 2026-11-30 08:17 UTC 已问他，他没有答。
+  这个过程不做带条件的改写，他 2026-12-03 确认了（3.2）。
 
 术语只用已有的：concept fact、intro table（它的 theory 部分与上下文部分）、条目（intro table 的一项）、assumption destruction、
 激活、激活列表、selector Simpset、simp 的本地假设、concept 前提。
@@ -484,7 +484,9 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
   他去掉的"0 的限制"就是"只接受不留条件的推导"。这个决定的代码从来没有做（第 5 节）。
 - 起因的例子：`assume "⋀G H. P G H ⟹ W (sub.group G H)"` 激活出的条目停在 `monoid.truncate (sub.group ?G ?H)`，
   因为截断等式的条件 `concept (sub.group ?G ?H)` 只在 `P ?G ?H` 之下成立；目标 `Q (h (sub.monoid G H))` 对不上它。
-- **提议，要他确认（3.3 第 1 项）：带条件的改写不做，这个过程仍只在搜索不留条件时交回 `concept t ≡ True`。**
+- **带条件的改写不做，这个过程只在搜索不留条件时交回 `concept t ≡ True`**
+  【已定：作者 2026-12-03 03:24:44 UTC：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」；
+  concept B2 此前的提议，列在 3.3 第 1 项等他确认，当时对他说了本会话把这句话当作确认】。用户的 simpset 里 concept_fact 的 simproc 同样（条件计划 4.6）。
   字面上这就是他 03:20 去掉的那条限制。理由：他要的东西现在由消条件做到，并且做得更多。
   条目在自己的前提之下化成形式（3.1），里面的搜索把 `P ?G ?H` 这样的条件当场消掉，用的是系统的 simplifier 连同起作用的假设（条件计划第 2 节、4.2）；
   带条件的改写则把条件交给 selector Simpset 自己证，它从空的 simpset 起建，实例的普通 `if` 条件如 `closed` 它证不出。
@@ -526,11 +528,9 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 
 ### 3.3 没有定的
 
-1. **要作者确认**：`concept_condition` 不做带条件的改写（3.2 的提议）。它在字面上恢复他 2026-11-27 03:20 UTC 去掉的那条限制，理由是他的目的已由消条件做到。
-2. 只在第 1 项不被确认、仍做带条件的改写时才有的问题：selector Simpset 证不了是"或"的条件。
-   它清掉了改写规则（`Simplifier.clear_simpset` 只留 `mk_rews`、项序、subgoaler、solver），
-   HOL 的 solver 只做自反、`True`、前提、`assumption`、`FalseE`、`conjI`；条件是"或"时那条带条件的改写不出声地用不上。
-   补法（列给过他，他没有答；改的是 concept A1 的 `put_selector_simpset`）：加一步 solver，先试左支、再试右支。
+1. （已定，3.2：`concept_condition` 不做带条件的改写，作者 2026-12-03 03:24:44 UTC。）
+   没有定的是它登记成 simproc 还是 selector Simpset 的 solver：条件计划第 8 节第 6 项。
+2. （不再有对象：它只在第 1 项定为仍做带条件的改写时才有。selector Simpset 证不了是"或"的条件，带条件的改写在那里会不出声地用不上。）
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
    条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
 4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计归 concept B1，还没有做。**
@@ -564,13 +564,16 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
      - 接受并写明，作为一条规矩"一个声明存下的东西，按声明处的上限定死"（激活列表已经是这样）。
      - 被截的登记的条目记着截住时的上限，证明里上限更高时不算挡。代价：存下的条目多一个字段、合并两个 theory 时多一条规矩，碰到这种条目又调高了上限的证明整段重做。
    - 裁判否掉的：给被截的登记的条目一个"不挡"的布尔标记（以后每个证明在同样的上限下重做同样的工作、再 warning 一次）。
-5. **要作者确认**：concept B2 2026-12-02 夜里定的几项，都写在给他的汇报里，他没有答之前是本会话的决定：
+5. **要作者确认**：concept B2 2026-12-02、12-03 定的几项，他没有答之前是本会话的决定：
    - "让搜索知道一条 fact"与"把它拆开"不分成两个入口（3.5"两个小组答了的"）。
    - 规则声明得晚时循环可能多转一圈：接受（3.5"结果随声明的次序变不变"）。
-   - concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
-   - （已不在此列：simp 的前提的缓存，他 2026-12-03 要求做；concept 的 header 里的陈述，他 2026-12-03 定了由包自动加 simp 规则。
-     本会话原先两处定的都是"不做""包不加东西"，都被他改了。`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项，本文件 3.6。）
-   - 3.6 的检查对合并小组设计的三处改动与补的三处，文案草稿的各项取舍（都在 3.6）。
+   - concept 的不带前提的 header 假设的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
+     他定了的是另一半：包给满足三个条件的 header 假设加一条 simp 规则（3.6）。
+   - 3.6 的检查对合并小组设计的三处改动与补的三处（3.6"检查"）。
+   - 3.6 第 1 步的范围：两个模式下都报错的只有结论自己、或只隔着 `∀` 的那条 concept fact，结构是结论自己的 `∀` 绑定的也在内；
+     隔着 `⟶` 或 `∀x∈A` 的照两个模式。检查的代码评审的裁决第 2 条把这一处交给他定；concept B1 在跑裁决点名的三例。
+   - 3.6 的那一遍里，量词之下的子项怎样算"第一个前提的子项"（3.6"检查"第 4 步；裁决的 S5 交给他定）。
+   - 3.6 的文案里不是他逐字批的三处：查出不止一个项时的复数句；结构是结论自己的 `∀` 绑定时的那一句；方括号之外不加反引号。
 
 ### 3.4 结论头上的 `⟶` 与有界量词：用带多个前提的 extraction rule 打开
 
@@ -633,16 +636,17 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - `A concept_intro rule cannot have a conclusion that is not a concept fact. The conclusion of your rule must have the form "concept_predicate structure"`
 - `A concept_intro rule cannot have a conclusion about an arbitrary "grp" structure. The ?S in your "grp ?S" must not be a variable`
 
-**向前用规则（3.5）做出来时要的三句，草稿，没有批**
-【出自小组的报告 `ai-artifacts/concept_forward_rule_shape_2026-12-01/report.md` 1.6；concept B1 做声明时的检查时把它们报给作者，可能改字】。
-其中两句现在在 3.6 的"文案草稿"里，照那里的为准：
+**向前用规则（3.5）做出来时要的三句**【出自小组的报告 `ai-artifacts/concept_forward_rule_shape_2026-12-01/report.md` 1.6】。
+其中两句现在是 3.6"文案草稿"里的句子，照那里的为准，他批过：
 - 取代上面第 4 句的那一句（第一个前提是 concept fact、结论是结构项头上是常量的 concept fact 的引理）：这种引理现在照两个模式；
-  那一遍查出造出来的项时（`center_comm` 的 `center ?G`）用 3.6 列查出的子项的那一句，查不出时（`C ?S ⟹ D (C.q ?S)`）用 3.6 说形状的那一句。
+  那一遍查出东西时（`center_comm` 的 `center ?G`）用 3.6 查出东西时的那一句，查不出时（`C ?S ⟹ D (C.q ?S)`）用 3.6 说形状的那一句。
 - 结论是 concept fact、说的是第一个前提里没有的结构变量时印的那一句：两个模式下都报错，3.6 给它加了一句出路。
-留在这里的一句，`[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印
-（例 `fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R`；恰好是 `C ?S ⟹ D ?S` 的引理两个 attribute 都登记成 entailment，不会得到它）：
+留在这里的一句是草稿，没有批，由 concept B1 做向前用规则时报给作者，可能改字。
+它是 `[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印
+（例 `fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R`；恰好是 `C ?S ⟹ D ?S` 的引理两个 attribute 都登记成 entailment，不会得到它）。
+要用户去标的 attribute 带方括号，照他对 3.6 的句子说的（2026-12-03 01:45:54 UTC「中括号要加」）：
 
-`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Declare your rule concept_extraction to apply it to each fact that matches "domain ?R"`
+`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Declare your rule [concept_extraction] to apply it to each fact that matches "domain ?R"`
 
 ### 3.5 向前用规则
 
@@ -993,8 +997,9 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   （结论只说第一个前提已经含有的，3.6）。flex mode 下带着报警登记的规则不受这个限制，那是用户看着报警自己选的，由上限与循环探测结束。
   simp 每次调用把它假设的前提重拆一遍，这一处要做缓存（作者 2026-12-03）：`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 15 节第 4 项。
 - 规则声明得晚时循环可能多转一圈：接受（上面"结果随声明的次序变不变"里的那一条）。
-- concept 的不带前提的子句的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）：包自己给这样的子句加一条 simp 规则（3.6），由 simplifier 用；
-  要某条子句向前给出结论的人给它标 `[concept_extraction]`，它就是本节的一条向前用的规则，3.6 的检查照样管它。
+- concept 的不带前提的 header 假设的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）。
+  包给满足 3.6 三个条件的 header 假设加一条 simp 规则，由 simplifier 用；这一半是作者定的（3.6"包不另存结论是关系的定理"末条）。
+  要某条 header 假设向前给出结论的人给它标 `[concept_extraction]`，它就是本节的一条向前用的规则，3.6 的检查照样管它。
 - 用户把造新结构的引理标成 `[concept_extraction]` 时包怎样查出来、怎样提示，TAT 怎样引导：写在 3.6（检查的各条判法、查出之后怎么办、文案草稿）。
 
 没有定的：
@@ -1016,7 +1021,8 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
   是一个机制，不按时间与 E 区分成两半；也要用在没有存下的带标记条目的实例上；
   凡是前提的变量落在 selector Simpset 会改写的常量之下的规则都要建索引（`rewrites` 的在内）。
   声明规则时的那一半还得读一份"每个实例的各个视图节点"的记录，只读存下的条目做不到。
-- 对用户说的话：3.4 的三句草稿与循环提示的新例子（`hd`），由 concept B1 做声明时的检查时报给作者；trace 的文案；选项的文档里要说向前用的规则用 `concept_extraction` 声明
+- 对用户说的话：3.4 留着的那一句草稿与循环提示的新例子（`hd`），由 concept B1 做向前用规则时报给作者；trace 的文案；
+  选项的文档里要说向前用的规则用 `concept_extraction` 声明
   （现在定下的文档只讲眼下要实现的部分，这一句等向前用的规则做出来时补；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 3 项）。
 - 激活口子的裁决第 8 节第 4 项的方向（上面"一个没有定的方向"一条）现在与两个 attribute 对得上：在那个机制里，向前用的规则的结果总是存下，
   陈述在视图上的 `[concept_intro]` 规则只在化简与实例化不可交换的地方才存（裁决的原话：One framework, two storage policies）。
@@ -1026,9 +1032,12 @@ concept `ofd` 给 `fin_domain` 加了字段，所以有自己的类型，它的 
 **本质**：包在声明处判断一条引理该不该向前用。判出不该的，在 strict mode 下报错、不登记，在 flex mode 下报警、照旧向前用。
 两个模式的名字照作者的叫法。flex mode 是默认；TAT、AoA 和建在迁移库上而没有切回去的 theory 在 strict mode 下。
 原则【作者 2026-12-02，原话在下面"各类引理的待遇"】：证明得了拒绝不是误杀的，两个模式下都报错；
-证明不了的，包不替用户定，flex mode 下只报警，用户看见了就知道了。没有实现。
+证明不了的，包不替用户定，flex mode 下只报警，用户看见了就知道了。
+实现的状态【concept B1 2026-12-03】：检查（`check_extraction`）写在它的移植里（`ai-artifacts/concept_B_prototype/port/check_concept/`，不提交），
+带着批过的文案，过了它的 35 个例子；代码评审的裁决是照列出的改动改完后接受（`ai-artifacts/concept_B_check_review_2026-12-03/ruling.md`，不提交）。
+提交了的代码里没有。
 
-**检查**【设计，没有实现。出自合并小组最终设计的第 1 节（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）；
+**检查**【设计。出自合并小组最终设计的第 1 节（`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）；
 concept B2 改了三处：结论只有三种（下面"包不另存结论是关系的定理"）；每条引理都走同一遍（那份设计让第一个前提与结论都是 concept fact 的引理只照 3.5 的表）；
 提示哪一种改用 `[concept_intro]` 自己的判据（那份设计是在带结构的原子命题里查出造出来的项才提示它）。
 那一遍的第 4 步里标着【concept B2 补】的三处是那份设计没有写到的情形。各条判法没有逐条经作者批】：
@@ -1041,6 +1050,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
      它或是后面某个前提里的 schematic 变量，或是结论自己的 `∀` 绑定的（`sg ?J ?G ⟹ ∀K. group K`）。
      是的话两个模式下都报错（下面"证明得了、两个模式下都报错的"）。
      隔着 `⟶` 或 `∀x∈A` 的不在这一步里，由下面那一遍判：后面的前提的变量被查出，照两个模式；被绑定的变量不算查出，接受。
+     这一步的范围是 concept B2 照裁决第 2 条的提议定的，裁决把它交给作者定（3.3 第 5 项）。
   2. 否则得到三种结果之一：
      - 接受：照用户标的登记，是 extraction rule、向前用的规则还是一条 entailment，照 3.5 的表。
      - 不接受，提示改标 `concept_intro`。
@@ -1058,21 +1068,27 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   所以提示不会指向一个因形状不收这条引理的 attribute。
   提示得不够好的一种：结论打开之后里面才是 concept fact 的，如 `normal ?N ?G ⟹ (P ?G ⟶ group (sub ?G ?N))`，得到的是 Isabelle 自己的办法；
   更合适的写法是把 `P ?G` 挪成前提再标 `concept_intro`。文案不为它另设一句。
+  同样提示得不够好的一种【裁决第 2 条记的代价】：结论隔着 `⟶` 或 `∀x∈A` 才是一条 concept fact、它的结构是后面某个前提的变量的，
+  不在第 1 步里，所以得不到"把含这个变量的前提挪到前面"那一句，得到的是 Isabelle 自己的办法。
 - **在结论里查第一个前提没有的东西，这一遍怎样走**：
   1. 打开结论：`⟶`、`∧`、`∨`、`¬`、`∀`、`∃`、`∀x∈A`、`∃x∈A` 一层层打开，剩下一个个原子命题；量词绑定的变量此后算被绑定的变量。`⟷` 不打开。
-     `∀x∈A. P` 与 `∃x∈A. P` 打开成原子命题 `x ∈ A` 与 `P`【concept B1 实现时的读法，concept B2 同意】。
+     `∀x∈A. P` 打开成原子命题 `x ∈ A` 与 `P`【concept B1 实现时的读法，concept B2 同意】；`∃x∈A. P` 照同样的办【concept B2 补】。
   2. 映射属于一个集合，读作一个关系：`t ∈ c a₁ … aₙ` 里 `c` 是一个不是字段也不是视图的常量、`t` 是函数类型时，
      读作头是 `c`、参数是 `t, a₁, …, aₙ` 的原子命题。例：`?h ∈ hom ?G ?H` 读作"`hom` 在 `?h`、`?G`、`?H` 之间成立"，`hom ?G ?H` 不算造出来的项。
   3. 头是变量的原子命题不往里看（`mp` 的 `?Q`，`bspec` 的 `?P ?x`，`sub ?C ?H ?G ⟹ ?C ?H` 的 `?C ?H`）。
   4. 头是常量的原子命题，它的每个参数从外往里走。走到一个子项 `t`，下面各条从上到下看，照第一条对得上的办：
      - `t` 是第一个前提的子项，或不含变量（`{}`、`Z7`），或就是一个被绑定的变量：`t` 与它里面的都不算。
        "不含变量"指既没有 schematic 变量、也没有被绑定的变量【concept B2 补：那份设计没有说被绑定的变量算不算】。
+       `t` 在量词之下、第一个前提里的那个子项也在量词之下时，两边只比被绑定的变量各站在哪里，不比它们的名字
+       【concept B2 定，照裁决 S5 的建议；裁决把它交给作者定（3.3 第 5 项）；移植里还没有做】。
+       例：`∀x∈?H. stab ?G x ⊆ ?K ⟹ ∀x∈?H. subgroup (stab ?G x) ?G` 的 `stab ?G x` 算第一个前提的子项，这条引理被接受。
+       依据【裁判论证的，没有跑】：这样的结论不带第一个前提没有的常量，产物长不大。
      - `t` 是字段或视图恰好作用在它的结构上（`carrier ?G`、`ring.add ?R`）：`t` 不算，接着走那个结构。
      - `t` 是 `?F u₁ … uₖ`、`?F` 是第一个前提的变量（`?h (one ?G)`）：`t` 不算，接着走每个 `uᵢ`。
        只有一种 `uᵢ` 不走：`t` 是结构项（它的类型是某个 concept 的结构类型）、`uᵢ` 不含第一个前提的变量。它是一族结构的下标，
        如 `fam ?F ?I ⟹ ?i ∈ ?I ⟹ group (?F ?i)` 的 `?i`。
      - `t` 是一个被绑定的变量作用在参数上（`∀f∈hom ?G ?H. f (one ?G) = one ?H` 的 `f (one ?G)`）：`t` 不算，接着走各参数【concept B2 补】。
-     - `t` 是第一个前提没有的变量，或这样一个变量作用在参数上（`?h (one ?G)` 而 `?h` 不在第一个前提里）：查出，列的是这个变量【后一半 concept B2 补】。
+     - `t` 是第一个前提没有的变量，或这样一个变量作用在参数上（`?h (one ?G)` 而 `?h` 不在第一个前提里）：查出，查出的是这个变量，算一个项【后一半 concept B2 补】。
      - `t` 是字段作用在它的结构之外还有别的参数上（`mult ?G ?x ?y`），或是一个 λ 抽象：查出。
      - `t` 的头是别的常量：它是造出来的项，查出（`sub ?G ?H`、`normalizer ?G ?H`、`?h ` carrier ?G`；含被绑定的变量的 `i + 1` 也是）。
      查出的子项不再往里走。文案只说查出了一个项还是几个项（变量也是项），不把它们列出来（下面"文案草稿"）。
@@ -1162,12 +1178,14 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     第一个前提是关系时同样成立【concept B1 2026-12-02 读移植的代码并跑过，`ai-artifacts/concept_B_prototype/port/corner4/Head.thy`，不提交】：
     `sg ?J ?G ⟹ iso ?G ?K ⟹ group ?K` 配上交过来的 `sg J G`、`iso G K`，`group K` 没有条目，查找表里只有那两条关系，`concept_fact` 与 `simp` 都证不出；
     把含 `?K` 的关系写在前面（`iso ?G ?K ⟹ sg ?J ?G ⟹ group ?K`）就存下 `sg ?J G ⟹ group K`，两个都证出。所以这一种不分第一个前提是什么，都报错。
+    fact 在 theory 层交过来时同样【concept B1 跑过，`ai-artifacts/concept_B_prototype/port/corner4/Head4.thy`，不提交】。
     结论只隔着 `∀` 才是这样一条 concept fact 的也在这一种里，结构是结论自己的 `∀` 绑定的也在内：遍历在有节点之前就把 `∀` 打开，
     产物的结构项头上是 schematic 变量，什么都不放，查找表也不收 concept fact 与带前提的部分，没有规则看得见它
     【检查的代码评审的裁判读代码得出，`ai-artifacts/concept_B_check_review_2026-12-03/ruling.md` 第 2 条，不提交；
-    theory 层的一例 concept B1 跑过，同一目录的 `Head4.thy`】。第一个前提是 concept fact 的要等向前用的规则做出来才跑得了。
-    **隔着 `⟶` 或 `∀x∈A` 的不在这一种里**。concept B2 2026-12-02、12-03 曾照 concept B1 的几次运行把它们放进来，那几次运行里没有别的规则去接
-    `⟶` 或 `∀x∈A` 的产物；有这样的规则时产物给得出东西【同一份裁决，论证的；concept B1 在跑它点名的三例】：
+    结构被结论的 `∀` 绑定的一例 concept B1 跑过：`sg J G ⟹ ∀K. group K`，`corner4/head2.out`，声明不报什么，没有条目，`concept_fact` 与 `simp` 都证不出】。
+    第一个前提是 concept fact 的要等向前用的规则做出来才跑得了。
+    **隔着 `⟶` 或 `∀x∈A` 的不在这一种里**：有别的规则去接 `⟶` 或 `∀x∈A` 的产物时，产物给得出东西
+    【同一份裁决，论证的；concept B1 在跑它点名的三例】：
     - `fam ?F ?I ⟹ isos ?F ?K ?I ⟹ ∀i∈?I. group (?K i)` 的产物是一条关系，另一条规则 `∀i∈?I. group (?F i) ⟹ group (DirProd ?I ?F)` 接得住它，
       存下 `isos F ?K I ⟹ group (DirProd I ?K)`。
     - `grs ?S ⟹ ∀K∈?S. group K`（"`?S` 是一族群"）的产物 `∀K∈S. group K` 进查找表，证得掉条件 `∀i∈S. group i`。
@@ -1230,31 +1248,37 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 这次运行没有覆盖的【concept B1】：simp 改写了实例的字段之后才碰到的条件（上面同态的像那一条；`[simp]` 也对不上，要 `OF` 或把引理写进 concept 的块里）；
   前提里有结论没有的变量的关系引理（simp 规则给不了值，按名字用）；带别的前提的 `sub`。
   全局 `[simp]` 在大的 simpset 里会不会拖慢或转圈，由写库的人负责，和平常用 Isabelle 一样；没有量过。
-- concept 自己的 header 里的陈述（`ring_ideal` 的"`I` 是这个环的理想"）：**包自己给它加一条 simp 规则 `C ?S ⟹ 陈述 ≡ True`**，写 concept 的人不用标
+- 这个决定丢掉的一种功能，没有量，没有定（下面"没有定的"第 8 项）：前提里有结论没有的变量的关系引理，不做的那一块用得上它，`[simp]` 用不上。
+  concept B1 的库里 13 条结论是关系的引理有 2 条是这一种（`exact2_left: exact2 D G A g i ⟹ ghom G D g` 与 `exact2_right`），
+  它的 40 个目标没有一个碰到它们，所以那次运行对这一种什么都没有说【concept B1 2026-12-03】。
+- concept 自己的 header 假设（`ring_ideal` 的"`I` 是这个环的理想"）：**包自己给它加一条 simp 规则 `C ?S ⟹ 假设 ≡ True`**，写 concept 的人不用标
   【已定：作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里，对它的问「包自动加这一条，范围照上面两个条件，同意吗？我建议同意。」：「同意」；
   提议是他自己的，2026-12-02 16:03:09 UTC 在同一会话里：「建议只自动加 `the_fact ≡ True` 是否更安全一点？也能达到同等效果？」；
   本会话在 concept B1 的转录里核过这两句】。
-  - 范围是三个条件：导出之后这条陈述除了 `C ?S` 没有别的前提；它不是 concept fact；它里面出现结构 `?S`。
-    自己带前提的陈述（`x ∈ I ⟹ x ∈ carrier` 作全局规则会在每个"属于 carrier"的地方被试）留给写 concept 的人。
+  - 范围是三个条件：导出之后这条假设除了 `C ?S` 没有别的前提；它不是 concept fact；它里面出现结构 `?S`。
+    自己带前提的假设（`x ∈ I ⟹ x ∈ carrier` 作全局规则会在每个"属于 carrier"的地方被试）留给写 concept 的人。
     第三个条件【已定：他 2026-12-03 02:34:37 UTC 在同一会话里：「> 加第三个条件，陈述里要出现结构／好」；本会话在它的转录里核过】：
     只说类型的假设，如 `assumes fu: "finite (UNIV :: 'a set)"`，它的规则 `fz ?S ⟹ finite (UNIV :: ?'a set) ≡ True` 对得上任何类型的 `finite UNIV`，
     拖慢不相干的目标（concept B1 量的，`ai-artifacts/concept_B_prototype/port/corner6/Type_Only.thy`，一次运行：
-    `finite (UNIV :: 'b set)` 从 149 微秒到 507，`finite (UNIV :: nat set)` 从 154 到 217）。这样的陈述要规则的话由写 concept 的人标 `[simp]`。
+    `finite (UNIV :: 'b set)` 从 149 微秒到 507，`finite (UNIV :: nat set)` 从 154 到 217）。这样的假设要规则的话由写 concept 的人标 `[simp]`。
   - `[intro]` 不自动加【已定：他 2026-12-03 02:15:04 UTC 在同一会话里，对 concept B1 的问「不自动加 `[intro]`，同意吗？我建议同意，
     因为证条件用不着它，而代价会落在所有人的 `blast` 和 `auto` 上。」：「同意」；本会话在它的转录里核过】。要 intro 规则的人自己标 `[intro]`。
     concept B1 对他说的代价是论证的，没有量。
   - 限度与跑过的【concept B1 对他说的；concept A1 2026-12-03 在它带这条规则的拷贝上跑的，`ai-artifacts/concept_A_prototype/noext_derived/` 的
-    `Command_Test.thy` 末节，不提交】：陈述是等式（`mult one one = one`）时，这条规则只证这条等式，不拿它改写（`P (mult one one) ⟹ P one` 证不出）；
-    `∀x. x ∈ sel ⟶ x ∈ carrier` 与 `∀x∈sel. mult x one ∈ carrier` 这样的陈述 simp 证得出；
+    `Command_Test.thy` 末节，不提交】：假设是等式（`mult one one = one`）时，这条规则只证这条等式，不拿它改写（`P (mult one one) ⟹ P one` 证不出）；
+    `∀x. x ∈ sel ⟶ x ∈ carrier` 与 `∀x∈sel. mult x one ∈ carrier` 这样的假设 simp 证得出；
     写 concept 的人自己再标一遍 `[simp]` 时两条规则相同，包在不印 warning 的上下文里加它的那一条，用户看不到"重复的改写规则"；
     字段被改写过的实例上对不上（下面"没有定的"第 5 项）。
-  - 它取代 concept B2 2026-12-02 定的"包不为它加东西，由写 concept 的人标 `[simp]`"。实现在 concept A1 的 `concept_package.ML`，没有做。
+  - 实现【concept A1、concept C 2026-12-03】：写在 concept A1 的拷贝 `noext_derived` 里（`concept_package.ML` 的 `define`，三个条件都在，有测试），
+    等它的代码评审；它的工作副本与提交了的代码里没有。
   量到的【concept B1，新类型层加搜索，`ai-artifacts/concept_B_prototype/port/abuse/blocks_header/`、`blocks_header2/` 与
   `out/run32_header/`、`out/run34_header2/`，不提交】：没有这条规则时，这条关系与靠它的三个 concept fact 的目标，在块里、作为 simp 的前提、
   交给包之后，三种情形下都证不出；有了之后 `simp` 与 `auto` 四个全证出，`concept_fact` 证出三个 concept fact 的目标。开块的时间没有差别。
-  没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把 header 的每条陈述交给包；为原子陈述加激活列表的项。
+  没有采用的两种【concept A1 提过，concept B1 反对，concept A1 同意不做】：开块时把每条 header 假设交给包；为原子的 header 假设加激活列表的项。
 
-**文案草稿**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。他 2026-12-03 01:40:13 UTC 批了两种第一句、改了一种第二句，原话在各条里；别的没有批】：
+**文案草稿**【concept B2 拟，照公共索引第 10 节的规则；逐句由作者批。他 2026-12-03 01:40:13 与 01:45:54 UTC 批了两种第一句、两种第二句、
+两个模式下都报错的那一句，原话在各条里。不是他逐字批的有三处，各条里标着，列在 3.3 第 5 项：查出不止一个项时的复数句；
+结构是结论自己的 `∀` 绑定时的那一句；方括号之外不加反引号】：
 - 报警与报错是同一句，只差一个词：flex mode 的报警写 `should not have`，strict mode 的报错写 `cannot have`（与 3.4 已批的九句同一种句式）。
   理由：flex mode 下这条规则登记了，说 `cannot` 不是实情。下面各句写的是报警的样子。
 - 每条文案两句：第一句说查出了什么，第二句说更合适的办法。规则只有一个前提时 `its first premise` 换成 `its premise`。
@@ -1264,7 +1288,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   - 查出的东西不分种类，都叫 term：造出来的项、字段作用在别的参数上、λ 抽象、第一个前提没有的变量
     【他 2026-12-03 02:50:38 UTC：「variable 难道不是 term 吗？你这样 a variable and a term 不很奇怪吗？」】。
   - 所以第一句只有两个样子，照查出的子项的个数取：一个时就是他批的那一句，不止一个时 `… containing terms that its first premise does not contain`。
-    什么都不列。
+    什么都不列。复数的这一句是 concept B2 定的，他没有逐字批
+    【他 2026-12-03 02:49:29 UTC，对"查出变量、或不止一个东西时是不是同样不列"这一问：「请你自己好好想清楚！别给我制造思维负担好吗！」】。
 - 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）
   【已批：他 01:40:13 UTC「2. 批准」】：
   `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
@@ -1287,59 +1312,69 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Move a premise that contains ?K to the front`
   （结论的变量必在某个前提里，3.4 第 8 句保证，所以总有这样一个前提可挪。挪过之后的规则从头再判一遍，可能得到 3.4 的一句拒绝或这里的一句报警。）
   这个变量是结论自己的 `∀` 绑定的时候，没有名字可印，也没有前提可挪：第一句到 `first premise` 为止，第二句换成"当普通的引理用"那一句
-  【concept B2 拼的，两半都是他批过的句子】：
+  【concept B2 拼的草稿，两半各是他批过的句子，拼成的这一句他没有见过；裁决把这一句交给他批（3.3 第 5 项）】：
   `A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise. Use your rule as an ordinary lemma instead:`
   `declare it [simp], or use it by its name with the attribute OF`（印成一行）
+  规则只有一个前提时（`sg ?J ?G ⟹ ∀K. group K`），这一句里的 `the first premise` 换成 `the premise`，照 3.4 的规矩。
+  带 `?K` 的那一句用不着这一条：`?K` 是后面某个前提的变量，规则至少两个前提。
 - strict mode 的报错里不提 `concept_strict` 这个 option【他 01:45:54 UTC：「赞同strict mode 的报错里提不提选项 concept_strict」，
   concept B2 读作赞同它"不提"的建议，回他时说了这个读法】：读报错的多半是工具，提了等于教它关掉；人从文档知道。
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
-**没有定的**：
-1. （文案已定完：上面"文案草稿"里各句不是他批的，就是他交给本会话定的。）
+**`[concept_extraction]` 的 `del`**，像 Isabelle 的 `[simp del]`
+【已定：作者 2026-12-03 02:58:32 UTC，对 concept B2 的建议（下面三点，建议同意）：「按你建议来」；新评委的裁决末尾提过】。没有实现，归 concept B1。
+- 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来【concept B1 读移植的代码】。
+- 这条规则已经存下的结果不跟着撤（2.3）。
+- `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
+
+**没有定的**（各项的编号不改，定了的留一行）：
+1. （文案：见上面"文案草稿"；不是他逐字批的三处列在 3.3 第 5 项。）
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
-   `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
+   `[concept_extraction]` 证出的多）。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
-3. 两个 attribute 同写在一条检查不接受的引理上时还报不报警（`[concept_intro, concept_extraction]`，或已经标了 `simp` 的引理再标 `concept_extraction`，
-   那时文案提示的办法用户已经做了）。候选：照报，一条规矩、没有特例。随文案定。
+3. （concept B2 定）两个 attribute 同写在一条检查不接受的引理上时照样报警或报错（`[concept_intro, concept_extraction]`，
+   或已经标了 `simp` 的引理再标 `concept_extraction`，那时文案提示的办法用户已经做了）：一条规矩，没有特例；文案里的 `instead` 说的正是去掉这个标记。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
    （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
-5. 包给 concept 的 header 里的陈述自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**要修，在设计**。
-   跑过了【concept A1 2026-12-03，它带这条规则的拷贝，`Command_Test.thy`；concept B1 转述】：`rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出。
-   修法的候选【concept B1 提，论证的】：声明实例时，包为这个实例把 header 的这条规则再加一次，左边先用 selector Simpset 化过
-   （`实例的前提 ⟹ rel evens int_ring ≡ True`，由实例的 `C t` 证出）。只在声明时做一次，激活与证明里都不多做事。
-   它管不到参数后来才被别的改写填上的实例项。另一种是此前没有采用的"为原子陈述加激活列表的项"（上面那一段末尾），每次激活都要付。
-   命令归 concept C，header 的规则归 concept A1；concept B2 2026-12-03 把候选交给了它们两个。它与上面同态的像那一条是同一种缺口。
-   concept A1 对这个候选的看法【2026-12-03，论证的，没有跑】：声明实例处是唯一拿得到实例的 `C t` 的地方，类型层不用改；要先看清的三件：
-   - 带参数的实例。化简之后左边可能不再含实例常量，成了只含 `?G`、`?H` 的一般的带条件规则，simplifier 在每个那种形状的目标上都去试，
-     正是"陈述里要出现结构"那个条件要挡的代价；不带参数的实例上规则是一条封闭的 fact（`rel {0} int.monoid ≡ True`），没有这个代价。
-   - 一个实例也满足沿 parent 边各个 concept 的 header 假设（在它的各个视图上），要盖全就得每个实例乘上沿途的每条假设各加一条规则。
-   - 参数后来才被填上的实例项，与声明在后来的 `rewrites` 之前的实例，管不到。
-   另一个放处，查找表，眼下不成立【concept A1 2026-12-03 读代码，没有跑】：查找表只有证明里的那一部分（`Lookup` 是 `Proof_Data`，每个上下文从空表开始），
-   theory 层交给包的定理只把拆出的 concept fact 存进 intro table 的 theory 部分，关系本身哪里都不留。要走这条路得先给查找表加 theory 部分，还要算两笔：
-   搜索每次最外层调用都把表里每个样子的规则加进 solver 的 simpset，theory 部分的规则得另放进一份只造一次的 simpset；
-   "selector Simpset 化过"与"再化简一次"两种样子在声明实例时造好之后，会被后来的 `rewrites` 或实例弄得过时（写出来的样子不会）。
-   concept C 与 concept A1 商定的做法与分工【2026-12-03 两个会话各自发来，论证的，没有跑；候选，等作者定】：
-   - 时刻是声明实例时（`concept_instance` 的第 7 步，证明之后、实例的 `rewrites` 等式存下之后）；命令不改，仍是那一次对
-     `Concept_Reasoner.add_instance_entries` 的调用。活在这个函数里做（归 concept B1）：实例的 fact 拆出的每条 concept fact `E u`（根在内，
-     `u` 是实例或它的视图），`E` 的每条这样的规则，在 `u` 上实例化、消掉 `E u`、用 selector Simpset 化左边，左边变了才存一次、声明成 simp 规则，
-     并登记到 2.5 的补全读得到的地方（实例声明在后来的 `rewrites` 之前时，补全要够得着它）。
-   - 要重复的不只是被声明的那个 concept 的 header：parent 的 header 的陈述在实例的视图上同样对不上（`int_ring: ring` 从头给出时，
-     `monoid` 的 header 关系在 `ring.monoid int_ring` 上）。化成来源的节点不用新做，来源自己的声明已经存了。
-   - concept A1 的一份是一个读的函数 `Concept_Package.statement_rules: theory -> string -> thm list`：一个 concept 得到了那条规则的各条 header 假设，
-     这样那三个条件只在一处判。它等作者定了设计、它的代码评审之后才加。
-   - 带参数或条件的实例：规则带一个前提 `concept (c ?xs)`，与命令存 `rewrites` 等式的样子相同。
-   - 要一个筛【concept C 提，判据未定】：化过之后左边可能不再提到任何结构（`finite carrier` 在 `carrier = {0..n}` 的实例上成了
-     `concept (c ?n) ⟹ finite {0..?n} ≡ True`，每个 `finite {0..m}` 上都去试）；候选是左边仍含某个 concept 类型的项才存，化成 `True` 的不存。
+5. 包给 header 假设自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**要修，在设计**。
    设计由 concept B2 推：做出一份带例子与代价的方案之后请作者定（它是一个新机制）；concept A1 在那之前不为它建东西。
-6. （已定，留在这里是为了不改各项的编号）`[concept_extraction]` 加一个 `del`，像 Isabelle 的 `[simp del]`
-   【作者 2026-12-03 02:58:32 UTC，对 concept B2 的建议（下面三点，建议同意）：「按你建议来」；新评委的裁决末尾提过】。没有实现，归 concept B1。
-   - 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来【concept B1 读移植的代码】。
-   - 这条规则已经存下的结果不跟着撤（2.3）。
-   - `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
-7. （已定，留在这里是为了不改各项的编号）结论自己的 `∀` 绑定的变量当结构的规则：只隔着 `∀` 的（`sg ?J ?G ⟹ ∀K. group K`）在
-   "两个模式下都报错"的那一种里【concept B2 定，照他的原则；concept B1 跑过这一例：声明不报什么，没有条目】；
+   它与上面同态的像那一条是同一种缺口。
+   - 跑过了【concept A1 2026-12-03，它带这条规则的拷贝，`Command_Test.thy`；concept B1 转述】：
+     `rp int.rp ⟹ rel (rp.sel int.rp) (rp.monoid int.rp)` simp 证不出。
+   - 候选【concept B1 提；做法与分工是 concept C 2026-12-03 发来的，它与 concept A1 商定，并转述 concept A1 的两个条件；论证的，没有跑】：
+     声明实例时把这条规则在实例上再加一次，左边先用 selector Simpset 化过（`实例的前提 ⟹ rel evens int_ring ≡ True`，由实例的 `C t` 证出）。
+     只在声明时做一次，激活与证明里都不多做事。声明实例处是唯一拿得到实例的 `C t` 的地方，类型层不用改【concept A1】。
+     - 时刻是 `concept_instance` 的第 7 步，证明之后、实例的 `rewrites` 等式存下之后；命令不改，仍是那一次对
+       `Concept_Reasoner.add_instance_entries` 的调用。活在这个函数里做（归 concept B1）：实例的 fact 拆出的每条 concept fact `E u`（根在内，
+       `u` 是实例或它的视图），`E` 的每条这样的规则，在 `u` 上实例化、消掉 `E u`、用 selector Simpset 化左边，左边变了才存一次、声明成 simp 规则，
+       并登记到 2.5 的补全读得到的地方（实例声明在后来的 `rewrites` 之前时，补全要够得着它）。
+     - 要重复的不只是被声明的那个 concept 的 header 假设：parent 的 header 假设在实例的视图上同样对不上（`int_ring: ring` 从头给出时，
+       `monoid` 的 header 关系在 `ring.monoid int_ring` 上）。化成来源的节点不用新做，来源自己的声明已经存了。
+     - concept A1 的一份是一个读的函数 `Concept_Package.statement_rules: theory -> string -> thm list`：一个 concept 得到了那条规则的各条 header 假设，
+       这样那三个条件只在一处判。它等作者定了设计、它的代码评审之后才加。
+     - 带参数或条件的实例：规则带一个前提 `concept (c ?xs)`，与命令存 `rewrites` 等式的样子相同；实例的隐藏字段字面上是 `True` 时不带这个前提。
+   - 候选里没有定的：
+     - 要一个筛【concept C 提，判据未定】：化过之后左边可能不再提到任何结构（`finite carrier` 在 `carrier = {0..n}` 的实例上成了
+       `concept (c ?n) ⟹ finite {0..?n} ≡ True`，每个 `finite {0..m}` 上都去试），正是"里面出现结构"那个条件要挡的代价【concept A1 同一点】；
+       候选是左边仍含某个 concept 类型的项才存，化成 `True` 的不存。不带参数的实例上规则是一条封闭的 fact，没有这个代价。
+     - 同一条规则出来第二遍时存不存【concept C】：family 的一个带常量的成员上，`monoid (group.monoid (sub.group G H))` 的形式是
+       `monoid (sub.monoid (group.monoid G) H)`，`monoid` 的规则会在另一个前提之下再出来一次；候选是已有存下的对得上时不存。
+     - 规则的条数【concept A1】：一个实例乘上沿 parent 边各个 concept 的每条 header 假设各一条，每个导入它的 theory 都带着。
+     - 管不到的：参数后来才被别的改写填上的实例项。
+   - 不取的两个放处：
+     - 为原子的 header 假设加激活列表的项（上面那一段末尾）：每次激活都要付。
+     - 查找表【concept A1 2026-12-03 读代码，没有跑】：它只有证明里的那一部分（`Lookup` 是 `Proof_Data`，每个上下文从空表开始），
+       theory 层交给包的定理只把拆出的 concept fact 存进 intro table 的 theory 部分，关系本身哪里都不留。要走这条路得先给查找表加 theory 部分，还要算两笔：
+       搜索每次最外层调用都把表里每个样子的规则加进 solver 的 simpset，theory 部分的规则得另放进一份只造一次的 simpset；
+       "selector Simpset 化过"与"再化简一次"两种样子在声明实例时造好之后，会被后来的 `rewrites` 或实例弄得过时（写出来的样子不会）。
+6. （`del`：已定，见上面"`[concept_extraction]` 的 `del`"。）
+7. 结论自己的 `∀` 绑定的变量当结构的规则，**要作者确认**（3.3 第 5 项；裁决第 2 条把它与第 1 步的范围一起交给他定）：
+   只隔着 `∀` 的（`sg ?J ?G ⟹ ∀K. group K`）在"两个模式下都报错"的那一种里【concept B2 定，照他的原则；concept B1 跑过这一例：声明不报什么，没有条目】；
    隔着 `⟶` 或 `∀x∈A` 的（`grs ?S ⟹ ∀K∈?S. group K`）不在，那一遍接受它（上面"证明得了"一段）。
-   文案在"文案草稿"里，用的都是他批过的句子；被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
+   文案在"文案草稿"里，是 concept B2 拼的草稿，等他批；被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
+8. "包不另存结论是关系的定理"丢掉的那一种功能要不要补（前提里有结论没有的变量的关系引理，上面那一段末条）。先量：这种引理在真实的库里有多少、
+   用户的目标碰不碰得到。concept B1 写了对 HOL-Algebra 全部定理的计数（`ai-artifacts/concept_B_prototype/port/count/Count.thy`，不提交），还没有跑。
+   归 concept B2 照量到的定。
 
 ---
 

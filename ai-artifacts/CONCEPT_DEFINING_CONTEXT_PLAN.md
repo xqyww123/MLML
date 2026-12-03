@@ -1171,7 +1171,7 @@ intro table 按结论查，所以要证 `group (G.sub K)` 时，结论是 `monoi
 2. 假设 `C \<S>`，名字是 `C_axiom`。它是一条普通的假设，经 `note_thmss` 的钩子走标准的 assumption destruction，最后一步是激活。
    【2026-11-23 改名：此前叫 `C_axioms`。作者 16:14 UTC 对 concept B：「确认一下 group_axioms 这个 name binding 也还会有对吗？我建议改名为 group_axiom」；
    16:30 UTC 在 concept A1 的会话里：「group_axioms 要改名 group_axiom」（concept B 在那个会话的转录里核过）。它归 A 区。
-   本文件第 7、9 节与修订记录里讲旧事的地方仍写 `C_axioms`，那是当时的名字。实例上下文里的 `sub_axioms` 等 2026-11-24 也跟着改成了 `sub_axiom` 等（第 5 节第 2 项）。】
+   本文件第 9 节与记录文件（`CONCEPT_DEFINING_CONTEXT_LOG.md` 的第 7 节与修订记录）里讲旧事的地方仍写 `C_axioms`，那是当时的名字。实例上下文里的 `sub_axioms` 等 2026-11-24 也跟着改成了 `sub_axiom` 等（第 5 节第 2 项）。】
 3. 接上查找链，让短名找得到 C 与它祖先的 lemma。
 4. 打开 `global_form` 的开关。
 
@@ -2657,7 +2657,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
    - 它是本地的名字，不带前缀。
    - 经过：作者 2026-11-19 08:34：「5. 赞同 sub_axioms」；
      2026-11-23 04:05:58 UTC 在 concept C 的会话里定了一般的规则：「1. 同意 实例名最后一节加 _axioms」（原话 concept B 在那个会话的转录里核过）。
-     concept 的块那一条 2026-11-23 由 `C_axioms` 改名 `C_axiom`（第 3 节）；这里 2026-11-24 随它改。本文件修订记录里讲旧事的地方仍写 `sub_axioms`，那是当时的名字。
+     concept 的块那一条 2026-11-23 由 `C_axioms` 改名 `C_axiom`（第 3 节）；这里 2026-11-24 随它改。记录文件 `CONCEPT_DEFINING_CONTEXT_LOG.md` 的修订记录里讲旧事的地方仍写 `sub_axioms`，那是当时的名字。
 3. **拆出的部分不起名**【已定，作者 2026-11-23 16:23 UTC：「确认 实例上下文里的短名也不绑」；第 2.1 节"不起名"】。
    - 实例上下文里不再有拆出的本地 fact `ambient`、`closed`。拆出的 concept fact 照旧进 intro table、照旧激活；不是 concept fact 的条件不留在上下文里。
    - 短名照查找链读（第 8 项）：块里写 `closed` 取到的是全局的 `group.sub.closed`，前提是 `concept (group.sub ?S ?H)`。
