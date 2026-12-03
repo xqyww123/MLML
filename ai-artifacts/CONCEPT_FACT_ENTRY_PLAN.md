@@ -1446,7 +1446,10 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
      - 约 25 条沿同态或从外面的结构搬过来（`subgroup_img_is_subgroup: group_hom ?G ?H ?h ⟹ subgroup ?I ?G ⟹ subgroup (?h ` ?I) ?H`，缺的是 `?G`）。
      - 约 20 条是"存在一个……"的引入规则（`dividesI: ?c ∈ carrier ?G ⟹ ?b = ?a ⊗ ?c ⟹ ?a divides ?b`、`is_isoI`、`finite_dimensionI`）。
      - 5 条别的。
-   - 后两种（约 45 条，不同名的 37 条）是这个决定真正碰到的。它们标 `[simp]` 时缺的只有一样：前提里那个多出来的变量的值。
+   - 后两种（约 45 条，不同名的 37 条）是这个决定真正碰到的。这是这种形状的引理的条数，不是 concept 规则的条件用得到它们的次数；后者没有量。
+     这些引理自己里面没有 concept fact，不归 `concept_fact` 的搜索管；它们与包的接点只有一处：搜索用到一条带关系条件的规则
+     （如 `subgroup ?S ?H ⟹ group ?H ⟹ group (subgrp ?H ?S)`）时，那个条件交给 simplifier 证，simplifier 可能要用到它们。
+     它们标 `[simp]` 时缺的只有一样：前提里那个多出来的变量的值。
      那条给出值的 fact 是 simp 假设下来的前提时，solver 拿它定出值，规则用得上；它只在查找表里时用不上，因为查找表里的 fact 在 solver 那里只是
      改写规则 `F ≡ True`，改写只做匹配，定不了变量。不做的那一块是在 fact 交过来时就把存着的定理代进去，所以它用得上。
    - 所以缺口在 condition solver，与条件计划第 8 节第 7 项的第二问是同一个：手上的 fact 能不能作为假设下来的前提交给 solver。
