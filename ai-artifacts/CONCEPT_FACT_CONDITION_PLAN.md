@@ -556,7 +556,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
    - 不做的依据一：每条 concept fact 出现时把 concept 的每条子句都代一遍，正是 locale 做的事，
      是他要 concept 避开的开销（入口计划 3.5 开头他 2026-12-01 14:53:52 UTC 的话）。
    - 依据二：证条件是 simplifier 的事（入口计划 3.6，他 2026-12-02 13:20:41、13:22:05 UTC）。
-     包自己给每条这样的子句加一条 simp 规则 `mon ?S ⟹ 子句 ≡ True`（除了 `mon ?S` 没有别的前提、又不是 concept fact 的子句；
+     包自己给每条这样的子句加一条 simp 规则 `mon ?S ⟹ 子句 ≡ True`（除了 `mon ?S` 没有别的前提、不是 concept fact、里面出现结构 `?S` 的子句；
      作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里定，入口计划 3.6"包不另存结论是关系的定理"末条），它的条件 `mon G` 由 `concept_fact` 证。
      所以子句的结论不用在手上，simplifier 证条件时也用得上它。子句是等式而要拿它改写的，写 concept 的人自己标 `[simp]`。
    - 要某一条子句在每条 `mon G` 上都向前给出结论的人，给它标 `[concept_extraction]`，等入口计划 3.5 的向前用规则做出来就能用。

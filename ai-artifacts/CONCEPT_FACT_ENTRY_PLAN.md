@@ -1229,8 +1229,12 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   【已定：作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里，对它的问「包自动加这一条，范围照上面两个条件，同意吗？我建议同意。」：「同意」；
   提议是他自己的，2026-12-02 16:03:09 UTC 在同一会话里：「建议只自动加 `the_fact ≡ True` 是否更安全一点？也能达到同等效果？」；
   本会话在 concept B1 的转录里核过这两句】。
-  - 范围是两个条件：导出之后这条陈述除了 `C ?S` 没有别的前提；它不是 concept fact。
+  - 范围是三个条件：导出之后这条陈述除了 `C ?S` 没有别的前提；它不是 concept fact；它里面出现结构 `?S`。
     自己带前提的陈述（`x ∈ I ⟹ x ∈ carrier` 作全局规则会在每个"属于 carrier"的地方被试）留给写 concept 的人。
+    第三个条件【已定：他 2026-12-03 02:34:37 UTC 在同一会话里：「> 加第三个条件，陈述里要出现结构／好」；本会话在它的转录里核过】：
+    只说类型的假设，如 `assumes fu: "finite (UNIV :: 'a set)"`，它的规则 `fz ?S ⟹ finite (UNIV :: ?'a set) ≡ True` 对得上任何类型的 `finite UNIV`，
+    拖慢不相干的目标（concept B1 量的，`ai-artifacts/concept_B_prototype/port/corner6/Type_Only.thy`，一次运行：
+    `finite (UNIV :: 'b set)` 从 149 微秒到 507，`finite (UNIV :: nat set)` 从 154 到 217）。这样的陈述要规则的话由写 concept 的人标 `[simp]`。
   - `[intro]` 不自动加【已定：他 2026-12-03 02:15:04 UTC 在同一会话里，对 concept B1 的问「不自动加 `[intro]`，同意吗？我建议同意，
     因为证条件用不着它，而代价会落在所有人的 `blast` 和 `auto` 上。」：「同意」；本会话在它的转录里核过】。要 intro 规则的人自己标 `[intro]`。
     concept B1 对他说的代价是论证的，没有量。
