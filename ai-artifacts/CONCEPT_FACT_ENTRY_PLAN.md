@@ -485,8 +485,10 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 - 起因的例子：`assume "⋀G H. P G H ⟹ W (sub.group G H)"` 激活出的条目停在 `monoid.truncate (sub.group ?G ?H)`，
   因为截断等式的条件 `concept (sub.group ?G ?H)` 只在 `P ?G ?H` 之下成立；目标 `Q (h (sub.monoid G H))` 对不上它。
 - **带条件的改写不做，这个过程只在搜索不留条件时交回 `concept t ≡ True`**
-  【已定：作者 2026-12-03 03:24:44 UTC：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」；
-  concept B2 此前的提议，列在 3.3 第 1 项等他确认，当时对他说了本会话把这句话当作确认】。用户的 simpset 里 concept_fact 的 simproc 同样（条件计划 4.6）。
+  【已定：作者 2026-12-03 04:44:35 UTC：「concept_condition/concept_fact simproc 现在是不产出 conditional rewriting 的对吗？若是，我认为没问题」；
+  此前 03:24:44 UTC：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」。
+  代码是这样：两处登记用同一个函数，只调要求不留条件的搜索，证出就交回 `… ≡ True`（`concept_fact.ML` 的 `fact_proc`；
+  提交了的代码、新类型层上的搜索、移植三份都核过）】。用户的 simpset 里 concept_fact 的 simproc 同样（条件计划 4.6）。
   字面上这就是他 03:20 去掉的那条限制。理由：他要的东西现在由消条件做到，并且做得更多。
   条目在自己的前提之下化成形式（3.1），里面的搜索把 `P ?G ?H` 这样的条件当场消掉，用的是系统的 simplifier 连同起作用的假设（条件计划第 2 节、4.2）；
   带条件的改写则把条件交给 selector Simpset 自己证，它从空的 simpset 起建，实例的普通 `if` 条件如 `closed` 它证不出。
@@ -528,7 +530,7 @@ theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向�
 
 ### 3.3 没有定的
 
-1. （已定，3.2：`concept_condition` 不做带条件的改写，作者 2026-12-03 03:24:44 UTC。）
+1. （已定，3.2：`concept_condition` 不做带条件的改写，作者 2026-12-03 04:44:35 UTC。）
    没有定的是它登记成 simproc 还是 selector Simpset 的 solver：条件计划第 8 节第 6 项。
 2. （不再有对象：它只在第 1 项定为仍做带条件的改写时才有。selector Simpset 证不了是"或"的条件，带条件的改写在那里会不出声地用不上。）
 3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，

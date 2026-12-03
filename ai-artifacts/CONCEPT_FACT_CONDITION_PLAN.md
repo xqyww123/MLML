@@ -569,8 +569,8 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 2. （不再有对象：selector Simpset 证不了是"或"的条件，只在 `concept_condition` 做带条件的改写时才成问题；它不做，见下面"定了的一条"。）
 
 定了的一条：selector Simpset 里针对 `concept _` 的过程（`concept_condition`）只在搜索不留条件时交回，不做带条件的改写
-【作者 2026-12-03 03:24:44 UTC 在会话 concept B2 里：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」；
-此前是 concept B2 的提议，等他确认；原话与依据在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2】。
+【作者 2026-12-03 04:44:35 UTC 在会话 concept B2 里：「concept_condition/concept_fact simproc 现在是不产出 conditional rewriting 的对吗？若是，我认为没问题」；
+此前 03:24:44 UTC 的一句与依据在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2】。
 - 他 2026-11-27 03:20 UTC 定的"允许条件"的目的由消条件做到。
 - 带条件的改写多得出的只有"条件带一个规则留下的变量"的情形【concept B1 2026-11-29 11:58 UTC，由两件实测的事推出，那个例子本身没有跑】；
   照下面第 3 项的设计（已提交，`68505d2`）这种情形也消得掉（取值可以来自 simplifier 手里假设着的前提）；那个例子在提交了的代码上本会话没有跑。
