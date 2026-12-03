@@ -1074,7 +1074,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
      - `t` 是第一个前提没有的变量，或这样一个变量作用在参数上（`?h (one ?G)` 而 `?h` 不在第一个前提里）：查出，列的是这个变量【后一半 concept B2 补】。
      - `t` 是字段作用在它的结构之外还有别的参数上（`mult ?G ?x ?y`），或是一个 λ 抽象：查出。
      - `t` 的头是别的常量：它是造出来的项，查出（`sub ?G ?H`、`normalizer ?G ?H`、`?h ` carrier ?G`；含被绑定的变量的 `i + 1` 也是）。
-     查出的子项不再往里走。文案只说查出的是项还是变量、各一个还是几个，不把它们列出来（下面"文案草稿"）。
+     查出的子项不再往里走。文案只说查出了一个项还是几个项（变量也是项），不把它们列出来（下面"文案草稿"）。
   5. 什么都没查出：这一遍通过。
 - 例（合并小组设计 1.3 的表照三种结论改过；论证的，没有跑过）：
   - 接受：`normal ?N ?G ⟹ group ?G`；`normal ?N ?G ⟹ subgroup ?N ?G`；`ideal ?I ?R ⟹ normal ?I (ring.add ?R)`；`bspec`、`mp`、`sub ?C ?H ?G ⟹ ?C ?H`；
@@ -1254,15 +1254,10 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 第一句，那一遍查出了东西时【已批：他 01:40:13 UTC「1. 批准。此时不需要重复 the term. 直接 "A concept_extraction rule should not have a conclusion
   containing a term that its first premise does not contain."」】。查出的子项不列出来：
   `A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain`
-  - 他批的是查出一个项的样子（造出来的项、字段作用在别的参数上、λ 抽象，都叫 term）。
-  - 查出别的东西时：变量点名，项不点名【concept B2 定；他 2026-12-03 02:49:29 UTC 把这一处交给本会话：「请你自己好好想清楚！别给我制造思维负担好吗！」】。
-    名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种；冒号后面只列变量，照书写的次序，用 `Concept_Type.commas_and` 连接：
-    - 几个项：`… containing terms that its first premise does not contain`
-    - 一个变量：`… containing a variable that its first premise does not contain: ?I`
-    - 几个变量：`… containing variables that its first premise does not contain: ?I and ?K`
-    - 变量与项都有：`… containing a variable and a term that its first premise does not contain: ?I`
-    理由：项就写在用户自己的规则里、可能很长，他因此去掉了它；变量短，结论里常有几个，不点名用户得自己去和第一个前提逐个比；
-    已批的同族句子（3.4 第 8、9 句，下面两个模式下都报错的那一句）都点变量的名。
+  - 查出的东西不分种类，都叫 term：造出来的项、字段作用在别的参数上、λ 抽象、第一个前提没有的变量
+    【他 2026-12-03 02:50:38 UTC：「variable 难道不是 term 吗？你这样 a variable and a term 不很奇怪吗？」】。
+  - 所以第一句只有两个样子，照查出的子项的个数取：一个时就是他批的那一句，不止一个时 `… containing terms that its first premise does not contain`。
+    什么都不列。
 - 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）
   【已批：他 01:40:13 UTC「2. 批准」】：
   `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
