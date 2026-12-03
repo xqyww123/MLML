@@ -14,7 +14,7 @@
   到 `834a9db` 的各次（规则留下的变量取值；现成的 solver 加强；拆前提有上限、认出循环；`concept_instance`），2026-12-02 由一个只读的 Opus agent 核，要紧的几处本会话自己读过，没有运行；
   `7230937`（没有步数上限的消条件数在哪里），
   `40f3dd0`（concept B1 的一批：结构 `Concept_Intro_Table` 改名 `Concept_Reasoner`、文件改名 `concept_reasoner.ML`；选项 `auto_concept_extraction` 默认关；simproc `concept_fact` 进了 theory 的 simpset；`hold_premises`）；
-  concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept` 的 `45e26d2`（`src/…` 的路径都在这棵树里）；`contrib/Isa-Mini` 的 `eb8d4ee`；`contrib/auto_sledgehammer` 的 `d840b9a`。
+  concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept` 的 `7718fa9`（`src/…` 的路径都在这棵树里）；`contrib/Isa-Mini` 的 `eb8d4ee`；`contrib/auto_sledgehammer` 的 `d840b9a`。
   按函数名说位置，不按行号。- **缓存排在搜索那一侧另外两批改动之后才实现**（第 9 节）："规则留下的变量取什么值"，与取消 record extension 的重写。每一批提交之后本会话对着新代码重核 4.2；本版写的是 `c82988f` 的样子。
   `c82988f` 那一批（设计在 `CONCEPT_FACT_CACHE_PLAN.md` 第 9 节）带来的、本文件用到的：
   - 一个目标按它的形式连同它那里成立的假设来认；一个条件交给 solver 时是一个子目标，带着它周围的参数与成立的假设。
@@ -366,9 +366,10 @@
   "规则留下的变量取什么值"那一批不改变这一条（concept A1 2026-11-30）：得了值的变量从那一步里消失；仍留着的沿用 `match_rule` 给的编号，它也在那个子目标的形式里，
   所以带着这种变量的子目标每次运行各不相同，命中只会发生在它上面的那次搜索，换编号换的就是那条记录的结果里还留着的。
 - **simpset 里规则的先后**：键的第 5 项按列表比这次调用的 simpset 里的前提，但同一列前提可以分几批假设进去，由它们做出的规则在 simpset 里的先后可以不同（4.13）。先后不同时，一次消条件先试哪条规则可以不同。
-  **这是今天的 Pure 的情形；次序改统一（第 3 节第 22 条、4.13）的代码写进去之后，这一条就不是例外了。**
+  **这是 concept 那棵树 `7718fa9` 之前的情形；次序改统一（第 3 节第 22 条、4.13）之后，这一条不再是例外。**
   例子（2026-12-03 在 concept 那棵树的 HOL heap 上跑过，只用普通 HOL，不涉及搜索）：Q1 是 `∀x. p x ⟶ f x = g x`，Q2 是 `∀x. q x ⟶ f x = h x`，`p a`、`q a` 成立；
   `Q1 ⟹ Q2 ⟹ R (f a)` 化成 `R (g a)`，`Q2 ⟹ (Q1 ⟶ R (f a))` 化成 `R (h a)`，两处在 `R` 那里的 `prems_of` 都是 `[Q1, Q2]`。
+  在 `7718fa9` 的 heap 上，两处化出的照旧是 `R (g a)` 与 `R (h a)`，`prems_of` 分别是 `[Q2, Q1]` 与 `[Q1, Q2]`。
 - **auto_sledgehammer 的 fastforce 分支与 Minilang 的 agent 化简里"只用一次"的规则**（4.13 末；作者定为接受，第 3 节第 21 条）：一次消条件可以把这一次用掉；命中跳过那次消条件，这一次就留给了用户的 simp，于是结果可以不同。
 - **时间**。有缓存更快，原先超时的可能不再超时。连带的一处：auto_sledgehammer 把"搜索花了多久"存下来当以后重放的时限，见 6.2。
 - **类型层缓存的一处已知例外**（concept A1 2026-11-29，写在 `Concept_Type.cached` 的注释里）：两条等式的证明互相需要对方时，先被问到的那条存下的步数偏大，
@@ -550,8 +551,9 @@ val _ =
     - 规则的先后不变，所以 simp 优先取哪条规则不变。变的是 `prems_of` 的次序：HOL 的 solver、`lin_arith`、几个 simproc 按它逐条试前提，现有的证明可能有的会断，也会与没有这个 patch 的 Isabelle 不同。
     - 局部前提（`local_prems_of`）读 `assumed_prems`，次序跟着变：concept A1 的测试里带几条假设前提的期望要重新得出，它等 diff 有了再查代码里有没有依赖方向的地方。
       concept B1 2026-12-03 读代码答：它的代码不依赖 `prems_of` 的次序，只依赖 handler 被调的次序，而那个次序不变；这一行进了树，它把自己的测试全部跑一遍。
-    - 断多少没有量过。构建那棵树时 HOL 自己会查一遍；再多查几个库，到时列出来、连同构建命令一起问作者。
-      断得多到不值得的话，改用不改任何行为的做法：`prems` 的次序不动，simpset 里在它旁边记下每批的条数，放进键里。
+    - **做了**（concept 那棵树的 `7718fa9`，2026-12-03）：HOL 构建通过，一个证明也没断；concept A1 的搜索与类型层、concept B1 的九套测试照旧通过，期望一条没动。
+      4.9 的例子在新的 heap 上：两处的 `prems_of` 不再相同（`[Q2, Q1]` 与 `[Q1, Q2]`），simp 的结果与改之前一样。别的库没有查。
+      原先备下的退路（下面这条）因此不用：断得多到不值得的话，改用不改任何行为的做法：`prems` 的次序不动，simpset 里在它旁边记下每批的条数，放进键里。
       concept A1 2026-12-03 读代码核过，是严格的，要记在 `add_prems` 里（唯一写 `prems` 的地方），另带一位"这一批有没有带规则"；它自己倾向于这一种。
     - 两种做法都管不到的一处：工具用 `add_prems` 放进来的前提不带规则（`lin_arith`、`measurable`、`old_recdef` 等），单看列表分不出它和带规则的同一个命题。
       这些调用大多在 simp 调用之前，那时它们已在进来时的 simpset 里；在 simp 运行中途这样做的，归第 3 节第 3 条的前提。
@@ -723,7 +725,7 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 | 文件 | 改什么 | 谁做 |
 | --- | --- | --- |
 | `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`、simp 的入口、`put_solvers`（4.11） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
-| `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 还没有写：本会话。缓存动工之前放进去；concept 的 base 换成 `extended_cong` 先到的话，搭那一次重建。现在没有排定的重建（concept A1 2026-12-03）。提交与构建各要作者的命令；提交之后那棵树上每个会话的 heap 都作废，先通知它们 |
+| `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 做了：本会话，那棵树的 `7718fa9`（作者 2026-12-03 08:47:43 UTC 批了构建与提交）；Pure、HOL 构建通过，concept A1、concept B1 的各套测试在上面照旧通过 |
 | `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpsets` 里放 solver 清单（4.11、4.13）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
 | `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13） | concept A1 |
 | `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler 与 `put_premise` 里记，一个函数交出（4.3 第 7 项）；去掉 `Outside` 之后 `Solution` 的 `entry` 的样子（4.12，与重写加的那一步一起定；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
@@ -840,7 +842,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 
 - 次序（作者交本会话定，第 3 节第 20 条；本会话照 concept A1 2026-11-30 提的定）：
   1. （做了，2026-11-30 09:20–09:28。）concept 的那棵树重建了一次，带上"`simp_steps.ML` 改成 functor"（generic_mksimps 的改动，concept A1 做的；`Simp_Steps` 的名字与类型不变）与本会话的 Pure 改动（4.11）。
-     那棵树现在在 `45e26d2`；4.11 列的那些函数从这个 heap 起就有，没有登记钩子时什么也不做。
+     那棵树当时在 `45e26d2`，2026-12-03 起在 `7718fa9`（前提的次序，4.13）；4.11 列的那些函数从 `45e26d2` 的 heap 起就有，没有登记钩子时什么也不做。
   2. （做了，2026-11-30。）concept A1 提交了"一次调用的工作量上限"那一批（连同消条件在搜索的层里跑、成立的假设等）：`contrib/concept` 的 `c82988f`。
      本会话对着它重核了 4.2，把第五版的改动并进了正文，把函数名与它对齐（本版）。
   3. （做了：`contrib/concept` 的 `68505d2`，其后 `e9f068f` 加强了现成的 solver；本会话 2026-12-02 重核了 4.2。）concept A1 做"规则留下的变量取什么值"（作者 2026-11-30 08:16 交给它的 14 条决定）。它给搜索加的一个选项 `concept_fact_instantiate_rule_variables` 只有用户设，归第 3 节第 3 条的前提，键不变。
@@ -896,7 +898,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 两次被包装的调用之间不共用（第 3 节第 13 条）。
 - 普通的 Isar 方法没有包装：靠 simp 的入口，每次 simp 调用一张表；没有人包的 `auto`、`fastforce` 的多次 simp 调用之间不共用（4.10）。
 - 两种情形仍靠前提、缓存管不住：simpset 里自己带状态的 simproc；在一次 simp 运行里面带着另一套规则再调 simp 的工具（4.13）。
-- 时间上限、规则留下的变量的编号、simpset 里规则的先后（次序改统一之前，4.13）、auto_sledgehammer 与 Minilang 里"只用一次"的规则、类型层缓存的那处例外，不在性质之内（4.9）。
+- 时间上限、规则留下的变量的编号、auto_sledgehammer 与 Minilang 里"只用一次"的规则、类型层缓存的那处例外，不在性质之内（4.9）。
 - **参数的名字**（4.14）：修法定了，还没有代码；它与缓存的代码一起写，写进去之前不得打开缓存。
 - **还没有了结的漏洞两处**：键的第 7 项的清单（4.3），给 schematic 变量起的名字（4.14 末）。缓存实现之前必须了结。
 
@@ -970,6 +972,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 2026-11-30：第六版的简短核对做完，结果在 11.3。直接改了的已改；键的第 7 项照 concept B1 的答复改成了"处理过的前提的清单"（4.3）。
 - 2026-12-01：参数的名字（4.14）的修法定了。本会话读 concept A1 的工作副本把它先提的按位置起名走了一遍，发现它破坏"一次搜索之内参数互不同名"，另提了一个更小的改法；concept A1 采纳，说在它手上这一批提交之后、与缓存要的代码一起写。
   还要做的：搜索那一侧以后每提交一批，重核 4.2（第 9 节）。
+- 2026-12-03：simp 的前提列表的次序改统一（第 3 节第 22 条、4.13），concept 那棵树的 `7718fa9`；规则的先后不再是例外。
 - 2026-12-02 12:40：对着 `contrib/concept` 的 `834a9db` 重核了 4.2。改了 4.2 第 2、8、9、11 项，4.3 第 7 项，4.5，4.9，4.14 末；没有了结的两处写在文件头。
 - 2026-12-01 08:38：照 concept B1 的一批（`contrib/concept` `40f3dd0`）改了名字与几处描述（文件头、4.11、6.1、第 7、8 节）；simproc `concept_fact` 提交之后重新考虑了次序，暂时不变（第 9 节）。
 - 2026-12-01 13:59：用真的 simproc 重做了测量，结果写在第 9 节；次序不变。
