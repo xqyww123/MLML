@@ -1037,7 +1037,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   要化出结论的形式的有两处（下面的第 1 步与选提示），照 `[concept_intro]` 的 `check_rule` 跑一次 selector Simpset。
 - 它排在 3.4 的九句拒绝之后，只在 theory 里做（证明里写 `[concept_extraction]` 本来就报错）。次序与结果：
   1. 先看结论是不是这样的：它自己，或沿 `⟶` 的右边与 `∀` 一路打开到头，是一条 concept fact，
-     这条 concept fact 的结构项化成形式之后头上是 schematic 变量，而这个变量不在第一个前提里（它在后面的某个前提里）。
+     这条 concept fact 的结构项化成形式之后头上是 schematic 变量，而这个变量不在第一个前提里（它在后面的某个前提里）；
+     或者头上是结论自己的 `∀` 绑定的变量（`sg ?J ?G ⟹ ∀K. group K`，下面"没有定的"第 7 项）。
      是的话两个模式下都报错（下面"证明得了、两个模式下都报错的"）。
   2. 否则得到三种结果之一：
      - 接受：照用户标的登记，是 extraction rule、向前用的规则还是一条 entailment，照 3.5 的表。
@@ -1254,8 +1255,14 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   containing a term that its first premise does not contain."」】。查出的子项不列出来：
   `A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain`
   - 他批的是查出一个项的样子（造出来的项、字段作用在别的参数上、λ 抽象，都叫 term）。
-  - 查出别的东西时的名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种：`terms`、`a variable`、`variables`、
-    `a variable and a term`、`a term and a variable` 等。这几种变体也不列查出的东西，是 concept B2 的读法【2026-12-03 回他时说了，等他说对不对】。
+  - 查出别的东西时：变量点名，项不点名【concept B2 定；他 2026-12-03 02:49:29 UTC 把这一处交给本会话：「请你自己好好想清楚！别给我制造思维负担好吗！」】。
+    名词照查出的是变量还是项、各有几个来取，哪一种先出现就先说哪一种；冒号后面只列变量，照书写的次序，用 `Concept_Type.commas_and` 连接：
+    - 几个项：`… containing terms that its first premise does not contain`
+    - 一个变量：`… containing a variable that its first premise does not contain: ?I`
+    - 几个变量：`… containing variables that its first premise does not contain: ?I and ?K`
+    - 变量与项都有：`… containing a variable and a term that its first premise does not contain: ?I`
+    理由：项就写在用户自己的规则里、可能很长，他因此去掉了它；变量短，结论里常有几个，不点名用户得自己去和第一个前提逐个比；
+    已批的同族句子（3.4 第 8、9 句，下面两个模式下都报错的那一句）都点变量的名。
 - 第一句，那一遍没查出东西、不接受只因为第一个前提是 concept fact 而结论是结构项头上是常量的 concept fact 时（如 `C ?S ⟹ D (C.q ?S)`，一个前提）
   【已批：他 01:40:13 UTC「2. 批准」】：
   `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
@@ -1282,7 +1289,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **没有定的**：
-1. 上面的文案里没有批的只剩一处：第一句的几种变体（查出的是变量、或不止一个东西时）列不列查出的东西。
+1. （文案已定完：上面"文案草稿"里各句不是他批的，就是他交给本会话定的。）
 2. 什么时候启用。候选：随取消 record extension 的实现一起，不再等别的机制（检查不拆规则、不找循环，不靠别的机制；concept B1 的那次运行里照提示标比全标
    `[concept_extraction]` 证出的多）。先要有的：第 1 项的文案批过。选项与检查一步做，先只管第一个前提不是 concept fact 的引理；
    第一个前提是 concept fact 的引理照今天拒绝，到 3.5 的向前用规则做出来时才换成两个模式的做法。归 concept B1 排。
@@ -1296,8 +1303,11 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    有了它，flex mode 下的人可以撤掉库里一条自己不想要的规则；这条规则已经存下的结果不会跟着撤（2.3）。
 7. 结论自己的 `∀` 绑定的变量当结构的规则（`sg ?J ?G ⟹ ∀K. group K`，或更像样的 `P ?G ⟹ ∀K. K ∈ subs ?G ⟶ group K`）。
    那一遍不把被绑定的变量算作查出，所以它被接受；向前用时 `∀` 打开之后产物的头是 schematic 变量，什么都给不出
-   【concept B1 跑过头一例：声明不报什么，没有条目】。照原则它该进"两个模式下都报错"的那一种，但它没有可以挪到前面的前提，要另拟一句文案；
-   只跑过那一例。随文案一起定。
+   【concept B1 跑过头一例：声明不报什么，没有条目】。它进"两个模式下都报错"的那一种【concept B2 2026-12-03 定，照他的原则：
+   证明得了拒绝不是误杀的就要报错】。它没有可以挪到前面的前提，文案的第二句用他批过的"当普通的引理用"那一句：
+   `A concept_extraction rule cannot have a conclusion about a structure bound in the conclusion: K. Use your rule as an ordinary lemma instead:`
+   `declare it [simp], or use it by its name with the attribute OF`（印成一行）。第一句是照他批的那一句的样子新拟的。
+   只跑过那一例；带 `⟶` 的那种是读同一处代码推的，concept B1 做检查时补跑一例，存得下东西的话这一种退出报错。
 
 ---
 
