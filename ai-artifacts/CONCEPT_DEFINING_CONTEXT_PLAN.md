@@ -14,6 +14,8 @@ B 区照那份设计的改写是 `ai-artifacts/CONCEPT_REASONER_NO_EXTENSION_PLA
 2.3"视图的 fact 留在激活列表里，带标记"一条本来就是照那份设计写的，仍是现行的。
 本文件里凡说 notation 一侧在项上拆假设、拿 fact 作 notation 的来源的地方（2.1、第 4 节、第 6 节里都有）也都不再成立：
 notation 只照 D 区的现行计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md`，那里没有在项上拆的那一遍，也不用 extraction rule。
+第 7、8、9 节里引第 6.1 节（五种来源、"先并的赢"）与第 6.2 节的句子，以及说 notation 的冻结等 `CONCEPT_NOTATION_SOURCE_SEQUENCE_PLAN.md` 定的几处，同样不再成立：
+第 6 节不是现行设计（concept D 2026-12-03 在那一节开头写了说明，并列了与现行设计不同的三点），同一个类型上符号的意思照 D 区现行计划第 6 节。
 
 由 concept B 会话写。会话 concept B 2026-11-27 分成两个之后：本文件由 concept B2 维护；代码与"assumption destruction 怎样停"的设计归 concept B1，它定的东西转来后由 concept B2 写进本文件。
 作者 2026-11-19 11:20：「此外我建议你从现在开始尽量不要动计划文件了，要把决策写到新的文件中去，旧的计划只留链接」；

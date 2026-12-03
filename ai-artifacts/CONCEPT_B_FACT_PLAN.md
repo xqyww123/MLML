@@ -876,7 +876,10 @@ end
   concept A1 写把它们串起来的搜索过程与 `has_applicable_rule`。
 - **推导**：`Concept` 前提带着 `params` 与 `hyps`，是外面包着 `⋀`、`⟹` 的 concept 前提换出来的自由变量与假设（`CONCEPT_FACT_SEARCH_PLAN.md` 4.1）；没有时都是 `[]`。
   `conditions_of` 给出推导直接读出的条件式 Φ；`Concept_Search.tidy` 交回整理后的各条条件（就是最终定理的各条前提）与 `R₁ ⟹ … ⟹ Rᵣ ⟹ Φ` 的证明，`prove` 把两段接起来。
-- **`destruct_assms`**【提案】：`destruct_work` 没有字段 `note`（下文 11.3 的注）；`site` 说它是专题文件第 4A.3 节的表里哪一种调用处，上限与记不记东西随它定
+- **`destruct_assms`**【提案】：`destruct_work` 没有字段 `note`（下文 11.3 的注）；
+  字段 `notation` 没有用处：assumption destruction 与 notation 无关【作者 2026-11-27 09:12:59 UTC 对 concept D：
+  「the assumption destruction 从此与 notation, syntax 毫无关系」】，代码里每个调用处传的都是假，concept B1 下次改这个 record 时去掉；
+  `site` 说它是专题文件第 4A.3 节的表里哪一种调用处，上限与记不记东西随它定
   （`In_Context` 照 `concept_extraction_limit`、记在上下文里；`Internal_Call` 只走第一遍、调用结束就丢；`Host_Premise` 上限是写死的 50、什么都不记；`Theory_Level` 不设上限）；
   第三个参数的每一项是一条进来的 fact（2026-11-25 之前还连同它的名字表达式；条目不存名字之后只是 `thm list`）。停机的设计（计数、轮与遍、检查、集合、被上限拦下的工作、调大上限后重拆）都在它里面，不进签名。
 - **`[concept_intro]` 的登记**【提案】在下层内部。`context … begin … end` 里各层上的作用照 2026-11-24 的探针（`ai-artifacts/concept_unary_B_probes/attr_levels/RESULT.md`，不提交）：

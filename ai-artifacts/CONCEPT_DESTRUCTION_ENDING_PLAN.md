@@ -5,7 +5,7 @@
 concept B1 对这句委托的读法：机制由它定；他批的是代价，即用户少得到什么、时间与条目上花多少、收回他先前的哪些决定、用户看得见的文字。
 本文件只写现行的设计、没有定的问题与作者的决定；一个决定改了，就改这里的那一句。
 - **取消 record extension 的设计之下**：本文件只有 5.7 随它改了两处（条件 1、条件 2 与"仍由上限结束的"那张清单，已改）；
-  上限、计数、已实现的探测、文案都不随它变。`concept_reasoner.ML` 在那份设计下怎样做，写在 `CONCEPT_REASONER_NO_EXTENSION_PLAN.md`（它的第 10 节说本文件）。
+  上限、已实现的探测、文案都不随它变；计数只多一句：带标记的条目也算在激活列表的条数里（第 2 节）。`concept_reasoner.ML` 在那份设计下怎样做，写在 `CONCEPT_REASONER_NO_EXTENSION_PLAN.md`（它的第 10 节说本文件）。
 - 它取代 `CONCEPT_DEFINING_CONTEXT_PLAN.md`（下称**旧文件**）第 4 节末的三块（"总量上限""assumption destruction 怎样停""循环探测"）与整个第 4A 节。
   旧文件的那些地方冻结，不再维护【作者 2026-11-30 13:35:23 UTC：「assumption destruction 的停机以及 激活口子的方案都可以写入计划文档了…
   如有需要冻结旧版本，新写一个新版本的计划文件」】。旧的 4A 里哪些规矩仍然有效、改了什么，逐条列在第 10 节。
@@ -449,7 +449,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
    校对留的一处，等入口计划 3.3 第 4 项的修法做出来时重看："raise the limit and state the fact again" 对 theory 层声明过、后来又陈述的 fact 不成立。
    两个选项提交了（`96e1a22`）。**文档放在声明这两个选项的 ML 代码处，写成 ML 注释**
    【作者 2026-12-03 10:19:54 UTC：「如果这两个 configuration options 是写在 ML 中的话，以 ML 注释给在那里」；它们在 `concept_reasoner.ML` 里】。
-   归 concept B1 放，照上面定下的文字逐字；还没有放。选项 `concept_fact_solver_in_simp` 的说明同样（条件计划第 8 节第 6 项），它已经放了。
+   concept B1 2026-12-03 照上面定下的文字逐字放进了它的主拷贝（没有提交）。选项 `concept_fact_solver_in_simp` 的说明同样（条件计划第 8 节第 6 项）。
    它讲的是眼下要实现的部分。文档上还没有做完的两句，等向前用的规则与 5.7 做出来时补【concept B1】：
    讲循环的句子要说到"一圈里的步也可以是向前用的规则的步与 concept 的定义给出的步"（循环裁决 6.1 第 5 项）；
    向前用的规则用 `concept_extraction` 声明（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5）。
@@ -709,7 +709,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
   【作者 2026-12-02 08:23:03 UTC 直接对 concept B1：「可以，提交并推送」】。
   动了三个文件：`concept_reasoner.ML`，`Concept.thy`（一行），新文件 `forward_loop_detection.ML`。
   带检查的旧做法（`Concept_Check`、它的第二遍、放到一边的 fact）随它去掉。
-  它的测试在 `ai-artifacts/concept_B_prototype/hook/ending2/`（照例不提交）；两个选项的文档放在声明它们的 ML 代码处，作 ML 注释（第 6 节第 3 项），还没有放。
+  它的测试在 `ai-artifacts/concept_B_prototype/hook/ending2/`（照例不提交）；两个选项的文档放在声明它们的 ML 代码处，作 ML 注释（第 6 节第 3 项）；concept B1 2026-12-03 在它的主拷贝里放了，没有提交。
   - 有的：每一处的上限（theory 层也有；内部调用读 `concept_extraction_limit_in_nested`，第 4 节）与大小的上限；第 2 节的数法；
     撞上限时第 7 节的那一行，照第 4 节印；两个默认值 300 与 100 是暂定的（第 4 节）。
     第 7 节 (a) 至 (d) 四处文字，有测试钉住。规则的产物里重复的前提去掉（`elim_first`）。

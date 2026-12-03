@@ -157,7 +157,7 @@
     那时在目标处倒着证，条件 `subgroup evens int_add` 由下面说的 `[simp]` 给。
     与证明里的三点不同【concept B1 15:28 UTC 对他说的，他答的「3. 好」连着它们】：定理里不是 concept fact 的部分不记（theory 层没有查找表；要消条件用得上，照惯例标 `[simp]`）；
     存下的条目按声明处的上限定，撞上限时在声明处给 warning（被上限拦下的那部分以后怎样补，是 3.3 第 4 项：作者 15:48:29 UTC 定了要补）；locale 里的定理有与 `[concept_intro]` 相同的限制。
-    theory 层的上限与这条 warning 还没有代码，随停机的真实实现来；在那之前这样的定理的拆没有上限【concept B1 2026-11-30 18:02 UTC 对他说了】。
+    theory 层的上限与撞上限时的那一行已在提交了的代码里（`contrib/concept` `96e1a22`；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 讲代码状态的一节："每一处的上限（theory 层也有）"）。
   - 它与登记 extraction rule 的 `[concept_extraction]` 名字相近、作用不同；它在 theory 层不为防写混而报错。
 - **ML 函数 `extract_concepts: thm list -> Proof.context -> Proof.context`**：调用方把 fact 交进来；处理过的不再处理，重复调用无害。
   它取代函数 `concept_extract`（不带 fact，处理钩子攒下的陈述里的假设）与攒 fact 的那份数据
@@ -575,8 +575,12 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
 1. （已定，3.2：`concept_condition` 不做带条件的改写，作者 2026-12-03 04:44:35 UTC。）
    它从 simproc 换成 selector Simpset 的 solver【作者 2026-12-03 05:44:26 UTC：「我跟 B1 都倾向于 solver」】：条件计划第 8 节第 6 项。
 2. （不再有对象：它只在第 1 项定为仍做带条件的改写时才有。selector Simpset 证不了是"或"的条件，带条件的改写在那里会不出声地用不上。）
-3. 仍化不开的一种要不要管：视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`，
-   条件 `concept ?K` 没有可用的条目：关于 `?K` 的只有 `P ?K ⟹ group ?K`，它的结构项是 schematic 变量，不进表。
+3. （了结了，没有丢东西。）视图被整块填成别的结构时，如 `assume "⋀K. P K ⟹ Z (z K)"`：
+   为规则本身存下的条目里，变量之下的字段选择没有被改写，因为 `concept ?K` 对变量证不掉（关于 `?K` 的只有 `P ?K ⟹ group ?K`，结构项是 schematic 变量，不进表）。
+   取消 record extension 之后跑过【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/item34/Item34.thy`，不提交】：
+   `assume "⋀K. pz K ⟹ zc (zi.zc K)"`、extraction rule `pz K ⟹ group K`、手上 `pz L`，则 `group L`、`zc (zi.zc L)`、照写出来的样子的 `group (zc.base (zi.zc L))`
+   都由 `concept_fact` 与 `simp` 证出；`pz M` 是目标的前提时同样；selector Simpset 在那里把 `zc.base (zi.zc L)` 改写成 `L`。
+   它没有找到因此丢掉的目标：照字段选择写的目标字面上对得上那条条目，具体的结构上 `concept` 一证掉字段选择就被改写。
 4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计归 concept B1，还没有做。**
    - 作者的决定：把证明里现成的那套机制接到 theory 层
      【2026-11-30 15:27:38 UTC：「我记得这个我们之前讨论过，而且我当时的意见是会记录每个 concept facts 展开的深度，这样在 concept_extraction_limit 改变后就能继续展开了，对吗？」；
@@ -1428,7 +1432,10 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 3. （concept B2 定）两个 attribute 同写在一条检查不接受的引理上时照样报警或报错（`[concept_intro, concept_extraction]`，
    或已经标了 `simp` 的引理再标 `concept_extraction`，那时文案提示的办法用户已经做了）：一条规矩，没有特例；文案里的 `instead` 说的正是去掉这个标记。
 4. AoA 不经 TAT 单独跑时不经过 `TAT_Std`（它的 REPL 会话建在 `Minilang_AoA` 上）。只在 AoA 在 theory 层声明 `[concept_extraction]` 时才有关系
-   （证明里这个 attribute 在任何模式下都是报错）；它会不会这样做没有查。
+   （证明里这个 attribute 在任何模式下都是报错）。
+   读过了，它不这样做，这一项现在没有对象【会话 TAT concept 2026-12-03 读 `contrib/Isa-Mini`（`eb8d4ee`）的 `Agent/` 与 `library/`，没有跑】：
+   Isa-Mini 里没有出现 `concept_extraction`、`concept_intro`、`extract_concepts`；Minilang 与 agent 每一处用 attribute 都是在证明的上下文上
+   （`Attrib.attribute ctxt`、`Attrib.eval_thms ctxt` 等），没有往 theory 或 local theory 里存定理的地方。Isa-Mini 以后若在 theory 层声明东西，这一项要重看。
 5. 包给 header 假设自动加的那条 simp 规则，在 selector Simpset 改写了字段的实例上对不上（规则的左边不再匹配）：**定了：随 E 区的导入合上，不做临时的补法**
    【作者 2026-12-03 06:07:35 UTC，对"等导入，还是先做一个临时的补法"：「等导入。马上就会做的！」】。
    导入做出来之前，实例上这条规则不触发，用户按名字用那条假设。
@@ -1503,10 +1510,11 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    隔着 `⟶` 或 `∀x∈A` 的（`grs ?S ⟹ ∀K∈?S. group K`）不在，那一遍接受它（上面"证明得了"一段）。
    文案在"文案草稿"里，他 2026-12-03 05:00:48 UTC 批了（问他时写明了这种引理两个模式下都报错）；
    被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
-8. "包不另存结论是关系的定理"丢掉的那一种功能要不要补（前提里有结论没有的变量的关系引理，上面那一段末条）。**没有定。**
-   "包不另存"这条决定本身作者 2026-12-03 06:58:25 UTC 同意了（上面那一段）。剩下的是这种引理的条件怎样证掉：
-   随"替代 fact 规则的做法"定，那个做法作者 06:40:16 UTC 交本会话定（条件计划第 8 节第 7 项）。对他说的是：concept A1 量过，
-   两种替代做法下 `img` 的两种写法都消得掉；下面数出的 185 条没有逐条跑。
+8. "包不另存结论是关系的定理"丢掉的那一种功能（前提里有结论没有的变量的关系引理，上面那一段末条）：**由替代 fact 规则的做法补上了。**
+   "包不另存"这条决定本身作者 2026-12-03 06:58:25 UTC 同意了（上面那一段）。这种引理的条件怎样证掉，随"替代 fact 规则的做法"定了
+   （条件计划 4.2；作者 2026-12-03 08:46:21 UTC：「好，按你建议来」）：用户把引理标 `[simp]`，它的条件由 HOL 自己的 solver 拿手上的 fact 合一去证，
+   结论里没有的变量由合一得到值。量到的【concept A1 2026-12-03】：`img` 的两种写法（两条 fact 只在手上；又是起作用的前提）都消掉。
+   下面数出的 185 条没有逐条跑。
    - 数过了【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/count/`（`count.out`、`count_list.out`），Isabelle2026 的 HOL-Algebra，不提交】：
      7667 条定理里，结论是关系（HOL-Algebra 的常量作用在两个以上参数上、类型是 `bool`）而且有前提的 1089 条；其中前提里有结论没有的变量的 185 条。
      这 185 条里有 interpretation 重复出来的，不同名的 125 条。没有跑过证明，所以不知道用户的目标碰到其中多少。

@@ -83,7 +83,7 @@
   - 实例与宿主都有的 key（key 名相同，实例化之后的 type pattern 也相同；名字与符号一样）读实例的：`context group.sub` 里 `x * y` 指实例的运算，`\<S>` 的运算写 `x *⇘\<S>⇙ y`。
     key 名相同而 type pattern 不同的两条都留着，由类型挑：`context group.quotient` 里 `sub K`，`K :: 'a set set` 读成商群的，`K :: 'a set` 读成宿主的（D 区文件 6.11 的例）。只有宿主有的 key 读宿主的。
     例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；`+` 单位群没有，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
-  - 全局带参数实例的参数不是来源（concept C 照 D 区文件 6.3.7 读出的后果）：`context sub.group` 里 `G` 不是宿主，`if G: "group G"` 是没有标记的条件，不给 notation。
+  - 全局带参数实例的参数不是来源（concept C 照 D 区文件 6.3.7 第 5 条读出的后果，concept D 2026-12-03 确认）：`context sub.group` 里 `G` 不是宿主，`if G: "group G"` 是没有标记的条件，不给 notation。
     要 `G` 的运算，写下标 `x *⇘G⇙ y`，或在语句里写标记（标记计划 3.5：实例的块里的语句可以写标记）。
   - **名字与符号一样，先读实例的**【已定；作者 2026-11-23 约 04:05 UTC 对 concept C 报的这个后果答「2. 认可」】：
     `context group.sub` 里裸写的 `carrier` 是子群的 carrier，即 `H`；宿主的写 `carrier⇘\<S>⇙`。裸写的 `sub K` 是 `H` 的子群。
@@ -149,6 +149,19 @@
 - "名字"一条里上下文中的 `sub.closed`、`sub.ambient`、`sub.ambient.closed`。全局的 destruction lemma 的名字 `group.sub.closed`、`group.sub.ambient` 不变。
 - "header 的 `assumes` 在 concept 的块里怎样进来"一条里 (b) 的 `X.sub.closed`、`X.sub.ambient`，与"块外不变"里"之后钩子照常给出 `s.closed` 等"。
   A 区现行文件里没有 `X.sub.closed` 这两个名字；要这些部分写 `group.sub.closed[xOF X.sub[xOF a]]`。】
+
+【**2026-12-03 改：assumption destruction 与 notation 无关。**（concept B2 写，照 concept D 当天转来的清单）
+作者 2026-11-27 09:12:59 UTC 对 concept D：「the assumption destruction 从此与 notation, syntax 毫无关系」（本会话在它的转录里核过）。
+现在：notation 只来自用户写的标记，不读任何 fact（`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节）；assumption destruction 不给 notation 提供结构，也不占出现次序。
+`destruct_work` 的字段 `notation` 没有用处：每个调用处传的都是假，也没有读它的地方
+【本会话 2026-12-03 读提交了的 `contrib/concept/concept_reasoner.ML` 与 concept B1 的主拷贝】；concept B1 下次改这个 record 时去掉。
+本节下面凡是讲 notation 的文字都作废，留作经过，没有逐句改写。主要的几处：
+- "接口"里 record 的字段 `notation` 与它的注释，调用处的表里 `notation` 那一栏。
+- "语句里读得出 notation（6.3 穿过 `⋀`）"；(ii)"`notation` 的含义改了"与"`notation` 必须是开关"两段。
+- "不再作 notation 的来源；作来源的只有假设…"与"钩子那一行的 `notation` 随之要按'假设'与'推出来的'分开"。
+- "主计划 6.3 的 syntactic destruction 在语句里拆 `∧`、穿过 `∀`…"那一句与它后面讲 explicit form 的一句。
+- "管第一阶段（起名、作 notation 的来源、…）"；"所以 `G.sub H` 不会和 `G` 争 notation"；"`safe_intro`、`notation` 为真"；
+  "notation 上因此少掉的部分，要等该文件第 4 节定下"。现在没有什么在等。】
 
 **本质**：一条形如 `group (G.sub H)` 的 concept fact 进入上下文时，按 4.1 它等价于实例 `sub` 的全部 `if` 子句加宿主前提，于是用实例的 destruction lemma（`group.sub.closed`、`group.sub.ambient`…）把它们一条条拆出来，以**该 fact 的名字**作 qualifier 命名：`sub.closed`、`sub.one_in`、`sub.inv_closed`、`sub.subset`、`sub.ambient : group G`。作者把它定名为 **assumption destruction**。header 的 `assumes`（原本节）、实例上下文的 `if` 子句（第 1 节）、proof 里的 `assume`、`lemma … assumes`、`obtain`、`case`、匿名的 `context fixes … assumes … begin` 块、以及 `have` 推出的本地 concept fact，全部是同一机制的调用处。
 
@@ -358,7 +371,9 @@ concept 的 header 里整条是一个结构项的假设是例外，它与写明 
 - `import_concept x` 写在实例上下文之内（`context group.sub begin … end` 里）时 `x` 相对于谁：归 E 区，concept E 2026-12-02 定了并报过作者（他没有表态）。
   `x` 是这个实例所声明的 concept 的体内实例，作用在实例项上，与在宿主的块里写路径 `sub.x` 相同；不是宿主的体内实例 `x`（E 区文件 5.3"导入处与触发"，以那里为准）。
   同在实例上下文里的另几件都已定：不带 `(in …)` 的 `concept_instance` 报错（C 区文件 5.1 与 10.1）；`r[of_concept _]` 可以写（第 1 节"名字"一条）；`notation` 写实例自己的表，只能添 key（第 1 节开头）。
-- `concept_instance` 这条命令自己的 `if` 与 `where` 里能不能写标记、写了管到哪里：没有定。标记计划 3.5"第一版哪里能写"的表没有列这条命令；归 D 区与 C 区。
-  现在读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
+- `concept_instance` 这条声明里的标记：哪些写法接受、管到哪里、标记之间的先后，concept D 2026-12-03 定了，写在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5（表里 `concept_instance` 一行与表下那一组），以那里为准。
+  其中与本文件有关的一条：实例上下文不因声明里的标记多来源，全局带参数实例的参数在 `context sub.group` 里照旧不是来源（第 1 节 notation 一条）。
+  还开着一条，等作者（concept D 去问）：`where` 子句的值与 `rewrites` 等式里，管整条语句的标记是否报错（标记计划第 9 节第 13 条）。
+  不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
 - 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
 - 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。
