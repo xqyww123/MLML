@@ -1239,8 +1239,11 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   - `[intro]` 不自动加【已定：他 2026-12-03 02:15:04 UTC 在同一会话里，对 concept B1 的问「不自动加 `[intro]`，同意吗？我建议同意，
     因为证条件用不着它，而代价会落在所有人的 `blast` 和 `auto` 上。」：「同意」；本会话在它的转录里核过】。要 intro 规则的人自己标 `[intro]`。
     concept B1 对他说的代价是论证的，没有量。
-  - 对他说过的限度【concept B1】：陈述是等式时，这条规则只证这条等式、不拿它改写；字段被改写过的实例上对不上（论证的，没有跑）；
-    写 concept 的人自己再标一遍 `[simp]` 没有试过。
+  - 限度与跑过的【concept B1 对他说的；concept A1 2026-12-03 在它带这条规则的拷贝上跑的，`ai-artifacts/concept_A_prototype/noext_derived/` 的
+    `Command_Test.thy` 末节，不提交】：陈述是等式（`mult one one = one`）时，这条规则只证这条等式，不拿它改写（`P (mult one one) ⟹ P one` 证不出）；
+    `∀x. x ∈ sel ⟶ x ∈ carrier` 与 `∀x∈sel. mult x one ∈ carrier` 这样的陈述 simp 证得出；
+    写 concept 的人自己再标一遍 `[simp]` 时两条规则相同，包在不印 warning 的上下文里加它的那一条，用户看不到"重复的改写规则"；
+    字段被改写过的实例上对不上（下面"没有定的"第 5 项）。
   - 它取代 concept B2 2026-12-02 定的"包不为它加东西，由写 concept 的人标 `[simp]`"。实现在 concept A1 的 `concept_package.ML`，没有做。
   量到的【concept B1，新类型层加搜索，`ai-artifacts/concept_B_prototype/port/abuse/blocks_header/`、`blocks_header2/` 与
   `out/run32_header/`、`out/run34_header2/`，不提交】：没有这条规则时，这条关系与靠它的三个 concept fact 的目标，在块里、作为 simp 的前提、
@@ -1298,7 +1301,14 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    （`实例的前提 ⟹ rel evens int_ring ≡ True`，由实例的 `C t` 证出）。只在声明时做一次，激活与证明里都不多做事。
    它管不到参数后来才被别的改写填上的实例项。另一种是此前没有采用的"为原子陈述加激活列表的项"（上面那一段末尾），每次激活都要付。
    命令归 concept C，header 的规则归 concept A1；concept B2 2026-12-03 把候选交给了它们两个。它与上面同态的像那一条是同一种缺口。
-6. `[concept_extraction]` 加一个 `del`，像 Isabelle 的 `[simp del]`【concept B2 2026-12-03 提，等作者一句话；新评委的裁决末尾提过】。
+   concept A1 对这个候选的看法【2026-12-03，论证的，没有跑】：声明实例处是唯一拿得到实例的 `C t` 的地方，类型层不用改；要先看清的三件：
+   - 带参数的实例。化简之后左边可能不再含实例常量，成了只含 `?G`、`?H` 的一般的带条件规则，simplifier 在每个那种形状的目标上都去试，
+     正是"陈述里要出现结构"那个条件要挡的代价；不带参数的实例上规则是一条封闭的 fact（`rel {0} int.monoid ≡ True`），没有这个代价。
+   - 一个实例也满足沿 parent 边各个 concept 的 header 假设（在它的各个视图上），要盖全就得每个实例乘上沿途的每条假设各加一条规则。
+   - 参数后来才被填上的实例项，与声明在后来的 `rewrites` 之前的实例，管不到。
+   设计由 concept B2 推：做出一份带例子与代价的方案之后请作者定（它是一个新机制）；concept A1 在那之前不为它建东西。
+6. （已定，留在这里是为了不改各项的编号）`[concept_extraction]` 加一个 `del`，像 Isabelle 的 `[simp del]`
+   【作者 2026-12-03 02:58:32 UTC，对 concept B2 的建议（下面三点，建议同意）：「按你建议来」；新评委的裁决末尾提过】。没有实现，归 concept B1。
    - 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来【concept B1 读移植的代码】。
    - 这条规则已经存下的结果不跟着撤（2.3）。
    - `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
