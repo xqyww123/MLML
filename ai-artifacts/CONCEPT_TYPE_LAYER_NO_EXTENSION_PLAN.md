@@ -525,6 +525,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 2. header 的 `where` 写的节点路径，不是 parent 自己的节点的等式化简之后的写法时，这个 header 的节点的等式不触发。
    `pl = ord: order + h: lat where order = ord` 有 `lat.order (pl.h ?S) = pl.ord ?S`；`el = od: order + v: pl where h.order = od` 的节点的等式左边是 `lat.order (pl.h (el.v ?S))`，
    它先被 `pl` 的那条化成 `pl.ord (el.v ?S)`，于是 `lat.order (pl.h (el.v S)) = el.od S` simp 证不出。写成 `where ord = od` 就没有这个问题。实例上的派生来源不受影响（`el.od (el.of G H) = pl.ord G` 证得出）。
+   补法（与第 1 处在同一个副本里，同样的状态，`derived16.log`、`derived17.log`）：声明视图时，节点的等式记在节点化简之后的名字上——把 `where` 写的路径用路径上各视图自己的节点的等式换到不能再换（`normal_path`），
+   `el` 的这一条于是是 `pl.ord (el.v ?S) = el.od ?S`。换名用的就是第 1 处的那个函数（`moved_paths`），声明与实例两处共用。测试：上面证不出的那一条与 `pl.ord (el.v S) = el.od S` 都由 simp 证出。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
