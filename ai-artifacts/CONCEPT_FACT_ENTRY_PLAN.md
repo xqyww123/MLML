@@ -1425,6 +1425,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    - 所以缺口在 condition solver，与条件计划第 8 节第 7 项的第二问是同一个：手上的 fact 能不能作为假设下来的前提交给 solver。
      那一项的设计小组在答。答案是能，这两种引理标 `[simp]` 就够，不用另存；答案是不能，再回头看不做的那一块。
      验收的例子：`subgroup_img_is_subgroup` 标 `[simp]`，`group_hom G H h` 与 `subgroup I G` 只在手上、不是目标的前提，条件 `subgroup (h ` I) H` 要消得掉。
+     今天的代码上跑过了【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/img/`，一次运行，不提交】：两条 fact 交给了包而不是目标的前提时，
+     `concept_fact` 把这个条件留下，`simp` 与 `auto` 不动；两条 fact 用 `using` 递进来时 `simp` 与 `auto` 证出。缺口就在这里。
 
 ---
 
