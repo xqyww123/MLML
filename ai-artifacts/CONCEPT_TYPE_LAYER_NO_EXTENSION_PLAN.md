@@ -525,7 +525,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
    - `M` 在 `N` 上面（`N` 是 `M` 接一串不空的 `N'`）：就是 6.5 的派生，路径是"前面的视图、`r`"，项是 `N' K`。
    一个实例的来源对这两样封闭：子句给的来源连同由它们换名、派生、再换名、再派生得到的全部；一条路径只做一条，先做出的留下。换名与派生不分先后，都做
    （第一版让"换了名字的来源不再派生"，评审举出反例：`gw = w: ordered_group + c: ee where v = w`，实例写 `c.v = int.og`，来源换名到 `[gw.w]` 之后，`ee.od (gw.c int.gw)` 就没有来源了，而改动之前有）。
-   存哪些，在全部做出之后定一次，所以不取决于子句的次序：子句给出的来源都存；做出来的来源，路径还能再换名的只是中间一步、不存，通往它的路上（它的路径的一段不空的真前缀上）已有来源的也不存。
+   存哪些路径，在全部做出之后定一次，所以不取决于子句的次序：子句给出的来源都存；做出来的来源，路径还能再换名的只是中间一步、不存，通往它的路上（它的路径的一段不空的真前缀上）已有来源的也不存。
+   一条路径被做出两次时存的是先做出的那一条的项，这一点取决于子句的次序（下面第 4 处）。
    测试：`int.ee7` 的两个名字都化到 `int.order`；`he` 的实例写 `v.h.GA = G` 时，`group_hom.GA (he.d X)`、`monoid_hom.MA (he.mh X)` 都有来源，存下的六条路径逐条断言；
    `int.gw` 的三条路径与 `ee.od (gw.c int.gw) = int.order`；`he.o1` 与 `he.o2`（同样两条子句、两种次序）存下的是同一组；来源在视图下面、节点上面的 `el2`。
 2. header 的 `where` 写的节点路径，不是 parent 自己的节点的等式化简之后的写法时，这个 header 的节点的等式不触发。
@@ -538,6 +539,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
    `gw = w: ordered_group + c: ee where v = w`：`ordered_group.ord (ee.v (gw.c S))` 被化成 `ordered_group.ord (gw.w S)`，`ee.od (gw.c S)` 原样不动，
    所以 `ordered_group.ord (ee.v (gw.c S)) = ee.od (gw.c S)` simp 证不出（`Node_Test` 里钉着"证不出"，补上之后这条断言要翻过来）。实例上有来源，不受影响。
    评审没有采纳"声明时再添一条 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`"：单独加它，会经"路上已有来源的不存"那一条让实例上的等式多带一个条件；要与那一条规矩一起设计。节点的等式归 concept 0 定（第 7 节）。
+4. 没有补的又一处【小复看 `concept_type_layer_code_review4_2026-12-03_ruling.md` 查出，实测】：两条子句、一条给的节点在另一条下面时，同一条路径会被做出两次、项不同，存的是先做出的，于是等式带不带条件取决于子句的次序。
+   `gw.p1` 写 `c = ee.of G H`、`c.v = G`，`gw.p2` 把两条子句倒过来：`[gw.w]` 上存的是 `ee.v (ee.of G H)`（不带条件）与 `G`（带 `concept G`）。
+   `gw.w (gw.pN G H) = ee.v (ee.of G H)` 与 `ordered_group.ord (gw.w (gw.pN G H)) = ordered_group.ord G` 在 `gw.p1` 上 simp 证得出，在 `gw.p2` 上证不出（`Node_Test` 里钉着现状）；
+   前一条在派生来源的证法改动之前两种次序都证得出，所以这是并入之前要补的。裁判建议的补法：做出来的来源只在"路径与项都已有"时丢掉；一条路径只有做出来的来源时，存其中第一条"项的隐藏字段是 `True`"的，没有才存第一条。
+   它改 `with_derived` 与 `kept`，改完要再看一次。第 3、4 两处与"路上已有来源的不存"是同一个问题：一个节点有几条来源可用、条件不同时存哪一条；一条原则"存 selector Simpset 到得了的最强的那一条"三处都定得下来。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
