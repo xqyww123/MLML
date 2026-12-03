@@ -548,6 +548,7 @@ val _ =
     所以不同批之间新的在前，同一批之内照目标里的次序；列表说不出规则加入的先后，也分不出批。
     **改法**（第 3 节第 22 条）：`add_rrules` 放进 `prems` 时把这一批倒过来：`add_prems (rev (map_filter I asms))`。列表于是严格地新的在前，恰好是规则加入次序的反序。
     - 规则的先后不变，所以 simp 优先取哪条规则不变。变的是 `prems_of` 的次序：HOL 的 solver、`lin_arith`、几个 simproc 按它逐条试前提，现有的证明可能有的会断，也会与没有这个 patch 的 Isabelle 不同。
+    - 局部前提（`local_prems_of`）读 `assumed_prems`，次序跟着变：concept A1 的测试里带几条假设前提的期望要重新得出，它等 diff 有了再查代码里有没有依赖方向的地方；concept B1 那边读 `prems_of` 的地方已问它。
     - 断多少没有量过。构建那棵树时 HOL 自己会查一遍；再多查几个库，到时列出来、连同构建命令一起问作者。
       断得多到不值得的话，改用不改任何行为的做法：`prems` 的次序不动，simpset 里在它旁边记下每批的条数，放进键里。
       concept A1 2026-12-03 读代码核过，是严格的，要记在 `add_prems` 里（唯一写 `prems` 的地方），另带一位"这一批有没有带规则"；它自己倾向于这一种。
@@ -721,7 +722,7 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 | 文件 | 改什么 | 谁做 |
 | --- | --- | --- |
 | `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`、simp 的入口、`put_solvers`（4.11） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
-| `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 还没有写：本会话，搭 concept 那棵树的下一次重建（构建要作者的命令） |
+| `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 还没有写：本会话。缓存动工之前放进去；concept 的 base 换成 `extended_cong` 先到的话，搭那一次重建。现在没有排定的重建（concept A1 2026-12-03）。提交与构建各要作者的命令；提交之后那棵树上每个会话的 heap 都作废，先通知它们 |
 | `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpsets` 里放 solver 清单（4.11、4.13）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
 | `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13） | concept A1 |
 | `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler 与 `put_premise` 里记，一个函数交出（4.3 第 7 项）；去掉 `Outside` 之后 `Solution` 的 `entry` 的样子（4.12，与重写加的那一步一起定；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
