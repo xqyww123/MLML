@@ -1285,7 +1285,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   全局 `[simp]` 在大的 simpset 里会不会拖慢或转圈，由写库的人负责，和平常用 Isabelle 一样；没有量过。
 - 这个决定丢掉的一种功能，没有量，没有定（下面"没有定的"第 8 项）：前提里有结论没有的变量的关系引理，不做的那一块用得上它，`[simp]` 用不上。
   concept B1 的库里 13 条结论是关系的引理有 2 条是这一种（`exact2_left: exact2 D G A g i ⟹ ghom G D g` 与 `exact2_right`），
-  它的 40 个目标没有一个碰到它们，所以那次运行对这一种什么都没有说【concept B1 2026-12-03】。
+  它的 40 个目标没有一个碰到它们，所以那次运行对这一种什么都没有说【concept B1 2026-12-03】。HOL-Algebra 里的计数与分类在第 8 项。
 - concept 自己的 header 假设（`ring_ideal` 的"`I` 是这个环的理想"）：**包自己给它加一条 simp 规则 `C ?S ⟹ 假设 ≡ True`**，写 concept 的人不用标
   【已定：作者 2026-12-03 02:12:58 UTC 在会话 concept B1 里，对它的问「包自动加这一条，范围照上面两个条件，同意吗？我建议同意。」：「同意」；
   提议是他自己的，2026-12-02 16:03:09 UTC 在同一会话里：「建议只自动加 `the_fact ≡ True` 是否更安全一点？也能达到同等效果？」；
@@ -1407,9 +1407,24 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
    只隔着 `∀` 的（`sg ?J ?G ⟹ ∀K. group K`）在"两个模式下都报错"的那一种里【concept B2 定，照他的原则；concept B1 跑过这一例：声明不报什么，没有条目】；
    隔着 `⟶` 或 `∀x∈A` 的（`grs ?S ⟹ ∀K∈?S. group K`）不在，那一遍接受它（上面"证明得了"一段）。
    文案在"文案草稿"里，是 concept B2 拼的草稿，等他批；被绑定的变量在 β-η 范式里没有名字（`∀K. group K` 就是 `All group`），所以不印名字。
-8. "包不另存结论是关系的定理"丢掉的那一种功能要不要补（前提里有结论没有的变量的关系引理，上面那一段末条）。先量：这种引理在真实的库里有多少、
-   用户的目标碰不碰得到。concept B1 写了对 HOL-Algebra 全部定理的计数（`ai-artifacts/concept_B_prototype/port/count/Count.thy`，不提交），还没有跑。
-   归 concept B2 照量到的定。
+8. "包不另存结论是关系的定理"丢掉的那一种功能要不要补（前提里有结论没有的变量的关系引理，上面那一段末条）。**没有定；归 concept B2，等条件计划第 8 节第 7 项的设计。**
+   - 数过了【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/count/`（`count.out`、`count_list.out`），Isabelle2026 的 HOL-Algebra，不提交】：
+     7667 条定理里，结论是关系（HOL-Algebra 的常量作用在两个以上参数上、类型是 `bool`）而且有前提的 1089 条；其中前提里有结论没有的变量的 185 条。
+     这 185 条里有 interpretation 重复出来的，不同名的 125 条。没有跑过证明，所以不知道用户的目标碰到其中多少。
+   - 185 条按名字与形状粗分【concept B2 读了全部 185 条，分法是近似的】：
+     - 约 106 条是链式的：传递、congruence、单调，前提里有一个中间项（`iso_incl_trans: ?A ≲ ?B ⟹ ?B ≲ ?C ⟹ ?A ≲ ?C`、`divides_trans`、`le_cong_l`）。
+       它们不适合自动用：倒着用时中间项没有界，标 `[simp]` 时证条件会再套自己。Isabelle 里本来就按名字用（`trans`、`also`、`OF`）。
+     - 约 29 条只有一个前提，结论说的全是前提里的东西（`group_disjoint_sum ?G ?A ?B ⟹ subgroup ?A ?G`、各 locale 的 `axioms`）。
+       它们向前用，检查接受；写成 concept 的话是 header 假设。没有丢东西。
+     - 约 25 条沿同态或从外面的结构搬过来（`subgroup_img_is_subgroup: group_hom ?G ?H ?h ⟹ subgroup ?I ?G ⟹ subgroup (?h ` ?I) ?H`，缺的是 `?G`）。
+     - 约 20 条是"存在一个……"的引入规则（`dividesI: ?c ∈ carrier ?G ⟹ ?b = ?a ⊗ ?c ⟹ ?a divides ?b`、`is_isoI`、`finite_dimensionI`）。
+     - 5 条别的。
+   - 后两种（约 45 条，不同名的 37 条）是这个决定真正碰到的。它们标 `[simp]` 时缺的只有一样：前提里那个多出来的变量的值。
+     那条给出值的 fact 是 simp 假设下来的前提时，solver 拿它定出值，规则用得上；它只在查找表里时用不上，因为查找表里的 fact 在 solver 那里只是
+     改写规则 `F ≡ True`，改写只做匹配，定不了变量。不做的那一块是在 fact 交过来时就把存着的定理代进去，所以它用得上。
+   - 所以缺口在 condition solver，与条件计划第 8 节第 7 项的第二问是同一个：手上的 fact 能不能作为假设下来的前提交给 solver。
+     那一项的设计小组在答。答案是能，这两种引理标 `[simp]` 就够，不用另存；答案是不能，再回头看不做的那一块。
+     验收的例子：`subgroup_img_is_subgroup` 标 `[simp]`，`group_hom G H h` 与 `subgroup I G` 只在手上、不是目标的前提，条件 `subgroup (h ` I) H` 要消得掉。
 
 ---
 
