@@ -707,9 +707,10 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - 同一个 family 里后声明、定义了自己常量的成员，导不导入祖先的规则："副本怎样做"里 `where super = t` 的规矩说不导入，"同一个 family 里两个成员的副本"一段说两条都留着；concept E 还没有定。
 - extended cong 的 cong rule 怎样导入：等它的设计由作者批（`EXTENDED_CONG_PLAN.md` 第 8 节；`extended_cong_redesign_2026-12-01/round2/final.md` 14.4）。
 - 2026-12-03 的方案评审（材料 `concept_E_probes/plan_review_2026-12-03/`，裁定"照列出的改动后接受"）列出的改动还没有写进本文件：十四条意见与 concept E 打算怎样改已报作者，等他同意；其中两条要他定（`use_concept` 证出的 fact 是否由命令交给包；一个前缀管几条命题时有名字的副本重名）。
-- 包给 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（B 区，`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）要作为 concept 的表里的一行、由导入带到各处，与作者自己在那条假设上写 `[simp]` 完全一样，不加标记【concept B2 定，2026-12-03；作者同日在它那里说的是「等导入。马上就会做的！」，其余是 concept B2 的决定】。
-  要 E 区做的：在 `Concept_Package.Declared` 上挂一个钩子，把包交出的这些定理记成行，不再声明一遍（读它们的入口由 concept A1 加）。写进 5.3 时与方案评审的改动一起写。
-  连带的三处 concept E 自己要改的，同样等那一批：判据对 simp、iff 的行加一条"副本前提里的 schematic 变量（项的与类型的）都要出现在左边，否则不声明"；带条件、结构项里有 schematic 类型变量的全局实例算带参数、不自动导入（要与 concept C 商定）；
+- 包给 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（B 区，`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）在字段被改写的实例上不触发，这个缺口等导入来补、B 区不做临时机制【已定，作者 2026-12-03 在 concept B2 的会话里：「等导入。马上就会做的！」】。
+  怎样补还没有定，是 concept B2 的提案、等作者：这条规则作为 concept 的表里的一行、由导入带到各处，与作者自己在那条假设上写 `[simp]` 完全一样，不加标记。
+  提案若被采纳，要 E 区做的：在 `Concept_Package.Declared` 上挂一个钩子，把包交出的这些定理记成行，不再声明一遍（读它们的入口由 concept A1 加）。
+  concept E 读这份提案时查出的三处自己要改的，不依赖提案，等方案评审那一批：判据对 simp、iff 的行加一条"副本前提里的 schematic 变量（项的与类型的）都要出现在左边，否则不声明"；带条件、结构项里有 schematic 类型变量的全局实例算带参数、不自动导入（要与 concept C 商定）；
   写明一条限制：字段值会被用户的 simp 继续改写时（如 `carrier = "set [0, 1, 2]"`），副本的左边对不上化简后的目标，字段值要写成 simp 留下的样子。
 
 **要做的测量**
