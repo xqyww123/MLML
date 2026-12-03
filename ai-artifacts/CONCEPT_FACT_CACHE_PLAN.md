@@ -54,8 +54,10 @@
    改成"只放下那一条路，所有的路都走不通才放弃"，与上一条一起设计。细节在第 4 节。
 3. **selector Simpset 里证 `concept _` 条件的 simproc 允许留条件，不另设生效距离 0 的限制** 【已定，作者 2026-11-27 对 concept B（concept A1 核过它的转录）】：
    03:18 UTC「其实我还没理解为何对 `concept _` 这种 goal 要限制生效距离为0，不能跟任何其他 concept goal 一样统一地处理吗？」；03:20 UTC「赞同允许条件，不另设 0 的限制」。
-   - **代码与这一条不同，等作者确认**：这个 procedure（selector Simpset 里的 simproc `concept_condition`）现在只在不留条件的搜索成功时交回 `concept t ≡ True`，不交回带条件的改写。
-     这是一直以来提交的行为，03:20 定的做法没有实现过。concept B2 提议就保持这样，还没有得到作者确认（条件计划第 8 节"要作者确认的"；fact-entry 计划 3.2、3.3 第 1 项）。
+   - **代码与这一条不同，作者后来的话与代码一致**：这个 procedure（selector Simpset 里的 simproc `concept_condition`）只在不留条件的搜索成功时交回 `concept t ≡ True`，不交回带条件的改写。
+     这是一直以来提交的行为，03:20 定的做法没有实现过。
+     作者 2026-12-03 03:24:44 UTC 在 concept B2 的会话里（concept A1 在转录里核过）：「我记得我们当时讨论过 concept_condition/concept_fact 这个 simproc 是不会留下条件的呀？」；
+     concept B2 把这句当作他的确认，写进了条件计划第 8 节与 fact-entry 计划 3.2、3.3 第 1 项（MLML `86ff8b19`）。代码不因此改动。
      作者 2026-11-29 06:05:24 UTC 的「交给你自决了」说的是另一个 simproc，用户的 simp 里 `concept_fact` 的那一个（旧计划 4.4 的注）；concept A1 核过 concept B2 的转录。
      `concept_condition` 调的是只要不留条件的搜索；`host_premise` 也是。
    - 对本文件：这个 procedure 起的嵌套的搜索现在是只要不留条件的搜索。作者若定为照 03:20 交回带条件的改写，它起的就是带条件的嵌套的搜索。
