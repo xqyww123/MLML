@@ -132,6 +132,8 @@ concept ('a, 'b) C = "'a Base"
   - 例：`concept 'a ring_ideal = "'a ring" + I :: "'a set" + assumes iI: "ideal I (ring_ideal.ring \<S>)"` 得到 `ring_ideal ?S ⟹ ideal (ring_ideal.I ?S) (ring_ideal.ring ?S) ≡ True`。
     规则 `ideal ?I ?R ⟹ ring ?R ⟹ ring (rquot ?R ?I)` 用在 `ring (rquot (ring_ideal.ring J) (ring_ideal.I J))` 上留下的条件 `ideal (ring_ideal.I J) (ring_ideal.ring J)`，于是由 simplifier 证掉。
   - 对一条关系，它就是 `[simp]` 生成的那一条。对一条等式不同：`≡ True` 只证这条等式本身，不拿它去改写别的项。
+  - 包只加这一条 simp 规则，不给 header 假设自动加 `[intro]`；要 intro 规则的人自己在假设上写 `[intro]`
+    【已定，作者 2026-12-03 02:15:04 UTC 在同一个会话里：「同意」，答的是「不自动加 `[intro]`，同意吗？」；转录里核过】。
   - 还没有实现（在 `concept_package.ML` 里，随去掉 record extension 的那次改动一起做）。实现时要跑、concept B1 列出而没有跑过的四种：
     写的人自己又在同一条假设上标了 `[simp]`（包不该因此让用户看到"重复的规则"）；假设是一条等式；假设的头是全称量词或有界量词；实例的字段被 selector Simpset 改写之后，规则的左边对不上。
     其中哪一种说明这两个条件不够，回去报作者，不自己收窄。
