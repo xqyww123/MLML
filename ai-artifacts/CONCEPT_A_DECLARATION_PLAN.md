@@ -125,6 +125,16 @@ concept ('a, 'b) C = "'a Base"
     这些定义式和其余 selector 的定义式一样封掉（作者 2026-11-17「赞同把 concept_def 封掉」；现在每个类型一条，类型层计划 2.3）。
     其余 concept 的定义式经 major parent 那个分量间接要求它：没有 major parent 的写 `concept S`，如 `monoid S ≡ concept S ∧ ⟨monoid 的公理⟩`；后代经 `monoid (group.monoid S)` 要求它，major 链的视图不动隐藏字段（`concept (group.monoid S) = concept S`，设计 2.5）。用户看到的 `C_def` 因此都读得回去。
 - **assumes 的全局形式**【已定】：header 里带 attribute 的 assume 以全局形式加 attribute，如 `ordered_group S ⟹ … [simp]`。
+- **不是 concept fact 的 header 假设，包自动给它登记一条 `≡ True` 的 simp 规则**
+  【已定，作者 2026-12-03 02:12:58 UTC 在 concept B1 的会话里：「同意」，答的是 concept B1 的问话「包自动加这一条，范围照上面两个条件，同意吗？」；
+  做法是他自己 2026-12-02 16:02:59 UTC 提的：「建议只自动加 `the_fact ≡ True` 是否更安全一点？」；concept A1 2026-12-03 在那个会话的转录里核过这两句原话】：
+  - 对 concept `C` 的一条 header 假设，包往 theory 的 simpset 里加规则 `C ?S ⟹ 这条假设 ≡ True`，写 concept 的人什么都不用标。两个条件都满足才加：导出之后除了 `C ?S` 没有别的前提；它不是 concept fact。
+  - 例：`concept 'a ring_ideal = "'a ring" + I :: "'a set" + assumes iI: "ideal I (ring_ideal.ring \<S>)"` 得到 `ring_ideal ?S ⟹ ideal (ring_ideal.I ?S) (ring_ideal.ring ?S) ≡ True`。
+    规则 `ideal ?I ?R ⟹ ring ?R ⟹ ring (rquot ?R ?I)` 用在 `ring (rquot (ring_ideal.ring J) (ring_ideal.I J))` 上留下的条件 `ideal (ring_ideal.I J) (ring_ideal.ring J)`，于是由 simplifier 证掉。
+  - 对一条关系，它就是 `[simp]` 生成的那一条。对一条等式不同：`≡ True` 只证这条等式本身，不拿它去改写别的项。
+  - 还没有实现（在 `concept_package.ML` 里，随去掉 record extension 的那次改动一起做）。实现时要跑、concept B1 列出而没有跑过的四种：
+    写的人自己又在同一条假设上标了 `[simp]`（包不该因此让用户看到"重复的规则"）；假设是一条等式；假设的头是全称量词或有界量词；实例的字段被 selector Simpset 改写之后，规则的左边对不上。
+    其中哪一种说明这两个条件不够，回去报作者，不自己收窄。
 - **激活列表**【已定，作者 2026-11-20 15:43 对 concept B；2026-11-20 16:45 UTC 改写本条】：
   声明 concept 时，把 header 里的 concept 假设拆开得到的 concept fact 记成这个 concept 的激活列表。
   一条 concept fact `X t` 进 intro table 时（上下文里的 assumption destruction，以及声明 `concept_instance` 时），把列表对 `t` 实例化、化简，结果也放进 intro table。
