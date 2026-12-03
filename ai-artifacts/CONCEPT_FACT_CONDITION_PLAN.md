@@ -646,8 +646,12 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
    - 现状：用户的 simpset 里留 simproc，依据是上面量到的损失，他可以推翻。selector Simpset 那一处没有定：
      concept B2 2026-12-03 请 concept B1 在一份拷贝上把它换成 solver、跑全部测试，结果出来带着建议报他。
      跑过的【concept B1 2026-12-03，拷贝 `ai-artifacts/concept_B_prototype/port/abuse/concept_solver`，不提交】：各套测试结果都不变，
-     P7 探针两种登记的输出除了四处时间之外逐行相同。这还说明不了什么：这些测试里 `concept_condition` 被调到多少次没有数过；
-     它排了一次计数的运行（两种登记、每套测试，每次调用记下结果是证掉、没证掉还是带变量）。
+     P7 探针两种登记的输出除了四处时间之外逐行相同。
+     数过的【同上，每次调用连同结果记下，`cond_calls.proc` 与 `cond_calls.solver`】：各套测试合计，simproc 被调 158 次，证掉 78 次、没证掉 80 次；
+     solver 也是 158、78、80，两份记录逐行相同；solver 没有碰到带 schematic 变量的条件；P7 探针从不走到它。
+     这些调用全都落在 selector Simpset 的等式的条件上；没有一次落在被改写的命题里面的 `concept t` 上，也没有一次落在含 `concept t` 的合取条件上。
+     所以在这些测试上两种登记分不出来；它们会不同的情形测试里没有，也没有人特意写过一个。concept B2 请 concept B1 特意写出来。
+     concept B1 的看法（它也对作者说了）：solver 更合它这一个用处，"只证掉条件"由构造成立；concept B2 的看法相同。等作者定。
 9. **concept_fact 的 simproc 是一个有自己名字的 simproc**（4.6），这样 `simproc del: concept_fact` 管用；已提交（`40f3dd0`）。
    起因：此前的 simproc 是用不登记名字的函数造的，`simproc del: concept_fact` 报 `Undefined simproc`，而计划写着用户可以这样关掉它。
    它 2026-11-30 09:29 UTC 把怎样做作为要他定的一条报给他，他没有答；12:44 UTC 它自己定了：只有一个，叫 `concept_fact`，定义一次，对着 HOL 的每个命题。
