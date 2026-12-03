@@ -33,7 +33,8 @@
 这句话里有两处由后来的决定取代：宿主的上下文不另外打开，宿主的 fact 只是从实例的 fact 拆出来的一条（下面 fixes 一条）；"导入 if clauses"现在叫展开 `if` 子句（第 2 节）。现行的规定是下面各条：
 
 - **fixes**：`for` 列出的全部变量，体内实例再加宿主 `\<S>`；用 `if x: "类型"` 引入的参数也在内，即实例常量的参数表里的全部变量（C 区文件 5.2；不定义常量的成员是它自己的 `for` 变量）。
-  固定下来的类型变量就是这些变量的类型里出现的那些；没有参数的全局实例（`context int.group`）不固定任何类型变量。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
+  固定下来的类型变量是实例常量的类型里出现的全部类型变量：各参数的类型里的，连同实例项自己的类型里的（没有参数的多态实例 `fu :: 'a pmon` 固定它的 `'a`）；
+  类型里没有类型变量的实例（`context int.group`）不固定任何类型变量。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
   宿主一侧以 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 3 节与第 5 节第 6 项为准：宿主的 `group \<S>` 就是从 `sub_axiom` 拆出来的一条普通 concept fact（没有本地名字），和别的拆出的 concept fact 一样进 intro table、照常激活。
   不另为宿主做什么：不打开宿主 concept 的上下文。宿主只作为从实例的 fact 拆出来的 depth 1 的来源参与裸写的读法，同名同 type pattern 时让给实例（下面 notation 一条）。
 - **assumes**（照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节，那里引了作者的原话）：至多假设一条，绑一个名字。
@@ -89,10 +90,11 @@
   - 它先查导入处登记表：`r[of_concept _]` 就是省去写项的 `r[of_concept "D t"]`，`D t` 是实例上下文自己的那条 concept fact；存着 `r` 在 `t` 上的副本时交回存着的那一条，没有才现做
     【concept C 定，采纳 concept E 2026-11-23 的提案；作者 2026-12-02 05:27:47 UTC 对"`_` 查不查登记表"：「交给你自决」】。
     理由：实例上下文可以本身是一个导入处（`context int.monoid`）。副本存下之后 selector Simpset 多了等式时，现做的一条与存下的一条不同；取回存下的，`simp del: r[of_concept _]` 才删得掉声明过的副本。
-    查的结果分三种实例上下文（concept E 2026-12-02 照"结构项要一模一样"的查法推的；E 区文件 5.3"导入处与触发"末条，以那里为准）：
-    本身是导入处、没有条件的（`context int.group`）：取回声明过的那一条。
-    带参数的（`context group.sub`）：登记表存的是带 schematic 变量的那一条，查不到，现做；得到的是固定的项 `\<S>.sub H` 上、不带前提的形式。
-    带条件而没有参数的全局实例（`context f`）：取回存着的那一条，它开头带着前提 `concept f`，用的时候由上下文的假设消掉。
+    查的结果分两种实例上下文（concept E 2026-12-02 定并报过作者；E 区文件 5.3"`of_concept` 的细节"，以那里为准）：
+    没有条件的导入处（`context int.group`）：取回声明过的那一条。
+    上下文假设了 `concept t` 的（带参数的 `context group.sub`；带条件而没有参数的全局实例 `context f`）：现做，得到的是固定的项上、不带前提的形式，不论这个实例开没开成导入处。
+    在这种上下文里要指声明过的那条副本时，用 xOF 交出导入处自己的那条定理：`r[xOF group.sub.of_concept]`，`f` 的是 `r[xOF f.of_concept]`。
+    写项的 `r[of_concept "group (group.sub ?G ?H)"]` 不保证取到它：存着的带前提的那一条，只在交进去的 fact 正是导入处自己的那条定理时才交回，而照项去搜得到的定理可能留着别的条件。
   - 要指别的结构时写 concept fact 的项，如 `group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF，如 `group.sub.closed[xOF s]`
     【已定，作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」】。
   - group 自己若有同名的 fact，要写 `group.closed`——这就是作者说的"binding name 覆盖 G 中已有的"，是 fact 名字空间的遮蔽（作者 2026-11-12 确认），不复制任何 fact：查找链上 `group.sub` 排在 `group` 的前面。

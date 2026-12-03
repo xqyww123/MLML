@@ -118,7 +118,11 @@ end
     【已定，作者 2026-11-22 11:59 UTC 对 concept E：「赞同视图和不带参数的全局实例，声明时自动做，不用再写命令」「赞同带参数的实例不自动，import_concept 只留给它们作显式开关」；
     规则在 E 区文件 `CONCEPT_E_IMPORT_PLAN.md` 5.3"导入处与触发"，以那里为准】。
     "带参数"按参数表判：参数表不空就是带参数的，`if x: "类型"` 引入的参数也算，不看写没写 `for`；体内实例恒算带参数的。
-    带条件而不带参数的全局实例（如 `concept_instance f: field … if p: "prime (37::nat)"`）算不算"不带参数"、因而自动导入，归 E 区（E 区文件 11.5）。
+    带条件而不带参数的全局实例（如 `concept_instance f: field … if p: "prime (37::nat)"`）算不带参数的，自动导入；
+    例外：带条件、而常量是多态的全局实例算带参数的，即使参数表是空的，不自动导入，用 `import_concept` 打开
+    【两句都是 concept E 定的，后一句 2026-12-03，在作者给它的委托之下；E 区文件 5.3"导入处与触发"与"副本怎样做"，以那里为准】。
+    判法：隐藏字段不是字面的 `True`（`Concept_Type.concept_holds` 给不出），并且常量的类型里有类型变量。例：`fin: "'a set monoid" … if f: "finite (UNIV :: 'a set)"`。
+    原因：它的副本带着前提 `concept (fin :: ?'a set monoid)`，左边对得上任何类型，而这条前提又回到同样的目标上。不带条件的多态实例照旧自动导入，它的副本没有前提。
     它裸名上绑的是 iff，副本里的 concept 前提不能由它消掉：副本带着前提 `concept f`，给出导入处 concept fact 的定理是 `f.of_concept`（E 区文件 5.3"副本怎样做"）。
 - **命令只交证明目标，不带 `begin`**【已定，作者 2026-11-18「C1 赞同评审建议」】。
   - `concept_instance` 和 `interpretation` 是同一类命令：自动的部分跑完后把剩下的子目标作为一个目标交给用户，用户用 `by …` 或 `proof … qed` 收尾，什么都不剩时写 `.`。
@@ -150,18 +154,22 @@ end
   - 名字在 family 里时，照 5.6"判断的先后"决定这条声明是定义常量、不定义常量、还是报错。
   - 没写类型的参数连同 `where` 的各条一起推断（`inv = "group.inv G"` 给出 `G :: 'a group`）；family 的成员所接的成员只是其中一处用到参数的地方（类型设计 2.7）。
     `D` 只写名字、不写类型参数时，类型参数同样由这一次推断定（`zint: monoid where carrier = "UNIV :: int set" …` 得到 `int monoid`）。
-    做法【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口】：声明里有类型没定下来时，命令先为类型把各条子句读一遍。
-    每条的右边约束到它的路径所期望的类型（类型层的 `Concept_Type.clause_type: theory -> parent -> (string * Position.T) list -> typ`，其中 `D` 的类型参数可以还是推断参数），与各条 `if` 一起做一次类型检查。
-    照那个类型读不通的一条（它的值是 major 链上更靠后代的类型）改为不加约束地读，只取它自己的类型，命令不替它插视图。
-    类型定下之后才调定义实例的入口；子句由类型层照旧再读一遍，视图由它套，类型不符的报错（A4）也由它出。
-    声明里的类型都写明了时，命令不读子句，只有类型层读。
-    `others = t`（与 `= t`）的项、`名字: "t"` 的项不照某一个类型读：项先单独读出它自己的类型；那是某个 concept 的类型时，`D` 的每个叶子字段与这种结构上同一条路径的字段各给出一对"应当相同"的类型
-    （类型层的 `Concept_Type.others_types: theory -> parent -> typ -> (typ * typ) list`），这些对与别的各项一起检查。带着这些对读不通时，不带它们再读一遍，类型不符的那个字段由类型层照 A4 报。
-    family 的成员接在 `a.P` 上时，怎样让所接的成员参与推断【concept C 定，2026-12-02，原型里已照此做并测过】：先不带它读一遍，得到各个参数的类型；
-    再加上一项"`a.P` 作用在本成员的各个参数上，类型是所接节点的类型"一起读，其中结构参数外面套的视图由第一遍得到的类型定（`G :: 'a group` 交给要 `'a monoid` 的 `a.P` 时套 `group.monoid`）。
-    例：`concept_instance sub: group where inv = "group.inv G" if G: "'a group" for H`，`H` 的类型只能从 `sub.monoid (group.monoid G) H` 得到，是 `'a set`。
-    带着这一项读不通时用第一遍的结果，由类型层报 10.1"family 里新成员与被沿用的成员类型对不上"那一句；这时本成员写的 `super` 子句不再判（5.6"判断的先后"4b 之前的那一句）。
-    接在成员上的声明里，只由 `super` 组成路径的子句不参与类型推断：它或者什么都没说，或者是错（5.6"新成员自己写的 `super`"）。
+    做法【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；2026-12-03 代码评审之后 concept C 改成下面这一条规则，concept A1 无异议，原型里已照此做并测过】。
+    命令为类型做一次读入，分成"必须读得通的"与"可有可无的线索"两部分；类型定下之后才调定义实例的入口，子句由类型层照旧再读一遍，视图由它套，类型不符的报错（A4）也由它出，命令不替任何一项插视图。
+    必须读得通的：`D` 的类型参数、各个 `for` 变量、各条 `if`，以及各个值照写的样子（`名字: "t"` 的项总要读；`where` 各条子句的值只在声明里有类型没写明时才读，都写明了时只有类型层读）。
+    这一部分读不通，报的就是 Isabelle 自己的类型错误。一个值自己是某个 concept 的类型时，它被约束到"那个 concept 的类型、类型参数另取"。
+    可有可无的线索：照下面的先后一条一条加进去，加了之后整个声明还读得通的才留下；被放下的那一条所说的错由类型层来报。
+    1. `where` 的各条子句，照书写的先后：它的值是路径所期望的类型（类型层的 `Concept_Type.clause_type: theory -> parent -> (string * Position.T) list -> typ`，其中 `D` 的类型参数可以还是推断参数）。
+       这一条不成立、而值是 major 链上更靠后代的 concept 的类型时，换成"值自己的 concept 在那个节点上的类型，就是路径所期望的类型"（`Concept_Type.part_type`）。
+       例：`zp: pointed where super = zg  pt = "0"`，`zg` 是 `int group`；由 `zg` 的 monoid 那个节点得到 `int pointed`。
+       两条子句各自成立、合在一起冲突时，后一条被放下，由类型层照 A4 报那个字段（`carrier = "UNIV :: int set"  mult = "(+) :: nat ⇒ nat ⇒ nat"` 报 `mult`），与类型写明时报的相同。
+    2. family 的成员所接的 `a.P`：`a.P` 作用在本成员的各个参数上，类型是所接节点的类型；结构参数外面套的视图由读到这里得到的类型定（`G :: 'a group` 交给要 `'a monoid` 的 `a.P` 时套 `group.monoid`）。
+       例：`concept_instance sub: group where inv = "group.inv G" if G: "'a group" for H`，`H` 的类型只能从 `sub.monoid (group.monoid G) H` 得到，是 `'a set`。
+       这一条被放下时，由类型层报 10.1"family 里新成员与被沿用的成员类型对不上"那一句；这时本成员写的 `super` 子句不再判（5.6"判断的先后"4b 之前的那一句）。
+       接在成员上的声明里，只由 `super` 组成路径的子句不参与这次读入：它或者什么都没说，或者是错（5.6"新成员自己写的 `super`"）。
+    3. `others = t`（与 `= t`）的项、`名字: "t"` 的项：项是某个 concept 的类型时，`D` 的每个叶子字段与这种结构上同一条路径的字段各给出一对"应当相同"的类型
+       （类型层的 `Concept_Type.others_types: theory -> parent -> typ -> (typ * typ) list`），每一对单独算一条线索。
+       它们排在所接的成员之后：成员沿用来的字段 `others` 并不补（WHERE 计划第 2 节第 5、7 项），所以 `t` 的类型与所接的成员不同、而 `t` 实际一个字段也补不上时，声明照样接受，`t` 等于没写。
   - `if K: "类型"` 带来的参数与某个 `for` 变量重名时，报的是 Isabelle 自己的 `Duplicate fixed variable(s)`，不另设文案【concept C 定，2026-12-02】。
   - `名字: "t"` 的 `t` 照用户写的样子读，不给它期望的类型（WHERE 计划第 3 节）。
   - 同一个字段经几条路给到时照 5.4"同一个字段经两条路给到时怎么比"比；字段没给全时报错（10.1）。
@@ -325,6 +333,10 @@ end
     指的是裸名上的 fact 或 iff、intro rule 连同它的 classical attribute、destruction lemma、`of_concept`、各条 `rewrites` 等式与 fact `rewrites`。
     原因：一个 concept 的规则定为"它的体内 fact 登记表的条目"，这张表只由 concept 的 target 写。体内实例的 fact 若经 target 记进去，就会随宿主被导入到每个实例上，而定下的是不带。
     体内实例自己的 fact、实例上下文里的 lemma 不随宿主被导入；实例上下文里的 lemma 标 `[concept_export]` 没有效果（同一处）。
+    命令写在一个块里时（concept 的块，或 `context begin … end` 之外别的能写它的地方），这些东西所声明的（`[intro!]`/`[intro]`、`[simp]`、用户写在等式上的 attribute、进 selector Simpset）在块的每一层上下文里也各声明一遍，不起名，
+    所以块里后面的命令用得上，与 Isabelle 里任何一条在块里绑的 fact 一样（concept 包自己在块里绑 fact 也这样做）。名字仍只绑在 theory 层，这不经宿主的 target，上面的原因不受影响
+    【concept C 定，2026-12-03，代码评审指出：此前只声明在 theory 层，块里接着写 `lemma "group (group.same \<S>)" by safe` 证不出，块里第二个实例判 `rewrites` 多余时用的也是旧的 selector Simpset】。
+    以后经 B 区、E 区的函数做的几件（存 `rewrites` 等式、`add_instance_entries`、自动导入）里凡是往上下文里声明东西的，同样要在块的每一层做。
   - 绑定裸名上的 fact，声明 intro rule 的 classical attribute（5.2）。intro rule 进 intro table 只经下面"激活"一条里的那一个调用，不另挂 `[concept_intro]`。
     没有前提的实例裸名上绑的就是它的 fact，挂 `[intro!]`；有前提的实例裸名上绑的是 iff，不挂 attribute；实例的 intro rule 另按有没有 `if` 子句声明成 `[intro!]` 或 `[intro]`（5.2）。
   - 绑定 destruction lemma（4.1），前提写成 `concept (实例项)`；另存一条 `of_concept`
@@ -337,6 +349,8 @@ end
     它不进 intro table，只供补强用和用户按名字手动用（作者同一条消息：「实例存着的那条定理按你建议来」）。
     导入也用它：体内实例作导入处时，它就是给出导入处 concept fact 的那条定理；不定义常量的成员用它自己的 fact（E 区文件 5.3"副本怎样做"，作者 2026-11-22 17:05 UTC 对 concept E 采纳）。
     `of_concept` 因此是保留名，`if` 子句不能叫这个名字，命令在声明处报错（保留名是 concept B 的读法，它向作者说过、作者没有异议）；文案作者已批，10.1。
+    一个实例的保留名正好是它自己绑的那几个：`ambient`、`of_concept`、`rewrites`（`if` 子句与 `名字: "项"` 的名字三个都不能用，`rewrites` 的等式不能叫 `rewrites`）。
+    `implications`、`concept_implications` 不再保留：现在没有任何东西绑这两个名字【concept C 定，2026-12-03；公共文件把这件留给 C 区定】。
     它由命令做出（类型层自己做不出，它没有关于谓词 `D` 的事实）；做出之后命令调 `Concept_Package.add_instance_facts`，把它连同各条 destruction lemma 存在谓词那一层
     【concept A1 定，接口归它；作者 2026-11-24 08:05 UTC 对它：「> 实例的 destruction lemma 与 of_concept 存在哪」「交给你自决了」】。
     接口：`type instance_facts = {destructions: (string * thm) list, of_concept: thm}`；
@@ -380,6 +394,18 @@ end
     例：`concept (group.sub ?G ?H) ⟹ 等式`；`int.group` 的没有前提。
     这一条定理同时是绑在名字上的、登记成 simp 的、导入时用的那一条。命令在证明结束时用各条 destruction lemma 从 `concept t` 取回各条假设来造它，只用内核的推理。
     在用户的 simp 里它是一条普通的带条件的规则，条件由 `concept_fact` 的 simproc 去证；证不出就不改写，不报错。
+    命令加在最前面的 `concept t` 总是单独一条前提，从不与用户写的前提并成合取。
+    用户自己把等式的一条前提写成合取、其中一个合取支是 concept fact 时（`"concept u ∧ P x ⟹ 左 = 右"`）：flex mode 报警、等式照写的存下，不拆开；strict mode 报错
+    【已定，作者 2026-12-03 08:12:31 UTC：「合取前提要改成 flex 报警、strict 报错」；它改掉他同日 07:36:53 UTC 的「照写的存下、不管它」里"不管它"那一半，
+    起因是他 08:07 UTC 在 concept D 的会话里：「我可能之前在 concept C 那里决策了不报警，但我现在想反悔」】。
+    查什么：等式写出来的每条前提；它是合取（顶层的 `∧`，嵌套的摊平），某个合取支整个是一个 concept 谓词作用在一个项上，
+    谓词 `concept` 与每个声明出来的 concept 的谓词（`group`、`monoid` …）都算【已定，作者 2026-12-03 08:21:22 UTC：「建议 any `concept_predicate _`」；
+    另一种取法"只管 `concept t`"没有采用】。所以 `group K ∧ x ∈ carrier K ⟹ …` 也报；合取里没有这种项的（`x ∈ A ∧ y ∈ B ⟹ …`）与分开写的不报。
+    量词与蕴含底下的不查【concept C 定，与 D 区对 header 的那一条同一个形状，`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.6】。
+    这条规则与 concept 的 header 里的假设那一处是同一条【已定，作者 2026-12-03 08:24:19 UTC：「我建议这两处统一（文案不用）」】。
+    判定用 A 区导出的一个函数，与 D 区共用；两种模式就是 B 区的选项 `concept_strict_mode`（`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）。文案已批，在 10.1。
+    这样的等式在 selector Simpset 里不触发：那里证 `concept _` 这种条件的是一个 solver，只接手整条前提恰好是 `concept u` 的情形
+    （作者 2026-12-03 在 concept B2、concept B1 的会话里定的，对这种合取的形状他说「不允许，不支持这种」；B 区的 condition 计划第 8 节第 6 项）。写成两条前提就触发。
     `rewrites` 是关键字：写全名不用引号，只写短名要加引号（`thm "rewrites"`）。
     另两条【已定，作者 2026-11-21 02:17 UTC 对 concept maintain：「赞同用户写的 [simp] 多余但照收」「赞同rewrites 作保留名，用户起同名时报错」】：
     用户写的 `[simp]` 多余但照收，别的 attribute 照常；
@@ -431,7 +457,7 @@ end
     【作者 2026-11-21 08:23 UTC 对 concept B：「> 三处简化」「接受」；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4 节"声明时的检查"，以那里为准】。
   - printing table 的行不由命令写：`concept_instance` 写体内实例的名字、实例上下文里的 definition 与 `notation` 写它们的条目时，只往表里（concept 的表或实例的表的"各部分"）写条目，
     printing table 的行由表算出（`CONCEPT_D_NOTATION_PLAN.md` 6.8 与 6.10，concept D 自决；C 区照办）。
-  - **自动导入**，只对不带参数的全局实例做（本节开头"导入"一条；做导入的函数归 E 区，命令在这里调它）。
+  - **自动导入**，只对不带参数的全局实例做，其中带条件而常量是多态的不做（本节开头"导入"一条；做导入的函数归 E 区，命令在这里调它，哪些实例导入由那个函数判）。
     它排在存下这个实例的 `rewrites` 等式、登记它自己的 fact 之后，否则副本用不上这些等式、concept 前提也消不掉（E 区文件 5.3"导入处与触发"）。
     标了 `[concept_export]` 的 lemma 的副本照字面把原件的声明全挂上，所以这一步可能让 `concept_instance` 报错或让之后的 simp 不停机，这是定下的行为
     【作者 2026-11-22 17:10 UTC 对 concept E：「挂 export 是用户行为，用户需要知道自己在做什么。因此我建议不采纳」，答的是"会报错或不停机的声明对这种副本也不挂"】。
@@ -483,7 +509,7 @@ end
 - **`print_instances_of_concept <concept>`、`print_instances_of_family <family>`**【已定，作者 2026-11-14】：调试用，后者列出 family 下实际定义过的实例（`int.monoid`、`int.group`），未定义的节点（`int.semigroup`）不存在、不显示。
   输出只印实例的名字，一行一个，没有句子；没有实例时什么都不印（concept C 定，2026-12-02 报过作者）。名字不是 family 时的报错与两条命令的语法错误，文案在 10.1。
   `print_instances_of_family` 连不定义常量的成员一起印（`int.comm_monoid`）：它也是用 `concept_instance` 声明的、有名字的成员，`context int.comm_monoid` 写得出来【concept C 定，2026-12-02】。
-- `import_concept`【已定，作者 2026-11-10；2026-11-11、2026-11-22 两次收窄】：纯导入命令。目标是带参数的实例，即参数表不空的全局实例（`if x: "类型"` 引入的参数也算）与体内实例；必须先经 `concept_instance` 定义。
+- `import_concept`【已定，作者 2026-11-10；2026-11-11、2026-11-22 两次收窄】：纯导入命令。目标是带参数的实例，即参数表不空的全局实例（`if x: "类型"` 引入的参数也算）、带条件而常量是多态的全局实例（本节开头"导入"一条）与体内实例；必须先经 `concept_instance` 定义。
   带 qualifier 的视图在 `concept` 声明时自动导入，不带参数的全局实例在 `concept_instance` 证明结束时自动导入，都不经它；major parent 的视图不是导入处
   【作者 2026-11-11 07:33 UTC：「我认为对于 non-major parents 需要自动 import，在定义 the concept 时做」；2026-11-22 11:59 UTC 对 concept E，原话见本节开头"导入"一条；
   2026-11-30 08:20:48 UTC「赞同 major parent 的视图不算导入处」；E 区文件 5.3"导入处与触发"，以那里为准】。
@@ -509,7 +535,9 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     它的写法就是 Isabelle 的 `interpretation … rewrites` 那一种，原样沿用：等式用 `and` 连，每条可以带名字与 attribute；Isabelle 自己也要求 `rewrites` 在 `for` 之前。
   - 等式读入的时机：常量定义出来之后，在证义务的那个上下文里读（参数固定，宿主的 fact 与各条条件作为假设），所以等式里可以写新实例自己。
     等式里别的没见过的名字是这组等式的变量，不报错（`where` 的右边遇到这种名字是报错的，两处不同）。
-    读等式时，实例的结构项的头常量要取它在那个上下文里的类型，否则多态的实例上等式与它的前提说的不是同一个类型（没有实测）。
+    读等式时，实例的结构项的头常量要取它在那个上下文里的类型，否则多态的实例上等式与它的前提说的不是同一个类型。
+    做法是读之前给这个常量加上它此刻的类型作约束（`Proof_Context.add_const_constraint`）；不定义常量的成员约束的是所接成员的常量。
+    例：`fin: "'a set monoid" … rewrites "fin_car fin = True" if f: "finite (UNIV :: 'a set)"`，没有参数的类型带着 `'a`；不加约束时等式里的 `fin` 被读成 `'b set monoid`，用 `f` 证不出（原型里测过）。
   - 每条 `if` 子句必须有名字，由语法拦下（A 区 4.1；Bad syntax 的文案在 A 区 10.1）。`if` 子句现在不收 attribute。
 - **`if K: "类型"` 的写法**【保留，作者 2026-11-19 在 concept A1 的会话里：「依旧保留 if K: "('a, 'm) group_scheme" 的写法」；他说的时候类型还写成 `_scheme`，现在写 concept 自己的类型】。
   `if K: "'a group"` 展开成 `for K :: "'a group" if K: "group K"`，子句名取变量名（作者 2026-11-11 23:44 UTC「批，糖用变量名作子句名也可以」）。
@@ -1252,7 +1280,7 @@ Cannot specify "carrier"⌂ because submonoid: "sub.monoid G H"⌂ already speci
 
 **`concept_family` 与两条 print 命令的语法错误，以及 `print_instances_of_family x` 而 `x` 没有声明为 family**
 【已定，作者 2026-12-02 05:33:22 UTC 对下面四段：「全部批准」】。
-前三段的格式是 A 区文件 10.1 的"Bad syntax 加一行正确写法的例子"，`⌂` 指向解析失败的那个词；第四段照类型层已有的 `Unknown concept "x"` 写，`⌂` 指向命令里的那个名字。
+前三段的格式是 A 区文件 10.1 的"Bad syntax 加一行正确写法的例子"，`⌂` 指向解析失败的那个词；第四段的 `⌂` 指向命令里的那个名字（`Unknown concept "…"⌂` 与它同一个样子，见本节末尾"`D` 不是 concept"）。
 
 ```
 Bad syntax⌂. The correct syntax of concept_family is:
@@ -1532,14 +1560,54 @@ K: "'a cg"⌂ seems to refer to a concept, but no concept is named "cg". Write t
 
 **随类型设计不再有的文案**（类型设计 1.2）：family 的成员写了 `more = …` 的那一句（`Cannot assign the field "more"⌂ to int.group, …`，作者 2026-11-23 给的），实例里已经没有 `more`。
 
-**多余的 `rewrites` 等式的 warning**（5.1 第 3 步）【已定，文案是作者 2026-11-30 10:44:45 UTC 给的：「建议 The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored」】。
+**多余的 `rewrites` 等式的 warning**（5.1 第 3 步）【已定，文案是作者 2026-11-30 10:44:45 UTC 给的：「建议 The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored」；
+带位置标记的写法他 2026-12-03 06:56:12 UTC：「批准 多余 rewrites 的 warning。位置标记你自决」，标记放在后引号之后是 concept C 定的，照本节开头的规矩】。
 引号里是用户写的那条等式，照他写的样子；每条被忽略的等式各发一条，发在那条等式的位置上。
+要有标记的原因：一条 warning 要指到命令里的某一处，文字里就得带位置标记，否则它挂在整条命令上。
 
 ```
-The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored
+The rewriting "Units int.ring = Units int.monoid"⌂ is redundant and thus ignored
+```
+
+**`concept_instance x: D` 的 `D`、`print_instances_of_concept D` 的 `D` 不是 concept**
+【concept C 定，2026-12-03；作者同日 06:56:12 UTC 对"印什么"：「你自决」。此前印的是类型层的 `Unknown concept "x"`，不带位置，没有报批过】。三种情形：
+
+名字根本不是类型（打错字）：Isabelle 自己的报错，命令不另拟。`D` 写成带引号的类型时（`"'a grup"`）本来就是这一句，只写名字时与它一致。
+
+```
+Undefined type name: "grup"⌂
+```
+
+是类型，但不是任何 concept 的类型（`nat`、`"nat set"`）。照已批的 `Unknown family "int"⌂` 的样子，引号里是用户写的那个类型，`⌂` 指向它：
+
+```
+Unknown concept "nat set"⌂
+```
+
+用户自己的类型缩写，展开后是某个 concept 的类型（`type_synonym 'a cg = "'a group"`，写 `e: "int cg"`）：系统分不出指的是 group 还是与它同类型的 comm_group。
+用的是 `if` 子句已批的那一句（上面"类型是用户自己的类型缩写"），句首换成这条声明里写的"名字: 类型"；只写缩写的名字时（`e: cg`）句末的例子也只写名字（`such as "group"`）。
+`print_instances_of_concept` 没有这一种：缩写的名字在那里报上一句 `Unknown concept "cg"⌂`。
+这条命令收的是类型的名字，不是类型：带参数的类型（`"nat set"`）在它那里属于第一种，报 `Undefined type name: "nat set"⌂`。
+
+```
+e: "int cg"⌂ seems to refer to a concept, but no concept is named "cg". Write the type name of the concept you mean, such as "int group"
 ```
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
+**`rewrites` 等式的一条前提是合取、里面有 concept 谓词作用在一个项上的合取支**（规则在 5.1 第 7 步"存下 `rewrites` 等式"）
+【已定，作者 2026-12-03 08:24:19 UTC 对 concept C 拟的两句：「但你的文案是可以的。批准」；同一条消息里：「我建议这两处统一（文案不用）」，
+"两处"指这里与 concept 的 header 里的假设（D 区），规则统一，文案各拟各的】。
+两种模式是同一句话，只差一个词：flex mode 的 warning 写 `should not have`，strict mode 的报错写 `cannot have`，与 B 区已批的那几句同一个句式。
+第一个引号里是用户写的那条等式，照他写的样子，`⌂` 指向它；后面引号里是查出的合取支，查出不止一条时用复数。
+
+```
+The rewriting "group K ∧ x ∈ carrier K ⟹ f (sub K) x = g x"⌂ should not have the concept fact "group K" inside a conjunction. Write it as a premise of its own
+```
+
+```
+The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group K H) x = g x"⌂ should not have the concept facts "group K" and "concept (sub.monoid K H)" inside a conjunction. Write each as a premise of its own
+```
+
 ### 10.2 待提
 
 现在没有待提的文案。
