@@ -539,11 +539,12 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
    `gw = w: ordered_group + c: ee where v = w`：`ordered_group.ord (ee.v (gw.c S))` 被化成 `ordered_group.ord (gw.w S)`，`ee.od (gw.c S)` 原样不动，
    所以 `ordered_group.ord (ee.v (gw.c S)) = ee.od (gw.c S)` simp 证不出（`Node_Test` 里钉着"证不出"，补上之后这条断言要翻过来）。实例上有来源，不受影响。
    评审没有采纳"声明时再添一条 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`"：单独加它，会经"路上已有来源的不存"那一条让实例上的等式多带一个条件；要与那一条规矩一起设计。节点的等式归 concept 0 定（第 7 节）。
-4. 没有补的又一处【小复看 `concept_type_layer_code_review4_2026-12-03_ruling.md` 查出，实测】：两条子句、一条给的节点在另一条下面时，同一条路径会被做出两次、项不同，存的是先做出的，于是等式带不带条件取决于子句的次序。
-   `gw.p1` 写 `c = ee.of G H`、`c.v = G`，`gw.p2` 把两条子句倒过来：`[gw.w]` 上存的是 `ee.v (ee.of G H)`（不带条件）与 `G`（带 `concept G`）。
-   `gw.w (gw.pN G H) = ee.v (ee.of G H)` 与 `ordered_group.ord (gw.w (gw.pN G H)) = ordered_group.ord G` 在 `gw.p1` 上 simp 证得出，在 `gw.p2` 上证不出（`Node_Test` 里钉着现状）；
-   前一条在派生来源的证法改动之前两种次序都证得出，所以这是并入之前要补的。裁判建议的补法：做出来的来源只在"路径与项都已有"时丢掉；一条路径只有做出来的来源时，存其中第一条"项的隐藏字段是 `True`"的，没有才存第一条。
-   它改 `with_derived` 与 `kept`，改完要再看一次。第 3、4 两处与"路上已有来源的不存"是同一个问题：一个节点有几条来源可用、条件不同时存哪一条；一条原则"存 selector Simpset 到得了的最强的那一条"三处都定得下来。
+4. 小复看（`concept_type_layer_code_review4_2026-12-03_ruling.md`）查出、已在副本里补的一处：两条子句、一条给的节点在另一条下面时，同一条路径会被做出两次、项不同。
+   `gw.p1` 写 `c = ee.of G H`、`c.v = G`，`gw.p2` 把两条子句倒过来：`[gw.w]` 上做得出 `ee.v (ee.of G H)`（不带条件）与 `G`（带 `concept G`）。只存先做出的那一条时，
+   `gw.w (gw.pN G H) = ee.v (ee.of G H)` 与 `ordered_group.ord (gw.w (gw.pN G H)) = ordered_group.ord G` 在 `gw.p1` 上 simp 证得出，在 `gw.p2` 上证不出（实测），而前一条在派生来源的证法改动之前两种次序都证得出。
+   补法（裁判建议的；`derived32.log`，七个变异全抓到；这一处改动还要再看一次才并入）：做出来的来源只在"子句给的来源占着这条路径"或"已有路径与项都相同的"时丢掉；
+   一条路径上做出几条、项不同时，存其中第一条"项的隐藏字段是 `True`"的（`concept_holds`，与用来源时消条件的是同一个判断），没有才存第一条。子句给出的来源照旧占着自己的路径（`gw.p3` 写 `w = G`、`c = ee.of G H`，`[gw.w]` 上只有 `G`）。
+   所以存什么不取决于子句的次序，除非几条的项同样带条件或同样不带。第 3 处与"路上已有来源的不存"仍是同一个没有定的问题：一个节点有几条来源可用、条件不同时存哪一条；一条原则"存 selector Simpset 到得了的最强的那一条"都定得下来。
 
 没有定、归本文件定的：
 - 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
