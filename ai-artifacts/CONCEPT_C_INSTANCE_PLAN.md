@@ -33,28 +33,37 @@
   有序群的子结构要有序，就在 `ordered_group` 体内另声明一个实例（本节末条的 `subog`）。
 - **`if` 子句与 `for` 子句里的 concept 参数照写的类型读**。`if G: "'a group"` 或 `for G :: "'a group"`：参数是一个群。
   要把一个后代类型的结构（有序群）交给它，交的是那个结构的视图 `ordered_group.group O`；读取时由 D 区的那一步补上（类型设计 5.4）。
-- **体内实例的名字可以与别的 concept 的名字相同，后代的盖住祖先的**【已定，作者 2026-11-22 09:11 至 09:14 UTC；规则写在 D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 6.10，以那里为准，本条只记落在体内实例上的几点】。
-  作者：「我认为常量覆盖是必须被接受的。至于具体如何接受，你可以 run Opus agent team 去讨论」；
+- **体内实例的名字是宿主 concept 的表里的一个名字；同一个类型上，一个名字只有一个意思**
+  【已定。"常量覆盖必须接受"：作者 2026-11-22 09:11 至 09:14 UTC。它在共用一个类型的 concept 之间由"同一个类型上只有一个意思"取代：
+  作者 2026-11-27 08:32:51 UTC 对 concept D「确认采纳"同一个 record 类型上，符号与短名必须一致"」，2026-11-30 10:25:35 UTC「或者是改成在同一个 concept 内可覆盖，之外就不能覆盖（此时报错）只能新增？」；
+  这两句在 concept D 的会话里，concept C 在它的转录里核过。
+  规则写在 D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 6.10、6.16 与 6.3.3，以那里为准，本条只记落在体内实例上的几点】。
+  作者 2026-11-22 的话在覆盖的一方拥有自己的类型时照旧成立：「我认为常量覆盖是必须被接受的。至于具体如何接受，你可以 run Opus agent team 去讨论」；
   「先 definition (in comm_monoid) finprod，后 definition (in group) finprod 这是太正常了，必须被接受」；
   「我建议就直接接受常量覆盖的后果，不报错，可以覆盖祖先的，也可以定义后被后代覆盖」。
   对"以前写好的 lemma 一个字没改，重新检查时意思变了，没有任何报错"，他说：「这是自然的」。
   "名字按名字盖"的语义，他 2026-11-22 14:40 UTC 在 concept D 那边：「现在是覆盖语义吗？」「好的，赞同覆盖语义」。
-  - 一个名字指的是最靠后代的那个 concept 对它的声明，后代的声明盖住祖先的（祖先与后代照 major 链加 header 里的 `assumes "D \<S>"`，传递地算；带 qualifier 的视图不算）。
-    互不相干的 concept 各有一个同名的名字时并存，在某个结构上指哪一个由关于这个结构的 fact 或它的类型定。
-  - 声明体内实例时不查它的名字与别的 concept 的名字是否重合。
-    还算错的只有一种：同一个 concept 在同一个 theory 里把同一个名字声明两次（两处是同一个全名，Isabelle 自己拒绝）。
-    theory 合并时什么都不查；声明与合并时什么都不印。
+  - 拥有自己类型的 concept 体内的实例名，可以与上面的类型来的名字相同：它盖住那个名字，只对它自己的类型生效，两条声明谁先谁后都一样。
+  - 没有新叶子的 concept（与它的 major parent 共用类型，如 comm_group）体内的实例名只能是新的名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝。
+    例：group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝。
+  - 一个名字在某个结构上指哪一个，由标记、所在的块与结构的类型定，不看关于这个结构的 fact（D 区文件 6.3.8、6.3.9）。
+  - **声明体内实例时，命令调 D 区的"声明处的检查"**（D 区文件 6.16）：实例名这条绑定破坏上面的规则时，这条命令报错。报错的文案由 D 区拟，待作者批。
+    另一种错照旧：同一个 concept 在同一个 theory 里把同一个名字声明两次（两处是同一个全名，Isabelle 自己拒绝）。
+  - 不是这条命令自己写下的冲突，声明处与导入处都不拒绝，读到这个名字的地方才报歧义：
+    经 major parent、header 的假设、视图、import 带进来的两个意思；theory 合并之后才出现的两个意思。只碰到一个意思的读法不受影响。
   - 被盖住的常量用长名写（`monoid.pow \<S> x n`）。
   - 例：monoid 体内有 `sub`，group 体内再声明 `sub`，接受；群上的 `sub` 是 `group.sub`，要 monoid 的那个写长名 `monoid.sub G H`。
   - 后代需要自己的实例的三种情形。一，结果要是后代的类型：`group.sub` 的结果是群，有序群的子结构要有序就得另有 `ordered_group` 体内的实例。
     二，后代要更多的条件和更强的宿主：假设 monoid 体内有子幺半群的实例，它不带 `inv_closed`，从 `monoid (monoid.sub (group.monoid G) H)` 出发 assumption destruction 拆出的宿主 fact 是 `monoid (group.monoid G)`、得不到 `group G`；ring 同理，还要 H 对加法和取负封闭。
     三，后代加的数据要随 carrier 变：拓扑群的 `opens` 在子群上应是子空间拓扑，照抄宿主的得到的不是拓扑群。
-    后代的这个实例可以与祖先的同名，也可以另起名字（`monoid.submonoid`、`group.subgroup`、`ring.subring`）。
-  - 同一个 concept 在后来的 theory 里再声明同一个名字，新的盖住旧的，连 `definition (in group) inv`（`inv` 是 group 自己的字段）也被接受，此后 `inv` 与 `group.inv` 指新的常量【作者 2026-11-22 12:53 UTC「4. 好」】。
+    这三种情形里的后代都拥有自己的类型，所以后代的这个实例可以与祖先的同名，也可以另起名字（`monoid.submonoid`、`group.subgroup`、`ring.subring`）。
+  - 同一个 concept 在后来的 theory 里再声明同一个名字，新的取代旧的，连 `definition (in group) inv`（`inv` 是 group 自己的字段）也被接受，此后 `inv` 与 `group.inv` 指新的常量【作者 2026-11-22 12:53 UTC「4. 好」】。
+    这说的是沿一条 theory 线。互不相干的两个 theory 各自取代一次时，合并之后两个都活着，用到这个名字时报歧义；之后再声明一次，取代这两个（标记计划 6.1"取代怎样记"）。
   - 常量覆盖只管 `definition` 与体内实例这类常量，不管字段【已定，作者 2026-11-23 12:11 UTC 对 concept A1：「赞同 A 区照旧不许同名」「字段不能放开」】：
     header 的字段照旧不许与继承来的字段、带名字的项同名（A 区 10.1）。
     字段与祖先体内的 `definition`、体内实例同名时不查、不报错，后代的字段盖住它：monoid 体内有 `definition double`，再写 `concept 'a group = "'a monoid" + double :: …` 通过
     【已定，作者 2026-12-01 08:06:44 UTC 对 concept C 的这个读法：「好，按你们建议来吧」】。
+    它与上面的规则相合：有字段的 concept 拥有自己的类型，可以盖住上面的类型来的名字。
 - **叠在祖先的带参数实例上建：用 `super = t`，"分开写"**【已定，作者 2026-11-16「赞同采用"分开写"」】。例（右边的 `sub H` 要加引号：`where` 各项用空格分隔、不加引号的项只能是单个词；作者 2026-11-17「A9.3 对是的，必须加引号」）：
 
   ```
@@ -152,6 +161,7 @@ end
 - **第 1 步：读入。**
   - 读名字、目标 concept `D`、`for` 变量、各条 `if` 子句、`= 项` 与 `where` 的各条子句（5.2、5.4、WHERE 计划）。`rewrites` 的等式这时不读，到第 3 步才读。
   - 名字在 family 里时，照 5.6"判断的先后"决定这条声明是定义常量、不定义常量、还是报错。
+  - 体内实例的名字交给 D 区的"声明处的检查"（3.6"体内实例的名字是宿主 concept 的表里的一个名字"；D 区文件 6.16），它拒绝时在这一步报错，早于第 2 步。
   - 没写类型的参数连同 `where` 的各条一起推断（`inv = "group.inv G"` 给出 `G :: 'a group`）；family 的成员所接的成员只是其中一处用到参数的地方（类型设计 2.7）。
     `D` 只写名字、不写类型参数时，类型参数同样由这一次推断定（`zint: monoid where carrier = "UNIV :: int set" …` 得到 `int monoid`）。
     做法【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；2026-12-03 代码评审之后 concept C 改成下面这一条规则，concept A1 无异议，原型里已照此做并测过】。
@@ -457,6 +467,8 @@ end
     【作者 2026-11-21 08:23 UTC 对 concept B：「> 三处简化」「接受」；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4 节"声明时的检查"，以那里为准】。
   - printing table 的行不由命令写：`concept_instance` 写体内实例的名字、实例上下文里的 definition 与 `notation` 写它们的条目时，只往表里（concept 的表或实例的表的"各部分"）写条目，
     printing table 的行由表算出（`CONCEPT_D_NOTATION_PLAN.md` 6.8 与 6.10，concept D 自决；C 区照办）。
+    写条目之前都先过 D 区的"声明处的检查"（同一个类型上一个名字或符号只有一个意思，实例的表只添 key；`CONCEPT_D_NOTATION_PLAN.md` 6.16）：
+    体内实例的名字在第 1 步查；实例上下文里的 definition、abbreviation 与 `notation` 在写下条目的那一刻查（分册第 1 节开头）。
   - **自动导入**，只对不带参数的全局实例做，其中带条件而常量是多态的不做（本节开头"导入"一条；做导入的函数归 E 区，命令在这里调它，哪些实例导入由那个函数判）。
     它排在存下这个实例的 `rewrites` 等式、登记它自己的 fact 之后，否则副本用不上这些等式、concept 前提也消不掉（E 区文件 5.3"导入处与触发"）。
     标了 `[concept_export]` 的 lemma 的副本照字面把原件的声明全挂上，所以这一步可能让 `concept_instance` 报错或让之后的 simp 不停机，这是定下的行为
@@ -749,9 +761,10 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
 - **体内一个名字只对应一个实例，体内没有 family**【已定，作者 2026-11-18「确认」】。
   作者 2026-11-07 的原话：「实际上 nested concept instance 是不支持一个 qualifier name 下的多个 instance 定义的」，说的是体内实例和全局实例在命名上的差别。
   全局的 family 里一个 qualifier 下可以有多个实例（`int.monoid`、`int.group`、`int.ring`）；体内 `concept_instance (in group) sub: group …` 的常量是 `group.sub`，`G.sub H` 必须指唯一一个项，
-  所以在同一个 theory 里再写 `concept_instance (in group) sub: monoid …` 是错的：同一个 concept 把同一个全名 `group.sub` 声明了两次，Isabelle 自己拒绝（3.6"体内实例的名字可以与别的 concept 的名字相同"；D 区 6.10）。
-  别的 concept 的名字不查：后代可以沿用祖先的实例名，后代的声明盖住祖先的；同一个 concept 在后来的 theory 里再声明同一个名字，新的盖住旧的（同上）。
-  随之而来的三件事都另有写法：后代要自己的实例时可以沿用祖先的实例名，也可以另起名字（3.6）；体内实例之间没有自动的继承，要在祖先的带参数实例上接着建，用 `where super = t` 加显式的 `if` 子句（3.6）；带参数的实例要成一座塔，只能用全局的 family（5.6）。
+  所以在同一个 theory 里再写 `concept_instance (in group) sub: monoid …` 是错的：同一个 concept 把同一个全名 `group.sub` 声明了两次，Isabelle 自己拒绝（3.6"体内实例的名字是宿主 concept 的表里的一个名字"；D 区 6.10）。
+  与别的 concept 的名字重合时照 3.6 的那一条：拥有自己类型的后代可以沿用上面的类型来的实例名，盖住它；没有新叶子的 concept 只能用新的名字，否则这条声明被拒绝；
+  同一个 concept 在后来的 theory 里再声明同一个名字，新的取代旧的。
+  随之而来的三件事都另有写法：拥有自己类型的后代要自己的实例时可以沿用祖先的实例名，也可以另起名字（3.6）；体内实例之间没有自动的继承，要在祖先的带参数实例上接着建，用 `where super = t` 加显式的 `if` 子句（3.6）；带参数的实例要成一座塔，只能用全局的 family（5.6）。
 - **全局实例可以只有条件、没有参数**【concept C 定，作者 2026-11-22 06:59 UTC 授权；他 13:33 UTC 对这一条在内的十二条答「那我就不看了」】。例：`concept_instance f: field … if p: "prime (37::nat)"`。
   它是上面的 (d) 类、参数表为空：隐藏字段是各条条件的合取（不是 `True`）；裸名上绑 iff `D x ⟷ 条件的合取`；intro rule 是 `条件 ⟹ D x`，挂 `[intro]`；每条条件一条 destruction lemma，没有 `ambient`；有 `of_concept`；
   实例上下文 `context x` 不固定变量，假设 `concept x`，lemma 导出成 `concept x ⟹ …`；接在它上面的不定义常量的成员的 fact 带前提 `concept x`（5.6）。
