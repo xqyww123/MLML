@@ -373,7 +373,9 @@ concept 的 header 里整条是一个结构项的假设是例外，它与写明 
   同在实例上下文里的另几件都已定：不带 `(in …)` 的 `concept_instance` 报错（C 区文件 5.1 与 10.1）；`r[of_concept _]` 可以写（第 1 节"名字"一条）；`notation` 写实例自己的表，只能添 key（第 1 节开头）。
 - `concept_instance` 这条声明里的标记：哪些写法接受、管到哪里、标记之间的先后，concept D 2026-12-03 定了，写在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5（表里 `concept_instance` 一行与表下那一组），以那里为准。
   其中与本文件有关的一条：实例上下文不因声明里的标记多来源，全局带参数实例的参数在 `context sub.group` 里照旧不是来源（第 1 节 notation 一条）。
-  还开着一条，等作者（concept D 去问）：`where` 子句的值与 `rewrites` 等式里，管整条语句的标记是否报错（标记计划第 9 节第 13 条）。
+  `where` 子句的值与 `rewrites` 等式里写的注解 `t ⟦structure: C K⟧` 不报错，只管它注解的那个项 `t`，与写在别处一样
+  【已定，作者 2026-12-03 对 concept D：12:40:03 UTC「"(λx y. x * y) ⟦structure: group G⟧" 这很清楚啊，就是只限定于这个引号内的内容啊，没有任何歧义、误导啊」，13:15:22 UTC「好的，不设特例。」；
+  concept C 在 concept D 的转录里核过；规则在标记计划 3.4 的 `t ⟦structure: C K⟧` 一条】。
   不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
 - 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
 - 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。

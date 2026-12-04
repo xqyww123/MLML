@@ -307,14 +307,22 @@ end
     到达上限的那一次调用交回它的输入：这一处就当没有改写，照改写之前的样子往下拆，或把子目标原样留下。
     不出 warning【作者 2026-11-22 16:15 UTC 对 concept B：「> 到步数上限时出不出 warning」「建议不出」】。
   - 否决的：先试 `concept_fact` 再构造（作者 2026-11-13 UTC「也就是说，我不赞同“递归之前先试一次 concept_fact”」）；实例自己的规则（如 `group int.group`）以 `= True` 进 simpset（破坏 simpset 语义）。
-  - 这一步里"来源"的两种做法与"裸的 `P X` 构造"都是照计划读出来的，没有实测。原型里要先做的探针：
-    同类型来源的等式只改写裸的前提（refinement parent 与同类型的 header 假设）、条件消不掉时照常构造；`zadd` 从头到尾；只用 `if` 写条件的 `sub.comm_monoid` 的第二个条件取自 simp 的本地假设；`subcg` 不写 `if subgroup` 时得到群的公理；
-    前提是正在构造的目标的规则不算可用：`int: group` 之后 `int: comm_group` 而没有 `int.monoid`；`(in cring) csub: cring where r: "sub H"`；family `sub` 里 `sub: cring` 接 `sub.ring` 而没有 `sub.monoid`；
-    同类型来源上的 `D s` 有规则时不进列表：`zg: group = int_add.group`（family `int_add` 里只有 `int_add.group`）只留群自己的公理；`zadd` 在已有 `int_add.comm_group`、没有 `int_add.monoid` 时什么都不留。
-    另一个探针测的是激活存下的条目经命令用得上，不是这条规则：`zadd` 在 `int_add.monoid` 与 `int_add.comm_group` 都有时什么都不留。
+  - 这一步里"来源"的两种做法与"裸的 `P X` 构造"在原型里实测过（2026-12-03，接上 reasoner 之后；测试在 `ai-artifacts/concept_C_core/tests_on_port/`，不提交），结果都照上面写的：
+    同类型来源的等式只改写裸的前提：条件消得掉时改写（`ck: comm_monoid = K if K: "'a monoid"` 只留交换律），
+    消不掉时照常构造（`(in group) subcg: cgrp where super = "group.sub \<S> H" for H` 不写条件时留 monoid 的五条、群的两条与交换律；`cgrp = "'a group" + assumes cm: "comm_monoid (group.monoid \<S>)"`）；
+    所接成员带条件时，等式的第二个条件取自 simp 的本地假设（family `s` 里带条件的 `s: comm_group` 与 `s: acg`，都不留 concept 子目标）；
+    前提是正在构造的目标的规则不算可用（`zcg: cgrp = zg` 只留交换律）；
+    同类型来源上的 `D s` 有规则时不进列表（`zg3: group = zg` 只留群自己的两条公理）；激活存下的条目经命令用得上（已有 `zcg` 之后 `zcg3: cgrp = zg` 什么都不留）；
+    有可用的规则而阶段二证不出时原样留下（另有一个 concept 也假设 `comm_monoid (group.monoid \<S>)` 时，`zcg2: cgrp = zh` 留下 `comm_monoid (group.monoid zh)`）。
+    还没有测的：要用到 ring、cring 的那几个例子（`int: group` 之后 `int: comm_group` 而没有 `int.monoid`；`(in cring) csub: cring where r: "sub H"`；family `sub` 里 `sub: cring` 接 `sub.ring`），测试里没有这些 concept。
 - **第 5 步：阶段二，对每个剩下的 concept 子目标分别调 `concept_fact`**【作者 2026-11-20 03:53 UTC 在 concept A1 的会话里：「阶段二对每个残余的 concept subgoal 分别调用 concept_fact，如果某个 subgoal 失败，就把它留在那里不动。」】。
   - `concept_fact` 要么把这个子目标的 concept 前提全部闭合，要么失败，没有部分进展；失败的子目标原样留下。
-  - 成功时留下的是所用规则的非 concept 条件（如实例的 `if` 条件），不去证。
+  - 成功时留下的是所用规则的条件里 `concept_fact` 自己消不掉的那些。
+    `concept_fact` 走一步时先试着用用户的 simplifier 把这一步的条件证掉，手上的 fact 在那一刻当作已知事实；证掉的不再算条件
+    （B 区的设计，`CONCEPT_FACT_CONDITION_PLAN.md` 第 1 节与第 5 节；阶段二用的就是 proof method 的那个调用点，步数上限是配置项，默认 400）。
+    所以用户拿到哪几条条件，随这一处的 simpset 与上下文里的 fact 而定。
+    实测（原型，2026-12-03）：family `s` 里 `s: group` 接带条件的 `s.monoid`，第二条陈述 `monoid (s.monoid (group.monoid G) H)` 由 `s.monoid` 的规则证出；
+    它的条件里 `one_in`、`subset` 被义务里同样的假设消掉，`closed`（带 `⋀` 的那一条）留给用户；`t: group` 接条件是 `(0::int) ≤ 1` 的 `t.monoid`，那条条件被化简器证掉。
   - 留下的条件可能带"或"：每个目标留下的是几个距离最小的方案的条件的"或"，个数上限是配置项 `concept_fact_max_solution_number`，默认 10（搜索计划；concept C 没有复核）。
     最小的生效距离是 0 时也取"或"；有不留条件的方案时搜索就此停下、只取它，队列里不留条件的分支优先
     【作者 2026-11-27 03:34 UTC 对 concept B：「赞同 距离 0 也取或，但如果有无条件的 solution 那么可以 early cut，于是在优先队列中，无条件会更优先一点」；搜索归 concept A1】。
@@ -386,7 +394,9 @@ end
     类型层陈述来源的条件时写在来源头上的 major 链视图下面，所以来源是 `ordered_group.group \<S>` 时这条蕴含照样对得上（类型设计 2.5）。
     concept A1 2026-11-21 另提了一种："实例成立，则它的某个结构参数成立"，`concept (c ?xs) ⟹ concept ?xᵢ`，按参数位置交；体内实例对宿主总有一条，带参数的全局实例在 `if` 子句说了某个参数的 concept 时有一条。
     concept C 同意由命令来交，是两个会话之间的约定，不是作者的决定。
-    命令交的判法【concept C 定，2026-12-02，原型里已照此做并测过】：premise 表里凡是"某个 concept 说在一个参数上"的一条，各交一条，由那一条的 destruction lemma 接上"`Q ?S ⟹ concept ?S`"得到。
+    命令交的判法【concept C 定，2026-12-02，原型里已照此做并测过】：实例给出的各条（就是有 destruction lemma 的那些：体内实例的宿主谓词，加上用户写的各条条件）里，
+    凡是"某个 concept 说在一个参数上"的一条，各交一条，由那一条的 destruction lemma 接上"`Q ?S ⟹ concept ?S`"得到。
+    宿主谓词不在实例的前提表里时（用户写的条件推得出它，5.2"体内实例的宿主前提"）照样交：`ambient` 在两种结果下都有，视图等式带的条件因此不随那个判断变。
     宿主谓词（`ambient`）、`if K: "类型"`、明写的 `if g: "group G"` 都是这种；上面"体内实例写 `super = \<S>`"的那一条也在其中，不必再看子句怎么写、来源是什么。
     写了 `名字: "t"` 时另交 `t` 的那一条（上一段），`t` 去掉头上的 major 链视图。
     命令不预先筛：哪一条蕴含说的是实例某个来源的条件，只在类型层收蕴含的那个入口里判，说不到任何来源的那些它不留【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口】。
@@ -423,7 +433,10 @@ end
     两种情形的报错文案都在 E 区文件 10.1（那里记着作者 2026-11-21 02:38 UTC 批的两句）：`if` 子句的情形沿用 A 区 10.1 已批的保留名那一句，等式的情形句末是 `a rewrite equation`。
     "用户给单条等式起的名字照旧绑"是 concept maintain 的读法，作者没有单独说。
     等式存下的同一刻也加进 selector Simpset【已定，作者 2026-11-22 15:17 UTC 对 concept E：「赞同 rewrites 等式放进 selector Simpset」；E 区文件 5.3"selector Simpset"一段的最后一条】。
-    加进去只经 `Concept_Reasoner` 的一个函数（名字还没有起，代码归 concept B1，没有写），命令在这里调它，仍在 `add_instance_entries` 之前：
+    加进去只经 `Concept_Reasoner` 的一个函数，命令在这里调它，仍在 `add_instance_entries` 之前
+    （`Concept_Reasoner.add_rewrite_equations: {conditioned: bool, equations: thm list} -> Context.generic -> Context.generic`，代码归 concept B1；
+    一个实例调一次、交它全部的等式；`conditioned` 说命令有没有把 `concept (实例项)` 留在等式前面；在 theory 上调一次，块的每一层各调一次，块的那几次只进那一层的 selector Simpset；
+    原型里已接上并测过，2026-12-03）：
     它把等式放进 selector Simpset、记下这条等式，并把 intro table 的 theory 部分里写在等式左边上的条目在左边处实例化、化成形式（于是写在右边上），与原来不同的存下一次
     【已定，作者 2026-12-01 14:40:02 UTC 对 concept B2：「赞同做"声明时补全"／接受"证明里临时假设的规则不补"」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5】。
     例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，存下 `monoid int.monoid ⟹ group int_units`，目标 `group int_units` 照字面对得上。
@@ -713,8 +726,11 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
         iff 的右边在判为推得出时没有宿主那一项（A 区 4.1，作者 2026-11-16 确认的是"宿主前提加各条 `if` 子句"）；
         体内实例隐含的 `if "C \<S>"`（A 区 2.5，2026-11-10）变成有条件的，隐藏字段里也不存；
         xOF 少一个位置。
-      - 照计划推的，没有实测。实现前要做的探针：判断交回的定理正好以所假设的条件为前提；隐藏字段的合取与 Pure 形式的前提来回转换；
-        第 7 步那个函数作用在带着块里 `C_axiom` 的 `D X` 上（块内与 `(in C)` 两种）；声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`。
+      - 原型里实测过的（2026-12-03，接上 reasoner 之后；测试同 5.1 第 4 步末条）：
+        `名字: "t"` 带的条件推得出宿主（`(in group) part: group where subgroup: "group.sub \<S> H" if extra: "H ≠ {}"`：iff 的右边没有 `group G`，`group.part.ambient` 照旧在）；
+        用户自己写了宿主的 fact（`(in group) own … if g: "group \<S>"`：表只有 `g`，`ambient` 与 `g` 两条 destruction lemma 都在）；条件都不是 concept fact 时表里有宿主（`group.sub`）；
+        判为推得出时照样交宿主的那条蕴含（`at_sub: "'a pointed" where super = "\<S>" … if s: "group (group.sub \<S> H)"`）。块内与 `(in C)` 两种写法都测了。
+        还没有测的：声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`（实例上下文还没有做）。
   - 用户要引入 `D (C.x S a)` 时有三种写法：`proof concept_fact`；`C.x[xOF …]`（第 9 节）；`unfolding C.x`。
     `proof concept_fact` 用实例的 intro rule：规则里的 concept 前提全部由它闭合，不是 concept fact 的条件留成子目标。
     concept 前提指宿主前提（它在规则里时），以及用户写的条件里本身是 concept fact 的，如 `subgroup: "sub N"` 带的 `group (group.sub G N)`。
@@ -1064,9 +1080,9 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
        这条前提是 selector Simpset 这一次化简自己收进来的，在它的 `Simplifier.prems_of` 里，所以 generic mksimps 要求上下文登记配的 mask（`simproc_can_use_thm`，那份计划 4.4）判它可用；
        这一步因此用收前提的化简方式（`asm_full_simp_tac` 一类），经 selector Simpset 带步数上限的入口里收前提的那一种（到达上限时这个子目标原样留下）。
        等式用上后目标成为 `monoid s`，即那条前提本身。
-    5. 第二条：`concept_fact` 套 `sub.monoid` 的 intro rule，`monoid (group.monoid G)` 由上下文里的 `group G` 证掉，其余关于 H 的条件留下。
+    5. 第二条：`concept_fact` 套 `sub.monoid` 的 intro rule，`monoid (group.monoid G)` 由上下文里的 `group G` 证掉，其余关于 H 的条件里 `concept_fact` 自己消不掉的留下（5.1 第 5 步）。
 
-    交给用户的先是 group 自己的公理，再是 `sub.monoid` 那几条关于 H 的条件；公理的子目标前面带着前提 `monoid s`，它是真的事实，留着无妨。
+    交给用户的先是 group 自己的公理，再是 `sub.monoid` 那几条关于 H 的条件里留下的；公理的子目标前面带着前提 `monoid s`，它是真的事实，留着无妨。
     第二条不带这条前提，不会被它自己关掉。它证出的定理在证明结束时用来做交给类型层的蕴含（5.1 第 7 步）。
     作者提过先用 destruct 规则把前提换成 `concept s` 的优化；原前提还要用来关最后的目标，得两条都留，作者定「还是别用这个优化了。就照旧好了」。
     用户要证的只是祖先实例的条件，不必重证公理（作者选的做法；"带条件的不给等式、改证祖先那个节点的公理"没有采用）。
@@ -1647,6 +1663,23 @@ The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group
     写成自己的公理时，`zcm: comm_monoid where super = int.monoid` 加上已有的 `int.comm_monoid` 要重证交换律。
 - 体内实例的 `where` 右边与 `if` 里写宿主字段的短名字（4.3 的例子 `mult = mult`、`x * y`、`H ⊆ carrier`）靠 D 区在块里的读取。
   类型层只认参数里的自由变量：短名字没有被读成宿主的字段时，报的是 A5 的 `uses undefined constant`。D 区接上之前，原型里要写全（`monoid.mult (group.monoid \<S>)`）。
+- **声明里的标记，D 区接上时命令要做的**。规则是 concept D 2026-12-03 定的，在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5 的 `concept_instance` 一组，以那里为准；
+  `where` 子句的值与 `rewrites` 等式里写的注解 `t ⟦structure: C K⟧` 不报错，只管它注解的项 `t`（作者 2026-12-03 对 concept D 定，标记计划 3.4；分册第 4 节记着原话）；
+  它由 D 区在读那个项时读完去掉，命令不为它做任何事。命令这一侧：
+  - 语法：`for G :: T (structure)`；`if` 子句后面一个可有可无的 `(structure)`。括号 `(structure "K" :: "T")` 不用命令做什么。
+  - 第 1 步最后那一次读入用交回标记的读法，把交回的标记放进 context，然后才调类型层。
+  - 第 1 步里各项的先后改成：参数、`名字: "t"` 的项、各条 `if`、各个值（原型现在是各条 `if` 在 `名字: "t"` 的项之前）。
+  - 之后的每一次读入都在由第 1 步的 context 延伸出的 context 上做。原型已经是这样：类型层拿到的就是这个 context，证义务的 context 由它 transfer 得到，`rewrites` 在证义务的 context 里读。
+- **D 区接上之后，第 1 步的线索怎样试**【做法 concept C 2026-12-03 定，等 D 区接上时做、实测；问题是 concept D 的小组提出的，concept C 对着原型核过，成立】。
+  第 1 步的规则是"必须读得通的部分先要读得通，线索一条一条加、加了还读得通的才留"（5.1 第 1 步）。它默认读不通只有一种原因：类型相抵。
+  D 区接上之后多一种：一个符号有几个候选、类型还定不下来，D 区在读入的最后报"类型未定"。这不是相抵，而正是要靠线索来定的情形。
+  例：`concept_instance (in group) sub: group where carrier = H  mult = mult … if closed: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H" … for H`，`H` 没写类型。
+  必须读得通的部分里 `x * y` 有群的乘法与 Isabelle 的 `times` 两个候选，`H` 的类型要靠 `carrier = H` 那条线索才知道，所以这一部分单独读就报"类型未定"；
+  于是每一条线索试的时候都读不通、都被放下，最后报的是"类型未定"，而这条声明本来读得出。把 `H` 的类型写明就没有这个问题。
+  - 做法：试每条线索的那些读入，用 D 区的"只问类型对不对得上的读入"（`CONCEPT_D_NOTATION_PLAN.md` 6.7 的 E1 (d)，concept D 应这一条的需要加的）：
+    它照常报类型相抵与"没有候选对得上"，不报"类型未定"与分不开的歧义。最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
+    上面的例子里 `carrier = H`、`mult = mult` 两条线索因此都留下，最后一次读入时 `H :: 'a set`，`x * y` 是群的乘法。
+  - 今天的原型里没有 D 区，这个问题不出现，也测不了。
 - `private concept_instance …` 与 `qualified concept_instance …`：没有讨论过。原型里常量与各条 fact 直接绑在 theory 上，这两个前缀不起作用，也不报错。
   没有 local scope 的地方 Isabelle 自己报 `Missing local scope`；不带名字的 context 有 scope，而命令不许写在那里（10.1）；剩下的只可能是 concept 的块，那里有没有 scope 没有查。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件：concept A1 说会在 A 区文件写一句，还没有写（5.2"用户没法点名用这些等式"）。
