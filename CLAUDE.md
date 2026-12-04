@@ -32,11 +32,17 @@ CRITICAL — NEVER run `git clean` (in any form: `-f`, `-d`, `-x`, `-X`, etc.). 
 
 Commit directly on `main`; never create or switch branches (this is a shared working tree — branching moves every other agent's checkout too). If another agent's uncommitted changes get swept into your commit, that is acceptable — briefly describe their work in the commit message alongside your own, and commit it all together.
 
+### Act reasonably
+
+Every action must be reasonable. For example, make few commits. NEVER commit like crazy.
+
 ### Never run `isabelle build` without my explicit command
 
 Any session, any flags, however small — this binds every subagent too. **Except starting the REPL server** (the `isabelle REPL` tool).
 
 Never add `-c` or `-f`. To force one session to re-run, edit one of its source files.
+
+**Standing authorization (2026-12-02 08:11 UTC, my words to the session "extended cong": 「只允许你这个 agent 以及所有的 subagents 在 cslh19 上的任意构建」):** the session "extended cong" and all of its subagents may run any `isabelle build`, and run Isabelle, on the machine cslh19. No other session, no other machine. The rule about `-c` and `-f` above still holds.
 
 ### Reloading `.ML` changes — just restart the REPL
 

@@ -407,7 +407,13 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - `concept_fact.ML`（concept B1）：selector Simpset 里证 `concept _` 条件的 `concept_condition` 由 simproc 改成 selector Simpset 的一个不安全 solver，经 `map_selector_simpset` 加进去，simproc 去掉
   【作者 2026-12-03 05:44:26 UTC 在 concept B2 的会话里，对"concept_condition 用 simproc 还是 solver"：「我跟 B1 都倾向于 solver」；concept A1 在转录里核过】。用户 simpset 里的 simproc `concept_fact` 照旧。
   随之要知道的：站在一个被 selector Simpset 整个改写的命题里面的 `concept t`（`selector_full_conv`、`selector_simplify`、`selector_conv` 作用在公式上）不再被改写成 `True`，只有等式的条件被关掉。
-  类型层与搜索里没有依赖前一种行为的调用（凭对代码的记忆，没有重新核；concept B1 的文件换过来之后用两个会话的测试核）。
+  类型层与搜索里没有依赖前一种行为的调用：concept B1 的文件换过来之后（用户 simpset 里的 `concept_fact` 也成了 solver，作者 2026-12-03 09:37:47 UTC），两个会话各 13 个理论通过，期望没有因此改动。
+- 2026-12-03 接口上添的与去的（代码在 `ai-artifacts/concept_A_prototype/noext_work/`，同样的文件在 `noext_search/`）：
+  - `Concept_Type`：导出 `value_type: theory -> parent -> typ`；新增 `part_type: theory -> string -> parent -> typ option`（一个 concept 在类型参数处、它 major 链上某一层的结构的类型；不在链上给 `NONE`）；
+    `exception STOP` 与 `structure Goal_Count: BOUNDED_COUNT` 改在这里声明（concept B1 的 reasoner 要在搜索加载之前读这个计数器），搜索文件引用它们。
+  - `Concept_Package`：`bad_syntax: string -> string list -> Position.T -> string` 与 `cut_with`（语法报错文案的通用版，`concept` 自己的文案不变）；`check_assumption_names`（假设重名的检查）；`name_used_twice` 不再导出；
+    `datatype place = In_Concept of string | In_Instance of string | Outside`、`place_of`、`in_instance`（一个上下文落在 concept 的块里、实例的上下文里、还是都不是；`block_of` 的类型与含义不变，改成读这一个槽）。
+  - Pure 里 `Bounded_Count` 的 `uncounted` 没有了（作者 2026-12-03 10:19:54 UTC 批准重建，concept B1 做，concept 树 `5109447`）：`closing_rewrite` 改用 `Simp_Steps.limited_alone`。
 
 ## 11. 没有了的东西
 
