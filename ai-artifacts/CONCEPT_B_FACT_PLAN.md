@@ -708,15 +708,15 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    - 对 `name_of` 的后果（concept B 的说明）：后备写法求值得到的定理可以带前提，这与 OF 链在目标前提的位置留空是同一类；细则随 `name_of` 重拟。
      【2026-11-25 了结：没有 OF 链了，文字一律是 `[[concept_fact "P"]]`，用到的目标前提与剩下的条件都写进 P 的前提。】
    **怎样关【2026-11-26 改，已定：只在不需要实例化时关】**
-   【2026-11-30：这一段到"给规则留下的变量取值"实现为止有效。那份设计（`CONCEPT_FACT_CACHE_PLAN.md` 第 10 节，concept A1；作者 2026-11-30 08:16:53 UTC
-   把报告里要他定的 14 条交给它）定了 attribute、`of_concept`、trigger 与别的入口一样从 P 的前提里给规则留下的变量取值，取代下面他 2026-11-26 03:55:05 UTC 的"保守一点"。
-   目标自己的变量仍从不取值。那份设计 2026-11-30 换成了用 Isabelle 自己的办法（作者 10:16:40 UTC 在 concept A1 的会话里；`CONCEPT_FACT_CONDITION_PLAN.md` 第 8 节第 3 项），
-   过了评审，没有实现；这一段说的"各入口一样取值"没有变。concept B1 的 `Fact_Test` 钉着现在的行为，实现时翻转。】
+   【2026-11-30：这一段到"实例化规则留下的变量"实现为止有效。那份设计（`CONCEPT_FACT_CACHE_PLAN.md` 第 10 节，concept A1；作者 2026-11-30 08:16:53 UTC
+   把报告里要他定的 14 条交给它）定了 attribute、`of_concept`、trigger 与别的入口一样从 P 的前提里实例化规则留下的变量，取代下面他 2026-11-26 03:55:05 UTC 的"保守一点"。
+   目标自己的变量在那份设计里从不实例化。那份设计 2026-11-30 换成了用 Isabelle 自己的办法（作者 10:16:40 UTC 在 concept A1 的会话里；`CONCEPT_FACT_CONDITION_PLAN.md` 第 8 节第 3 项），
+   过了评审，没有实现；这一段说的"各入口一样实例化"没有变。concept B1 的 `Fact_Test` 钉着现在的行为，实现时翻转。】
    - 作者 2026-11-26 03:55:05 UTC：「这个建议保守一点，只在不实例化的时候去做，否则交给用户」。写入的许可是他 04:24:53 UTC：「可以写进 B 区文件并维护」。
    - 所以：一条剩余条件与 P 的某条已经 assume 的前提字面相同（`aconv`）时，用那条前提关掉它；
-     要给规则留下的变量取值才对得上的，不关，留作交回的定理的前提（照上面"P 自己带前提时"的样子，带着 P 的前提）。
+     要实例化规则留下的变量才对得上的，不关，留作交回的定理的前提（照上面"P 自己带前提时"的样子，带着 P 的前提）。
    - 【代码现在的做法，concept B 的实现，作者没有看到过这三点】比较的是交给用户的那个样子的条件（selector Simpset 化简之后的）；
-     P 自己的 schematic 变量这时已固定，不算要取值的变量，所以写着 P 自己的 `?y` 的前提关得掉带同一个 `?y` 的条件；
+     P 自己的 schematic 变量这时已固定，不算要实例化的变量，所以写着 P 自己的 `?y` 的前提关得掉带同一个 `?y` 的条件；
      关不掉的条件保持原来的先后。
    - 【2026-11-26 05:35 UTC 的状态，代码复审 `wf_5a6d08d5-3bd`（报告 `ai-artifacts/concept_B_code_review3_2026-11-26.md`）的 V1、V2】
      "字面相同"在代码里现在是在 HHF 范式之间比：P 的前提自 2026-11-26 起是化成 HHF 之后的（上面"先把 P 化成 HHF 范式再证"），
@@ -1543,21 +1543,45 @@ Cannot declare a concept_extraction rule inside a proof context
 - 证明里的声明（`note r [concept_extraction]`）与写在语句的假设上的（`lemma assumes r [concept_extraction]: "…"`）都报这一句；规则只存在 theory 的数据里（专题文件第 4 节）。
 - theory 里的声明照常，包括 concept 的块与 `context … begin … end` 里的（那时各层上的作用什么都不做，靠 theory 的那一次）。
   stock 的 locale（`locale L … begin`、`context L begin`）里，L 没有 interpretation 时没有 theory 的那一次，声明不生效（专题文件 4A.3 表后那一条末尾的探针结果）。
+- 代码与测试 2026-11-24 08:36 UTC 已改。此前这种声明什么都不做、也不报错。
 
-在还没有 interpretation 的 stock locale 里声明 `[concept_intro]` 或 `[concept_extraction]`（没有实例的 class 同样）：warning，两种模式下都是 warning
-【文案已定，作者 2026-12-03 08:42:54 UTC 对 concept B2：「这两句文案批」；代码归 concept B1，还没有做】：
+在还没有 interpretation 的 stock locale 里声明 `[concept_intro]` 或 `[concept_extraction]`：warning，两种模式下都是 warning
+【文案已定，作者 2026-12-03 08:42:54 UTC 对 concept B2：「这两句文案批」；代码已提交（`contrib/concept` `c4596d2`，2026-12-04）；
+2026-12-03 的代码评审（`ai-artifacts/concept_B_code_review_2026-12-03b/ruling.md` 的 T4-1、T4-2、T4-5）查出的三处照下面写，改了，复审过】：
 
 ```
 A concept_intro rule⌂ declared inside the locale "L" takes effect only where the locale is interpreted
 A concept_extraction rule⌂ declared inside the locale "L" takes effect only where the locale is interpreted
 ```
 
-- `⌂` 是声明所在的位置，`"L"` 填 locale 的名字。每个这样的声明只报一次（块里嵌着 `context begin` 时，各层上的作用不重复报）。
+- `⌂` 是声明所在的位置，`"L"` 填 locale 的名字。每条规则只报一次：块里嵌着 `context begin` 时各层上的作用不重复报；
+  L 存着的声明在别的 locale 里被激活时（`sublocale M ⊆ L`、`context M begin` 里的 `interpretation L`）也不再报。
+  一个 fact 含几条定理时，每条定理是一条规则，各报一句。
 - 声明本身没有错：之后的 interpretation 会执行存着的声明，那时规则才登记、才受检查。所以不报错，strict mode 下也是 warning。
-- 怎样认出这种情形【concept B1 2026-12-03 读 Isabelle2026 的源码，没有跑】：`Named_Target.bottom_locale_of ctxt` 是 `SOME l`，而 `Locale.registrations_of (Context.Proof ctxt) l` 为空。
+- 怎样认出这种情形：`Named_Target.bottom_locale_of ctxt` 是 `SOME l`，theory 上没有 `l` 的 interpretation
+  （`Locale.registrations_of (Context.Theory thy) l` 为空：声明到不到得了 theory，Isabelle 自己就是这样判的），
+  并且这一次作用是用户真正看得见的那一次（`Context_Position.is_really_visible ctxt`，Isabelle 的声明类 warning 都用它）。
   theory 上的 `context … begin … end` 与 concept 的块是 `NONE`，不受影响。
+  随之：在这样的 locale 里敲 `thm r [concept_intro]` 也报一次【concept B2 定，2026-12-03 告诉了作者】。
+- class 里不报：class 声明时就把自己的 locale 登记进 theory（`class_declaration.ML` 里的 `Locale.add_registration`，本会话读过），
+  里面的声明立刻生效，"只在 interpretation 处生效"那句话在那里不成立。
 - 他的原文句末有句号；concept B 照公共文件第 10 节"句末不带句号"没有带，08:36 UTC 报了他；他 2026-11-26 06:43:16 UTC：「10. 按你建议来」。
-- 代码与测试 2026-11-24 08:36 UTC 已改。此前这种声明什么都不做、也不报错。
+
+删除形式 `[concept_extraction del]` 与 `[concept_intro del]` 的文字
+【已定，作者 2026-12-04 对 concept B2：13:19:12 UTC「一、删一条当前没有声明的规则／批准」，对 locale 里的两句「批准。但这个我感觉可有可无。交给你自决了」
+（concept B2 定：这句 warning 留着）；13:34:00 UTC「好的赞同报错」（concept B2 读作证明里的两句一并批了，回他时说了这个读法）。
+各句在什么时候印、细则与理由在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.6"`[concept_extraction]` 的 `del`"一块；代码已提交（`contrib/concept` `c4596d2`）】：
+
+```
+Not a declared concept_extraction rule:
+Not a declared concept_intro rule:
+Cannot delete a concept_extraction rule inside a proof context
+Cannot delete a concept_intro rule inside a proof context
+Deleting a concept_extraction rule⌂ inside the locale "L" takes effect only where the locale is interpreted
+Deleting a concept_intro rule⌂ inside the locale "L" takes effect only where the locale is interpreted
+```
+
+- 头两句是 warning，定理印在下一行；中间两句是报错；末两句是 warning，两种模式下都是 warning。
 
 8. 同一个关系的两条规则段名相同（声明第二条时报；末尾印已有的那一条）：
 

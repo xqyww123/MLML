@@ -343,7 +343,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
      取消 record extension 之后，化成形式在变量上也改写两种东西：下面有节点的等式的视图，与 header 的 `where` 映射的叶子；
      这一圈的 fact 里写着其中一种时，条件不成立【取消 record extension 的设计 2.3 第一条末句、第 7 节；`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 10 节】。
   2. 结构项的头：这一圈里每条 concept fact 的谓词是常量；结构项的头照项本身读，是一个既不是实例常量、也不是 major 链的视图常量的常量
-     （或一个取值总是这样的变量）。这样补强把它原样给回，不换成别的条目，也不另添一条：
+     （或一个总是实例化成这样的常量的变量）。这样补强把它原样给回，不换成别的条目，也不另添一条：
      头是 major 链的视图、视图下面不是实例项的 `C (V u)` 上，补强会另添 base 事实（`CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 6 节）【出处同上】。
   3. 前提：这条 fact 的各条 concept 前提的每种读法，结论都不是从这条 fact 起一圈一圈造出来的 concept fact 中的任何一条；多出来的前提里是 concept fact 的也如此。
      这样没有哪一条被"产物是自己的 concept 前提时什么都不产出"（`CONCEPT_FACT_ENTRY_PLAN.md` 2.2）拿掉。
@@ -449,7 +449,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
    校对留的一处，等入口计划 3.3 第 4 项的修法做出来时重看："raise the limit and state the fact again" 对 theory 层声明过、后来又陈述的 fact 不成立。
    两个选项提交了（`96e1a22`）。**文档放在声明这两个选项的 ML 代码处，写成 ML 注释**
    【作者 2026-12-03 10:19:54 UTC：「如果这两个 configuration options 是写在 ML 中的话，以 ML 注释给在那里」；它们在 `concept_reasoner.ML` 里】。
-   concept B1 2026-12-03 照上面定下的文字逐字放进了它的主拷贝（没有提交）。选项 `concept_fact_solver_in_simp` 的说明同样（条件计划第 8 节第 6 项）。
+   concept B1 2026-12-03 照上面定下的文字逐字放进了代码，已提交（`contrib/concept` `c4596d2`，2026-12-04）。选项 `concept_fact_solver_in_simp` 的说明同样（条件计划第 8 节第 6 项）。
    它讲的是眼下要实现的部分。文档上还没有做完的两句，等向前用的规则与 5.7 做出来时补【concept B1】：
    讲循环的句子要说到"一圈里的步也可以是向前用的规则的步与 concept 的定义给出的步"（循环裁决 6.1 第 5 项）；
    向前用的规则用 `concept_extraction` 声明（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5）。
@@ -730,7 +730,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
 - 探测的原型在小组的拷贝里：`ai-artifacts/concept_loop_detection_2026-11-29/iteration/work/final_reporter3/final_concept_intro_table.ML`，只在 cslh19 上构建、跑过。
   它相对原型加了 1846 行，其中很多是只为测量与变异检查用的开关。与不开探测比时间的测试不进回归测试。
 - 次序：concept B1 自己那一批（钩子、查找表、两个 simproc、fact 的前提、选项默认关与 `[extract_concepts]`）提交了（`40f3dd0`），
-  concept A1 的"给规则留下的变量取值"那一批也提交了（`68505d2`）。
+  concept A1 的"实例化规则留下的变量"那一批也提交了（`68505d2`）。
   停机的真实实现（上限、第 2 节的数法、第八版的探测连同 5.8 的 `forward_loop_detection.ML`、theory 层的上限）也提交了（`96e1a22`）。
   其后单独的一处改动也提交了（`834a9db`，只动 `concept_reasoner.ML`）：遍历收尾时比较两项被拦下的工作用的键，在造出那一项时算一次、存在记录里。
   此前每次比较都重算，收尾花的时间随条数的平方增长；结果不变【concept B1 2026-12-02；作者 10:02:54 UTC 在它的会话里：「验证过了就提交并推送」】。

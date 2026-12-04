@@ -1,6 +1,6 @@
 # concept：不扩展 record 的设计下的 `concept_reasoner`（B 区）
 
-**本文件的地位**：concept B2 维护；代码归 concept B1。**实现没有提交；移植经过了代码评审（第 16 节）。**
+**本文件的地位**：concept B2 维护；代码归 concept B1。**实现已提交（`contrib/concept` `c4596d2`，2026-12-04）；经过了代码评审（第 16 节）。**
 状态：concept 0 对着设计、concept B1 对着代码各核过一遍；经过方案评审（2026-12-02，裁定 `ai-artifacts/concept_reasoner_plan_review_2026-12-02/ruling.md`，不提交），
 裁决是"改完所列各处即通过，改过的句子复核一遍即可"；所列各处已改，改过的句子由一个 agent 复核过，它指出的各处也已改。
 B 区的计划是为带 record extension 的设计写的；取消它的设计（`CONCEPT_NO_EXTENSION_PLAN.md`，下称**设计**，concept 0 维护）2026-12-02 经方案评审通过，
@@ -282,8 +282,11 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 
 ## 11. 声明 `rewrites` 等式时的补全
 
-【已定：作者 2026-12-01 14:40:02 UTC「赞同做"声明时补全"」「接受"证明里临时假设的规则不补"」】设计在入口计划 2.5，没有实现。取消 extension 不改它的做法。
-它在"尽量少用 concept extraction"之下是否保留，在迭代小组手里；那个小组到现在的各版都保留它。
+【已定：作者 2026-12-01 14:40:02 UTC「赞同做"声明时补全"」「接受"证明里临时假设的规则不补"」】设计在入口计划 2.5。取消 extension 不改它的做法。
+在"尽量少用 concept extraction"之下它保留（迭代小组的各版都保留它）。
+实现【concept B1 2026-12-03】：已提交（`contrib/concept` `c4596d2`）；入口 `add_rewrite_equations`，状态与跑出来的各处修正见入口计划 2.5。
+随之 `register_theory` 成了 `write_theory` 之上的一层，theory 部分的数据（`Static`）是四个字段的记录：
+条目（每条带着"由哪些等式补出来"的记录，空就是自己登记的）、记下的等式、补全过的等式、每条条目补出了哪些条目（删除时用）。
 
 ## 12. 推导的类型
 
@@ -364,8 +367,11 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
    assume h 和 assume g 时不会登记"已经拆过了 h g" 了吗？甚至可以像 concept_fact 引擎那样登记拆了多深等等，于是 using h g 这里本来就不应该再被拆啊」；
    此前他 01:45:54、02:06:27、02:06:45、02:06:53 UTC：「具体数据给我看一下，我本以为这个会很有效的」「这命中率 38 次里 35 次 122 次里 93 次 这不是挺高的吗？」
    「而且时间节约的也不少呀」「为啥不做呢？」】。
-   实现的状态【concept B1 2026-12-03】：照下面的终稿做进了它的主拷贝（`ai-artifacts/concept_B_prototype/port/concept`，没有提交）；
+   实现的状态【concept B1 2026-12-03】：照下面的终稿做了，已提交（`contrib/concept` `c4596d2`，2026-12-04；那张小表眼下是列表，见下面"眼下的偏离"）；
    缓存的六组测试与它的各套测试都过了；为缓存的测试写的十个变异没有跑（作者 2026-12-03 08:13:07 UTC：「变异检查现在不重要，可以先不跑」）。
+   终稿列的测试里有四个不在 `Cache_Test.thy`（2026-12-03 代码评审的 T3-3）："登记随它所在的块结束而没有"与"fact 自己的条目到得了那次运行"
+   由代码的形状保证，不另测；"前提不被它自己的条目改写掉"与"合取的每一部分各有自己的计数"只在原型上查过一次，concept B1 在主拷贝里补这两个测试。
+   评审没有查出缓存的正确性问题；要改的是注释、两处重复的读取与命名（T3-1、T3-2、T3-4 到 T3-6）。
    - 现状与缺口。拆过的命题是登记的：证明的上下文里有一张"拆过的命题"的表，连同被上限拦下、以后接着做的工作；登记了的再来时跳过。
      缺口是两件事合起来的后果。`auto_concept_extraction` 默认关（入口计划 1.3），`assume`、`have` 时包不拆，所以那时没有登记。
      之后 `using h g by simp` 里 simp 把 `h`、`g` 假设成前提时才拆；这份登记写在这次调用自己的上下文里，而 tactic 只交回定理、改不了证明的上下文，
@@ -393,8 +399,10 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
        值并进一次调用的数据时，用一张小表记着"并在哪一份数据上得到哪一份"（`Generation_Cache`，键是 theory 的阶段，数据按指针认），常见的情形是一次查表。
      - 交给了包的 fact（选项开着、`[extract_concepts]`、`extract_concepts`）在交的时候记成"已做"，处理器照今天跳过它。
        搜索不取登记：没有递进来、也没有交给包的 fact，搜索照今天看不见。method `concept_fact` 入口处对目标的前提做的那一遍不变。
-     - 不要 Pure 的导出。要 extended_cong 的 `Generation_Cache`（concept 的树挪过去之前，原型把那个文件装进来），
-       与包里的一处挪动（`Goal_Count` 的异常声明挪到类型层）。
+     - 不要 Pure 的导出。要 extended_cong 的 `Generation_Cache`，与包里的一处挪动（`Goal_Count` 的异常声明挪到类型层）。
+       **眼下的偏离**：concept 的 base 换到 extended_cong 之前，那张小表是一个同步的列表，只留最新的 16 次合并，代码里的注释写明它顶替 `Generation_Cache`；
+       换了 base 改回去【作者 2026-12-04 13:19:12 UTC 对"现在换 base 还是以后换"：「现在还不能换到 extended cong，那边还有严重的性能问题」；
+       用列表顶上是 concept B2 当时摆给他的另一条路，concept B1 做的；此前报给他的缓存的时间都是用这个列表量的】。
      - 与今天的结果只差一种：fact 进来之后那一步才加的东西，到不了它的拆。即那一步的 `simp add:` 规则（今天定形式时读调用的 simpset）；
        `using [[…]]` 设的别的选项（上限与 trace 除外：设了这两个的那一步自己照今天拆）；证明里在 fact 进来之后才做的 `declare`、`note`。
      - 管不到的，都照今天拆：method 改写过的前提（靠定义展开的、蕴含式而前件在手上的、结构项被改写的；合取拆开的管得到）；
@@ -491,16 +499,19 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
    05:13「赞同"各处都不筛"，因为各处必须一样」。小组的建议：那次运行显示这种条目在它的键上的目标处总是失败才答"是"。
    **跑过了，这一问不用问他，条目照存**【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/item34/Item34.thy`，不提交】：
    `assume "⋀i. i ∈ I ⟹ sbg (F i) K"` 与 extraction rule `sbg H K ⟹ group K` 存下 `?i ∈ I ⟹ group K`；
-   手上有 `j ∈ I` 时 `group K` 由 `concept_fact` 与 `simp` 都证出（查找从 fact 给变量取值）；没有时 `concept_fact` 留下子目标 `?i ∈ I`。
+   手上有 `j ∈ I` 时 `group K` 由 `concept_fact` 与 `simp` 都证出（查找从 fact 实例化变量）；没有时 `concept_fact` 留下子目标 `?i ∈ I`。
    所以这种条目并不总是失败。
 
 ## 16. 代码的状态与次序
 
-- **实现没有提交。** `contrib/concept` 的 HEAD `834a9db` 是带 record extension 的代码。
+- **实现已提交**：`contrib/concept` `c4596d2`（2026-12-04，concept B1 提交并推送；作者同日 14:28:48 UTC 批准，入口计划第 5 节"2026-12-04 的落地"）。
+  此前的 HEAD 是带 record extension 的代码。
 - concept B1 的移植 `ai-artifacts/concept_B_prototype/port/`（不提交）在本文件经过评审之后照它写了 `concept_reasoner.ML`，接在 concept A1 的新类型层的文件上，
   配了测试（`lists/`），看过的输出固定成了预期【concept B1 2026-12-02 报；本会话只读到这个目录、第 9 节那句文案在代码与预期输出里、下面第三项在代码里】。
   它经过了代码评审，裁决是"改完即通过"（`ai-artifacts/concept_B_port_review_2026-12-02/ruling.md`，不提交）；所列的改动都在移植里、不改设计
-  【concept B1 2026-12-02 报；本会话只读到裁决的结论一句】。提交之前它不作依据。
+  【concept B1 2026-12-02 报；本会话只读到裁决的结论一句】。
+  2026-12-03 又有四次代码评审（裁决在 `ai-artifacts/concept_B_code_review_2026-12-03b/`、`concept_B_code_review_2026-12-03c/`、`concept_B_code_review_2026-12-03d/`，不提交）；
+  最后一次判为所列改动做完即适合提交，改动都做了，各套测试在提交的那份字节上通过【concept B1、concept A1、concept C 各自报的】。
 - 移植里在【实现】下作的选择【concept B1 报；随代码评审定】：
   - 头是 schematic 变量的条目在放进表的那一处就挡掉，所以 schematic 键下面没有条目，取条目只查目标自己的键；第 4 节的三种键里，目标仍有 schematic 键，只是它下面是空的。
   - 补强的每个输出带着"它是不是 base 事实"。

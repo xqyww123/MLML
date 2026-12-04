@@ -322,7 +322,15 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 导入的副本带哪个安全标记：只定了接口（`safety option`），带原件的标记还是交 `NONE`，由 concept E 选，还没有选。
   副本要不要记位置也没有定。concept E 的初步倾向（不是定论）：带原件的标记；位置记做出这条副本的那条命令的位置。
 
-### 2.5 声明时补全：`rewrites` 等式改写掉的条目（设计，没有实现）
+### 2.5 声明时补全：`rewrites` 等式改写掉的条目（已提交：`contrib/concept` `c4596d2`）
+
+实现的状态【concept B1 2026-12-03 做的，2026-12-04 随落地提交（`contrib/concept` `c4596d2`）；
+报告 `REPORT.md`、`REPORT_round2.md`、`REPORT_round3.md` 与测试在 `ai-artifacts/concept_B_prototype/port/fork_completion/`，都不提交】：
+照下面的设计做了，只动 `concept_reasoner.ML`；它的 108 条检查与它的八套测试都过。没有新的用户可见文字。"把用户前提放在前面"的补法没有做（下面"补不到的"）。
+给 C 区的入口是 `add_rewrite_equations: {conditioned: bool, equations: thm list} -> Context.generic -> Context.generic`：
+`conditioned` 说命令有没有把实例的条件 `concept (c ?xs)` 留在等式前面；在 theory 上它放进 selector Simpset、记下、补全，在块的一层上只放进那一层的 selector Simpset。
+交来几条等式时，先全部放进 selector Simpset、全部记下，再对它们合起来扫一遍。
+它跑出来两处要改设计的地方，都改了：合并时的增长（"怎样结束"）与结果随声明次序变（"三个时刻"）。
 
 **本质**：一个实例声明了 `rewrites "l = r"` 之后，fact 与目标里的 `l` 处处被写成 `r`，而早先或别处存下的规则还写着 `l`，按 `r` 的头去查找不到它。
 包在一条存下的条目与一条等式第一次碰面时，把条目在 `l` 处的那个实例化成形式（于是写着 `r`），存下一次。搜索不改。
@@ -351,23 +359,51 @@ val add_system_entries: {rule: thm, safety: safety option} list -> theory -> the
 - 登记：照系统登记一条规则的规矩，它自己的条目补强，结论拆开、激活，带着前提（2.2）。补全出来的没有名字。
 - 标记：前面没有放前提的，用条目自己的标记；放了的，用声明时的判断给的标记。用户的不安全规则从不升成安全的。
 
-**三个时刻，各扫一遍**【报告 2.2】。一遍里存下的东西，这一遍不再补。
+**三个时刻，各扫一遍**【报告 2.2】。一遍里存下的东西，这一遍接着对别的等式补，不对补出它的那些等式补
+【concept B2 2026-12-03 定，改小组报告里"一遍里存下的东西，这一遍不再补"一句；concept B1 的拷贝跑出来的：
+条目 `pa A ⟹ grp (gprod (units A) (center G))` 碰上 `units imon = int_units` 与 `center int_units = int_center` 两条等式，
+写着两个右边的 `pa imon ⟹ grp (gprod int_units int_center)` 在"条目、e、f""e、条目、f"两种次序下存下，在"e、f、条目"下不存：
+剩下的那一处要的是实例化，不是改写，下面"不同等式连成的链不需要递归"的论证管不到。改了之后四种声明次序与四种合并的方式存下的相同（测试钉着）。
+它结束：沿着一串补全，"由哪些等式补出来"的集合严格变大，又是记下的等式的子集；一遍里见过的条目不再取】。
+"与次序无关"有两处例外，都属于 2.3（存下的东西会过时）：两条等式连成链时（`units imon = int_units`、`center int_units = int_center`），
+在第二条等式出现之前就补过的那些次序里多留一条照当时的形式写的条目（`mon imon ⟹ grp (center int_units)`），写着两个右边的那一条四种次序下都有，目标都证得出；
+补全出来的条目在拆的时候被 `concept_extraction_limit` 拦下时，结果随拦在哪里变。
+第三处例外只在安全标记上【2026-12-03 最后一次代码评审的 F1-2；concept B2 定：记下，不改代码】：一条补全取它的条目在补的那一刻的标记，
+条目的标记后来因为并进一条更强的而变强时，早先补出来的不跟着变；合并出来的 theory 与逐条声明的 theory 因此可以在更深一层的补全上标记不同。
+它只在自己喂自己的等式一步之外才显出来，那本来就在"补不到的"里。
 - 存下一条 `rewrites` 等式时。`Concept_Reasoner` 的一个函数是包把这种等式放进 selector Simpset 的唯一途径：
   它把等式放进 selector Simpset、记下等式、对整个 theory 部分扫一遍、把等式记成补全过的。实例的声明在它的第 7 步调它，仍在 `add_instance_entries` 之前。
 - theory 层每次登记时。`register_theory` 的四个调用者经一个函数：它对新登记的东西按记下的等式扫一遍，与登记写在同一次里。
-- theory 的开头（`Theory.at_begin`）。有 parent 记下了而不是每个 parent 都补全过的等式，对合并后的 theory 部分扫一遍。只有一个 parent 时什么都不做。
+- theory 的开头（`Theory.at_begin`）。有 parent 记下了而不是每个 parent 都补全过的等式，对合并后的 theory 部分扫一遍。没有这样的等式时什么都不做
+  （只有一个 parent 时没有；import 一个 theory 连同它的祖先时 Isabelle 只留一个 parent）。
   这一遍做完要在新的 theory 里记下"做过了"：`Theory.at_begin` 把登记的函数一遍遍地跑，直到没有一个再有事做（`Pure/theory.ML` 的 `perhaps_loop`），
   不记就永远不结束【concept B1 2026-12-03 做原型时读到并跑出来的：它的第一版挂住了】。
+  theory 开头那一遍给出的要与逐条声明给出的相同（论证：每个 parent 对自己的等式是补全过的，第一轮把合并后的每条条目对每条待补的等式补，
+  后面各轮把新存下的对全部等式补）。2026-12-03 的代码评审找到一种不相同的形状（`ai-artifacts/concept_B_code_review_2026-12-03c/ruling.md` 的 C-2，论证的）：
+  一条条目在一个 parent 里是补全出来的、在另一个 parent 里是自己登记的，合并后它带着"由那条等式补出来"的记录，那条等式的一遍就跳过它；
+  修法在"怎样结束"里（记录放进条目，自己登记的赢），做进了主拷贝【concept B1 2026-12-03 在改之前的代码上跑出这处毛病：
+  那个 theory 里一个键下只有 1 条条目，逐条声明时是 4 条；改后两边都是 4 条，import 的次序对调也一样】。
+  不经 theory 的开头而把两个 theory 并起来的函数（`Context.join_thys`）之后没有这一遍：早先的条目不对另一边的等式补，到下一个建在它上面的 theory 开头才补
+  【concept B1 2026-12-03 测的；Isabelle2026 的 ML 里没有调用它的地方，所以不另做补救，concept B2 定】。
 - 证明里没有时刻：上下文部分不补。
 
 **记录**【报告 2.4；concept B1 2026-12-01 14:22:40 UTC 同意】：记下的等式（合并时取并）与补全过的等式（合并时取交），放在 `Static` 里，理由同 3.5"合并两个 theory 时"。
 
 **怎样结束**【报告 2.3，论证的】：一遍的工作量是条目 × 等式 × 左边出现的非空集合，不递归。补全出来的照登记的规矩拆，受 `concept_extraction_limit` 管，撞上限的那一行照 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节印（登记时拆的每条规则各印一次）；
-theory 开头那一遍用哪个上限、warning 印在哪里没有定，与向前用的规则的那一问一起归 concept B1。
+theory 开头那一遍用新 theory 的 `concept_extraction_limit`；补全出来的条目在拆的时候撞上限时，已有的那一行 warning 印一次，印在新 theory 的 `theory` 头那条命令上，
+补全出来的条目本身照存【concept B1 2026-12-03 量到的现状；concept B2 定：就这样，不另拟文字；上限只在补全出来的条目讲的是有 destruction lemma 的实例时才计】。
+向前用的规则在 theory 开头的那一问仍归 concept B1（3.5）。
 自己喂自己的等式（`units (mprod ?A ?B) = gprod (units ?A) (units ?B)`）每条条目只补一条。不同等式连成的链不需要递归：化成形式时用上全部记下的等式，后来的等式的那一遍也扫得到补全出来的条目。
 "只补一条"在一遍之内成立，跨 theory 的合并不成立【2026-12-03 的核查查出的，论证的】：theory 开头的那一遍扫的是合并后的 theory 部分，里面有这条等式早先补全出来的条目，
 它们又带着等式的左边，于是再深一层；每经过一次这样的合并深一层，条目数大约翻三倍，结果随 import 的图变。
 修法【同一份核查提的；归 concept B1】：每条补全出来的条目记下它是由哪些等式补出来的，一条等式的那一遍跳过由它补出来的条目。
+这份记录是存下的条目的一个字段；记录为空就是"这条条目是自己登记进表的"。同一条命题的两条条目并成一条时（登记时、合并 theory 时），
+有一边为空就为空，否则取并【concept B2 2026-12-03 定，照代码评审 C-2 的裁决；此前记录是另一张按命题查的表、合并时只取并，登记时的那一遍又不读它，
+于是合并出来的 theory 与逐条声明的不同；做进了主拷贝】。
+登记进来的一条规则是自己登记的，所以它对每条记下的等式都补，即使表里已有的同一条命题是补全出来的。
+两条补全给出同一条命题时，留下的那一条取两者里较强的安全标记，与表里别处并两条条目时一样【同一次评审的 C-1：此前留的是按项的次序排在前面的那一条的标记】。
+由一条补全出来的条目再补出来的，连同那一条的等式一起记【concept B1 2026-12-03 跑出来的：两条等式的右边各含对方左边的一个实例时
+（`units (wrap H) = center H` 与 `center (gprod K (units M)) = units M`），只记最后一条等式，条目每合并一次多一条（3、4、5、6）；一起记之后是 3、3、3、3】。
 在原型上跑过【concept B1 2026-12-03，`ai-artifacts/concept_B_prototype/port/completion_merge`，不提交】：theory A 声明一条规则与那条自己喂自己的等式，
 B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gprod` 的条目数与最深的嵌套：有修法时 A、C、D 是 1、2、3 条，都只一层，每条规则恰一条；
 没有修法时是 1、4、12 条，深到 1、2、3 层。theory 开头的那一遍也在这次运行里起了作用：没有它，C 里缺 B 的规则的那一条。
@@ -396,6 +432,24 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
 - 右边整个是变量的等式：补全出来的是讲任意结构的规则，表不收。丢的是由 `G` 的部分的 fact 推出 `D G` 的目标，在手上关于 `G` 的 fact 给不出 `D G` 时；
   办法是把目标照没改写的样子交给方法 `concept_fact`。
 - 自己喂自己的等式一步之外的。
+- 等式的左边出现在 λ 之下、里面有被绑定的变量时。**现在不补；定了要补，落地之后做**（2026-12-03 代码评审的 C-3 查出代码跳过这种出现，而这张清单没有列它）。
+  现状：条目 `(⋀i. i ∈ ?I ⟹ mon (?G i)) ⟹ grp (dprod ?I (λi. units (?G i)))` 碰上 `units imon = int_units`，不补；
+  目标 `grp (dprod I (λi. units imon))` 的形式是 `grp (dprod I (λi. int_units))`（selector Simpset 在 λ 之下也改写），这个形式对不上条目；
+  所以目标到达时已经写成 `int_units` 的证不出：用户这样写时；用 `simp` 时也是，因为命令把等式也登记成用户的 `[simp]` 规则，simp 先把目标改写了。
+  照没改写的样子交给方法 `concept_fact` 时证得出（搜索先照写出来的样子用规则；评审者说这样也证不出，不对）
+  【concept B1 2026-12-04 跑过三种写法，`ai-artifacts/concept_B_prototype/port/binder_probe/Binder_Probe.thy`，不提交】。
+  要做的【concept B2 2026-12-04 定，照作者"有简单有效的补法就补"；他同一天 14:04:40 UTC 问「第一点有办法补吗？会难吗？对性能的代价高吗？」，答了他，他没有异议；
+  两个 Opus agent 与 concept B1 各自读代码，结论一致，报告在 `ai-artifacts/concept_completion_under_binders_2026-12-04/`，不提交；都没有跑】：
+  找"左边出现在哪"时不再跳过 λ 之下的出现，各带着它外面的 λ；合一时把出现与左边都套上这些 λ，等式的变量提到被绑定的变量之上（于是实例可以随下标变）；
+  带条件的等式，条件照旧放在前面，只是对它提到的被绑定变量取全称（`⋀i. concept (zmod (?n i))`）。别的不变：化成形式仍由 selector Simpset 做，结论没变就不存。
+  这条前提正是包自己在那里改写目标的条件：外面的常量没有 congruence rule 在 selector Simpset 里时，包在 λ 之下只在条件对任意的 `i` 成立时才改写；
+  条件只在下标集里成立的目标不被改写，原来的条目照样对得上。不复用 Isabelle 的 `subst`（一次一处、用更贵的合一、不让 simplifier 决定改不改写）。
+  代价只在补全的那三个时刻；改动约 15 到 20 行，在找出现与合一的两个函数里。
+  做了之后仍然够不着的【作者 2026-12-04 14:28:48 UTC 对这一种：「接受」】：左边在 `∀i∈I`、`∃i∈I`、`image`、求和、求积这些常量的函数体里
+  （它们的 congruence rule 在 selector Simpset 里，改写目标时用得上 `i ∈ I`），而等式的条件只在 `I` 里成立：目标被改写了，
+  补出来的条目带的前提是"对每个 `i`"，太强，用不上；要做对得让补全知道那一处 simplifier 假设了什么，要专门设计。不是 pattern 的出现也够不着（照今天跳过）。
+  库后来为自己的常量声明的 `[cong]` 规则进不到 selector Simpset（它里面的 congruence rule 是包加载时从 Main 取的）：
+  他 2026-12-04 14:04:40 UTC：「第二点我觉得可接受」。在这样的常量之下，条件只在下标集里成立的等式照上面说的不改写、不补。
 - E 区别的种类的副本（`simp`、`intro`、`elim`、`dest`、`iff`）在等式出现之前做的，不重做。这是 E 区的事，作者在它的会话里定了（2026-12-02 02:26:42 UTC「支持不重判」）。
 作者 2026-12-03 08:18:38 UTC 对第二至第五条各说了「接受」，并说要一个 Opus agent 核过"这些都合理，且没有简单的有效的补充方式"，「若确定如此，我批准」。
 核查的结果：第四、五条成立（留着不补）；第二、三条各有一个补法（上面），所以这两条等他再定。
@@ -407,8 +461,10 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
 - 2026-11-20 16:53:37 UTC「赞同」（带一个 concept 前提的 `[concept_intro]` 规则不进激活）：字面仍成立，没有规则进列表，也没有规则用在进来的 fact 上。
   它的一条理由「按 `f` 查表没有匹配上的困难」在 `rewrites` 的左边改写掉 `f ?S` 的地方不成立，那里存的是规则的实例。这一条没有对他说。
 
-**代价**【没有量；14:22:34 UTC 对他说了】：表变大（每补一条多存一条，它的结论还照登记的规矩拆开存下）；每声明一个带 `rewrites` 的实例扫一遍 theory 部分，
-每次登记多一次查找，parent 的等式不一样的 theory 开头扫一遍；一个补全函数、`Static` 里两个集合、theory 开头多一步。没有 `rewrites` 等式的地方各只多一次查找。
+**代价**【14:22:34 UTC 对他说了】：表变大（每补一条多存一条，它的结论还照登记的规矩拆开存下）；每声明一个带 `rewrites` 的实例扫一遍 theory 部分，
+每次登记多一次查找，parent 的等式不一样的 theory 开头扫一遍；一个补全函数、`Static` 里三个集合、theory 开头多一步。没有 `rewrites` 等式的地方各只多一次查找。
+量到的【concept B1 的拷贝，2026-12-03；CPU 时间，各次之间差 10% 到 30%】：每补一条 0.10 到 0.15 毫秒；交来一条等式而没有可补的 0.03 到 0.05 毫秒；
+登记时有一条记下而碰不上的等式，量不出差别；theory 的开头只在有等式待补时才花时间，那时等式碰得上的每条条目都重补一次（约 0.12 毫秒一条，结果相同，表不长）。
 
 **没有采纳的**【报告第 5 节】：什么都不做；只在声明等式时补（后声明的规则与并行的 theory 管不到）；搜索从等式的右边倒推一步到左边
 （什么都不存，够得着证明里的规则；但要在搜索里用等式，每个目标多查一次，要倒着去试用户随手写的具体的右边如 `UNIV`、`{1, -1}`，连着两条等式时一步不够）；
@@ -536,8 +592,8 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
   带条件的改写则把条件交给 selector Simpset 自己证，它从空的 simpset 起建，实例的普通 `if` 条件如 `closed` 它证不出。
 - 带条件的改写多得出的只有一种【concept B1 2026-11-29 11:58 UTC；由两件实测的事推出，这个例子本身没有跑】：推导留下的条件带一个规则留下的变量。
   例：规则 `bar_at: x ∈ mon.carrier G ⟹ grp G ⟹ cgrp (bar G)` 留下 `?x ∈ mon.carrier G`；simplifier 手里假设着 `a ∈ mon.carrier G` 时，
-  它证一条带条件的改写的条件会给 `?x` 取值，消条件不给变量取值。
-  照"给规则留下的变量取值"的设计（条件计划第 8 节第 3 项；已提交，`contrib/concept` `68505d2`）这一种也得到：取值可以来自 simplifier 手里假设着的前提，
+  它证一条带条件的改写的条件会实例化 `?x`，消条件不实例化变量。
+  照"实例化规则留下的变量"的设计（条件计划第 8 节第 3 项；已提交，`contrib/concept` `68505d2`）这一种也得到：实例化用的项可以来自 simplifier 手里假设着的前提，
   而且每个调用点都得到，不必为此另做带条件的改写。这个例子在提交了的代码上本会话没有跑。
   对提交过的代码没有损失（它从没有带条件的改写）。
 - `concept_instance` 判断宿主前提的那一步仍要不留条件的推导（`search_unconditional`）。
@@ -1065,6 +1121,8 @@ concept `od` 给 `domain` 加了字段，所以有自己的类型，它的 paren
 它每一轮都还查出重的问题，最后一轮的由裁判改过、没有再被攻击；所以除了上面"`C ?S ⟹ D ?S` 这一种形状"一条里写成定了的各点，下面都是候选：
 - 现在没有要问作者的。新的类型层上量过之后要问他的三件：激活怎样做（列表的条目存下，还是登记成倒着用的规则；闸用已批的还是换成更细的判断）；
   计数改不改成"1 加化成形式或放进去的条数"，连同两个上限的默认值；`domain R ⟹ finite (carrier R) ⟹ field R` 这类引理是向前用、还是由搜索在目标来时试。
+  与这三件一起问的还有一件，它不靠测量拷贝的三个开关量：向前用的规则声明得晚时怎样补，
+  因为下面那一条的候选（只做实例化）改他 2026-11-27 06:04 UTC 的一处决定（上面"规则声明在它管得到的 fact 之后时"一段的末条）。
 - 声明时补全（2.5）：保留（各版都保留；定它的例子在报告第 5 节）。
 - 向前用的规则声明得晚时怎样补（上面"规则声明在它管得到的 fact 之后时"）：候选是声明时带着变量把它拆一次、存着，每条对得上的条目只代入并过闸激活；
   后来的 extraction rule 或用户登记的 entailment 够得着它的遍历时重拆一次；theory 开头读各 parent 来补，取代"记录取交"。
@@ -1419,10 +1477,66 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   代价：建在迁移库上的人读到报错时，从文案里看不出切回 flex mode 这条出路。
 
 **`[concept_extraction]` 的 `del`**，像 Isabelle 的 `[simp del]`
-【已定：作者 2026-12-03 02:58:32 UTC，对 concept B2 的建议（下面三点，建议同意）：「按你建议来」；新评委的裁决末尾提过】。没有实现，归 concept B1。
-- 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来【concept B1 读移植的代码】。
+【已定：作者 2026-12-03 02:58:32 UTC，对 concept B2 的建议（下面头三点，建议同意）：「按你建议来」；新评委的裁决末尾提过】。
+- 规则只在 theory 里，`del` 去掉命题相同（不计变量的名字）的那些；与 `simp del` 一样，合并进一个还有这条规则的 theory 时它会回来（两种 import 的次序都测过）。
 - 这条规则已经存下的结果不跟着撤（2.3）。
 - `[concept_intro del]` 先只做 theory 层：证明里与块的各层要另加一个"删掉的命题"的集合，每个目标查条目时都要读它【concept B1】，没有设计。
+
+实现的状态【concept B1】：已提交（`contrib/concept` `c4596d2`，2026-12-04）；报告 `REPORT_round2.md` 与测试在 `ai-artifacts/concept_B_prototype/port/fork_del/`，
+都不提交；评审过（`ai-artifacts/concept_B_code_review_2026-12-03d/ruling.md`）；五句文字作者批了（本块末）。
+下面各条是 concept B2 2026-12-03 照「像 `[simp del]`」与"只在证明了失败时报错"定的，告诉了作者：
+- **`[concept_intro del]` 去掉什么**：声明这条规则时包为规则自己放进 theory 部分的全部条目（它的陈述、补强放的 base 事实与伙伴），谁放的都去掉；
+  theory 里没有这条规则的主条目时什么都不去掉（免得删一条没声明过的定理时不出声地去掉别的规则的条目）。
+  别的来源给出同一条命题的条目跟着没了，与 `simp del` 碰上两条定理给出同一条改写规则时一样；系统的条目（实例自己的、视图的）只能由用户再声明成用户的规则才回来。
+  补全也一样：从被去掉的条目够得着的一条补全跟着没了，即使一条留下的条目也补出它、或拆开时也给出它；把那条留下的条目再声明一次它就回来。
+  规则被拆开时给出的东西照留（2.3）。
+- **它的补全也去掉**（2.5）：被去掉的条目的补全、以及由那些补全再补出来的，靠"由哪条条目补出来"的记录去找，不重算。
+  一条补全同时又是自己登记进表的（有人声明过它，或系统为实例、视图放的；它"由哪些等式补出来"的记录为空）时留着不去掉：
+  `simp del` 也不去掉另外声明的一个实例。
+  补全是规则自己的条目换了等式的另一边写，用户没有声明过它、也没有别的办法删它；补全被拆开时给出的东西照留。
+  "给出的东西"只指激活真正存下的条目（如一个 concept 讲另一个结构的假设）；此前经视图的规则从补全证出的目标随补全一起证不出了。
+  删掉之后才声明的等式不把规则带回来；规则再声明一次时，它对记下的每条等式的补全都重新有【concept B1 的测试 `port/fork_del/Del_Rewrites.thy`】。
+- **删一条当前没有声明的规则**：warning，什么都不改；只在 Isabelle 自己会印这类 warning 的地方印（locale 被激活时不印）。
+  与 `simp del` 不一样的三处【最后一次代码评审查出，concept B2 定：接受、列在这里；包拿到的只有 theory，不改 Pure 修不了】：
+  ML 里直接对 theory 调 `Attrib.global_notes` 时我们印、`simp del` 不印；locale 里的定理在一个实例都没声明过它的地方再删一次，我们每个 interpretation 印一次、
+  `simp del` 印一次；theory 层的 `unbundle b`、`open_bundle b = …` 我们印、`simp del` 不印。
+  写在 locale 里的一次删除对每个 interpretation 各作用一次，为了后几次不重复印，theory 里有一份只在这一个 theory 之内有效的记录（下一个 theory 开头清空）。
+- **在证明里、或写在语句的假设上**：报错，因为这次删除确定做不成。只在用户自己写在那里时报；locale 被激活时带进来的声明与删除（证明里的 `interpret`）什么都不做、也不出声
+  【代码评审之外的一次核对查出、concept B1 跑出来的：此前证明里 `interpret` 一个存着 `[concept_extraction]` 声明的 locale 会报"Cannot declare … inside a proof context"而失败，
+  提交了的代码里也是；修法对添加与删除的四种写法都用：只在 `Context_Position.is_visible ctxt` 时报错】。
+  bundle 也一样【最后一次代码评审查出的后果，concept B2 定：接受】：带着 `[concept_extraction]` 的声明或删除、或 `[concept_intro del]` 的 bundle，
+  被带进证明（`include`、`including`）或带进块与语句（`context includes`、`lemma includes`）时什么都不做、也不出声；
+  Isabelle 不给 attribute 任何记号去分清"bundle 被带进来"与"locale 被激活"。此前 `including` 一个带 `[concept_extraction]` 的 bundle 会报"Cannot declare …"。
+  已知的缺口（比这次改动早；concept B1 2026-12-04 跑过各种带进 bundle 的写法，`ai-artifacts/concept_B_prototype/port/last_look/Bundle_Probe.thy`，不提交；
+  包里做不出只管 bundle 的修法，因为层上收到的一次作用分不清是 bundle 被带进来、locale 被激活、还是写出来的声明顺带作用到这一层；
+  在 Pure 的 bundle 代码里加一个记号可以修。接受为已知缺口还是加这处 Pure 补丁，concept B2 2026-12-04 问了作者，建议接受，等他的话）：
+  `[concept_intro]` 写在 bundle 里、由 `context includes b` 或 `lemma includes b` 带进来时不登记
+  （bundle 只作用在 local theory 上，那一层上的作用什么都不做，又没有 theory 的那一次）；Isabelle 的 `[simp]` 在这里是生效的。证明里的 `including b` 登记。
+- **写在还没有 interpretation 的 stock locale 里**：warning，不报错。那里什么都没删；之后在 theory 里做 interpretation 时，这次删除作用在整个 theory 上，
+  与 Isabelle 的 `declare r [simp del]` 写在 locale 里一样（那里一声不吭）；没有证明了的失败。给 warning 是因为它在 locale 里面完全不生效，而 `simp del` 在里面立刻生效。
+- **顺带的写法**：`[concept_extraction add]`、`[concept_intro add]`、`[concept_intro add!]`，与不写 `add` 同义（用的是 Isabelle 现成的 `Attrib.add_del`）。
+- **规则的键**：键里的序号是那个 theory 里第几次声明，删掉过的也算在内（此前是"还在的规则的个数"，删一条再声明一条会与别的规则撞键）。
+- 没有管到的：规则的形式因为后来的 selector 等式变了时，删除照今天的形式去找；块自己的上下文里的条目删不了（没有设计的那一部分）。
+  前一种里用户看到的【最后一次代码评审的 D-5，论证的】：规则陈述在一个具体的项上、声明之后才来了一条改写这个项的 `rewrites` 等式时，
+  等式带条件：什么都没删，印"Not a declared concept_intro rule:"，而这条规则是声明过的（这句话在这里不成立）；
+  等式不带条件：不出声地只删掉补全，规则自己照当时的形式存下的那一条留着，以后的等式还会再补它。属于 2.3（存下的东西会过时）。
+  这一处连同那句文字，随五句文字一起报作者。
+- 留着的条目的标记【同一次评审，concept B2 定：接受、列在这里】：一条留着不删的条目若曾与被删的规则的条目并过，它带着并进来的较强的标记留下
+  （`c1 [concept_intro]` 与 `pa [concept_intro!]` 的一条补全是同一条命题时，删掉 `pa` 之后 `c1` 仍是安全的）；要撤回得为每个来源各记一个标记。
+- 五句文字【已批；concept B1 起草，一个 Opus agent 校过，报告 `ai-artifacts/concept_del_texts_check_2026-12-03/report.md`，不提交】：
+  `Not a declared concept_extraction rule:` 与 `Not a declared concept_intro rule:`（定理印在下一行）
+  【作者 2026-12-04 13:19:12 UTC：「一、删一条当前没有声明的规则／批准」】；
+  `Cannot delete a concept_extraction rule inside a proof context` 与 `Cannot delete a concept_intro rule inside a proof context`
+  【他 13:19:12 UTC 先问「这里为什么要报错？」，concept B2 答了（这次删除确定做不成，而后面的证明照"它已经删掉了"写；与他 2026-11-24 对添加形式定的报错同理）；
+  13:34:00 UTC：「好的赞同报错」。concept B2 把它读作两句文字一并批了，回他时说了这个读法】；
+  `Deleting a concept_extraction rule⌂ inside the locale "L" takes effect only where the locale is interpreted`，`concept_intro` 同样的一句
+  【他 13:19:12 UTC：「批准。但这个我感觉可有可无。交给你自决了」；concept B2 定：这句 warning 留着】。
+- **删得精确：方向定了，设计在做**【作者 2026-12-04 13:19:12 UTC 问：「你如何确定一个补全的确只是从 the deleting target 中补全出来的？万一是从别的 rule 上补全出来的呢？」；
+  concept B2 答：现在确定不了，从被删的规则够得着的补全照删，即使一条留着的规则也补出它（上面"补全也一样"一句）；
+  他 13:34:00 UTC 问代价，之后：「好的，支持这个方向。具体请你 run Opus agent team 讨论后自决」】。
+  要的是：一次删除不拿走留下的东西仍然给出的条目。小组在做（任务书 `ai-artifacts/concept_exact_deletion_design_2026-12-04/brief.md`，不提交），concept B2 在它之后定；
+  不在落地的那次提交里，落地的代码照上面各条。concept B1 读代码报的改动量：补全那一半约 25 到 30 行，只在删除时多扫一遍记录；
+  规则自己的条目那一半要给每条条目加一个"谁放的"字段，约 40 到 60 行。
 
 **没有定的**（各项的编号不改，定了的留一行）：
 1. （文案：见上面"文案草稿"；不是他逐字批的两处不等他确认，依据在 3.3 第 5 项末。）
@@ -1630,7 +1744,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   - concept_fact 的 simproc：一个有自己名字的 simproc，不设自己的 simplifier 步数上限，步数记在它所在的那次化简上（条件计划 4.5 末、4.6）。
   - 测试九套；21 处故意改错里 20 处被具名的检查抓到；测试照例不提交。代码评审与复评在 `ai-artifacts/concept_B_batch_review_2026-11-30/`；
     评审之后它自己定的、不需要跟作者讨论的改法，他交给了它【2026-11-30 15:54:48 UTC 直接对 concept B1：「> 代码评审后我自己定的那几处改法／不需要跟我讨论的我就交给你了」】。
-- `68505d2`（2026-12-02，concept A1 搜索一侧的那一批：给规则留下的变量取值、条件的 solver 的加强；条件计划第 9 节）【它的提交说明；本会话没有读它的代码】：
+- `68505d2`（2026-12-02，concept A1 搜索一侧的那一批：实例化规则留下的变量、条件的 solver 的加强；条件计划第 9 节）【它的提交说明；本会话没有读它的代码】：
   经 concept B1 同意，`Concept_Reasoner` 多出 `lookup_candidates`、`fact_parts`、`instantiate_matched`；查找表存的东西没有变。
 - `96e1a22`（2026-12-02，concept B1：assumption destruction 怎样结束）【它的提交说明与报告；本会话只核了提交在 origin 上、动的是哪三个文件、各处的上限在代码里】：
   对一串步子的检查（`Concept_Check`）、它的第二遍与放到一边的 fact 去掉，每条 extraction rule 在对得上的地方都用；
@@ -1647,8 +1761,13 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 头是 schematic 变量的 concept fact：代码里哪里都不放（遍历把它当作什么都没有，登记时不导出，`[concept_intro]` 拒绝），而搜索仍为每个目标取那个"每个目标都取"的键；
   `CONCEPT_B_FACT_PLAN.md` 与搜索计划里说这样的 fact 放在那个键下。哪一边过时，concept B1 与 concept A1 做取消 record extension 的设计时定【concept B1 2026-12-01】。
 
-**没有提交的**：
-- 两个上限选项的文档：在包里还没有地方放（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 6 节第 3 项）。
+**2026-12-04 的落地**（`contrib/concept` `c4596d2`，concept B1 提交并推送；作者同日 14:28:48 UTC 对落地的申请：「批准你自决在合适的实际提交并推送一次」，
+"实际"当是"时机"，时机交给了 concept B2，它定当时就做）：
+- 取消 record extension 之后的 reasoner 与 fact 文件，连同 2026-12-03 做的各块：simp 的前提的缓存、两处 solver、规则的键、locale 里的 warning、
+  两个上限选项的说明作 ML 注释、声明时补全（2.5）、实例化目标的 schematic variables、两个 `del` 形式（3.6）、证明里 `interpret` 被误报错的修复。
+  concept A1 的类型层、包、搜索与 concept C 的实例命令在同一个提交里。
+- 四次代码评审的裁决在 `ai-artifacts/concept_B_code_review_2026-12-03b/`、`concept_B_code_review_2026-12-03c/`、`concept_B_code_review_2026-12-03d/`（不提交）。
+- 落地里没有的：向前用规则（3.5，只有测量用的拷贝）；闸的修法；`del` 删得精确（3.6）；λ 之下的补全（2.5）；theory 层被拦下的工作接着做（3.3 第 4 项）。
 
 **还没有做的**：
 - Minilang 一侧（经自己的钩子调 `extract_concepts`，1.3）：由 concept B1 的一个 fork 做，还没有做。
