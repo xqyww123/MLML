@@ -973,7 +973,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     所以同一个结构项上两个实例（`int.comm_monoid` 与 `int.monoid`）各自的等式不必分开挑。
     带参数时 notation 怎样读 `⇘frac.ring D⇙`，归 D 区。
     `context a.D` 的查找链在 B 区【concept B 2026-11-22 13:09 UTC 定；作者 13:07 UTC 把它留给 concept B 定：「这些我也相信你能自己解决好，如有需要可以 run Opus agent team 来专题讨论」】：
-    `context int.comm_monoid` 的查找链是 `[int.comm_monoid, int.monoid]`，这个成员自己的 qualifier 在前，后面是同一个结构项上、concept 是它祖先的那些成员；有自己常量的成员照旧不变。
+    `context int.comm_monoid` 的查找链是 `[int.comm_monoid, int.monoid]`，这个成员自己的 qualifier 在前，后面是结构项头上是同一个常量（所接的 `a.P` 与同样接在 `a.P` 上的成员）、concept 是它祖先的那些成员；有自己常量的成员照旧不变。
+    不比较结构项，成员写在 `a.P` 的不同类型上时也算（作者 2026-12-05 07:44:37 UTC 定；细节与后果在分册第 1 节"family 里不定义常量的成员"一条）。
   - 带条件的定义自己的常量【已定，作者 2026-11-21 11:38 UTC：「sub.monoid 跟 sub.comm_monoid 不能是同一个常量」】。
     `sub.comm_monoid G H` 的字段沿用 `sub.monoid G H` 的，各条条件存在它自己的隐藏字段里，所以从 `comm_monoid (sub.comm_monoid G H)` 反推得出每条条件。
     两个常量是同一个类型，它们之间的等式是 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`（命令交了蕴含之后只带这一个条件；作者 11:38 UTC 写的那条两边对调）。
@@ -1147,6 +1148,10 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
 `concept_instance` 的 "Bad syntax" 例句、`where` 右边类型不符（A4）、假设重名（A11）、保留名 `ambient` 等 header 与实例共用的文案在 A 区文件第 10 节；保留名 `rewrites` 的两句在 E 区文件 10.1。
 `if` 的命题写不成 HOL 公式（`PROP P`、`OFCLASS(…)`）时，用 A 区 2.6 给 header 假设的那一句，一字不改：`The assumption "a"⌂ is not a formula of HOL: "…"`（实例的 `if` 子句在已批的文案里也叫 assumption；concept C 2026-12-02 的读法）。
 文案里的 `⌂` 是位置标记。引号里的名字、项、类型是例子，用的时候填实际的。
+
+**叫用户去做什么的那句以 "Please" 开头**（公共文件第 10 节；规则是作者 2026-12-05 在会话 concept D 里定的）：本节这种句子都已照此改写
+【已定，作者 2026-12-05 05:23:50 UTC 对 concept C 列的改法「批准」】；以 `You must define …` 开头的几种不是祈使句，照 concept C 的建议不改（同一句批准）。
+`Check your type declarations` 那一句由类型层印，改在类型层的代码里。
 
 **文案里的名字与项加双引号**【已定。作者 2026-11-22 15:15 UTC 在 concept D 的会话里：「meet，magma 这些都要加双引号（一般地对所有文案都要这样）」，公共文件第 10 节。
 作者 2026-11-23 02:39 UTC 对 concept C 列的五条读法：「1. 哪些算名字你可以自决」「2. 不要，但加了也可以，无妨」「3. 要」
@@ -1335,17 +1340,17 @@ Unknown family "int"⌂
 
 ```
 Cannot declare the family "int"⌂ because "int"⌂ is already an instance of "group"
-Declare the family before that instance, and the instance will be named "int.group". Or use another name for the family
+Please declare the family before that instance, and the instance will be named "int.group". Or use another name for the family
 ```
 
-那个实例是导入进来的（用户改不了它的先后）时，第二行只留后半句 `Use another name for the family`，首行末尾加上它定义所在的 theory：`… is already an instance of "group", defined in "Int_Group"`。
+那个实例是导入进来的（用户改不了它的先后）时，第二行是 `Please use another name for the family`，首行末尾加上它定义所在的 theory：`… is already an instance of "group", defined in "Int_Group"`。
 有两个及以上这样的实例时（来自不同的 theory，个数照算）：
 
 ```
 Cannot declare the family "int"⌂ because 2 instances are already named "int":
   "int"⌂ defined in "Int_A" as an instance of "group"
   "int"⌂ defined in "Int_B" as an instance of "ring"
-Use another name for the family
+Please use another name for the family
 ```
 
 **`concept_instance` 写在实例上下文之内**（5.1）
@@ -1393,7 +1398,7 @@ Cannot define "int.group"⌂ because it has already been defined
 refinement 的成员，拥有它类型的那个节点还没有任何成员【作者 07:54 UTC「好的，批准这两句文案」里的第一句】：
 
 ```
-Cannot define "sub.comm_monoid"⌂ because the family "sub" has no "sub.monoid" yet. Define "sub.monoid" first
+Cannot define "sub.comm_monoid"⌂ because the family "sub" has no "sub.monoid" yet. Please define "sub.monoid" first
 ```
 
 refinement 的成员，那个节点只被更深的成员覆盖【作者 08:19 UTC「赞同建议二」，与分叉用相同的句式】：
@@ -1552,7 +1557,7 @@ Cannot define "int.group"⌂: it must take its monoid part from "int.monoid", so
 Cannot define "z.ring"⌂: its monoid part must equal z.monoid, but:
   z.monoid :: "int monoid"
   the monoid part of z.ring :: "nat monoid"
-Check your type declarations
+Please check your type declarations
 ```
 
 成员带参数时，第一行印被沿用的成员作为函数的类型，第二行印新成员交给它的各个参数的类型（结构参数是套上视图之后的类型）与新成员在所接节点上的类型，所以两行只在真正对不上的地方不同。
@@ -1563,7 +1568,7 @@ Check your type declarations
 Cannot define "sub.group"⌂: its monoid part must equal sub.monoid, but:
   sub.monoid :: "'a monoid ⇒ 'a set ⇒ 'a monoid"
   the monoid part of sub.group :: "'a monoid ⇒ 'a list ⇒ 'a monoid"
-Check your type declarations
+Please check your type declarations
 ```
 
 **不再列的一个变体**【concept C 定，2026-12-02，方案评审的建议；它拿掉作者批过的一句，已报他】：被沿用的成员的类型比所接的节点深时，第一行与那个成员的一行写成 `the L part of Y` 的那个变体
@@ -1582,7 +1587,7 @@ x: "nat set"⌂ is not a valid assumption. If you meant to declare a variable, w
 句式的方向是作者 2026-11-21 给的：「建议第二种情形要说的具体一点 "K: "'a cg" seems to refer to a concept but no concept is named "cg". Please write the type name of the concept ..." 大概这样」。
 
 ```
-K: "'a cg"⌂ seems to refer to a concept, but no concept is named "cg". Write the type name of the concept you mean, such as "'a group"
+K: "'a cg"⌂ seems to refer to a concept, but no concept is named "cg". Please write the type name of the concept you mean, such as "'a group"
 ```
 
 句末那个类型是用户写的类型把缩写展开之后的那个类型，类型层给出拥有它的 concept（这里是 group）；用户指的若是同类型的另一个 concept（如 comm_group），系统无从知道，所以写成 "such as"。
@@ -1619,7 +1624,7 @@ Unknown concept "nat set"⌂
 这条命令收的是类型的名字，不是类型：带参数的类型（`"nat set"`）在它那里属于第一种，报 `Undefined type name: "nat set"⌂`。
 
 ```
-e: "int cg"⌂ seems to refer to a concept, but no concept is named "cg". Write the type name of the concept you mean, such as "int group"
+e: "int cg"⌂ seems to refer to a concept, but no concept is named "cg". Please write the type name of the concept you mean, such as "int group"
 ```
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
@@ -1630,11 +1635,32 @@ e: "int cg"⌂ seems to refer to a concept, but no concept is named "cg". Write 
 第一个引号里是用户写的那条等式，照他写的样子，`⌂` 指向它；后面引号里是查出的合取支，查出不止一条时用复数。
 
 ```
-The rewriting "group K ∧ x ∈ carrier K ⟹ f (sub K) x = g x"⌂ should not have the concept fact "group K" inside a conjunction. Write it as a premise of its own
+The rewriting "group K ∧ x ∈ carrier K ⟹ f (sub K) x = g x"⌂ should not have the concept fact "group K" inside a conjunction. Please write it as a premise of its own
 ```
 
 ```
-The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group K H) x = g x"⌂ should not have the concept facts "group K" and "concept (sub.monoid K H)" inside a conjunction. Write each as a premise of its own
+The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group K H) x = g x"⌂ should not have the concept facts "group K" and "concept (sub.monoid K H)" inside a conjunction. Please write each as a premise of its own
+```
+
+**实例上下文里不能用 `global_interpretation` 与 `sublocale`**（分册第 1 节）【已定，作者 2026-12-05 05:16:38 UTC「批准这三处文案」】。
+照 concept 的块里 A 区已批的那两句写，只换了"在哪里"与"不是 locale 的是什么"；报错由实例上下文那个 target 的操作表给出，出现在 interpretation 的证明结束、登记的时候，不改 locale 一侧的代码。引号里是实例照用户写的样子。
+
+```
+global_interpretation cannot be used in the context of the instance "group.sub"
+Please use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the context of the instance
+```
+
+```
+sublocale cannot be used in the context of the instance "group.sub": an instance is not a locale
+Please use interpretation instead, whose facts last until the end of this context
+```
+
+**Isabelle 打印实例上下文时的头一行**（如 `print_context`）【已定，同上】：`instance` 加实例名，后面照 Isabelle 的格式列固定的变量，有假设时列那条假设、不带名字（绑在 `<末段>_axiom` 上的是由它推出的另一条命题），没有假设时不列。
+
+```
+instance group.sub
+  fixes \<S> :: "'a group" and H :: "'a set"
+  assumes "concept (group.sub \<S> H)"
 ```
 
 ### 10.2 待提
@@ -1680,6 +1706,8 @@ The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group
     它照常报类型相抵与"没有候选对得上"，不报"类型未定"与分不开的歧义。最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
     上面的例子里 `carrier = H`、`mult = mult` 两条线索因此都留下，最后一次读入时 `H :: 'a set`，`x * y` 是群的乘法。
   - 今天的原型里没有 D 区，这个问题不出现，也测不了。
+- **实例上下文里定义的常量的短名与 mixfix**：照分册第 1 节写进实例自己的表，那张表归 D 区，还没有。在它接上之前，实例上下文里 `definition foo (infixl "⊚" 70) …` 只得到长名 `group.sub.foo`，mixfix 不起作用，也不报 warning
+  【concept C 定，2026-12-05：缺口由 D 区补上，不为它另拟文案；concept A1 的 target 通知定义出常量的那个钩子将来带上"是谁的块"，D 区的实例表接在那里】。
 - `private concept_instance …` 与 `qualified concept_instance …`：没有讨论过。原型里常量与各条 fact 直接绑在 theory 上，这两个前缀不起作用，也不报错。
   没有 local scope 的地方 Isabelle 自己报 `Missing local scope`；不带名字的 context 有 scope，而命令不许写在那里（10.1）；剩下的只可能是 concept 的块，那里有没有 scope 没有查。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件：concept A1 说会在 A 区文件写一句，还没有写（5.2"用户没法点名用这些等式"）。

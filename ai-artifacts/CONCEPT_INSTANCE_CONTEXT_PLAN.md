@@ -25,6 +25,7 @@
   例：`context group.sub begin notation foo (infixl "⊚" 70) end`，`⊚` 在 `'a group` 上没有意思：接受，里面的 `x ⊚ y` 是 `group.sub.foo \<S> H x y`。
   `notation smul (infixl "*" 70)`（`smul :: 'a ⇒ 'a ⇒ 'a`）与 `definition inv …` 被拒绝：`*` 与 `inv` 在 `'a group` 上已有意思。
   实现上，这种命名 target 带着"它写哪个 concept 的登记表"一项，实例上下文的这一项是空的：上面的规则由构造保证，不靠人记住。
+  （原型里如此：concept A1 的 `Concept_Package.target` 吃一个记录，其中一项说这是谁的块，`Concept_Block C` 或 `Instance_Context x`；块与实例上下文共用这一个构造函数，2026-12-05。）
 - 上下文里至多假设一条，即 `concept (C.x \<S> a)`，所以导出用 stock 的，直接得到至多一条前提 `concept (C.x ?S ?a) ⟹ …`；实例没有任何条件时不假设、lemma 不带前提（下面 assumes 一条）
   【作者 2026-11-18/19 在 concept B 的会话里定，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节】。
 
@@ -47,7 +48,7 @@
     `context group.sub` 里是 `sub_axiom : group (\<S>.sub H)`；`context sub.group` 里是 `group_axiom : group (sub.group G H)`；`context int.group` 里是 `group_axiom : group int.group`；
     `context int.comm_monoid` 里是 `comm_monoid_axiom : comm_monoid int.monoid`。它是本地的名字，不带前缀。
   - **真正假设的是 `concept (\<S>.sub H)`，名字 `sub_axiom` 绑的是由它推出的 `group (\<S>.sub H)`**【已定，作者 2026-11-21 05:35 UTC 对 concept B：「建议在块中最初假设的就是 concept (\<S>.sub H)，但绑定的是 group (\<S>.sub H)」】。
-    做法（实现归 concept C，没有试过）：块假设 `concept (\<S>.sub H)`，接上实例存着的那条 `concept (实例项) ⟹ group (实例项)`（C 区文件 5.1 第 7 步的 `of_concept`）得到 `group (\<S>.sub H)`，绑在 `sub_axiom` 上；交给 assumption destruction 的是这条 `group (\<S>.sub H)`。
+    做法（实现归 concept C，原型里已照此做并测过，2026-12-05；评审两轮之后改过，还没有提交）：块假设 `concept (\<S>.sub H)`，接上实例存着的那条 `concept (实例项) ⟹ group (实例项)`（C 区文件 5.1 第 7 步的 `of_concept`）得到 `group (\<S>.sub H)`，绑在 `sub_axiom` 上；交给 assumption destruction 的是这条 `group (\<S>.sub H)`。
   - 实现上要守的一点：假设的 `concept (\<S>.sub H)` 用 `Assumption.add_assumes` 放进上下文，钩子见不到它，不会把它当作进来的 fact 先拆一遍
     【concept C 2026-11-30 提、concept B1 同意；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 1.3】。绑在 `sub_axiom` 上的那一条不带"已经处理过"的 tag：它照 concept 的块里 `C_axiom` 的做法经钩子去拆。
     走 assumption destruction 的只是绑在 `sub_axiom` 上的那一条 `group (\<S>.sub H)`。
@@ -69,7 +70,11 @@
       既没有参数也没有条件的全局实例（`int.group`）：不假设。
       带参数而没有任何条件的全局实例（`concept_instance int_mod: ring … for n`）：不假设，`int_mod_axiom : ring (int_mod n)`，lemma 导出时不带前提。
       family 里不定义常量的成员（`int.comm_monoid`、带参数的 `frac.field`）：固定它自己的 `for` 变量；所接成员带条件时假设 `concept (a.P 参数)`，不带时不假设（C 区文件 5.6）。
-      它的查找链是 `[int.comm_monoid, int.monoid]`：自己的名字在前，后面是同一个结构项上、concept 是它祖先的那些成员（concept B 2026-11-22 定）。
+      它的查找链是 `[int.comm_monoid, int.monoid]`：自己的名字在前，后面是同一个 family 里结构项头上是同一个常量、concept 是它祖先的那些成员，近的祖先在前（concept B 2026-11-22 定）。
+      "头上是同一个常量"指：所接的成员 `a.P` 本身，以及同样接在 `a.P` 上、不定义常量的成员；这由声明时记下的"接在哪个成员上"读出，不比较结构项
+      【作者 2026-12-05 07:44:37 UTC：「赞同做法1」，做法1 就是这一句。此前 07:42:46 UTC 他否了比较结构项（把一个成员的结构项代换变量去对另一个的）的做法：「我以为 name binding 只是我们之前在 name space 中做的 default qualifiers 等，是只限于 name space 的，你这里怎么把这么复杂的计算也搞进来了？至于吗？」】。
+      后果，作者接受了：成员写在 `a.P` 的不同类型上时也算，短名可能找到用不上的 lemma，用它时在证明里报错。
+      例：`p.comm_monoid` 写 `for x :: int`、`p.acm` 写 `for x :: 'a`，`context p.acm` 里的 `foo` 是只对整数成立的 `p.comm_monoid.foo`；要 `p.monoid` 名下的写全名 `p.monoid.foo`。
     - 一种边角：唯一的条件就是字面的 `True`（`if c: "True"`）的实例算没有条件。不为它另设检查。
     - 证明结束时的激活在同一个上下文里做，所以没有条件的实例激活出的条目是不带前提的 fact（C 区文件 5.1 第 7 步）。
     - 这条规则归 B 区的专题文件（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1、4 项与 2.4、2.5），两处一致。
