@@ -87,7 +87,8 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 - 证明目标自己的前提（`prove_subgoal` 处）是这个子目标的前提，由 solver 化简并使用
   【作者 2026-11-28 14:36:43 UTC：「子目标自己的前提肯定是要当场加的，并化简的」；他这句里的"子目标"是 `concept_fact` 作用的那个证明目标】；
   其中的 concept fact 照旧在入口处由 `destruct_assms` 拆开，放进这次调用的 intro table。声明实例时用户写的条件（`host_premise` 处）同样处理。
-  【一条前提同时又是手上的 fact 时（用户 `using` 递进来的本地 fact），它先被自己的规则改写成 `True`，solver 用不上它：第 8 节第 7 项。】
+  【一条前提同时又是手上的 fact 时（用户 `using` 递进来的本地 fact），它先被自己的规则改写成 `True`，solver 用不上它：第 8 节第 7 项。
+  这说的是已去掉的 fact 规则 `F ≡ True`（作者 2026-12-03 05:53:15 至 08:46:21 UTC 否了它、批了替代的做法，4.2）；现在没有这个毛病。】
 - simplifier 手里假设着的前提一条不丢【作者 2026-11-28 11:00 UTC，否决"清空 simplifier 记的前提"：
   「那对条件的证明就完全用不上 these conditions 了，你不觉得会严重影响求解能力吗？会影响功能啊！你为何会向我提这种糟糕的建议？」】。
   它们是子目标的前提，线性算术的过程读得到：前提 `i < n`、条件 `i ≤ n` 消得掉。
@@ -108,6 +109,9 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 他 2026-11-28 15:51 UTC 问的就是这个方向：「为什么不能启用 the concept fact simproc？the concept_fact tactic 不是已经有防止重入的机制了吗？」】。
 - solver 里启动的搜索（经 concept_fact 的 simproc、selector 的 simproc）是里层搜索，受现成的防重入机制管（上下文里的 `Around` 记录）。
 - 不删的东西：各个 selector simproc、`concept_condition`、concept_fact 的 simproc、处理 simp 前提的 mksimps handler（名字 `concept`）。
+- 另记一句他原则上同意的：消条件用的 simpset 里，把本包放进 extended_cong 的 simplifier 槽里的条目拿掉【作者 2026-11-28 14:48:26 UTC 在会话 relation entailment 里
+  「道理上赞同，但实现上有多种方法，例如用一个 configuration option 等，具体如何实现我交给你了」】。本包还没有用那个槽（base 没有换到 extended cong），
+  所以眼下没有对象；换 base、本包用上那个槽时照此做，并核它与上一行"一样也不删"是否冲突。
 - 里层的搜索不看自己的 `closing`，跟最外层的那一次；最外层的那一次把它的 `closing` 留在一次调用共用的数据里（`Around`）【concept A1 提，concept B2 同意】。
 - 在另一个搜索里面启动的搜索，起点（距离加规则数）已到 `concept_fact_max_search_distance` 的，不给方案就结束；这种失败不记进一次调用之内的那张表
   （`CONCEPT_FACT_CACHE_PLAN.md`；消条件的结果的记录是另一份，见第 2 节）
@@ -456,6 +460,7 @@ concept B2 取小组的终稿（`ai-artifacts/concept_fact_rules_replacement_des
   做了，提交并推送了【concept B1 2026-12-03，作者在它的会话里批的；concept 的树 `5109447`（`src/Pure/simp_steps.ML`），`contrib/concept` `68389cc`】：Pure 与 HOL 重建过；
   在它上面 concept B1 的八套测试、concept A1 的两个会话（各 13 份 theory，预期没有变）、提交了的 `Concept` 会话连同 `contrib/concept` 里调 `uncounted` 的四处改动都过了。
   还差 `generic_mksimps` 的树（`simp_steps.ML` 归它，同一处改动连同它的测试与 README）。各处的提交由 concept B1 自己向作者请求。
+  【`generic_mksimps` 那一处他事先批了（2026-12-03 13:10:43 UTC），已提交（`6bacb44`）。】
 
 ### 4.6 concept_fact 的 simproc
 
@@ -531,6 +536,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 要去掉的：
 - 起作用的假设是等式时，intro table 那一侧不在这些假设之下归一（第 8 节第 4 项）。
 - 用户 `using` 递进来的本地 fact 被它自己的规则抹掉，算术与等式改写都用不上它：随 fact 规则去掉（第 8 节第 7 项；替代的做法在 4.2）。
+  【已去掉：作者 2026-12-03 否了 fact 规则、08:46:21 UTC 批了替代的做法；这一条与下一条说的限制不再有。】
   fact 规则在提交了的代码里已经去掉（`contrib/concept` `c4596d2`，2026-12-04）。
 
 已经去掉的：
@@ -644,6 +650,8 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
      `concept_fact` 靠与证明里有的 concept fact 合一来实例化目标的 schematic 变量，ML 接口上有一个参数管要不要；
      simp 里登记为 unsafe solver 的 `concept_fact` 始终实例化【12:55:34 UTC：「是 the concept_fact solver in simp 始终实例化 schematic variables 吗？
      若是，赞同。接受会让今天能过的证明失败」】，登记为 safe solver 的那一个从不【13:08:54 UTC：「赞同 safe solver 从不实例化」】；
+     【例外：包自己化成形式时，unsafe solver 不接受结论里带 schematic variable 的目标（作者 2026-12-05 06:51:18 UTC 在会话 concept A1 里「好的，同意」；
+     已提交，`contrib/concept` `c45fdec`；`CONCEPT_FACT_CACHE_PLAN.md` 10.8）】；
      Isar method `concept_fact` 默认实例化，写 `concept_fact (no_inst)` 时不【13:08:54、13:13:37 UTC：「concept_fact (no_inst) 可以的」】；
      `concept_condition` 实例化与否由 concept A1 定【13:14:11 UTC】。
      设计在 `ai-artifacts/concept_goal_variables_design_2026-12-03_final.md`（不提交），归 concept A1 的搜索计划，没有实现。
@@ -774,6 +782,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
        【作者 2026-12-03 08:12:31 UTC 在会话 concept C 里：「合取前提要改成 flex 报警、strict 报错」，本会话在它的转录里核过；
        他 07:36:53 UTC 的「照写的存下、不管它」里"不管它"那一半由这一句取代】。
        哪种合取支算在内由 concept C 定；文案在 C 区计划 10.2，待他批。归 C 区，写在 C 区计划 5.1 第 7 步。
+       【都定了：作者 2026-12-03 在会话 concept C 里定任何 `concept_predicate _` 的合取支都算（08:21:22 UTC），批了文案（08:24:19 UTC）。】
        C 区的命令为此要读选项 `concept_strict_mode`，它在 B 区的代码里（归 concept B1）；拿到之前那个命令只能报警。
      - 条件真的证掉时两种登记花的时间【concept B1 2026-12-03，`port/bench_why2/Why3.thy`，每 200 次转换的 cpu 毫秒，七次的中位数，各两遍，solver 对 simproc；
        负载约 1.5 至 2.5；不提交】：实例自己的等式、条件 `concept G`、交过来 `group G`，22.0、20.9 对 21.4、24.7；不交 `group G`（条件留着），13.7、13.5 对 12.7、13.9；
@@ -790,7 +799,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 「但这是我不想支付的代价。我不想每次搜索时都去查，而最好是 O(1) 的」】。concept B1 15:14 UTC 答他：fact 进来时处理一次并存好；
 搜索时条件交给带步数上限的 simplifier 化简一次、再做一次索引查询，查表的开销与手上有多少 fact 无关。他没有再说；这一点算没有定。
 
-方案评审找到、修法还没有定的（2026-11-29 13:16 UTC 对作者说了；他没有答）：
+方案评审找到、当时修法还没有定的（2026-11-29 13:16 UTC 对作者说了；他没有答）【2026-12-05 考古核出：下面几项后来大多定了或没有了对象，各项里记着】：
 7. **用户 `using` 递进来的 fact 被它自己的规则抹掉：定了，fact 规则去掉，替代的做法在 4.2。**
    - 现象（fact 作规则时）：用户写 `using lt`（`lt: 1 < n`）想让算术用上它，条件 `0 < n` 仍然留着。
    - 原因：`lt` 是 `assume` 或 `have` 出来的，所以也是手上的 fact，消条件的 simpset 里有它的规则 `(1 < n) ≡ True`；

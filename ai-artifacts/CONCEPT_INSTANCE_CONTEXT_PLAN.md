@@ -137,6 +137,11 @@
 
 ## 2. assumption destruction（展开 `if` 子句）【已定，作者 2026-11-12；2026-11-14 推广为统一机制并定名】
 
+【2026-12-05 考古核出（`ai-artifacts/concept_B2_decision_archaeology_2026-12-05/verdict.md` 第 19 条）：本节有多处已被后来的决定取代，入口计划第 0 节
+（`CONCEPT_FACT_ENTRY_PLAN.md` 约 23 行）已声明本节的"机制"与"对象"由它取代；本节正文没有逐句重写，与入口计划、结束计划冲突的以那两份为准。
+下面 229 行一带说 trace 与配置项"还没有写、没有名"：作者 2026-11-24 03:41:35 UTC 定了，批了 T1 至 T7，并要「configuration option `concept_extraction_trace`
+被打开时才 warn 否则正常情况下没有任何报警」（结束计划第 7 节）。】
+
 【**2026-11-23 改：assumption destruction 一个名字都不绑。**（concept B 写）
 作者 16:14 UTC 对 concept B：「那我现在建议干脆一个都不绑定了，直接统一走 `[of_concept]` 你觉得如何？」；
 16:23 UTC：「确认 concept_implications 也没有了」「确认 实例上下文里的短名也不绑」；写入的许可是 16:45 UTC。全文在专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.1 节"不起名"。
