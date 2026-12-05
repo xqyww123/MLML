@@ -197,6 +197,7 @@
   不用"不相等"来判：case 分解会把 `?x` 实例化成 `(?a, ?b)`，那样的左边仍是另一边的实例，不该导入。
 - 下面几种副本即使通过也不挂这种声明：
   - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest` 规则有一条前提与结论相同。
+  - 改写后成了平凡命题的（结论成了 `True`，如 carrier 是 `UNIV` 时的闭包规则）：simp 不靠它也证得出（"做副本时多用的化简规则"一段）。
   - `elim`、`dest` 的副本没有前提：classical reasoner 会报错，中止用户正在执行的命令（`concept`、`concept_instance` 或 `import_concept`）。
   - `simp`、`iff` 的副本带着前提，而前提里有左边没有的 schematic 变量（项的或类型的）【concept E 定，2026-12-03；对所有行】：
     simplifier 对上左边之后，前提里的这些变量只能靠 solver 从手头的假设里碰（目标的前提里正好有 `tu G` 时碰得上），`concept_fact` 定不出是哪个结构；
@@ -308,7 +309,7 @@
       用户的 `simp` 本来就先用这些等式改写目标再调 `concept_fact` 的 simproc，所以这个落差在 `by simp` 里原来就有；放进去之后 `by concept_fact` 与 `by simp` 一致。
     - 用户的等式循环时，selector Simpset 的一次调用走满步数上限后交回输入，不报错（B 区定的）。几个实例的等式合起来循环同样不检查；代价是每次碰到那个项都走满一遍上限【concept E 定，作者 2026-12-02 交它自决】。
 
-**副本怎样做**：把规则以导入处的结构项实例化，把它的 concept 前提换成导入处的前提 `q`（下面的表），用 selector Simpset 改写（各实例的 `rewrites` 等式也在里面），再做 case 分解（selector Simpset 一段在上面，case 分解一段在下面）。
+**副本怎样做**：把规则以导入处的结构项实例化，把它的 concept 前提换成导入处的前提 `q`（下面的表），用 selector Simpset 加上 `concept_import_simp` 的规则改写（各实例的 `rewrites` 等式也在 selector Simpset 里面），再做 case 分解（selector Simpset 一段在上面，`concept_import_simp` 与 case 分解两段在下面）。
 - 导入看的是表里的行：目标 concept 及其查找链上各 concept 的表（"导入带来什么"）。
   视图处做出的行带着宿主的 concept 前提（如 `ring ?S ⟹ …`），与 concept 自己的规则同样处理，没有另外的规矩。
   块里的 `import_concept` 做出的行同样以宿主的 concept 前提开头（"导入带来什么"）。所以表里每一行的第一条 concept 前提都是这张表的 concept 的谓词。
@@ -378,7 +379,7 @@
     1. 只从 theory 建一个上下文，不取调用处的上下文：开着的块、证明、本地声明都够不到副本；调用处的假设只经交来的那条 concept fact 的 hyps 进副本（`of_concept`、xOF 都如此，表后一段）。一次调用（一次 `import_concept`、一次自动导入、一次处理 note、一次 `of_concept` 或 xOF）取一次 theory，这次调用的全部副本都做完之后才声明。
     2. 固定导入处的参数，连类型变量。
     3. 那条定理有前提 `q` 时假设 `q`，得到 `D t`；没有前提时定理本身就是 `D t`。
-    4. 把导入处的 concept fact 交给 assumption destruction，四个开关（挂 `[intro!]`、作 notation 来源、起名、带 mask）全关：实例与成员处交的是 `D t`，视图处交的是宿主的 `C S`。
+    4. 把导入处的 concept fact 交给 assumption destruction，开关全关（不挂 `[intro!]`、不带 mask；assumption destruction 已不起名，也不再作 notation 的来源，D 区文件）：实例与成员处交的是 `D t`，视图处交的是宿主的 `C S`。
        这样 `D t` 与它拆出的东西（如 `group (group.sub G H)` 拆出的 `group G` 与 concept 形状的 `if` 子句）进了这个上下文的 intro table，关于导入处的 `concept t` 就证得出。
   - 每条规则：
     1. 用 `D t` 去填规则的第一条 concept 前提，把这条前提消掉。
@@ -389,7 +390,7 @@
     2. （这一步空着：判据拿表里的一般形式去对副本，不另做"不改写的那一条"。）
     3. 为 case 分解造标记（"改写里的 case 分解"一段）。
     4. 固定规则自己的变量，连类型变量。此后规则的每条前提都可以假设。
-    5. 用 selector Simpset 改写一遍：用依次假设每条前提、再改写后面部分的那种化简（`Simplifier.asm_lr_simplify`），并把 simpset 里由定理造 rewrite rule 的函数（`mksimps`）换成只把收到的前提加进前提表、不造规则的。
+    5. 用 selector Simpset 与 `concept_import_simp` 合并后的 simpset 改写一遍（"做副本时多用的化简规则"一段；下面说 selector Simpset 的地方都指这个合并的）：用依次假设每条前提、再改写后面部分的那种化简（`Simplifier.asm_lr_simplify`），并把 simpset 里由定理造 rewrite rule 的函数（`mksimps`）换成只把收到的前提加进前提表、不造规则的。
        - 每条前提先被改写、再被假设；它不变成改写规则，但进前提表。前提是合取时各合取支分别进前提表。
          其中的 concept fact 由 concept 的处理器补强后放进这次化简的本地表，不拆、不激活（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.6）。
        - `mksimps` 换成"加进前提表"、合取支分开【concept E 定，随作者 2026-11-22 对这个函数的整体采纳；这处修正 2026-12-02 单独报过作者】。若换成什么都不做的，等式的条件若只是某条前提的一个合取支就消不掉。
@@ -429,6 +430,33 @@
   例：`int.monoid` 声明时自动导入，那时还没有 `int.comm_monoid`。后者若带一条关于 `Units int.monoid` 的 `rewrites` 等式，`int.monoid` 处已有的副本不变；`int.comm_monoid` 自己声明时导入整条链，monoid 的规则在它那里用上了这条等式。
 - 左边相同、右边不同的两条等式都在 selector Simpset 里，用哪条随 simplifier；不设规则，不报错。
 - 不按 concept 挑等式：别的实例的等式只要左边对得上也用。
+
+**做副本时多用的化简规则：`concept_import_simp`**【已定，作者 2026-12-05 05:25:57 UTC：「好的，赞同你的建议」，答的是 concept E 推荐的这个做法、"`intro`／`elim`／`dest` 不另保留改写前的形式"与名字 `concept_import_simp`】
+- 要解决的：副本里的字段值是用户在实例里写的样子，用户的 simp 会把目标里的这种写法再化简一步，副本就对不上目标、不触发。
+  例：`carrier = "Pow A"` 的群实例上，闭包规则的副本是 `x ∈ Pow A ⟹ y ∈ Pow A ⟹ f x y ∈ Pow A`；用户写 `f a b ∈ Pow A`，simp 先用 `Pow_iff` 把它化成 `f a b ⊆ A`，副本用不上。
+  又如 `carrier = "set [0, 1, 2]"`（simp 化成 `{0, 1, 2}`）、`carrier = "{0..5}"`（`x ∈ {0..5}` 被化成 `0 ≤ x ∧ x ≤ 5`）。stock 的 `interpretation` 有同样的性质，它的补救是 `rewrites`。
+- 做法：一个 attribute `[concept_import_simp]`，用户（或库）把普通的 lemma 标进去，如 `declare Pow_iff [concept_import_simp]`；`[concept_import_simp del]` 取消。写在 theory 层才对导入起作用。
+  做副本的函数改写那一步（"这套做法是一个函数"每条规则第 5 步）用的是 selector Simpset 与这些规则合起来的 simpset，只做一遍；判据看的就是这一遍的结果。
+  导入、当场补与合并时补、`use_concept`、`of_concept` 与 xOF 现做的副本都经这个函数，所以都用它。
+- 这些规则不进 selector Simpset：selector Simpset 还用在 intro table 条目的写法、实例的证明义务、`of_concept` 证命题等处，并进去会让它们处处生效（concept C、concept B2 2026-12-03 指出的那几样后果：intro table 的写法对不上，类型层靠头常量跳过化简的那条快路失效）。
+- 存法【作者 2026-12-05 提的做法】：`concept_import_simp` 本身是一张 simpset，存在 theory 数据里（与 selector Simpset 同一种存法，`contrib/concept/concept_type.ML` 的 `Selector_Simpset`），theory 合并时用 `Raw_Simplifier.merge_ss` 合并；attribute 的加与删就是对这张 simpset 加、删规则。
+  一条 lemma 进 simpset 时经 `mksimps` 拆成改写规则，这一步在挂 attribute 时做完。
+  做副本的函数每次调用合并一次：`merge_ss (selector Simpset, concept_import_simp)`。`merge_ss` 把第二个的改写规则逐条插进第一个，用第一个的 `mk_rews`、项序与 solver（`Pure/raw_simplifier.ML` 351 行起），所以花费只随 `concept_import_simp` 的大小，做副本那一遍的设置仍是 selector Simpset 的。
+  合并的花费还没有量；第一版不缓存合并的结果，原型上量过（尤其证明里 xOF 现做副本的情形）再定要不要存。
+- 默认的一批：concept 的库预先标好一批常见的规则，如 `Pow_iff`、`atLeastAtMost_iff`、`mem_Collect_eq`、`insert_iff` 这类把集合的成员关系化开的 lemma；用户只在字段值用了不常见的写法、副本又没触发时自己加。具体放哪些，先放一小批，照实际遇到的情形补（11.5）。
+- 每条副本只有改写后的一种形式，所有声明都拿这一种【作者 2026-12-05 定，即 concept E 建议的"不另保留改写前的形式"】，与 stock 的 `interpretation … rewrites` 相同。
+  代价：`blast`、`rule` 这类不化简目标的工具，对着手写成原样的目标（`f a b ∈ Pow A`）用不上这条副本；结论被改写成合取的 `intro` 规则，`blast` 先把目标拆开，副本就对不上。
+  另保留改写前的形式时，探针上整个导入约 +17%，替身上 +12% 至 +21%，没有采用。
+- 两条配套的规矩【concept E 定，2026-12-03 报过作者】：
+  - 改写后成了平凡命题的副本不声明（"判据"里不挂声明的几种）。例：carrier 是 `UNIV` 时闭包规则成了 `True`。
+  - `[concept_intro]` 的副本两种形式都交给 `add_system_entries`（只经 selector Simpset 改写的与加上这些规则改写的，两者不同时）：intro table 的条目照 selector Simpset 的写法存，目标经用户的 simp 来时带的是加上这些规则之后的写法，经 `by concept_fact` 对着手写的目标来时带的是前一种（concept B2 2026-12-03 指出）。这种规则少，多出的一遍不计。
+- 集合以后多了规则，早先做好的副本不重做（"保持最新"里"不重判"）。
+- 量过的（concept A1 的类型层快照上的探针，12 个导入处、306 对"行与导入处"、今天的副本 224 条；同一进程里与今天的做法比，缓存清空；`concept_E_probes/site_rewrites_2026-12-03/G/results/`）：
+  - 整个导入：集合 3／20／100 条时 +0.2% 至 +2.9%（四个进程，`result_p1_v_r3.txt`、`_r4.txt` 第 240 行，`result_p1_v3_r1.txt`、`_r2.txt` 第 243 行）；那里是在 selector Simpset 上逐条加规则、只加一次，不是合并。
+  - 今天在 simp 化简过的目标上不触发的 10 条副本全部触发，今天触发的没有一条失效；副本 224 条变 223 条，少的一条被改写成 `?k = ?k`，simp 不靠副本也证得出。
+  - stock 库替身上（替身在每个导入处重建一次规则集，设计里不这样）：20 条时 Padic_Field +3.9%、HOL-Algebra +5.3%、Jordan_Normal_Form +7.7%、HOL-Analysis +19.6%（各自 `result_<语料>_cond_v3_r1.txt` 的 `V TOTAL` 行）。
+  - 对照：不用用户标记、把用户 simp 集里的全部规则并进这一遍，探针上 +112%，替身上 +218% 至 +653%（`result_p1_a_r1.txt` 第 254 行与各语料 `_cond_a_r1.txt` 的 `A TOTAL` 行），不可行。
+- 不是自动的：要有人把规则标进集合；需要某个实例自己的条件才成立的等式这样写不了。实例的 `rewrites` 子句照作者 2026-11-20、11-22 定的不变。
 
 **`of_concept` 的细节**（名字与用途见"导入处与触发"末条）
 - 哪些是作者定的，哪些是 concept E 的读法：
@@ -582,7 +610,7 @@
   - 更具体的 concept 后来才有同名的 `[concept_export]` lemma 时，短名改指它的副本，原先占着短名的那条从此要写全名（印出来是长名）；旧的证明文本里写的短名意思随之改变。
   - 同一个 concept 有两条同名的 `[concept_export]` lemma 时（在不同的 theory 里声明，后一条盖住前一条；如 `T1.monoid.foo` 与 `T2.monoid.foo`）：两条副本会得到同一个全名，Isabelle 不允许。
     只给长名 `monoid.foo` 在绑副本的那个 theory 里指的那一条绑有名字的副本；被盖住的那条的副本不起名，它的声明照旧重挂，要用时照不起名的副本的写法指到它（本段第一条：副本不带前提的导入处写 `r[of_concept "P"]`，带前提的写 `r[xOF 那一处自己的定理]`）。
-    【已定，作者 2026-12-02（三个后果之一）；做法是 concept C 提的，依据 D 区文件 6.10 的 (2)"C 在后来的 theory 里又声明一次时，用长名 `C.x` 在当前 theory 里指的那一个"（concept D 自决的；作者批的是"后代的声明盖住祖先的"这个覆盖语义）。】
+    【已定，作者 2026-12-02（三个后果之一）；做法是 concept C 提的，依据是"同一个 concept 在后来的 theory 里把同一个名字再声明一次，就取代它自己原来的那一条"（D 区文件 6.12 的 (6)"取代"与标记计划 6.1；2026-12-03 concept D 改写它的文件后换的依据，原先引的是它的 6.10 的 (2)）。】
   - 管不到的：两个互不导入的 theory 各绑一条，被第三个 theory 合并后短名归谁随导入的先后；两条都还叫得出全名。
   - 实测（同一个探针 `Copy_Name_Probe.thy`）：先绑 `A.x.G.bar`、后绑那一节可省的 `A.x.M.bar`，`A.x.bar` 读成后者；后者设成必写时 `A.x.bar` 仍是前者，印成 `A.x.bar`。
     祖先的那条必写在先、最具体的可省在后：`A.x.foo` 是后者，印成短名。两条都可省时后者印成长名 `A.x.G.foo`。
@@ -604,7 +632,7 @@
   例：T1 给 monoid 加了 `foo [simp]`，T2 声明了 ring（加法视图 `add`）与它的实例 `M`，T3 导入两者。T3 开头 `foo` 在视图处 `ring.add ?S` 上做出 ring 的一行；这一行还要处理到 `M`，`M` 才有 `myadd` 上的那条副本。
   stock 的 locale 在这里不补（`locale.ML` 里没有合并时的动作）。
   实现时注意（`Pure/context.ML` 440-456）：一种 theory data 只在持有它的 parent 之间合并，只有一个 parent 持有时原样取用。
-- **每行在每个导入处只判一次，不重判**：判为不需要的以后不再判；selector Simpset 以后多了等式，已有的副本不重做。
+- **每行在每个导入处只判一次，不重判**：判为不需要的以后不再判；selector Simpset 以后多了等式、`concept_import_simp` 以后多了规则，已有的副本都不重做。
   后果有两样：等式出现之后才变得需要的副本没有（写 `r[of_concept "P"]` 拿得到它现在的形式）；已经存着的副本停在早先的形式（`of_concept` 取回的是存着的那一条，"`of_concept` 的细节"）。
   它发生在两种写法上：一个实例的等式，左边写的是另一个不相干的实例；同一个 family 里后声明的成员的等式，左边写的是它与先声明的成员共用的那个节点（如 `rewrites "Units int.monoid = …"` 写在后声明的 `int.comm_monoid` 上，
   先声明的 `int.group` 处的副本不跟着变；"selector Simpset"一段讲它对 intro table 的影响时记过同一个例子），成员定义不定义自己的常量都一样。
@@ -831,18 +859,8 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   裁定要求重写过的几段（5.3"证明里的导入""导入带来什么""`of_concept` 的细节""保持最新"）送复审：两份复审都已回来，查出的各处已改进这几段。
 - 包给 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（B 区，`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）在字段被改写的实例上不触发，这个缺口等导入来补、B 区不做临时机制【已定，作者 2026-12-03 在 concept B2 的会话里：「等导入。马上就会做的！」】。
   它怎样成为 concept 的行、它的副本多受的那一条检查，写在 5.3"导入带来什么"与"判据"里（设计 `concept_header_rule_at_instances_design_2026-12-03/final.md`）。
-- **用户的 simp 把副本的左边继续化简时副本对不上**：用户的目标先被 simp 化简，化简完的样子与副本的左边对不上，这条副本就不触发。
-  例：字段值写成 `carrier = "set [0, 1, 2]"`，simp 把它化成 `{0, 1, 2}`；carrier 是 `{0..5}` 时闭包规则的结论 `g x y ∈ {0..5}` 被 simp 化成 `0 ≤ g x y ∧ g x y ≤ 5`。
-  stock 的 `interpretation` 有同样的性质（concept E 在 stock Isabelle2026 上实测过这两个例子：原样的 fact 证不出，interpretation 带上相应的 `rewrites` 之后证得出）。
-  【暂定，作者 2026-12-03 07:36:48 UTC：「好的，先暂定你的提案」】concept E 的提案：用户在实例的 `rewrites` 子句里给出这几条改写；左边不提这个实例的等式只在做这个实例的副本时用（声明时、以后补规则时、`use_concept` 与 `of_concept` 在这个实例上做副本时），
-  不存成全局的 simp 规则，也不进 selector Simpset；左边提到这个实例的等式照现在的做法全局生效。导入处要记下它自己的这几条等式。
-  为什么不直接用现在的 `rewrites`（concept C 2026-12-03 指出，出自它的代码与计划）：现在的等式是全局的，会改变包在所有地方整理项的方式；带参数又带条件的实例用不了；类型层靠头常量跳过的那条快路会变慢。
-  它不是自动的，达到的是 stock 对 interpretation 的支持水平：用户要自己知道写哪几条，并且写得够；以后新加的 `[simp]` 规则会让副本再过时；视图上与证明里假设出来的结构上没有地方写；给了改写之后 `rule`、`blast` 对着手写成原样的目标对不上。
-  计算成本（concept A1 的类型层快照上的探针，12 个导入处、306 对"行与导入处"，其中四个实例各配一两条这样的等式；`concept_E_probes/real_code_2026-12-02/results4/`）：
-  全部 12 处的导入合计 49.7 → 51.3 毫秒（缓存已热；缓存清空时 56.2 → 57.7），都是 +3%，同一做法重复量的噪声是 −2% 至 +4%；原先不触发的 10 条副本都触发了。
-  对照"不靠用户给、用全部 simp 规则改写副本"：同一个探针上不带参数的 5 个实例合计 17.6 → 53.0 毫秒（+202%）；
-  stock 库的替身上，结构项不含自由变量的各全局实例处合计 Padic_Field 348 → 2,498 毫秒（+618%）、HOL-Algebra 283 → 2,439（+763%）、Jordan_Normal_Form 202 → 729（+261%）、HOL-Analysis 56 → 275（+390%）（`concept_E_probes/simpx_2026-12-03/`）。
-  还没有做的：与 concept C、concept B2 核对细节，让小组看过，再把完整的设计报作者定。
+- `concept_import_simp` 的默认一批放哪些规则（5.3"做副本时多用的化简规则"）：先放一小批把集合的成员关系化开的 lemma，照实际遇到的情形补；还没有列。
+  合并 `concept_import_simp` 与 selector Simpset 的花费、证明里 xOF 现做副本时每次合并的花费，原型上量过再定要不要缓存合并的结果。
 
 **要做的测量**
 - **5.3 各段里引的时间与条数出自一份语料（Padic_Field 连同祖先）上的替身（stock locale），单看它们不能当决策的依据**【作者 2026-12-02：「你就测了一个探针有代表性吗？」「我要的不是 audit！是能可靠做决策的数据！」】。
