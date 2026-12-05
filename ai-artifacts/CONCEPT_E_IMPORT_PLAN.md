@@ -166,10 +166,12 @@
       不算的：`cring R ⟹ ring R`（结论就是变量本身）；`ring R ⟹ ideal I R ⟹ ring (R Quot I)`（变量上只有构造，没有"一部分"）；`ring R ⟹ monoid (ring.monoid R)`（结构项就是那一部分本身）。
       这几种在实例上要么结论不变样、判据不做副本，要么由来源实例自己的 fact 证得出（`monoid int.monoid`），做了也是白做。
     - 做法：`[concept_intro]` 在 theory 层登记一条这种形状的规则时，另把它记成 `C` 的表里的一行（像 `lemma (in C)` 那样），此后"保持最新"照常：当场处理到现有的各导入处，以后的导入处与合并 theory 时补齐。
-      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据；怎样接（B 区的 attribute 留一个入口，导入在上面登记）与 concept B1、concept B2 商定。stock 的 `[simp]`、`[intro]` 钩不住，这一条只对 `[concept_intro]`（"保持最新"里"只有在 concept 的上下文里做的声明才算"一条的例外）。
+      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据。B 区在 theory 层登记用户规则的那一支（`register_rule`）留一个钩子，导入在上面登记【concept B2 2026-12-05 同意，concept B1 做】：
+      theory 数据里的一列函数，`Position.T -> {rule: thm, delete: bool} -> theory -> theory`，加入规则（`register_theory` 之后）与 `[concept_intro del]` 删除之后各调一次；只在 theory 那一支，不在证明里，不对系统做出的条目，不对 `[concept_extraction]`。
+      删除也记成行，照"保持最新"跟到各导入处，把副本删掉。stock 的 `[simp]`、`[intro]` 钩不住，这一条只对 `[concept_intro]`（"保持最新"里"只有在 concept 的上下文里做的声明才算"一条的例外）。
     - 成本（作者 2026-12-05 定分母是整个导入的时间）：十份 stock 库的替身上，人写的库里 theory 层的这种规则（替身判"窄"用的是"变量出现在任何函数符号之下"，比这里宽）做副本的部分加 1.3% 至 3.3%（同一次运行里新增的对与原有的对的时间之比，`concept_E_probes/intro_rows_2026-12-03/S/table_r1.txt`）；
       登记进 intro table 替身量不到，真代码探针上一条 206 微秒（做这条副本 32 微秒，`intro_rows_2026-12-03/R/results/result_main1.txt` 第 133、139 行），按它折算会再加约 1% 至 2.5%（折算，不是量的）。
-      TAT 那样每条形状合适的定理都写在 theory 层并自动注册时远超 5%（+36% 至 +57%，不含登记）：那是自动注册本身的代价，写在块里也要付，归 TAT 那一项定。
+      TAT 那样每条形状合适的定理都写在 theory 层并自动注册时远超 5%（同一张表"窄、全部"一行的同一次运行之比：七份以 record 为基的代数库 39% 至 55%，HOL-Analysis 与 Echelon_Form 约 8%；不含登记）：那是自动注册本身的代价，写在块里也要付，归 TAT 那一项定。
       concept 移植到第一个真实的库上之后含登记再量一次；超过 5% 时报作者。登记的单价随 B 区"副本登记时拆不拆、激活不激活"的决定变。
     - 原型（cslh19 上，concept B1 的 reasoner 移植 2026-12-03 09:04 的冻结）：35 个目标里只有通用规则与各实例自己的 fact 时证不出、登记了副本就证得出的 28 个，本来就证得出的 7 个（`result_main1.txt` 第 129 行）。
     不继承的话，体内实例处做出的行到了宿主的实例上不再受那一次检查，作者禁止的那种副本（带前提、左边看不出是哪个实例）会被声明成 simp 规则。
