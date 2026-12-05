@@ -710,6 +710,20 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
        有登记的前提每一条都取得到存好的结果（`using h g by simp` 里 `h`、`g` 都取）。
        【2026-12-03 复审的 A-1：第一次改成了"交一条、加一条"，那样只有第一条取得到，其余每次重拆，正是做缓存要去掉的那种重复；
        第一次评审的裁决里"simp 自己的运行也一样"那句是错的，裁判收回了。改了，已提交；测试钉着两条前提都取到。】
+     - **`c4596d2` 里这一处有过一个毛病，修了，已提交**（`contrib/concept` `6d3c248`，2026-12-05；作者当天 01:36:25 UTC 对这次提交：「1. 批准」）
+       【concept B1 2026-12-04 跑出来的，`ai-artifacts/concept_B_prototype/port/quant_probe/`，不提交；
+       concept B2 读了输出，当天告诉了作者】：最后剩下的子目标的前提带量词时，simp 不再从它证出 concept fact。
+       规则 `mon M ⟹ grp (units M)` 之下，`(⋀x. mon (f x)) ⟹ grp (units (f a))` 与 `(⋀i. mon (f i)) ⟹ grp (dprod I (λi. units (f i)))`
+       在这次改动之前由 `simp` 证出，现在留着不动；不带量词的 `mon (f a) ⟹ grp (units (f a))` 前后都证出；方法 `concept_fact` 前后都证得出这些。
+       量词之下还带前提的（`(⋀x. P x ⟹ mon (f x)) ⟹ P a ⟹ grp (units (f a))`）改动之前是 simp 抛异常 `assume: variables`，现在是留着不动。
+       是"照 simp 假设前提的办法假设"这一处改动（上一条）带来的，两次评审都没有查出，测试里没有带量词的前提。
+       要的结果：方法证得出的，simp 从带量词的前提也证得出，并且从不抛异常；上一条的三点（包自己的化简之内不拆、取缓存、每条前提都取到）照留。
+       原因与修法【concept B1 2026-12-04 用实验找到的，报告 `port/quant_probe/REPORT.md`；评审过，`ai-artifacts/concept_B_code_review_2026-12-04e/ruling.md`】：
+       solver 交过去的是子目标的前提化成 HHF 范式之后的样子，外层的量词成了 schematic 变量（`mon (f ?x)`，假设是 `⋀x. mon (f x)`）；
+       simplifier 只把"陈述自己的假设"的定理算作假设下来的前提，这样的定理不算，于是处理器写下的东西的 mask 不成立，搜索一条前提也读不到。
+       改动之前同样的定理走另一条路：前提不带自己的前提时证得出，带的时候抛异常。修法：两条路（solver 的与方法的）都交"照原样假设下来的前提"（`A ⊢ A`），
+       用同一个值；处理器与"照 simp 假设"那一步不动。方法与 solver 假设前提的两种做法不并成一种：方法是在一个上下文里不带 mask 地把前提逐条拆开，
+       后一条成形时看得见前一条，有的目标靠这个才证得出。simp 自己在运行中假设的带量词的前提没有这个毛病（跑过）。
      - 随之变了的两处行为【concept B1 报的；concept B2 2026-12-03 告诉了作者第一处】：`simp only:` 之下处理器 `concept` 不在，这个 solver 不再拆前提
        （前提自己就是那条 concept fact 时照样证掉；丢的是要从前提里拆出东西才证得出的目标）；
        带 schematic 变量的前提也假设下来（那里它已被 `Subgoal.FOCUS_PREMS` 固定）。

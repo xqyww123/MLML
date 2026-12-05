@@ -882,8 +882,8 @@ end
   `site` 说它是专题文件第 4A.3 节的表里哪一种调用处，上限与记不记东西随它定
   （`In_Context` 照 `concept_extraction_limit`、记在上下文里；`Internal_Call` 只走第一遍、调用结束就丢；`Host_Premise` 上限是写死的 50、什么都不记；`Theory_Level` 不设上限）；
   第三个参数的每一项是一条进来的 fact（2026-11-25 之前还连同它的名字表达式；条目不存名字之后只是 `thm list`）。停机的设计（计数、轮与遍、检查、集合、被上限拦下的工作、调大上限后重拆）都在它里面，不进签名。
-- **`[concept_intro]` 的登记**【提案】在下层内部。`context … begin … end` 里各层上的作用照 2026-11-24 的探针（`ai-artifacts/concept_unary_B_probes/attr_levels/RESULT.md`，不提交）：
-  `Context.Proof ctxt` 而 `Variable.is_body ctxt` 与 `Proof_Context.is_stmt ctxt` 都为假时是声明在某一层上的作用，什么都不做，靠 `Context.Theory` 的那一次；
+- **`[concept_intro]` 的登记**【提案】在下层内部。`context … begin … end` 里各个 level 上的作用照 2026-11-24 的探针（`ai-artifacts/concept_unary_B_probes/attr_levels/RESULT.md`，不提交）：
+  `Context.Proof ctxt` 而 `Variable.is_body ctxt` 与 `Proof_Context.is_stmt ctxt` 都为假时是声明在 local theory 的某个 level 上的作用，什么都不做，靠 `Context.Theory` 的那一次；
   有一个为真时（证明里登记、写在假设上的 attribute）照专题文件第 4A.3 节"在证明里登记"做。stock 的 locale 里的声明要到 interpretation 才登记，是已知的限制。
 - **`add_system_entries`、`instance_entries`**【提案】：concept E 的副本与 concept C 声明实例时的条目经它们进表；激活列表按 concept 名存在下层的 theory 数据里，挂在 `Concept_Package.Declared` 上算。
   【2026-11-27：`instance_entries`、类型 `system_entry` 与这里的 `add_system_entries` 撤回，换成
@@ -1163,7 +1163,7 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
     【2026-11-23 改。依据：concept A1 同日 02:2x UTC 的来信，与它的 `CONCEPT_BLOCK_NOTES_PLAN.md` 第 3 节（第 2 步、末尾"规则上的 `consumes` 计数"）；concept B 读了那几段，没有跑】：
     - concept A1 存一条定理时，`consumes`、`case_names`、`cases pred:`、`induct set:` 这类 attribute 留到定理导出之后才作用。
       那时 `C ?S` 已经在最前面，上面"存下的数在 attribute 作用的那一刻就定成绝对的"那一点的换算（`position_consumes`、`put_consumes`）把它算了进去。
-    - 带名字的 fact 上的计数、Induct 的表里那一份上的计数，theory 里的与块的每一层的，都是这样来的，不用另做任何事。
+    - 带名字的 fact 上的计数、Induct 的表里那一份上的计数，theory 里的与 local theory 每个 level 上的，都是这样来的，不用另做任何事。
     - 例：块里 `lemma cased [case_names one, consumes 1]`，全局形式的第一条前提是 `mono ?S`；`consumes 1` 存成 2，就是 `mono ?S` 与规则自己的第一条前提。
     - 例：块里定义的 inductive 谓词，包写的是相对计数；它在全局形式 `mono ?S ⟹ mono.ev ?a ⟹ … ⟹ ?P` 上换算成 2，就是 `mono ?S` 与主前提。
   - 导出时要调计数的只有一处，在 concept A1 那边：定理在导出之前**已经带着**的 `consumes` 标签。
@@ -1541,7 +1541,7 @@ Cannot declare a concept_extraction rule inside a proof context
 ```
 
 - 证明里的声明（`note r [concept_extraction]`）与写在语句的假设上的（`lemma assumes r [concept_extraction]: "…"`）都报这一句；规则只存在 theory 的数据里（专题文件第 4 节）。
-- theory 里的声明照常，包括 concept 的块与 `context … begin … end` 里的（那时各层上的作用什么都不做，靠 theory 的那一次）。
+- theory 里的声明照常，包括 concept 的块与 `context … begin … end` 里的（那时各个 level 上的作用什么都不做，靠 theory 的那一次）。
   stock 的 locale（`locale L … begin`、`context L begin`）里，L 没有 interpretation 时没有 theory 的那一次，声明不生效（专题文件 4A.3 表后那一条末尾的探针结果）。
 - 代码与测试 2026-11-24 08:36 UTC 已改。此前这种声明什么都不做、也不报错。
 
@@ -1554,7 +1554,7 @@ A concept_intro rule⌂ declared inside the locale "L" takes effect only where t
 A concept_extraction rule⌂ declared inside the locale "L" takes effect only where the locale is interpreted
 ```
 
-- `⌂` 是声明所在的位置，`"L"` 填 locale 的名字。每条规则只报一次：块里嵌着 `context begin` 时各层上的作用不重复报；
+- `⌂` 是声明所在的位置，`"L"` 填 locale 的名字。每条规则只报一次：块里嵌着 `context begin` 时各个 level 上的作用不重复报；
   L 存着的声明在别的 locale 里被激活时（`sublocale M ⊆ L`、`context M begin` 里的 `interpretation L`）也不再报。
   一个 fact 含几条定理时，每条定理是一条规则，各报一句。
 - 声明本身没有错：之后的 interpretation 会执行存着的声明，那时规则才登记、才受检查。所以不报错，strict mode 下也是 warning。

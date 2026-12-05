@@ -398,7 +398,9 @@ concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 f
 （"会改写的常量"照 selector Simpset 本身判：往里加等式的那一个函数记下各条等式左边的常量；2026-12-01 16:13:16 UTC 讲给了他）；
 第 2 件是为此先量；第 3 件在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
 **最终由新的类型层上量到的时间定**【作者 2026-12-02 08:06:16 UTC 直接对 concept B1：「等新类型层出来用时间定」；原话与它答的那一问在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
-在那之前，下面的方向与迭代小组在它上面的结果都是候选；已经量到的数出自有 record extension 的实现，不作依据。
+**量过了，他定了：第 1 件一定做，怎样做先研究、单独写成计划、走方案评审、再实现**【作者 2026-12-05 02:39:42 UTC；
+原话在 `CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 7 节"还没有定的"第 1 项，量到的数在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
+新的计划写出来之前，下面的方向与迭代小组在它上面的结果都是候选；早先量到的数出自有 record extension 的实现，不作依据。
 - 依据：他的原则"尽量少用 concept extraction"（那份文件 3.5）；做法出自 `ai-artifacts/concept_less_extraction_2026-12-01/report.md` 2.1（不提交）。
 - 方向：声明 concept 时，列表的每一条条目登记成 intro table 里一条倒着用的规则，登记一次；别的已登记的规则照字面够得着的条目、与作不了规则的条目除外
   （结构项的头是 schematic 变量的，或结论里没有 `?S` 的：这两种照旧每次激活）。每次激活，每一处：条目与结构项里都没有 selector Simpset 会改写的常量时，
@@ -576,16 +578,16 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       临时上下文里别的东西都不导出：第一阶段从结论拆出的宿主的 fact、子句的 fact，它们的激活结果。它们只用来在化简时关掉带 `concept` 条件的条件。
     - 不带前提的 fact 怎样算【concept B 定，实现上的选择；复审没有单独跑它；交下一轮复审】：两个阶段都返回之后，取这次拆放进临时上下文的 intro table 的条目；把固定的变量放回成 schematic 变量。
       临时上下文从 theory 另建时，它的上下文部分开始是空的，拆完之后的上下文部分就是这次拆放进去的全部。
-      临时上下文若是由某一层的上下文建出来的（第 4A.3 节表后"attribute 在 local theory 各层上的作用"里探针不通过的那一种），
+      临时上下文若是由某个 level 的上下文建出来的（第 4A.3 节表后"attribute 在 local theory 的各个 level 上的作用"里探针不通过的那一种），
       上下文部分里本来就有块自己的条目，不能一起导出：要记下拆之前有哪些，只取多出来的。
     - 导出的结果照已有的规矩进 theory 的 intro table：先补强；带前提的做声明时的判断、定标记；`CONCEPT_FACT_SEARCH_PLAN.md` 2.1 说的两种不进表的条目丢掉。
     - 上限：在 theory 里登记、导入，2026-11-29 起也到 `concept_extraction_limit` 为止，每条陈述各算；不报错；被停下时在声明处给 warning，每条被停下的陈述一条
       （`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节；作者 2026-11-29 06:21:29 UTC 直接对 concept B1：「按你建议来」。此前是没有上限、不出 warning）。
       在证明里登记（`note … [concept_intro]`）照运行时，每条 fact 各算：带前提的规则仍照这一项在临时上下文里做；
       不带前提的 fact 不走这一项，就在证明的上下文里拆（第 4A.3 节表后"在证明里登记"一条，仍有效）。
-    - 一条命令里 Isabelle 对同一条定理作用这个 attribute 不止一次：partial evaluation 一次，作用到 theory 一次，作用到 local theory 的各层上下文各一次。
+    - 一条命令里 Isabelle 对同一条定理作用这个 attribute 不止一次：partial evaluation 一次，作用到 theory 一次，作用到 local theory 的各个 level 的上下文各一次。
       作用到 theory 的那一次在自己的临时上下文里做上面的事。
-      在各层上下文上的那几次怎样做，2026-11-23 定了做法、等探针：第 4A.3 节表后"attribute 在 local theory 各层上的作用"一条
+      在各个 level 的上下文上的那几次怎样做，2026-11-23 定了做法、等探针：第 4A.3 节表后"attribute 在 local theory 的各个 level 上的作用"一条
       （2026-11-22 这里写的是"每一次都在自己的临时上下文里做，照哪一行的上限没有定"）。
     - **探针**（类型层、搜索、assumption destruction 都有了之后才能做）。比较三种做法存进 theory 的条目：
       - 直接实例化：在 theory 的上下文里把列表实例化、化简，不建临时上下文；
@@ -1933,25 +1935,26 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
     - 带前提的规则在证明里登记：照第 2.2 节"登记时的激活怎样做"，在临时上下文里做，只导出直接算出的激活结果。
       它不进集合，没有封顶的状态；照第 2.2 节"导出什么"，它的后续工作本来就不导出，所以在那里被上限拦下的东西不藏住任何别处要用的工作。
     - 评审指出的问题：03:17 的写法一面说它的封顶与欠着的东西记在上下文里，一面照第 2.2 节在临时上下文里做、临时上下文里别的东西都不导出，两处相抵。
-  - **`context … begin … end` 里用 `[concept_intro]` 时，attribute 在 local theory 各层上的作用**【concept B 定，2026-11-23，评审报告 C7、C9；
+  - **`context … begin … end` 里用 `[concept_intro]` 时，attribute 在 local theory 的各个 level 上的作用**【concept B 定，2026-11-23，评审报告 C7、C9；
     探针 2026-11-24 约 03:45 UTC 做了，取下面的第一种，结果在本条末尾】：
-    - 事实（评审读的 Isabelle 源码，`generic_target.ML`、`local_theory.ML`）：一条 `lemma [concept_intro]` 的 attribute 先作用在背景 theory 上，再在各层的上下文上各作用一次；
-      theory 那一次之后，各层的上下文都被 transfer 到新的 theory 上。
+    - 事实（评审读的 Isabelle 源码，`generic_target.ML`、`local_theory.ML`）：一条 `lemma [concept_intro]` 的 attribute 先作用在背景 theory 上，再在各个 level 的上下文上各作用一次；
+      theory 那一次之后，各个 level 的上下文都被 transfer 到新的 theory 上。
+      （level 是 Isabelle 的词，`Local_Theory.level`：local theory 里叠着的一摞上下文，最底下的 level 1 是 target 的上下文，每嵌套一个不带名字的 `context … begin` 再压一个。）
     - 取哪一种，看探针：
-      - 两件事都成立时，各层上的那几次不拆、不加任何东西，各层通过 theory 数据看到 theory 那一次导出的条目。
-        一次登记只拆一遍，各层与 theory 一定相同，钩子与 attribute 在同一层上谁先谁后的问题也没有了。
-        要成立的两件事：intro table 的 static part 是经上下文的 theory 读的；attribute 分得出"某一层上的作用"与"在证明里登记"
+      - 两件事都成立时，各个 level 上的那几次不拆、不加任何东西，各个 level 通过 theory 数据看到 theory 那一次导出的条目。
+        一次登记只拆一遍，各个 level 与 theory 一定相同，钩子与 attribute 在同一个 level 上谁先谁后的问题也没有了。
+        要成立的两件事：intro table 的 static part 是经上下文的 theory 读的；attribute 分得出"某个 level 上的作用"与"在证明里登记"
         （`Local_Theory.map_contexts` 对别的层关掉 visible，`Attrib.partial_evaluation` 在 `not_really` 下跑；命令所在的那一层分不分得出，不知道）。
-      - 有一件不成立时，各层上的每一次都照 theory 的规矩：不设上限，各在自己的临时上下文里。
-        这时还要定下命令所在的那一层上钩子与 attribute 的先后，免得钩子拆带 hyps 的本地定理时碰到 attribute 刚放的一模一样的表项而少做后续工作。
-    - 不取的读法：把各层上的作用照运行时算（有上限）。临时上下文用完就丢，被上限拦下的工作没有地方记，登记也不会再经过钩子，所以永远没有接着做的时机；
+      - 有一件不成立时，各个 level 上的每一次都照 theory 的规矩：不设上限，各在自己的临时上下文里。
+        这时还要定下命令所在的那个 level 上钩子与 attribute 的先后，免得钩子拆带 hyps 的本地定理时碰到 attribute 刚放的一模一样的表项而少做后续工作。
+    - 不取的读法：把各个 level 上的作用照运行时算（有上限）。临时上下文用完就丢，被上限拦下的工作没有地方记，登记也不会再经过钩子，所以永远没有接着做的时机；
       那一层的表会是截断的，而 theory 里的是全的。它也与作者 13:21 对"theory 里登记规则……不设任何上限"的「按你建议来」相抵。
     - **探针的结果**（2026-11-24 约 03:45 UTC；Isabelle2026 原版，session `HOL`，没有构建；
       理论与结果在 `ai-artifacts/concept_unary_B_probes/attr_levels/`，不提交；后台 agent 做的，concept B 读了它的结果）：
-      - 两件事都成立，所以取第一种：各层上的那几次不拆、不加任何东西，靠 theory 那一次。
-      - 第一件：theory target 里 attribute 先在背景 theory 上作用，之后各层（最里层在内）当场看得到 theory 数据里的东西，后面的命令与块关上之后也看得到。
+      - 两件事都成立，所以取第一种：各个 level 上的那几次不拆、不加任何东西，靠 theory 那一次。
+      - 第一件：theory target 里 attribute 先在背景 theory 上作用，之后各个 level（最上面的在内）当场看得到 theory 数据里的东西，后面的命令与块关上之后也看得到。
       - 第二件：分得出。判据是 `Context.Proof ctxt`，而且 `Variable.is_body ctxt` 与 `Proof_Context.is_stmt ctxt` 都是假。
-        `lemma`、`theorem`、`declare`、`lemmas` 在每一层上两个都是假；证明里的 `note`、`have`、`using`、`from`、method 参数两个都是真；
+        `lemma`、`theorem`、`declare`、`lemmas` 在每个 level 上两个都是假；证明里的 `note`、`have`、`using`、`from`、method 参数两个都是真；
         写在语句的假设上的 attribute（`lemma assumes a [attr]`、`context assumes c [attr]`）是 body 假、stmt 真，没有 theory 的那一次，照"在证明里登记"在那个上下文里做。
       - 已知的边角：stock 的 locale 里（`locale L … begin`、`context L begin`、`lemma (in L)`）的声明，在 L 没有 interpretation 时没有 theory 的那一次，
         所以在 locale 里面不生效，到 interpretation 才登记；块里直接写 `thm foo [concept_intro]` 与最里层的作用分不出，什么都不做。
@@ -2423,7 +2426,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
     2026-11-26 照它改成的文字没有人跑过，见那一条末尾。下面"4A.5 现在的文字本身"一条随之过时。】
   - "把一个实例项拆开得到的东西也数"（4A.3）与随它加的"实例项没有拆的 concept fact"（4A.5）：复审之后才定的。
   - 4A.5 现在的文字本身：复审跑的是它提的改法在模型里的样子，不是这几段文字。
-  - 4A.3 表后"attribute 在 local theory 各层上的作用"靠的两件 Isabelle 的事：2026-11-24 约 03:45 UTC 探了，两件都成立（结果在那一条末尾）；没有测的几种 target 列在那里。
+  - 4A.3 表后"attribute 在 local theory 的各个 level 上的作用"靠的两件 Isabelle 的事：2026-11-24 约 03:45 UTC 探了，两件都成立（结果在那一条末尾）；没有测的几种 target 列在那里。
   - 复审接受了的三处：封顶的定义（4A.4）、不补记集合（4A.5）；原来 (a) 里的那一处随 (a) 删掉而没有了。
     【2026-11-24：封顶的定义改成了"第一种原因对它成立"，与复审接受的那个在一次拆里等价（4A.4）；
     "不补记"2026-11-24 03:2x 一度被合并的第 5 条改掉，第四轮复审查出毛病后改了回来，现在是现行的（4A.5"再并进现在的上下文"第 5 条）。】
@@ -2502,7 +2505,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
   - 判断宿主前提时不看外层上下文运行时的表（4A.3 表后"判断宿主前提用的上下文"一条）。
   - 放到一边的 fact 等到第一遍的各轮都做完才拆（2026-11-23 04:02 UTC 补报，他 04:11 交给 concept B，4A.2）。
   - 评审之后的八条改法（2026-11-23 04:48 UTC 各讲了一两句，他 05:31 UTC 准许写入）：被拦下的那一步记下来接着做；放到一边的 fact 第二遍接着拆时数 1；
-    内部调用直接用较严的检查；一个表项还欠不欠在一次拆结束时一起判；登记不带前提的 fact 时导出什么；attribute 在 local theory 各层上的作用；
+    内部调用直接用较严的检查；一个表项还欠不欠在一次拆结束时一起判；登记不带前提的 fact 时导出什么；attribute 在 local theory 的各个 level 上的作用；
     证明里登记的不带前提的 fact 在证明的上下文里拆；更正"几千条"那几句。
     其中"一个表项还欠不欠在一次拆结束时一起判"复审之后删掉了（4A.5）。
   - 复审之后的改法（2026-11-23 08:2x UTC 讲了三处缺陷的改法与几句更正，他 11:12 UTC 准许写入）：删掉原来的 (a)；接着做的每一项各起一张"拆过的命题"的表；
@@ -2517,7 +2520,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
 
   没有向他讲过的：
   （下面个别条里写着"讲了"的，是 2026-11-24 06:27 UTC 只讲了大意，句子本身他没有看到。）
-  - attribute 在 local theory 各层上的探针结果带来的两处后果（4A.3 表后那一条末尾，2026-11-24 约 03:45 UTC 探的）：
+  - attribute 在 local theory 的各个 level 上的探针结果带来的两处后果（4A.3 表后那一条末尾，2026-11-24 约 03:45 UTC 探的）：
     stock 的 locale 里没有 interpretation 时，`[concept_intro]` 的声明不生效，到 interpretation 才登记；块里写 `thm foo [concept_intro]` 什么都不做。
     （头一处 2026-11-24 13:49 UTC 列进了给他的清单，标的是"只是告诉你"；他没有表态。）
   - 一个节点不通过检查时不出 warning（4A.3；他定的是上限停下工作时不出）。
@@ -2560,7 +2563,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
     `lemma [concept_intro]: "X zp"` 在 theory 里登记，表里有 `X zp` 与激活结果 `group (G0.sub H0)`。
     之后证明里 `assume "X zp"`：碰到一模一样的表项，不再激活；`group (G0.sub H0)` 没有记成欠着的，没有人把它拆开，`group G0` 拿不到。
     没有那条登记、直接 `assume "X zp"` 时却拿得到。
-- 【2026-11-24 办了：探针做了，取第一种，结果写在 4A.3 表后那一条末尾】在 local theory 里或块里登记时，attribute 在各层上下文上各作用一次（`Q03_review_round5.md` 裁定 A 查出的）。
+- 【2026-11-24 办了：探针做了，取第一种，结果写在 4A.3 表后那一条末尾】在 local theory 里或块里登记时，attribute 在各个 level 的上下文上各作用一次（`Q03_review_round5.md` 裁定 A 查出的）。
 - 【2026-11-24 03:41 UTC 批了文案与名字；通道没有定】trace 的文案（`concept_extraction_trace` 印什么）。
   作者：「批准 T1-T7 / 但需要一个 configuration option `concept_extraction_trace` 被打开时才 warn 否则正常情况下没有任何报警」。
   七种消息 T1 至 T7 逐字在 B 区文件 10.1"2026-11-24 批的四样"；配置项的名字随之定了；它关着时一条都不出。

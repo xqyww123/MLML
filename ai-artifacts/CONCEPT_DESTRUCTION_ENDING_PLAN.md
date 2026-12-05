@@ -86,10 +86,13 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 - 走过第一阶段、记为拆完的命题（第 10 节 4A.4）。
 次序是一轮一轮、广度优先，只有一遍（第 10 节 4A.2）。
 
-**数什么：每得到一条 concept fact，数 1 加它的 concept 的激活列表的条数**
-【作者 2026-11-30 直接对 concept B1，13:29:31 UTC 提：「我们能否修改这个 limit 的定义，以往一条 concept fact 会 +1 现在会 + (1 + len(激活列表))，你觉得如何？」；
-16:11:48 UTC：「定 每条 concept fact 数 1 加激活列表长度」】。
-上限的意思因此近于"一条 fact 最多带进来多少东西"。这个数法提交了（`contrib/concept` `96e1a22`，第 11 节）；默认值 300 是暂定的，等新的类型层上量到的时间定（第 4 节）。
+**数什么：每得到一条 concept fact，数 1 加这次激活真正化成形式或存下的项数**
+【作者 2026-12-05 04:26:44 UTC：「赞同计数改成"1 加真正化成形式或存下的项数"，两个默认值不动」；
+它取代他 2026-11-30 16:11:48 UTC 直接对 concept B1 定的「定 每条 concept fact 数 1 加激活列表长度」（13:29:31 UTC 他提的）。
+改的理由：有了标记与闸，带标记的项大多被跳过、不做事，照列表长度数的是没有做的事；宽的结构（164 项的列表数 165 对 41）因此会撞上嵌套的上限 100；
+不带标记的项也要登记成规则（reasoner 计划第 7 节"还没有定的"第 1 项），那时一条 fact 在变量上一项都不处理】。
+上限的意思仍近于"一条 fact 最多带进来多少东西"。两个默认值不动：`concept_extraction_limit` 300，`concept_extraction_limit_in_nested` 100。
+提交了的代码（`contrib/concept` `96e1a22` 起，第 11 节）还是数列表的条数，**照新数法的改动没有做**；下面第 1 条与它的子条写的是提交了的数法，改的时候一并改。
 本文件里出自代价表的条数（151、149 等）是此前的数法下量的，要重量【concept B1】；时间是同一批测量里的。
 计数在这几处加：
 1. 由某一步得到的一条 concept fact（一批规则的产物、拆实例项的产物、后续工作的产物、向前用的规则的产物）：加 1，再加它的 concept 的激活列表的条数。
@@ -538,8 +541,11 @@ concept extraction stopped a loop of rules after one round: repeated, the round 
 「建议 ...prove the ones you need with the attribute extract_concepts／你觉得如何？」】：
 
 ```
-concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing; prove the ones you need with the attribute extract_concepts
+concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing. Please prove the ones you need with the attribute extract_concepts
 ```
+
+【分号改句号、句首加 `Please`：作者 2026-12-05 05:24:06 UTC 对 concept B2 列的四句「可以，四句照右边改」，出自他 05:18:55 UTC 在会话 concept D 里定的规则
+"叫用户去做什么的那句以 Please 开头"（公共文件第 10 节）。代码里还是旧的一句，没有改；本节下面重复这一行的地方照这里】
 
 - 行尾说的是 attribute 而不是 `have`：`auto_concept_extraction` 默认关（他 15:16:15 UTC 定的），
   关着时手写的 Isar 里普通的 `have` 的结果不进表（`CONCEPT_FACT_ENTRY_PLAN.md` 1.3）；attribute 在证明里与 theory 层的定理上都管用，不看选项。
@@ -679,7 +685,7 @@ trace 的 T4 至 T7（2026-11-24 03:41 批的）照旧在 trace 下，T7 的第�
 - **4A.3 数什么**：数法由本文件第 2、3 节取代，"不设上限的各处"由第 4 节取代。留着的：
   - "一条 fact"指什么（本文件第 2 节开头已写）。
   - 表后的"在证明里登记"（不带前提的 fact 就在证明的上下文里拆；带前提的规则在临时上下文里做）。
-  - 表后的"`context … begin … end` 里用 `[concept_intro]` 时 attribute 在 local theory 各层上的作用"（各层什么都不做，theory 那一步做全部）。
+  - 表后的"`context … begin … end` 里用 `[concept_intro]` 时 attribute 在 local theory 的各个 level 上的作用"（各个 level 上什么都不做，theory 那一步做全部）。
   - 表后的"判断宿主前提的上限"与"判断宿主前提用的上下文"各条（常数 50；它自己的集合与表；判完就丢）。
 - **4A.4 走过第一阶段的命题的集合**（哪些命题记为拆完、封顶的 fact 怎样记、再来时怎样）：留着。改的：
   - 三种"没有拆完"的原因里，第 2 种（没有通过检查的节点）没有了；第 1、3 种留着。扣一条规则不让任何东西封顶（5.4）。
