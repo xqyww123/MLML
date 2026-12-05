@@ -941,7 +941,10 @@ of_concept⌂ can be used without a proposition only inside a concept or inside 
 - 证 `P` 那一步的报错（完全证不出；到了上限而一个方案都没找到；`P` 的结论不是 concept fact）与收集别的方案被打断时的 warning：
   都由 B 区的入口 `prove_proposition` 出，与 `[[concept_fact "P"]]` 相同，情形与文案以 B 区文件 7.1 与 10.1 为准（上限现在是目标数的上限，原来的 Config 选项已删除）。证到只剩条件时不报错（5.3"`of_concept` 的细节"第 1 步）。
 - 规则的第一条 concept 前提用这条 fact 填不上（规则的 concept 不是这条 fact 的 concept 或它的祖先；或者 `r` 根本没有 concept 前提）：这是 xOF 填前提那一步的报错，归 A 区措辞。
-  A 区没有时可以用下面两块草稿（讨论小组拟的，作者未批）。它们是参数还是 fact 名时拟的，用之前要照项的写法改；没有名字的规则用它的陈述代替名字的那种变体（`Q10_synthesis.md` 第 6 节）没有收进来。
+  谁在什么情形报【concept A1 与 concept E 2026-12-05 商定；文案由 concept A1 拟、报作者批】：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
+  登记在 `Concept.Fill_Premise` 上的函数直接报 A 区的这一句；其余情形（前提的谓词是变量、前提不是 concept fact、fact 带前提等）它不报，照 `OF` 原样填、报错也照 `OF` 的。
+  `r[of_concept "P"]` 直接调填前提的那一步，填不上时报同一句，用 A 区给的同一个报错的函数。
+  下面两块草稿是讨论小组拟的，作者未批，concept A1 拿它们作底。它们是参数还是 fact 名时拟的，用之前要照项的写法改；没有名字的规则用它的陈述代替名字的那种变体（`Q10_synthesis.md` 第 6 节）没有收进来。
 - concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]` 的报错：已批，在 10.1。
 
 这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。`⌂` 指用户写的那个参数。
@@ -1038,7 +1041,8 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 第一版要等别的会话交的代码（除注明的之外形状都已商定，写在 5.3 各处）：
 - concept A1：`Concept_Package.Noted`、`header_assumes`；`Concept_Type.selector_simpset_init`；带 simpset 的 `selector_simplify` 与块里 note 改写 attribute 参数里的项（在它的副本里，未提交）。
   header 行要的两样：读包替 header 假设加的 simp 规则的入口 `Concept_Package.header_rules`（5.3"导入带来什么"），
-  与"判据"里对 header 行的副本多做的那一次判断，`Concept_Package.about_structure: thm -> bool`（包里判 header 假设的那个局部函数原样导出，E 区不另抄一份）【concept A1 2026-12-05 定的名字】。
+  与"判据"里对 header 行的副本多做的那一次判断，`Concept_Package.left_shows_instance: thm -> bool`，参数是副本（照"判据"里 header 行那一条的写法判；concept A1 写在包里判 header 假设的 `about_structure` 旁边，E 区不另抄一份）
+  【concept A1 2026-12-05 定的名字；`about_structure` 本身判的是另一件事（只认一条前提、整个结构项出现在结论里），不导出】。
 - concept C：`Concept_Instance.Declared`（在它的工作拷贝里，测试通过，未提交）。
 - 填第一条 concept 前提的那一步：concept E 已写，`Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的位置、规则、fact），
   2026-12-05 以 diff 交 concept A1（`concept_E_import/fill/fill_step.diff`，13 例测试在 cslh19 上通过），等它并入。
