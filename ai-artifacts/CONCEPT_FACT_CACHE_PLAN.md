@@ -292,7 +292,7 @@
 - 一次调用内部仍有并排的上下文：化简器走进 `A ⟹ B` 的 `B` 时多一条局部前提 `A`，在那里起的嵌套的搜索可以用 `A`；它证出的事实只在有 `A` 的地方成立。
 - 一次搜索从头到尾在同一个上下文里跑，它的局部前提是固定的一组：`Raw_Simplifier.prems_of` 给出的前提里"假设了自己的命题"的那些（与 `Raw_Simplifier.simproc_can_use_thm` 认的是同一类）。
   搜索进门时取这一组的命题，它解出的每个目标都带着这一组记进表。
-  第 9 节起这一组是：入口用 `Concept_Search.with_premises` 交来的前提，再加 `Simplifier.assumed_prems` 给出的那些（代码 `local_prems_of`，9.2）。
+  第 9 节起这一组是：入口用 `Concept_Search.with_premises` 交来的前提，再加 `Simplifier.assumed_prems` 给出的那些（代码 `local_prem_thms`，9.2）。
 - 取用：当前这次搜索的局部前提包含表里那一条记的各条（按 `aconv` 比）时才取。局部前提多了不妨事，少了不行。
 - 为什么这样查是对的：一次搜索里建出的每个定理，它的假设只可能来自三处——Isar 上下文的假设（整次调用不变）；这次搜索进门时已有的局部前提；化简途中更深处临时假设的前提。
   第三处在化简器离开那个位置时已经消掉；在更深处起的嵌套的搜索有它自己（更多）的一组局部前提，记的是那一组。
@@ -723,7 +723,7 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
     原因（实测，`Hypotheses_Test.thy` 的 "T7, diagnostic"，`hypotheses_test.out` 第 59–62 行）：前提既在子目标里、又在化简器的前提清单里时，
     `asm_full_simp_tac` 化简子目标的前提 `x = y`，算术的 simproc（`fast_arith_nat`）用清单里的那一份把它证成 `True`，它就不再成为改写规则，
     条件 `cP x` 留成 `cP y ⟹ cP x`；不在清单里时消掉。
-- 【实现】一个在化简里面起的搜索，它的局部前提（代码 `local_prems_of`）是两部分，按这个次序：上下文里 `with_premises` 放下的前提；那次化简已经假设的前提（`Simplifier.assumed_prems`）。
+- 【实现】一个在化简里面起的搜索，它的局部前提（代码 `local_prem_thms`）是两部分，按这个次序：上下文里 `with_premises` 放下的前提；那次化简已经假设的前提（`Simplifier.assumed_prems`）。
   - selector Simpset 里起的搜索：`with_premises` 放下的前提留在搜索的上下文里，所以它看得到
     （`Closing_Test.thy` 的 "a search that the selector Simpset starts has the premises in force at the entrance"）。
   - solver 的运行里起的搜索：solver 的上下文去掉了 `with_premises` 放下的前提（它们已是子目标的前提，化简器从子目标假设它们，不去掉就读两遍），
@@ -818,7 +818,7 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
 - 这一批里那张表还在，进表多了一个条件：一个不留条件解出的目标，只有它那里成立的假设都在局部前提里时才进表（3.1）。
   原因：它的解法里消掉的条件的定理可能以前提的假设为前提，这样的定理离开那条前提就不成立。
 - 纯缓存要知道的：
-  - 局部前提（代码 `local_prems_of`）按**列表**比：现成的 solver 按次序读子目标的前提。
+  - 局部前提（代码 `local_prem_thms`）按**列表**比：现成的 solver 按次序读子目标的前提。
   - 局部前提不全在化简器的前提里：入口用 `with_premises` 放下的那些在一个单独的槽（`Premises`）里，不在 `Simplifier.prems_of` 里。
     `WITH_CONCEPT_CACHE_PLAN.md` 第四版文首"新一批"第三条、4.2 第 3 项、4.3 第 3 项按"加进 simplifier 手里的前提"写的地方要照此改（已告诉会话 concept fact cache）。
   - 一次调用的 `closing = {solver, bound}`：solver 按 `Simplifier.eq_solver` 比，`bound` 比数值；嵌套的搜索用最外面那次的。
@@ -832,7 +832,7 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
   - 键 `key_term`；`served` 与 `uses`；每次搜索造了多少个键的计数（只给测试看）。
   - `closing = {solver, bound}` 与现成的值；`Solver_Context`（告诉现成的 solver 子目标的前几条前提是成立的假设、哪份 simpset 不带 fact 的规则）；
     `with_facts_in_hand`、`call_simpset`（每次调用一份 simpset；2026-12-03 之前是两份，多的那一份加了 fact 的规则 `F ≡ True`，随那些规则一起去掉了）。
-  - `Premises`、`with_premises`、`local_prems_of`；`solver_context_of`、`run_solver`；消条件的记录 `simplified`（键是条数与子目标）；`closing_marks`；入口查深度上限。
+  - `Premises`、`with_premises`、`local_prem_thms`；`solver_context_of`、`run_solver`；消条件的记录 `simplified`（键是条数与子目标）；`closing_marks`；入口查深度上限。
 - 类型层（`concept_type.ML`，concept A1）：`in_selector_simp` 改名 `in_package_simp`（selector Simpset 的运行里与消条件里都为真）；
   `with_restoring`（没有交回结果时放回登记过的状态，`bounded` 与 `run_solver` 共用）；`put_closing_simpset`；
   消条件用的 simpset 不再删掉包自己的 simproc 与 mksimps handler（`add_simproc`、`add_mksimps_handler` 与它们的登记都去掉）。
@@ -844,7 +844,7 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
 - 9.8 的工作量上限加的：
   - 内核：数用户规则的那一处、一步里的 `user`、`user_rule` 都删掉；失败只剩 `No_Plan` 与 `Stopped`。
   - 搜索：`Goal_Count`；选项 `goal_limit`、`condition_solver_goal_limit`；`tell` 里数目标；`run_solver` 给每次运行开目标数的计数器，结果是"给了什么"或"到了哪个上限"；
-    消条件结果的记录 `datatype memo`；`out_of_goals`、`unless_stopped`；`close_joined` 接住 `STOP`；`search_with_counts` 交回 `{keys, goals}`；
+    消条件结果的记录 `datatype memo`；`out_of_goals`、`unless_stopped`；`close_literal` 接住 `STOP`；`search_with_counts` 交回 `{keys, goals}`；
     `rewriting_and_lookup` 的步数上限成了参数；只查的 solver 用 `solve_tac`。
   - 类型层：选项 `selector_simp_step_limit`、`condition_solver_step_limit`（原先的两个常量）；`with_restoring` 多收一个判断"结果是不是到了上限"的函数；标志 `making_form`。
   - concept B1 的两个文件（由 concept A1 改，concept B1 看过 diff 并跑了它的测试）：intro table 的失败是 `No_Plan`、`Stopped`、`Not_Concept_Goal`，消条件用的 simpset 的缓存删掉；
@@ -873,7 +873,7 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
   - 整次调用的计数器到了：最外面的搜索停下。已有走完的方案时交回它（收集并列的方案被打断）；没有时以"被上限停下"失败。
   - 嵌套的搜索：外面有一个计数器已经到了上限时，它不交回任何值。
   - "停没停"从计数器读（`out_of_goals`），不靠异常一路传到最外面：solver 或用户的 simproc 可能把异常吞掉。
-    搜索有了结果之后消合并出来的条件时碰到的 `STOP`，也当作"这个条件没消掉"接住（`close_joined`）。
+    搜索结束处关条件时（`close_literal`；在那里关哪些条件，见 `CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 11 节第 2 项）碰到的 `STOP`，也当作"这个条件没消掉"接住。
 - **深度上限、嵌套的搜索在入口的检查、队列的次序都不变**【作者 02:57:12】：`concept_fact_max_search_distance` 仍是 100。
   实测（`concept_A_prototype/depth_probe/depth_probe.out`）：一条绕圈的无条件规则在深度上限处死掉，搜索随后找到带条件的解法。
   队列按（生效距离，带条件的步数，规则数，先后）取，不带条件的分支总在前；只有目标数的上限时那条圈会把额度用光。
@@ -1298,10 +1298,16 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
     - **由代码评审提出、对他批过的话的两处偏离**：
       - 包自己用用户的 simpset 做 form 的地方（`Concept_Type.making_form` 成立处），unsafe solver `concept_fact` 不接结论带 schematic variable 的目标，与 `concept_condition` 同一条规矩
         （`concept_B_code_review_2026-12-03b/rereview_ruling.md` 第 3 节）：form 是查找表的键，不能随"挑了哪条 concept fact"而变。它把他 12:55:34 的「始终实例化」收窄到用户自己的化简
-        【已定，作者 2026-12-05 06:51:18 UTC 对 concept A1：「好的，同意」】。实现在 concept B1 的 `concept_fact.ML`（solver），还没有做。
-      - 【还等作者定】新结构对同一个 form 只留一种写法，先进来的那一种（定稿 3.4 写的是每条 fact 都留它进来时的定理）：拆 fact 的代码按 form 认一条 fact，form 已经记过的就跳过，第二种写法到不了新结构。
-        后果：同一个 form 的两种写法先后进来、先进来的是 form 的那种写法、而旁边的子目标要的是另一种写法时，给得出的 instantiation 随 fact 进来的先后而不同。
-        裁定（`concept_B_code_review_2026-12-03c/ruling.md` I1:I-6）：不改代码（要改就得在拆 fact 的代码里另开一处写入），把 3.4 的话放宽成"每个 form 一种写法，先进来的那一种"。
+        【已定，作者 2026-12-05 06:51:18 UTC 对 concept A1：「好的，同意」】。实现在 concept B1 的 `concept_fact.ML`（solver）：已并入 `contrib/concept` `c45fdec`。
+      - **新结构对同一个 form 只留一种写法，先进来的那一种：修**【已定，作者 2026-12-05 09:35:04 UTC 对 concept A1：「那就修吧」；先前代码评审的裁定"不改、放宽 3.4"作废】。
+        问题：拆 fact 的代码按 form 认一条 fact，form 已经记过的就跳过，后来的写法到不了新结构；给得出的值随 fact 进来的先后、随库里的规则而不同（例：已知 `cgrp (center G)`，先给 `grp (sub G (mon.carrier (grp.mon G)))` 再给 `grp (sub G (okcore G))`，
+        目标 `grp (sub ?X (okcore ?X))` 找不到 `?X`；先后反过来就找得到）。用户只说一遍也会丢（包先记过这个 form、或伴随 fact 取代了用户的 fact），合取式的一部分、拆解推出的 fact 也会丢。
+        修法（Opus 小组裁定 `ai-artifacts/concept_one_writing_per_form_2026-12-05/final.md` 第 3 节）：新结构的一行只给一个定理，键是（form，这一行给的定理）；记一条 fact 先记 form 那一行，写法与 form 不同再记写法那一行，所以写法总在它的 form 前面；
+        拆解看到一条 concept fact 时，在决定拆还是跳过之前就记（`destruct_fact` 的 `leaf_of` 之后、`visit_fact` 第一行），`add_contextual` 只记 form；`registration` 的 `written` 字段和它的传递去掉，`context_facts` 给定理表。
+        先前评审接受的偏离"新结构由 `add_contextual` 写"随之变成"由 `add_context_fact` 写，在拆解看到 concept fact 处和条目进入 contextual part 处调用"。
+        落地前实测 concept extraction 的时间（裁定第 7 节 M1，大多数 fact 被跳过的那条路上）；测试裁定第 7 节的 11 例。实现：concept B1（它的 `concept_reasoner.ML`、`concept_fact.ML`），排在闸与计数落地之后、写在那棵树上（两处都改 `put_strengthened` 和试放进表的那一步）。
+        定稿 3.4、3.8 的文字已改：3.4 写进这个决定（新结构在哪些地方写入、先记 form 再记写法）；3.8 加一个例外：一条让 selector 化简的条件证得出来的规则或 instance，
+        会改变已有 fact 的 form，新的 form 可能多给出一个值，排在已有的值后面【作者 2026-12-05 10:43:51 UTC 对 concept A1：「可以」】。
     - `concept_package.ML`（concept A1；已写，`noext68.log`、`search67.log` 通过）：`along_parent_edges`（一条 concept fact 沿 parent 边给得出的各条 fact，连同走过的步；
       `given_along_parent_edges` 改建在它上面，结果不变）；`by_steps`（把一条定理沿这些步带过去）；
       `concepts_given`（一个 concept 的 fact 沿 parent 边给得出哪些 concept 的 fact；按 concept 取候选时用，不相干的 concept 的 fact 不花时间）。

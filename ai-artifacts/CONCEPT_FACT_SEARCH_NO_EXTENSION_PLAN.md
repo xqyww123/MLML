@@ -600,13 +600,31 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
      wrapper 之下只有一个解法时（规则 `wkw_at`、`wke_p`）反过来：前提照规则写时关掉；照显示的样子写时留下，而且留下的条件与前提一字不差（这种条件只在读的时候照规则的写法试过）。
      规矩：wrapper 之下的条件，用户的前提照规则写、照显示的样子写，都关得掉。
      做法交 concept A1 定，不再找作者确认【作者 2026-12-05 06:41:17 UTC 对 concept A1：「wrapper 这边之后不再需要找我来确认。你现在已有的新方案我已经能接受，如果有更好的话，你自行确认/验证后就可以采纳了」】。
-     先写的做法（把条件换回规则的写法再关一次；副本 `concept_A_prototype/noext_wrapper_fix/`）经短评审（`ai-artifacts/concept_search_wrapper_writings_review_2026-12-04/ruling.md` R1–R3）查出三处毛病：
-     带 schematic variable 时 `Thm.assume` 抛异常；记"规则怎么写"的表会串；进不到"或"的里面。不用它。
-     现在的做法（作者接受的"新方案"；原型 `concept_A_prototype/noext_wrapper_prems/`）：搜索结束、关条件的那一处（`close_joined`），一个站在 wrapper 下或连接几个解法的条件第一次关不掉时，
-     把用户在手的前提里 form 与写法不同的那几条的 form 也放进去再关一次，用完再把它们消掉。评审列的 20 个例子都关得掉。
-     逐例代价（同一进程 A/B，`concept_A_prototype/wtime_ab/`，每例 60 轮取中位数，跑两次相差几个百分点以内）：比先写的做法，没有前提时 −6%，前提写法与 form 不同但给不出条件时（最坏）+17%，两种都关得掉的几例 0% 到 +16%；
-     比已提交的代码，最坏 +36%；每次调用 1.4–8 毫秒，增量至多约 1.8 毫秒。
-     Opus 设计小组在找更好的做法（`ai-artifacts/concept_wrapper_writings_design_2026-12-05/`）；它的结果经 concept A1 验证后采用更好的，否则用现在的做法。都没有并入。
+     做法（concept A1 采用 Opus 设计小组的设计 `ai-artifacts/concept_wrapper_writings_design_2026-12-05/final.md`，去掉了其中两处数目标的检查，见下）：
+     在搜索结束、关条件的那一处（`close_literal`）。一个条件，若还没有哪次 run 照它显示的样子试过，就在这里关：连接几个解法的条件都算；
+     不连接解法的条件，只在它的 wrapper 的假设照显示的样子、在读它的地方不在手时算（`run_as_shown`）。
+     第一次 run：条件照显示的样子，前提照用户写的样子，和已提交的代码一字不差。
+     关不掉，而且搜索结果里有照 form 显示、与规则写法不同的东西（`shows_otherwise`），而且某条前提的 form 与它的写法不同：再 run 一次，这次前提换成它们的 form（换掉，不是加在旁边）；
+     关掉的定理经各条前提到 form 的定理，还原回"在用户原来的前提之下"（`from_forms`，不用 `Thm.assume`）。前提的 form 每次搜索至多做一次（`prems_in_form`）。
+     两次都关不掉时，trace 报第一次碰到的界，没碰到才报第二次的；读到条件时照规则写法再试一次的那一处（4.11）用同一条规矩（`merge_options`）。
+     第一次 run 的子目标与已提交的代码一字不差。小组为省时间加的两处数目标检查去掉了：按评审 R6，数目标数到上限之后的 run 只会以 STOP 结束、不改结果；`close_subgoal` 的记录里已经关掉的子目标，上限之后照样关得掉，检查反而会把它扔掉。
+     「结束处关掉的不比已提交的代码少」有一处例外：结束处新做的事（不连接解法的条件的 run、做前提的 form、第二次 run）和已提交的 run 数同一个数目标计数；新做的事若把计数用到上限，排在后面的已提交 run 以 STOP 结束，它的条件留给用户。这时这次调用照常警告数目标到了上限（cut_short）。
+     上界：只有一次调用最外面的搜索在结束处关条件。这样的搜索里，前提的 form 至多做一次：每条在手的前提一次 `hyp_simp`，只在结束处第一次 run 关不掉、而结果又有照 form 显示的东西之后做；
+     每次是 `may_rewrite` 说不必时的一次遍历，否则在 `concept_selector_simp_step_limit` 之内跑一次 selector Simpset，它起的搜索数这次调用的数目标。每个条件至多跑两次这次调用的 solver，各在一次 closing 的界内，前提条数都与在手的一样多。
+     不用的两种做法：先写的那种（把条件换回规则的写法再关；`concept_A_prototype/noext_wrapper_fix/`）带 schematic variable 时 `Thm.assume` 抛异常、记写法的表会串、进不到"或"里面；
+     "一次 run 里两种写法的前提都放进去"：前提都关不掉条件时省掉一整次 run，在手的前提一条时快约 5 个百分点，六条时快约 25 个百分点（经方法约 30 个百分点）；靠 form 关掉的几例快约 10 个百分点；
+     但第一次就关得掉、旁边又有一条 form 不同的前提时慢约 10 个百分点，而且它不保证"不比已提交的代码关掉的少"：form 当作前提进了化简会先改写条件，用户上下文里的 simp 规则就可能对不上（小组攻击 2 第 3 节、攻击 3 第 1 节）。
+     concept A1 权衡后保留两次 run：这条保证由结构给出（数目标到上限的那一处例外，见上），而代价每一例都不高于作者接受过的做法；复看同意（`ai-artifacts/concept_wrapper_writings_code_review_2026-12-05/rereview.md`）。
+     结果：`Wrapper_Cases_Test` 的 20 个例子（由原探针改成的测试）与作者接受的做法（`concept_A_prototype/noext_wrapper_prems/`）一样；规则自己的条件用了显示写法的（`i ∈ mon.carrier (grp.mon G) ∨ wP i`）也关掉了，已提交的代码留给用户。
+     逐例代价（同一进程 A/B，在评审过的代码上只加计时开关，`concept_A_prototype/wtime_ab3/wrapper_reviewed_1.out`、`_2.out`，每例 60 轮取中位数，跑两次）：比已提交的代码，
+     探针里最坏的一类（前提写法与 form 不同但给不出条件）在手的前提一条时 +23% 到 +26%（作者接受的做法 +35% 到 +36%），六条时 +35% 到 +36%（+43% 到 +48%），六条经方法 +33%（+80% 到 +82%）；
+     每一例都不比作者接受的做法慢，超出的只在测量误差之内；wrapper 的假设显示的就是写的样子时 0% 到 +2%（作者接受的做法 +43% 到 +83%）。
+     测试：`Wrapper_Cases_Test`（20 个例子，加四例：只有外层 wrapper 被化简的一个解法；R3 与 wjw2 在改写的 closing 下；一个连接的条件只靠上下文的 simp 规则对显示的样子关掉，旁边有一条 form 不同的前提）
+     与 `Closing_Test` 的 wrapper 各例，定理的假设都由 `C.proved` 查；`Wrapper_Gate_Test`：数每种情形 run 了几次、前提的 form 做了几次（含旁边有一个显示为 True 的条件的一例），
+     四条 trace（结束处：第二次关掉时只见 form、两次都碰界时报第一次、只有第二次碰界时报第二次；读到条件处：只有照规则写法的那次碰界时报它）。
+     评审点名的四个改坏的版本、以及"跳过第一次 run"的版本，各有测试失败（`concept_A_prototype/wmut_a.log` 到 `wmut_e2.log`）。
+     状态：已并入 `contrib/concept` `7111672`（作者 2026-12-05 批准提交与推送）；测试在 `concept_A_prototype/noext_wfinal/`，整个会话通过（`wfinal14.log`）；
+     短复看与复核（`ai-artifacts/concept_wrapper_writings_short_look_2026-12-05/short_look.md`）、代码评审（`ai-artifacts/concept_wrapper_writings_code_review_2026-12-05/ruling.md`，B1 到 B10）与评审后的短复看（同目录 `rereview.md`）的意见都已改。
      条件自己带前提的那一半此前已照"化简后的样子关不掉就照规则写的样子再关一次"修了（4.11）。
 3. 查 fact 的 solver 的一个退化【concept B2 的决定自查 2026-12-03，A26；作者 2026-11-30 02:46:43 UTC「修复它很难吗？至于纠结修不修吗？交给你自决了」，我当时定为到此为止，没有他的规矩认可的理由】：
    假设 `((U ⟹ V) ⟹ S) ⟹ C` 与 `(U ⟹ V) ⟹ S` 在手，条件 `C`：2026-11-29 之前的字面比较关得掉，现在关不掉（solver 在一条路上至多两次把前提当规则用，这里要三次）。
