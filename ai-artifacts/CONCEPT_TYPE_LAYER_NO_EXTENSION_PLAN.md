@@ -93,13 +93,23 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   每个 concept 一个 constructor、嵌套着用【旧计划 3.15，作者 2026-11-24 07:19 委托 concept A1 定】；今天是外层装着 base、越往里越靠后代，现在反过来。
 - **叶子的 accessor**：带名字的叶子是 `C.f`（名字前面是 concept 的名字【作者 2026-11-17】），没有名字的叶子的 accessor 藏起来。accessor 只作用在 `C` 自己的类型上。
 - constructor 与没有名字的叶子的 accessor 照今天放在封死的定义所在的那一段内部名字之下（T:3403-3413 的 `in_extension`；那一段叫什么见第 12 节第 18 项下的注）：
-  本文件写的 `C.constructor` 是省去那一段的简写，旧计划叫它构造常量。所以类型层在 `C.` 之下占的常量名只有带名字的叶子、带 qualifier 的视图与 major parent 的视图
+  本文件写的 `C.constructor` 是省去那一段的简写，旧计划叫它构造常量。所以类型层在 `C.` 之下占的常量名只有带名字的叶子、带 qualifier 的视图、major parent 的视图与合成名（下一条之后）
   （旧计划 3.5 实测的理由：解析不到的名字全名仍占着）。
 - **major parent 的视图**：`C.P`，就是第一个分量的 accessor，`P` 是 major parent 的名字【设计 1.6；作者 2026-11-30 02:24:52 UTC「赞同用 parent 的名字」】。
   major parent 是 refinement 时（`"'a comm_group" + …`），名字用写出来的那个 refinement 的名字，类型是它展开之后的类型。
   major parent 的名字因此不能用作这个 concept 的字段名（设计 5.2）。
   这一条在声明任何常量之前查：`check_declaration` 查字段名时一起查（它已经在声明之前查保留名、重名与沿 major 链继承来的名字，手里有 major parent 的名字），报第 12 节"3.11 的文案"里说的那一句；
   不查的话字段的 accessor 与 major parent 的视图同名，先撞上 Isabelle 自己的 `Duplicate constant declaration`。包里今天的那一处检查（`concept_package.ML:531-544`）只留 `equality` 一种。
+- **合成名**（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1；作者 2026-12-05 批了那份方案，原话在它第 1 节末）：拥有自己类型、有 major parent 的 concept `X`，
+  对它 major 链上从 `X` 起两个及以上视图的每一串，声明 `X.Q` 时同时登记一个 abbreviation，名字是那一串最外层视图 `Y.P` 的名字（`X.P`），右边是那一串视图，一共 d(X) − 1 个。
+  例：`group.semigroup G` 读成 `monoid.semigroup (group.monoid G)`。几个祖先共用一个视图时只有这个视图的名字（不拥有类型的 refinement 不另得名字）。
+  一条链上两个视图的名字相同时（如另一个 theory 里的 `concept monoid`，major 链上还有 HOL-Algebra 的 `monoid`），那个名字不登记合成名，`X` 自己的视图照旧【concept D 定，2026-12-05；不然 `Sign.add_abbrev` 撞上 `Duplicate constant declaration`，concept 声明不了】。
+  哪些链有合成名只在 `composite_chains` 一处算，登记、保留名、字段检查都调它。
+  登记用 `Sign.add_abbrev Print_Mode.internal`：读入时在任何 mode 下都展开，打印时 Isabelle 从不折回，定理里没有它；名字与 `X.Q` 一样在必选的 qualifier `X.` 之下。
+  一串一串往上走用 `major_step`（`up_major_chain`）。每个合成名在常量种类的表里记成 `Composite_Name`，`is_composite_name: theory -> string -> bool` 读它（concept D 要的，D 区读入时展开、打印时认作自己的输出）。
+  `X` 保留的名字是 major parent 的视图与各合成名的名字（`reserved_view_names: theory -> string -> string list`，包的块里定义常量时查）；
+  `check_declaration` 查字段名与 qualifier 时也查这张单子：major parent 的名字照旧报上面那一句，更远的那几个报它的一个变体（第 12 节"3.11 的文案"那一句的变体，文案待作者批，A 区计划 10.2）。
+  打印时印成合成名、读入时先展开，是 D 区的事（那份方案 3.2、3.3）。在副本 `concept_A_prototype/noext_composite_type/` 里，测试 `Composite_Name_Test`，没有落地。
 - **带 qualifier 的视图**：`C.q`，与今天相同：它照 parent 的规范项重建一个值，隐藏字段是 `True`，叶子取自存着的没有名字的叶子与 `where` 的映射。
 
 抽象层照旧【旧计划 3.15；作者 2026-11-23 16:40「你应该像 record 那样做抽象层出来」】：
@@ -372,7 +382,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 给写了 `名字: "t"` 的实例（family 内外）交回 `concept X ⟹ concept (V t) ⟹ X = V t` 的入口（`whole_equation`，6.4）；
 - 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）；
 - 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。写了，测试过（`Node_Test`、`Instance_Test`）。
-  激活的闸的第二个条件对激活的项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
+  激活的闸的第二个条件对被激活的结构项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
 - 一条 `where` 子句的路径所期望的类型（`clause_type: theory -> parent -> (string * Position.T) list -> typ`，`D` 的类型参数可以还是推断参数）。写了，测试过（`Instance_Test`）。
   实例命令读各条子句的右边时拿它作约束（C 区计划 5.1）。路径落在叶子上是叶子的类型，落在节点上是那个节点的 concept 的类型；
   路径什么都没指到、是 `others`、或指到一个不归这个节点给的叶子时交回 `dummyT`（不加约束），这些情形由定义实例的入口照已批的文案报错。
@@ -400,6 +410,16 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 `is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（第 13 节）。
 `selector_simplify` 多一个参数（2026-12-05 应 concept E 之请，实现层面，concept A1 定）：`Proof.context -> simpset -> thm -> thm option`，这个 simpset 只在这一次调用里并进 selector Simpset（`merge_ss`，它在后），别处不受影响；不并东西时给 `Simplifier.empty_ss`。
 E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。在副本 `concept_A_prototype/noext_block_type/`，没有落地。
+再添两项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；都还没有写）：
+- `selector_simpset_init: simpset`：selector Simpset 的初值（加载时的 context 上 `clear_simpset`，加 HOL_basic_ss 的两个 solver，加改写每个参数的那几条 cong），`Selector_Simpset` 的 `empty` 改用它。
+  E 区那张 `concept_import_simp` 的初值就是它：`merge_ss` 取两边 solver、cong、simproc 的并，初值相同，合并才只多出改写规则。
+- `with_pattern_values: string list -> Proof.context -> Proof.context`：只给导入那一遍用的入口；参数是要标记的 case 算子（每个类型实例一个）。
+  它在那一遍的 context 上同时打开 `concept_pattern_values`、在一份 Proof_Data 里放下这些标记，selector simproc 在改写开始时读标记。
+  用户的 simp 不经它：作者 2026-11-10 收窄的"含模式匹配 λ 的字段不给原形"（C 区文件 5.2）照旧管用户的 simp。这是方向，细节等 E 区第一版之后两边再定。
+
+另与 concept D 商定的一条约束（不是新添的函数）：类型层造的常量（字段的 accessor、视图，以及 D 区方案 `CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 的合成名，即一串 major 链的视图的合成名）
+一律在必选的 qualifier 之下，裸短名够不着（今天 `Sign.qualified_path true`）。
+D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名字类 trigger"后果第 3 条；这条前提是那里的第 5 条）；concept D 与 concept A1 商定以后保持。
 
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；

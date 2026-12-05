@@ -366,7 +366,11 @@ concept ('a, 'b) C = "'a Base"
 - **名字相撞时怎么办，归成一条规则**【已定，作者 2026-11-23 09:36 至 10:03 UTC，逐点答的；文案在 10.1"名字相撞"一组】：
   系统替用户造的名字被再用一次时报错；用户自己写的名字之间相撞，照 Isabelle 平常的规矩，至多给一个 warning。
   系统造的名字指：第一个不带名字的 parent 的规则（`C.⟨它的 concept 名⟩`）、类型是 concept 的字段 `q` 的规则（`C.q`）、`C.equality`、
-  major parent 的视图常量（名字也是 `C.⟨major parent 的 concept 名⟩`；拥有自己类型、有 major parent 的 concept 才有，2.2）。常量 `C.truncate` 随截断没有了。
+  major parent 的视图常量（名字也是 `C.⟨major parent 的 concept 名⟩`；拥有自己类型、有 major parent 的 concept 才有，2.2）、
+  合成名（major 链上两个及以上视图的一串，名字是最外层视图的，如 `group.semigroup`；类型层计划"合成名"一条，`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1）。常量 `C.truncate` 随截断没有了。
+  concept 来源的常量都在必选的 qualifier 之下，裸短名够不着：上面的 major parent 的视图常量与类型层造的其余常量（类型层计划第 10 节），
+  块里定义或缩写的常量（`definition`、`abbreviation`、`fun` 等凡经块的"定义常量"入口的；`block_naming` 的 `Name_Space.mandatory_path`）。
+  D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名字类 trigger"后果第 3 条；这条前提是那里的第 5 条），concept D 与 concept A1 商定以后保持。
   下面的例子里 `ordered_group` 的第一个 parent 是 `group`，它有一个类型是 concept 的字段 `ord`。
   - header 的假设叫 `group`、`ord` 或 `equality`：报 A7（上一条，原来就有）。
   - header 里的字段叫 `group`：报错，10.1 的"You cannot name a field as …"第一句。
@@ -384,6 +388,8 @@ concept ('a, 'b) C = "'a Base"
   - 别的 theory 里的块里，lemma 与另一个 theory 的块里证的 lemma 同名：这是查找链本来的用法（本 theory 的在前），不出声。
   - 拥有自己类型、有 major parent 的 concept 的块里定义或缩写一个与 major parent 同名的常量（`ordered_group` 的块里 `definition group`、`abbreviation group`、`fun group` 等凡经块的"定义常量"入口的）：
     它的全名就是视图常量 `ordered_group.group`，报错，10.1 的常量那一句【concept A1 照本条的规则定，2026-12-02】。
+    与一个合成名同名的常量（`ring` 的块里 `definition monoid`，全名就是合成名 `ring.monoid`）同样拦，用同一句；把这句用到合成名上待作者批（10.2）。
+    不拦的话，在另一个 theory 里重开的块里会悄悄接受，此后用户写的 `ring.monoid` 读成块里的那个常量（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1）。
     这一句原来管的是块里叫 `truncate` 的常量（作者 2026-11-23 09:57 UTC「赞同拦下 abbreviation truncate」）；系统的 `C.truncate` 没有了，块里叫 `truncate` 的常量不再拦。
     不拥有自己类型的 concept（如 `comm_group`）没有 major parent 的视图常量，它的块里照常可以。
   - 实现：前两种报错在 `declare` 里、读完各项的类型之后查；lemma 的两种在块存 fact 的入口（`notes`）开头查；常量的在块的 `foundation` 与 `abbrev` 两个入口开头查。
@@ -465,7 +471,25 @@ concept ('a, 'b) C = "'a Base"
     同一个类型里沿 `concept_entailment`；跨类型时，结构项外面那串视图由类型那一层的函数给，谓词沿登记在视图上的规则走（设计 2.3 讲 xOF 的一条；类型层计划第 5 节）。
     填 `concept (…)` 前提时用 `concept (V t) ≡ concept t` 把结构项头上的 major 链视图全部去掉，再不改写地匹配；
     前提的参数是变量（`concept ?S`）时去到变量的类型为止：是 sort `concept` 的类型变量时全部去掉（`?S := t`），是某个 concept 的类型时，填进去的是结构外面套上从它的类型到那个类型的那串视图（设计 2.3）。
-  - 函数放在谁的文件里、加载的先后，还没有与 concept E 定。】
+  - 函数放在谁的文件里、加载的先后：与 concept E 商定（2026-12-05，E 区计划方案评审的 C7；作者 2026-12-05 准写进本计划）。
+    做副本的函数在 E 区的 `concept_import.ML`（ML 的 structure `Concept_Import`），加载在 `concept_instance.ML` 之后，各触发处经 Pure `Hooks` 调它。
+    xOF 经 Pure 的 `Concept.Instantiation_Rewrite` 调到它：这条钩子的 arg 除 context 外要带原规则与用来填的那条 concept fact，state 仍是实例化后的定理，没有登记时照旧是恒等；
+    改它的类型之前，由改 Pure `concept.ML` 的 concept A1 通知 Minilang Upgrading（给 Minilang 的稳定名字 `Concept.rewrite_instantiated: Proof.context -> thm -> thm` 的类型随之变），
+    并同时改 `CONCEPT_PLAN_INDEX.md` 第 9 节与 11.5 记的形状。
+    Minilang 的那份 xOF 看不到 session `Concept`，所以填每条 concept 前提那一步也要经 Pure `concept.ML` 的一个入口，与上面的新参数一起改、一起通知
+    （concept A1 与 concept E 商定；作者 2026-12-05：实现上的事两边自决）：另一个 Pure `Hooks` 实例 `Concept.Fill_Premise`，
+    arg 是 `{context, rule, fact, i}`（i 是要填的那条 concept 前提的序号），state 是定理；xOF 以规则本身为初始 state，用 `invoke_until_success` 调它，
+    fallback 照 `OF` 原样填（没有登记、或登记的函数交回原样时走它，报错也照它的）。session `Concept` 在它上面登记的函数调 `Concept_Package.fill_concept_premise`，填得出就 `raise Success`。
+    填不上时谁报错（concept A1 与 concept E 商定，2026-12-05）：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
+    登记的函数报 A 区的那一句（E 区计划 10.2）；其余情形照 `OF`。`r[of_concept "P"]` 直接调填的那一步，拿到 `NONE` 时报同一句；
+    `r` 根本没有 concept 前提时只有 `of_concept` 碰得到（xOF 那时照 `OF`），也由包给的报错函数报。
+    报错放在包里一个导出的函数（参数是上下文、规则、fact），钩子上的函数与 `of_concept` 都调它，文案只有一处；文案由 concept A1 拟、报作者批，还没有拟。
+  - 填 concept 前提那一步（导入填第一条，xOF 填它填的每一条）归 concept A1：
+    `Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的序号、规则、fact），放在 `concept_package.ML` 的 `by_steps` 旁边。
+    同一个类型里沿 parent 边换谓词用 `steps_along_parent_edges`、`steps_in_search`（item rules 第 2 步加的，`contrib/concept` `fdc864b`）加 `by_steps`，不另写一条走法；
+    跨类型的视图用 `Concept_Type.views_to`，`concept (V t) ≡ concept t` 用 `Concept_Type.concept_below_views`。
+    concept E 照本节先写成 diff 交 concept A1 过目、并入：diff 已交（`concept_E_import/fill/fill_step.diff`，对着 `noext_items2/concept_package.ML`；测试 `concept_E_import/fill/Fill_Test.thy`），
+    concept A1 还没有审、并入。导入自己在 session `Concept` 里，直接调这一步。】
 - **函数包的数据只在定义函数的块里可用，而且中间不能隔带 `(in …)` 的命令**（带 `(in …)` 的命令会让块从 theory 重建；`CONCEPT_BLOCK_NOTES_PLAN.md` 6.2）：
   - `fun` 的自动终止性证明在定义函数的块里照常。
   - **`termination` 必须写在定义函数的那个块里**（作者 2026-11-22 13:01 UTC：「可接受，termination 必须在同一个块里去做。」；
@@ -813,7 +837,7 @@ major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由
     `type instance_facts = {destructions: (string * thm) list, of_concept: thm}`，`destructions` 里 `ambient` 第一（有的话）、其余照声明的先后，名字是各条条件的名字。】
   - 实例上下文里真正假设的是 `concept (\<S>.sub H)`，名字 `sub_axioms` 绑的是由它推出的 `group (\<S>.sub H)`（作者 2026-11-21 05:35 对 concept B；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节），
     所以块里证的 lemma 导出后前提是 `concept (group.sub ?S ?H)`，与 destruction lemma 一致。
-  - xOF 随之一般化（作者 2026-11-21 05:09、05:22 对 concept B；实现在 A 区的 `rule_attributes.ML`）：前提的头是 concept 谓词 `D`、给的 fact 的头是另一个 concept 谓词 `C`、`concept_entailment` 说 `C` 蕴含 `D` 时，
+  - xOF 随之一般化（作者 2026-11-21 05:09、05:22 对 concept B；填的那一步是 `concept_package.ML` 的 `fill_concept_premise`，xOF（`rule_attributes.ML`）经 Pure 的 `Concept.Fill_Premise` 调它，2.6）：前提的头是 concept 谓词 `D`、给的 fact 的头是另一个 concept 谓词 `C`、`concept_entailment` 说 `C` 蕴含 `D` 时，
     先把 fact 变成 `D t` 再照常填，如 `group.sub.closed[xOF s]`，`s` 是 `group (G.sub H)` 或 `comm_group (G.sub H)` 都行。
     "`C` 蕴含 `D`"沿 parent 边读（设计 2.3）：同一个类型里沿 `concept_entailment`；跨类型时结构项外面那串视图由类型那一层的函数给，谓词沿登记在视图上的规则走，
     如 `monoid.assoc[xOF g]`、`g: group G`，填进去的是 `?S := group.monoid G`。填 `concept (…)` 前提时用 `concept (V t) ≡ concept t` 把结构项头上的 major 链视图全部去掉，再不改写地匹配：
@@ -1177,7 +1201,12 @@ The expected form is "C t", such as "group int.group"
 
 ### 10.2 待提
 
-A 区原先待批的文案两处（都在 10.1）已批【作者 2026-12-03 对 concept A1："> 两句还没批、但代码已经在印的 ／ 都批准"】：parent 类型那一句的改写（`The parent type "'a list" of concept "foo" must be a concept type, such as "'a group"`）；块里常量重名那一句用到 major parent 的视图常量上。A 区现在没有待批的文案。
+A 区原先待批的文案两处（都在 10.1）已批【作者 2026-12-03 对 concept A1："> 两句还没批、但代码已经在印的 ／ 都批准"】：parent 类型那一句的改写（`The parent type "'a list" of concept "foo" must be a concept type, such as "'a group"`）；块里常量重名那一句用到 major parent 的视图常量上。
+A 区现在待批的文案两处，都随合成名而来（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1，2026-12-05 报作者）：
+- 字段或 qualifier 用了一个合成名时，10.1 "reserved for the base of the concept" 那一句的变体。concept A1 推荐 A：
+  `You cannot name a field as "monoid"⌂ as the name "monoid" is reserved for the monoid part of the concept "ring"`；
+  另一种 B：`… is reserved for the ancestor "monoid" of the concept "ring"`。副本 `noext_composite_type/` 里暂用 B。
+- 块里常量重名那一句用到合成名上：`The constant name "monoid" is already bound to the constant ring.monoid`。
 本段末尾列的其余几处是随对象作废或只换了例子里印的类型，不在待批之列。2.5 说的"体内实例 `where` 没给的字段"的文案已定（作者 2026-11-18），在 C 区文件第 10 节"实例没给全字段"一条。header `where` 两条路径解析到同一叶子的三句（`The field carrier of og is specified twice` 等）已批，在旧类型层计划 `CONCEPT_OWN_TYPE_PLAN.md` 3.11 第 11–13 句，照旧有效。
 2026-12-02 照设计改动的文案（都在 10.1）：parent 类型那一句去掉说 `_scheme` 的半句；`_scheme` 结尾的 concept 名那一句去掉；`super` 类型不符那一句的例子印 `"'a group"`；
 "一个字段都没有"那一句现在没有例子；块里常量重名那一句用在 major parent 的视图常量上；保留的字段名里去掉 `more` 与 `truncate`。
