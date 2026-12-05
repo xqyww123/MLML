@@ -176,7 +176,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   成员的参数是结构时，每个参数套上它自己的那串视图再交给来源：`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`。今天是类型匹配之后直接搭 `a.P 参数`（`member_at`，T:3957-3985），现在搭的时候加上视图。
 - 接在哪个成员上先按 concept 与 family 定，不看类型；定了之后类型对不上就报错，不换一个成员【作者 2026-11-21】。这现在就是套上视图之后那个项的普通的类型检查。
   报错文案由类型层印，全文在 C 区计划 10.1【作者 2026-12-02 10:04:14 UTC 给的首行、10:09:21 UTC「好，可以定稿了」，在 concept C 的会话里，concept A1 在它的转录里核过；取代他 2026-11-21 批的那一句】：
-  首行 `Cannot define "z.ring"⌂: its monoid part must equal z.monoid, but:`，下面两行各是"名字 :: 类型"，末行 `Check your type declarations`。
+  首行 `Cannot define "z.ring"⌂: its monoid part must equal z.monoid, but:`，下面两行各是"名字 :: 类型"，末行 `Please check your type declarations`（"Please"：作者 2026-12-05 05:23:50 UTC 在 concept C 的会话里批 C 区的清单）。
   第一行的类型是被沿用的成员作为函数的类型；第二行是把 `a.P` 作用在新成员的参数上时各个参数实际交进去的类型（结构参数是套上视图之后的类型，没有那串视图时是参数自己的类型）与新成员在所接节点上的类型。
 - `define_instance` 收到的参数都已有类型：没写类型的参数由 C 区的命令连同 `where` 的各条一起推断【设计 2.7】。
 - `super = t` 只设置字段，不带 `t` 的条件，实例的隐藏字段不放进 `concept t`【作者 2026-11-30 12:28:17 UTC「确认 super = t 仍只设置字段，不要这个变体」】。
@@ -289,6 +289,8 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 
 机制不变，除了缓存的记账（下一段）：selector Simpset 是一个有步数上限的单位，起始只有让每个参数都能被改写的同余规则；合成的等式经弱引用缓存；用户不能给合成的等式起名字；
 带条件的等式分两步尽力消条件；只有 selector Simpset 的运行计入上限；到达上限时的两行 trace 与"不出声"的规矩。这些都照旧计划 3.7 与它的开头各条【旧计划 0.1 第 54、62、63、67、71 项；作者 2026-11-23、2026-11-24 的各条】。
+- **起始的同余规则是包加载时已有的那些**（Main 的、让每个参数都被改写的；`concept_type.ML` 的 `Selector_Simpset.empty`）。库在这之后为自己的常量声明的 `[cong]` 规则到不了 selector Simpset
+  【已定，作者 2026-12-04 14:04:40 UTC 对 concept B2：「第二点我觉得可接受」；"第二点"是 concept B2 报给他的这一条，concept A1 核过转录】。
 - **缓存不再记步数，也没有"正在证的等式"的名单**【作者 2026-12-02 12:17:57 UTC：「你可以自决，但必须 run an Opus agent 验证，你必须能至少说服这个 agent」；concept A1 定；那个 agent 的结论是"被说服，附条件"，条件是本段的写法、注释与各处文字跟着改】。
   缓存只存一种等式："selector 读一个结构得到什么"（`stored_value`），缓存就收在这一个函数里。
   它由 `value_equation` 造，造的时候用的是只由 theory 做出的 context（`Proof_Context.init_global`），里面没有调用处的任何计数器；
@@ -396,6 +398,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 `closing_simpset`、`selector_simp_step_limit`、`condition_solver_step_limit`、`put_closing_simpset`、`closing_rewrite`；`holds`、`plural`、`commas_and`；`extra_type_variables`、`substitute`。
 新添两项。`selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
 `is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（第 13 节）。
+`selector_simplify` 多一个参数（2026-12-05 应 concept E 之请，实现层面，concept A1 定）：`Proof.context -> simpset -> thm -> thm option`，这个 simpset 只在这一次调用里并进 selector Simpset（`merge_ss`，它在后），别处不受影响；不并东西时给 `Simplifier.empty_ss`。
+E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。在副本 `concept_A_prototype/noext_block_type/`，没有落地。
 
 别的文件跟着改的地方：
 - `concept_reasoner.ML`（concept B1；`96e1a22`）：调 `truncate_eq`、`mk_truncate`、`dest_truncation`、`below_truncations`、`super_param`、`linked_keys` 的地方，与调包的 `truncation_equation` 的地方（`:175`、`:624`、`:646`）；
@@ -521,6 +525,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 2. 6.5 的各层来源：三层以上的派生没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
 3. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
 4. 第 11 节的行数是清点时的估计。
+5. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
+   "叶子"指把作为部分的 concept 都摊平之后的普通字段。只有普通字段的 concept，类型层自己（`Concept_Type.declare`）：60 个叶子 0.47 秒，120 个 1.41 秒，240 个 9.54 秒，480 个 52.93 秒，介于叶子数的平方与立方之间。
+   约五分之四在造叶子的类型（`add_type`：在平衡的元组上做 typedef，并给每个叶子一个 accessor），五分之一在视图的定义；包与 reasoner 的 hook 加起来不到 3 秒。
+   240 个叶子那一次的 profile 里前 80 个函数没有 concept 自己的代码，时间在 `Term.subst_bound`、`Term.abstract_over` 这类把大的 abstraction 拆开再装回的操作上。
+   现在的库里一个 `ring` 6 个叶子，没有接近 240 个叶子的 concept；60 个叶子以内一次声明不到半秒。所以现在不处理；等库里要这么宽的 concept，或作者要求时，再查 `add_type` 里是哪一步。
 
 同一个节点有两种化不到一处的写法的三处（都在节点的等式上，实测）。前两处在副本 `noext_derived/` 里补了，代码评审（`concept_type_layer_code_review3_2026-12-03_ruling.md`）没有接受第一版，
 照它的裁定改过、测试与变异都过了（`derived29.log` 串行、`derived30.log` 并行），改过的部分送回去再看一次，看过才并入工作副本；第三处没有补：

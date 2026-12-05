@@ -432,6 +432,8 @@ concept ('a, 'b) C = "'a Base"
 - 【concept A1 定】`notes` 交回给调用方的是本地形式，与 stock 相同。`Specification.theorem` 会拿交回的定理再记一次总名，`fun`、`inductive` 等包拿交回的定理接着算，交回全局形式两者都会坏。
 - 【concept A1 定】attribute 在块的上下文里（带查找链）用 `Attrib.partial_evaluation` 算一次。改写定理的那部分（`OF`、`of`、`rule_format`…）作用在证出来的本地陈述上、导出之前，
   所以 `lemma foo [OF bar]: "A ⟹ B"` 里 `OF` 填的是 `A`，与 locale 相同；声明性的那部分（`simp`、`intro`…）作用在存下的全局定理上，theory 一次、块的每一层各一次。
+  声明性的 attribute 的参数（项、fact）照 declaration 的办法经 `block_morphism` 送到它作用的那一层：到 theory 时块里固定的 `\<S>` 成了 `?\<S>`，在块的各层仍是固定的 `\<S>`，与 locale target 用导出 morphism 变换 attribute 相同
+  【concept E 2026-12-05 读代码发现原先没有变换（例：extended_cong 的 `[cong "eqs \<S>"]` 存进 theory 时关系仍是 Free），concept A1 实测确认并修了；`Command_Test` 末节钉着；在副本 `noext_block_type/`，没有落地】。
 - 【concept A1 定】块里不再用本地名字把全局定理记一次：短名由查找链解析到 `C.foo`。2.3 与公共文件第 9 节说的"在块里再 note 一次"只留"让 attribute 在块里生效"这一半。
 - 【concept A1 定】嵌套的无名 `context fixes … assumes … begin` 里，按名字拿到的也是全局形式（那一层的假设成了前提）；`end` 之后相同。
   **初版不支持块里嵌套的无名 context**【已定，作者 2026-11-22 15:42 UTC：「我建议初版先不支持嵌套 context，这些设计请保留，之后再考虑激活」】：
@@ -552,12 +554,15 @@ concept ('a, 'b) C = "'a Base"
     末尾加了量过的一句：用它的定理证出来的 lemma 不受影响。
   - 没有采用的第三条路（实测可行）：登记时给 interpretation 的每条定理补上 context 的全部假设作 hyps，两种构建就都存成带前提的；它要在 Isabelle 的源码里加一处扩展点。
 - 块里的 `global_interpretation` 与不带名字的 `sublocale` 报错（在它们的证明结束时报，与 stock 的 `Not possible in locale target` 同一个时刻）：
-  `global_interpretation cannot be used in concept "monoid"` / `Use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the concept`；
-  `sublocale cannot be used in concept "monoid": a concept is not a locale` / `Use interpretation instead, whose facts last until the end of this context`。
+  `global_interpretation cannot be used in concept "monoid"` / `Please use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the concept`；
+  `sublocale cannot be used in concept "monoid": a concept is not a locale` / `Please use interpretation instead, whose facts last until the end of this context`
+  【句首的 "Please"：作者 2026-12-05 05:43:42 UTC 对 concept A1 的清单「批准 "Please"清单其余 5 句」，照公共文件第 10 节"叫用户去做什么的那句以 "Please" 开头"】。
 - **块里的 `simproc_setup` 尚不支持**【已定，作者 2026-11-22 15:56 UTC：「明确写为 concept 尚不支持」】，文档里明确写。
   concept A1 的读法（等作者纠正）：与 `interpretation` 那条、嵌套 context 一样，代码里不检查、不报错。
 - stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在 concept 的块里都按"两者都不是"；其中 `time_fun`（`HOL/Library/time_commands.ML`）在块里不能用，记作已知的限制。
 - 块里别的要自己开块的命令（`instantiation`、`class`、`locale`、嵌套的 `concept`、有名字的 `context D begin`）得到 stock 的 `Bad context for command`。
+- 块里 `typedef` 做得出类型，但它存下的 `type_definition_w` 照 stock 的导出带着块的假设当前提，所以接着要原样的 `type_definition` 的包用不了：`setup_lifting type_definition_w` 报 "Unsupported type of a theorem. Only Quotient or type_definition are supported"
+  【会话"Pure 加局部类型缩写" 2026-12-05 实测，在 concept A1 2026-12-03 的副本上；concept A1 没有重跑；还没有处理】。
 - mixfix 写在块里的 `definition`、`abbreviation` 上：交给 notation 那一层；它没加载时不起作用。
 
 **打印**（讨论 T6）
@@ -580,6 +585,15 @@ concept ('a, 'b) C = "'a Base"
 **与别的会话约定的实现安排**（不是设计决定；2026-11-22 concept B、C、D 都同意，已报作者）
 - 原型阶段各会话各写各的文件，稳定后再照公共文件第 9 节合并。`concept_package.ML` 只放 `concept` 命令、每个 concept 的数据（谓词、定义式、各条规则、construction rule、`concept_entailment`）与命名 target。
 - 它紧跟 `concept_type.ML` 加载；命令在几个时刻调 `Hooks` 的实例，别的会话的文件加载时往上登记，没加载时是恒等。
+- **命名 target 由一个 `block` record 做出，concept 的块与实例上下文共用**（实现层面，concept A1 定，2026-12-05 应 concept C 之请；照公共文件"A 区与 C 区的分界"第 1、2 点与实例上下文分册第 1 节"同一种命名 target"）。
+  record 的各项：是谁的块（`whose`：某个 concept 的块，或某个实例的上下文，带它的名字）；名字的各段（`path`）；打印用的名字；固定的变量；假设与块的 fact；块自己的前缀之后的前缀链（`chain`）；`global_interpretation` 与 `sublocale` 的两句报错（整句）。
+  记前缀用的键、`place`、打印的关键字、查不查 concept 的登记表，都由 `whose` 推出，不另给，所以写不出自相矛盾的 record（短复看 `concept_block_target_short_look_2026-12-05/short_look.md` 第 2 条）。块自己的前缀（本 theory 里的那一个，再是记在它名下的）由 target 放在最前面。
+  假设与块的 fact 两种：concept 的块照原样，把 `C_axiom` 当 statement 的 fact 假设进来、拆开；实例上下文给一条规则，至多一个前提：有前提时把前提当假设、不拆，规则的结论当块的 fact 记下、拆开；先 declare 规则的命题，没有参数的实例的类型变量因此在上下文里固定。每个块都有它的 fact。
+  另导出 `parent_chain`（沿 parent 边到达的 concept，近的在前）与 `recorded_prefixes`（记在某个 concept 或实例名下的前缀），实例上下文的前缀链要用；
+  以及唯一的写入处 `record_prefix`（在本 theory 的 naming 下按名字记一段路径的前缀）：concept 声明、块的 notes 都经它记，`concept_instance` 存实例的 fact 时也经它记（concept C 2026-12-05 查出原先实例声明时存的 fact 不记前缀，后来的 theory 里 `context group.sub` 的 `closed` 会解析成 `monoid.closed`）。
+  测试：`Command_Errors_Test` 末两节钉 concept 块里两句报错与块打印出来的样子（在改之前的字节上也得同样几行）。
+  `registry` 为空时不查 fact 名与常量名、不调 `Defined`：实例上下文分册第 1 节"它写哪个 concept 的登记表一项，实例上下文的这一项是空的"由构造保证。concept 的块用它时行为不变（两个会话的测试输出与改之前相同）。
+  实例上下文那一份 record 由 concept C 在 `concept_instance.ML` 里做；它的关键字、名字与报错提示是用户可见文案，由 concept C 提、作者批。在副本 `concept_A_prototype/noext_block_type/`，没有落地。
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 252–350 行 -->
 
 ---
@@ -886,7 +900,7 @@ The name "ambient" is reserved and cannot be used as the name of an assumption
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1734–1799 行 -->
 **header 里的字段名、parent 的 qualifier 也不许与 major chain 继承来的名字重合**，用上面这句（带中间那句）【已定，作者 2026-11-18「赞同你的建议」；原型代码评审 `wf_0f8cd71e-123` 的意见】。继承来的名字指 major chain 上所有祖先的字段和带名字的 parent。例：`concept 'a foo = "'a group" + carrier :: "'a set"` 报三行：
-`The name "carrier" is already bound to "monoid.carrier" in concept "monoid"` ／ `Concept "foo" inherits this name and cannot define it again` ／ `Use a different name`（名字的双引号 2026-12-02 补，见 10.1 末尾的清单）。此前代码只查 header 各项之间的重名（3.11 第 8 句）：与继承名重名时，有的报 Isabelle 内部的 "Duplicate fixed variable(s)"，有的被接受，但路径解析和读右边对同一个名字指谁不一致。实现上两处共用一张名字表。
+`The name "carrier" is already bound to "monoid.carrier" in concept "monoid"` ／ `Concept "foo" inherits this name and cannot define it again` ／ `Please use a different name`（名字的双引号 2026-12-02 补，见 10.1 末尾的清单；句首的 "Please" 作者 2026-12-05 05:43:42 UTC 批）。此前代码只查 header 各项之间的重名（3.11 第 8 句）：与继承名重名时，有的报 Isabelle 内部的 "Duplicate fixed variable(s)"，有的被接受，但路径解析和读右边对同一个名字指谁不一致。实现上两处共用一张名字表。
 
 【2026-11-23 12:11 UTC 作者再次确认这一条：「赞同 A 区照旧不许同名」「字段不能放开」。
 起因：他 2026-11-22 在 concept C 的会话里定了"常量覆盖必须接受"，说的是体内的 definition；concept C 的讨论小组把"header 的字段也可以与祖先的同名"推成它的一个后果，
@@ -1000,8 +1014,9 @@ The field "ord.le"⌂ of "og" expects type "'a ⇒ 'a ⇒ bool", but the assigne
 `where` 右边用了排在后面的 parent、用了没有定义的名字（A5，作者的措辞）：
 
 ```
-The assignment of the field "ord.carrier"⌂ uses "add", which is not defined yet. Move "add" before "ord"
+The assignment of the field "ord.carrier"⌂ uses "add", which is not defined yet. Please move "add" before "ord"
 ```
+（"Please"：作者 2026-12-05 05:43:42 UTC 批。）
 
 ```
 The assignment of the field "carrier"⌂ uses undefined constant "foo"
@@ -1067,8 +1082,9 @@ The constant name "group" is already bound to the constant ordered_group.group
 
 ```
 The name "group" is already bound to the fact ordered_group.group: ordered_group ?S ⟹ group ?S
-Use a different name
+Please use a different name
 ```
+（"Please"：作者 2026-12-05 05:43:42 UTC 批。）
 
 （例子里那条 fact 的项是 `ordered_group ?S ⟹ group (ordered_group.group ?S)`；major parent 的视图印不印出来照 D 区的打印规则，设计 5.4。）
 
