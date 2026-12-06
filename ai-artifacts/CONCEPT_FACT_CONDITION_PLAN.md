@@ -16,7 +16,7 @@
 记录文件不提交，同样的全文是 MLML 提交 `af3b9eaf` 里的本文件）。
 
 术语只用已有的：
-- concept fact、concept 前提、intro table、条目（intro table 的一项）、生效距离、不留条件的方案、selector Simpset、目标的形式：
+- concept fact、concept 前提、intro table、条目（intro table 的一项）、生效距离、不留条件的方案、selector Simpset、目标的 selector-normalized form（简作 form；此前写作"形式"）：
   定义在 `CONCEPT_FACT_SEARCH_PLAN.md` 第 0 节。
 - 条件：一条规则的前提里不是 concept 前提的那些。
 - 一步：搜索把一条规则用在一个目标上。simplifier 的步数是另一回事，一律写作"simplifier 的一步""simplifier 的步数"（4.5）。
@@ -93,7 +93,7 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
   「那对条件的证明就完全用不上 these conditions 了，你不觉得会严重影响求解能力吗？会影响功能啊！你为何会向我提这种糟糕的建议？」】。
   它们是子目标的前提，线性算术的过程读得到：前提 `i < n`、条件 `i ≤ n` 消得掉。
 - 搜索自己对条件什么都不做，连查也不查；它只看条件给用户看的写法是不是 `True`。
-- 搜索按"目标的形式连同起作用的假设"认一个目标（怎样共用解法在 concept A1 的报告 2.3、2.6）。
+- 搜索按"目标的 selector-normalized form 连同起作用的假设"认一个目标（怎样共用解法在 concept A1 的报告 2.3、2.6）。
 - 消条件的结果每次搜索记一份，键是（起作用的假设的条数，子目标）：同一个子目标，前几条前提算不算起作用的假设不同，`rewriting_and_lookup` 做的就不同。
   solver 给了定理的，这个子目标在这次搜索里再出现时都取用。
   没有给定理的（没消掉、到了上限、或里层的搜索放弃了），只在同一个情形下取用：距离、规则数、正在解的目标都相同，一次调用之内的表也没有变；
@@ -123,9 +123,9 @@ solver 是作用在这个子目标上的一个 tactic，证掉了就是消掉了
 11:34:23 UTC：「这里就相当于之前的那个写法甲了是吗？我觉得可以的」「…这儿其实就是要写法甲的（固定 assumptions into the context）」】。
 - 例：条件 `grp (nn G) ⟶ cgrp (center (kk G))` 要把 `grp (nn G)` 拆开才证得出；用户自己 `simp` 证得掉，消条件也就证得掉。
 - 代价【concept B1 的探针】：每次假设下这样一条前提的消条件多约 0.4 毫秒。
-- 例外：本包自己算形式或样子的两处（selector Simpset 算一个形式；钩子算一条 fact 在查找表里化简后的样子，4.3）只把假设下来的前提告诉搜索，不拆。
-  理由：形式是键，在哪里算都要一样，在一次 assumption destruction 的遍历里面算也一样；在那里拆会在遍历里面再起一次遍历。
-  机制：类型层里一个标记（`Concept_Type.making_form`），算形式或样子期间为真，mksimps handler 读它。一次消条件不动这个标记，所以从 selector Simpset 里面的搜索启动的消条件也只告诉、不拆。
+- 例外：本包自己算 form 或样子的两处（selector Simpset 算一个 form；钩子算一条 fact 在查找表里化简后的样子，4.3）只把假设下来的前提告诉搜索，不拆。
+  理由：form 是键，在哪里算都要一样，在一次 assumption destruction 的遍历里面算也一样；在那里拆会在遍历里面再起一次遍历。
+  机制：类型层里一个标记（`Concept_Type.making_form`），算 form 或样子期间为真，mksimps handler 读它。一次消条件不动这个标记，所以从 selector Simpset 里面的搜索启动的消条件也只告诉、不拆。
   这个例外是 concept B1 定的；作者 2026-12-03 06:54:36 UTC 接受了（第 8 节"作者接受了的"）。
 
 代价：
@@ -340,7 +340,7 @@ concept B2 取小组的终稿（`ai-artifacts/concept_fact_rules_replacement_des
   【作者 2026-11-28 14:42 UTC 直接对 concept B1：「等一下，为什么我们要讨论 locale 的问题，我们的 concept 系统不就是旨在完全替代 locale 吗？」；
   14:42:48 UTC 对"把'locale 的假设'从来源里拿掉"：「可以」】。在普通 locale 里用户要用哪条假设就在证明里点到它。
   concept 自己的上下文里那条假设（`mon S`）是按陈述里的 fact 放进去的，经过钩子、被拆。
-- 唯一的例外：一条带前提的条目，在把它的结论化成它的形式的那一次运行里，它的每条前提是 simplifier 手里假设着的前提，也临时进那一次运行的上下文的查找表；
+- 唯一的例外：一条带前提的条目，在把它的结论化成它的 selector-normalized form 的那一次运行里，它的每条前提是 simplifier 手里假设着的前提，也临时进那一次运行的上下文的查找表；
   前提里的 concept fact 只告诉搜索；那里什么都不拆；运行结束就都没有
   【作者 2026-11-28 13:17:10 UTC：「建议 P G H 临时进查找表」；函数 `hold_premises`，concept B1】。
   - 做的先后是一条规矩：先把前提里的 concept fact 告诉搜索，再把各条前提设成 simplifier 手里假设着的前提，最后进查找表
@@ -361,7 +361,7 @@ concept B2 取小组的终稿（`ai-artifacts/concept_fact_rules_replacement_des
   两条写在同一个 `assume` 里时，整批的 concept fact 在改写每一条之前都已知道（上面"同一批"）；但靠后的仍看得见靠前的，先后的影响没有全消
   （第 8 节"作者接受了的"）。
 - 一次调用里面没有 fact 被记下（类型层、搜索、simplifier、本包的代码都不调 `note_thmss` 一类的函数），
-  所以一次调用用到的表就是最外层那一刻上下文里的表（一条带前提的条目化成形式的那次运行除外：它自己的前提临时进那次运行的表，4.3 末）。
+  所以一次调用用到的表就是最外层那一刻上下文里的表（一条带前提的条目化成 form 的那次运行除外：它自己的前提临时进那次运行的表，4.3 末）。
 - 同一条 fact 会不止一次到钩子：`have … if` 的前提在同一个上下文里来两次；一个证明块的结果在块里来一次、块外又来一次。
 - 钩子上的 assumption destruction 与化简都在保护里跑：一条 fact 出错不传给用户的证明。
   （进表出错什么都不印；assumption destruction 出错在开着 `concept_extraction_trace` 时印。）
@@ -427,7 +427,7 @@ concept B2 取小组的终稿（`ai-artifacts/concept_fact_rules_replacement_des
 设计与实现归 concept A1，细则在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8】：
 - `concept_fact_goal_limit`，默认 10000：一次调用告诉内核的目标数。到了上限，最外面的搜索停下：已有走完的方案就交回它并发 warning，没有就以"被上限停下"失败。
 - `concept_fact_condition_solver_goal_limit`，默认 1000：一次消条件里面告诉内核的目标数。到了上限，这个条件留着不消，搜索接着走；它与撞到步数上限是同一回事。
-- 一个目标第一次被告诉内核时数一个，数在给它定形式之前；一次消条件里面的搜索告诉的目标，也记在外面各层与整次调用的计数上
+- 一个目标第一次被告诉内核时数一个，数在给它定 selector-normalized form 之前；一次消条件里面的搜索告诉的目标，也记在外面各层与整次调用的计数上
   【作者 2026-11-30 02:57:12 UTC，对"在'给目标定形式'处计数；深度上限保持 100；队列次序不变"：「按你建议来」】。
 - 数掉的不放回：一次没有交回结果的化简或消条件，它数掉的目标不退【作者 2026-11-30 02:46:43 UTC：「同意额度不放回」】。
 - 深度上限 `concept_fact_max_search_distance` 仍是 100，里层搜索在入口的检查（第 2 节）与队列的次序都不变。
@@ -509,14 +509,14 @@ concept B2 取小组的终稿（`ai-artifacts/concept_fact_rules_replacement_des
 | proof method `concept_fact`（经 `prove_subgoal`） | 用户的上下文 | 配置项，默认 400 |
 | attribute `[[concept_fact "P"]]`（经 `prove_subgoal`） | 用户的上下文 | 配置项，默认 400 |
 | 用户 simp 里的 concept_fact 的 simproc | 那次 simp 的上下文 | 不设自己的；步数记在它所在的那次化简上（4.5 末） |
-| 包自己化简时那个 simproc 启动的搜索：化简一条交来的 fact、带前提的条目化成形式、登记规则 | 那次化简的上下文 | 不设自己的；记在那次化简的上限上（化简一条 fact 是 400） |
+| 包自己化简时那个 simproc 启动的搜索：化简一条交来的 fact、带前提的条目化成 selector-normalized form、登记规则 | 那次化简的上下文 | 不设自己的；记在那次化简的上限上（化简一条 fact 是 400） |
 | selector Simpset 里针对 `concept _` 的过程（`concept_condition`） | 最外层的调用；没有搜索包着时是被换下的那一份（4.4） | 配置项，默认 400 |
 | `concept_instance` 判断宿主前提（`host_premise`） | 声明那一刻的 theory | 配置项，默认 400 |
 | Sledgehammer 的 trigger（还没有写） | 用户的上下文 | 配置项，默认 400 |
 
 - 步数上限由每个调用点自己填【作者 2026-11-29 06:05:24 UTC：「交给你自决了」；concept B2 定】。
 - 一次调用之内，从最外层到嵌套的搜索用同一份 simpset、同一个 `closing`。
-- theory 层登记与导入时存条目（`concept_instance` 的第二个阶段在内）没有自己的调用点：那里的搜索是条目化成形式时经 `concept_condition` 启动的，
+- theory 层登记与导入时存条目（`concept_instance` 的第二个阶段在内）没有自己的调用点：那里的搜索是条目化成 form 时经 `concept_condition` 启动的，
   上下文是 theory 的，所以 simpset 是声明那一刻 theory 的。
 - 哪里有 simplifier 手里假设着的前提：只有"用户 simp 里的 simproc"这个入口，与 selector Simpset 的一次运行启动最外层搜索的情形；
   proof method、attribute、trigger 那里没有。theory 层的两处没有上下文的 fact。
@@ -628,7 +628,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 - 结果随当时已经登记了哪些 fact 变：钩子化简一条 fact 时启动的搜索，读得到已经在手上的别的 fact；同一个 `assume` 里靠后的也看得见靠前的
   （4.3"性质"）。
 - 钩子交来的 concept fact 不进查找表（4.3）。
-- 本包自己算形式或样子的两处只把假设下来的前提告诉搜索，不拆（第 2 节；concept B1 定的）。
+- 本包自己算 selector-normalized form 或样子的两处只把假设下来的前提告诉搜索，不拆（第 2 节；concept B1 定的）。
 
 要作者确认的（会话定了或对他说了，他没有明说同意）：
 - 现在没有：此前列在这里的三条都是 fact 规则的读法，随它作废；替代的做法他 2026-12-03 08:46:21 UTC 批了（4.2）。
@@ -650,7 +650,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
      `concept_fact` 靠与证明里有的 concept fact 合一来实例化目标的 schematic 变量，ML 接口上有一个参数管要不要；
      simp 里登记为 unsafe solver 的 `concept_fact` 始终实例化【12:55:34 UTC：「是 the concept_fact solver in simp 始终实例化 schematic variables 吗？
      若是，赞同。接受会让今天能过的证明失败」】，登记为 safe solver 的那一个从不【13:08:54 UTC：「赞同 safe solver 从不实例化」】；
-     【例外：包自己化成形式时，unsafe solver 不接受结论里带 schematic variable 的目标（作者 2026-12-05 06:51:18 UTC 在会话 concept A1 里「好的，同意」；
+     【例外：包自己化成 form 时，unsafe solver 不接受结论里带 schematic variable 的目标（作者 2026-12-05 06:51:18 UTC 在会话 concept A1 里「好的，同意」；
      已提交，`contrib/concept` `c45fdec`；`CONCEPT_FACT_CACHE_PLAN.md` 10.8）】；
      Isar method `concept_fact` 默认实例化，写 `concept_fact (no_inst)` 时不【13:08:54、13:13:37 UTC：「concept_fact (no_inst) 可以的」】；
      `concept_condition` 实例化与否由 concept A1 定【13:14:11 UTC】。
@@ -672,12 +672,12 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 5. **不带自己上限的消条件，步数记在它所在的那次化简上**（做法、偏离他哪一句、两条代价、没有取的另一种，都在 4.5 末；已提交，`7230937`）。
    它去掉的缺陷：concept_fact 的 simproc 消条件时不设 simplifier 的步数上限（4.6），使"一条 fact 进上下文"这一步可能不结束。
    - 钩子收下每条 fact 时把它化简一次（上限 400 步）；途中这个 simproc 在 fact 里的 concept fact 上启动一次最外层的搜索。
-     这次搜索用 simproc 自己的 `closing`，消条件的步数不记在钩子的 400 上，没有东西管它。带前提的条目化成形式、登记规则时走同一条路。
+     这次搜索用 simproc 自己的 `closing`，消条件的步数不记在钩子的 400 上，没有东西管它。带前提的条目化成 form、登记规则时走同一条路。
    - 例：规则 `lp x ⟹ grp (sg x)`，用户的 simpset 在 `lp a` 上不停；用户写 `have "Q a ∨ grp (sg a)"`，这一句就不结束，而他没有调 `simp`，也没有调 `concept_fact`。
    - 来源：方案评审的 C1（从代码读出，裁判核过）；concept B1 2026-11-30 向他报的是同一件，它在自己那一批上跑过，60 秒不结束。
    - 【作者 2026-11-30 直接对 concept B1，10:08:27 UTC：「为什么这里不带步数上限？／你要解决根本问题而不是掩盖问题！」；10:08:57 UTC：「你要解决这里的根本问题！」；
      10:15:12 UTC：「这个你跟 Opus agent team 讨论一下最好的方法。然后我交给你自决了」】
-   - 不取的修法：只在本包自己做化简的三处（钩子化简 fact、带前提的条目化成形式、登记）加上限，"不设上限"只留给用户自己的 `simp`。
+   - 不取的修法：只在本包自己做化简的三处（钩子化简 fact、带前提的条目化成 form、登记）加上限，"不设上限"只留给用户自己的 `simp`。
      评审的裁判提的是它，concept B1 起先向他提的也是这一类；上面他 10:08:27 UTC 的那句是对这一类说的。
 6. **两处统一：用户的 simpset 里的 concept_fact 与 selector Simpset 里的 `concept_condition` 用同一种登记；哪一种由快慢定，量到的是 solver，所以两处都用 solver**
    【作者 2026-12-03 07:03:52 UTC 在会话 concept B2 里，对"用户自己的 simpset 我建议保留 simproc"：
@@ -827,7 +827,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      例（AoA 的路径）：`obtain n where lt: "1 < n"`，规则 `0 < n ⟹ grp (zz n)`，目标 `grp (zz n)`，没有递 `lt`：留下。
    - 此前各种候选的做法与它们的测量（只用 solver、表里的 fact 全作前提、留着规则在后果上修）改写之前的原文存在
      `ai-artifacts/concept_using_fact_erased_design_2026-12-03/condition_plan_text_before_2026-12-03.md`（不提交）。
-8. **带前提的条目化成形式时，它的前提要不要仍临时进查找表**（4.3 的那个例外，作者 2026-11-28 13:17:10 UTC 定的）。
+8. **带前提的条目化成 form 时，它的前提要不要仍临时进查找表**（4.3 的那个例外，作者 2026-11-28 13:17:10 UTC 定的）。
    两份方案评审都建议不进：这些前提现在已经是子目标的前提，进表之后剩下的作用只是用自己的规则把那条前提抹掉（第 7 项）。
    它问的是 fact 规则的一个后果。fact 规则去掉了（第 7 项），进表的前提没有规则可以抹掉什么，这一问没有对象了；那个例外照旧，不为它改代码。
 
@@ -837,13 +837,13 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 `05cb50c` 是 concept C 的 `concept_instance` 命令，`96e1a22` 与 `834a9db` 是 concept B1 的 assumption destruction 怎样结束，见 `CONCEPT_FACT_ENTRY_PLAN.md` 第 5 节）：
 - `c82988f`（2026-11-30，concept A1 的那一批）是现行设计的搜索一侧的大部分【下面各点出自它的提交说明与对提交了的文件的检索，没有逐行对照设计】：
   - 条件连同起作用的假设作为子目标交给 solver（`closing = {solver, bound}`，四个现成的值）；入口假设下来的前提交给搜索；`close_by_premises` 去掉。
-  - 一个目标按它的形式连同它那里起作用的假设来认；一次搜索之内记着各次消条件的结果。
+  - 一个目标按它的 selector-normalized form 连同它那里起作用的假设来认；一次搜索之内记着各次消条件的结果。
   - 目标数的两个上限（10000、1000）；`concept_fact_user_limit` 与对用户规则的计数删掉。
   - 两个 simplifier 步数上限是配置项（150、400）；消条件用的 simpset 不再删本包的 simproc 与 mksimps handler。
   - fact 规则（`fact_rule`：查找表里每个样子给一条 `F ≡ True`，头是变量的不给）；4.7 的 trace 的两句【2026-11-30 在提交了的 `concept_search.ML` 里检索到】。
     2026-12-03 定了去掉 fact 规则（4.2）；已去掉（`contrib/concept` `c4596d2`，2026-12-04）。
     concept A1 此前报在这一批里的"连成'或'的条件再交给 solver 一次"，提交说明没有写，本会话没有核。
-  - 标记 `making_form`：算形式或样子时 handler 只告诉、不拆，别处（一次消条件里 solver 假设下来的前提）拆开（第 2 节）【读 `simp_handler`，没有跑】。
+  - 标记 `making_form`：算 form 或样子时 handler 只告诉、不拆，别处（一次消条件里 solver 假设下来的前提）拆开（第 2 节）【读 `simp_handler`，没有跑】。
   - `concept_condition` 明写它的 `closing`（带上限的 `simplifier`）。
 - `b359cd6`：concept 的私有树的指针（Pure 里给"一整次 simp 外面那张表"留的位置）。
 - `7230937`（2026-11-30）：不带自己上限的消条件，步数记在它所在的那次化简上（4.5 末）。
@@ -889,6 +889,6 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 
 起因的例子（第 1 节）除消条件之外还要的：
 - 钩子上的函数（或 `[concept_intro]`），这样那条假设的条目才存在；带前提的 fact 的激活。两样已提交（`8086e4c`）。
-- 经过条目自己的化简那条路：带前提的条目化成它的形式时把自己的前提假设上
+- 经过条目自己的化简那条路：带前提的条目化成它的 form 时把自己的前提假设上
   （`CONCEPT_FACT_ENTRY_PLAN.md` 3.1；作者 2026-11-28 13:13 UTC：「赞同，要假设自己的前提」；已提交，`40f3dd0`）。
 - 经过用户的 simp 那条路：concept_fact 的 simproc（上面）。

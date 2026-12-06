@@ -24,7 +24,7 @@ concept A1 定为删除，代码在 `contrib/concept` `c82988f`】：这个选�
 - simp 里的 `concept_fact` 不是交回带条件改写的 simproc：不产出带条件的改写，两处都用 solver（作者 2026-12-03 04:44:35、07:03:52、09:37:47、09:43:13 UTC；
   条件计划 8.6、入口计划 3.2）。7.1 等处"simproc 交回带条件的改写""改成允许条件"作废。
 - "从不实例化目标的 schematic 变量"不再普遍成立：simp 里的 unsafe solver 与方法 `concept_fact` 在作者定的地方实例化（2026-12-03、12-04 在会话 concept A1 里；
-  条件计划 8.3），只是包自己化成形式时 unsafe solver 不接受带变量的结论（2026-12-05 06:51:18 UTC，`c45fdec`）。
+  条件计划 8.3），只是包自己化成 selector-normalized form 时 unsafe solver 不接受带变量的结论（2026-12-05 06:51:18 UTC，`c45fdec`）。
 - selector Simpset 的步数上限不是常数 1000：作者 2026-11-28 04:04:40 UTC 定降到 150，2026-11-29 10:33:12 UTC 定成用户选项 `concept_selector_simp_step_limit`，默认 150。
 - locale 里声明或删除规则的两句 warning（"… takes effect only where the locale is interpreted"）由四句 "cannot be added/deleted … local context" 取代
   （作者 2026-12-05 05:19:58 UTC；入口计划 3.6"local context 里的声明"）。
@@ -181,23 +181,23 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    - **判据函数**。对 `C (P.truncate u')` 调 `Concept_Type.selector_equation`；交回的恰是不带前提的等式 `C (P.truncate u') = C u'` 时才算数，否则当作没有。
      换一种说法：`C` 是 `concept`，或 `C` 在用的那条 truncate congruence rule 是只带"两个截断相等"这一条前提的 `Congruence`。
      本文件说的"`C` 有 truncate congruence rule"都指判据函数交得出等式。不许只查那张表：`concept` 在表里没有条目，而它的截断总剥得掉。
-   - **给出形式的函数**。它接一条结论是 concept fact `C t` 的定理（带不带前提都行）或一个目标 `C t`，
-     把结论与每条是 concept fact 的前提化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的形式：第 1 步经 selector Simpset 的入口化简结构项（照"查表前先化简"的语法检查），
+   - **给出 selector-normalized form 的函数**。它接一条结论是 concept fact `C t` 的定理（带不带前提都行）或一个目标 `C t`，
+     把结论与每条是 concept fact 的前提化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的 form：第 1 步经 selector Simpset 的入口化简结构项（照"查表前先化简"的语法检查），
      第 2 步在结构项的头是截断时反复问判据函数，问得到等式就剥掉、问不到就停。
-     它交回一个抽象类型的值，带着两样：改写后的定理（对目标是 `C t` 与它的形式之间的等式）；`u` 连同定理 `前提 ⟹ concept u`。
-     【2026-11-24，concept B 定，代码评审 `wf_b9f2d388-5ae` 的 C1】形式保证是 β-η 范式：第 1 步之前先把结构项化成 β-η 范式，化简之后再化一次，各步只在改了项时才记进等式；
+     它交回一个抽象类型的值，带着两样：改写后的定理（对目标是 `C t` 与它的 form 之间的等式）；`u` 连同定理 `前提 ⟹ concept u`。
+     【2026-11-24，concept B 定，代码评审 `wf_b9f2d388-5ae` 的 C1】form 保证是 β-η 范式：第 1 步之前先把结构项化成 β-η 范式，化简之后再化一次，各步只在改了项时才记进等式；
      登记的定理先整条化成 β-η 范式。起因：Isabelle 读进来的项可以带 η 可约式（`{x. P x}` 是 `Collect (λx. P x)`），而匹配造出的规则是范式，两边对不上。
      搜索计划 3.1 由 concept A1 记了这一步。
-     `u` 是把 `concept t` 化成形式之后的结构项，就是第 1 步的结果去掉谓词下面直接套着的所有截断，不论 `C` 是什么。
-     `C` 满足判据时 `u` 就是形式的结构项；不满足时 `u` 是形式里留着的那层截断里面的项。
+     `u` 是把 `concept t` 化成 form 之后的结构项，就是第 1 步的结果去掉谓词下面直接套着的所有截断，不论 `C` 是什么。
+     `C` 满足判据时 `u` 就是 form 的结构项；不满足时 `u` 是 form 里留着的那层截断里面的项。
      值里的定理是惰性的，所以多数目标（`group G`、`monoid (G.sub H)`）仍然不经过内核。
    - **集合的键**。走过第一阶段的命题的集合只存、只查另一个抽象类型的值（键），键只由一个函数造：
-     命题是 concept fact 时它调上面那个函数，键是形式的命题；否则键是命题的 β-η 范式。
+     命题是 concept fact 时它调上面那个函数，键是 form 的命题；否则键是命题的 β-η 范式。
    - **封在一个块里**。这两个函数、两个抽象类型和它们的访问函数定义在一个封起来的块里（`abstype … with … end`，或用 `:>` 封的子结构），块外造不出这两种值。
      B 区里凡是测试、取键、比较、存放 concept fact 的步子，它的函数都接这个抽象类型的值，不接定理：
      第一阶段判结构项的头是不是实例常量；补强；登记进表与条目的键；挂 `[intro!]`；激活列表的去重；搜索的入口与每次代入规则之后；
-     "结论的结构项去掉外面的截断后不得是变量"的检查。哪一步没有先经过给出形式的函数，编译不过。
-   - **每一步读哪个结构项**。比较两条 concept fact 的地方都比形式：集合的键、intro table 的"已有一模一样的"、激活列表的去重。
+     "结论的结构项去掉外面的截断后不得是变量"的检查。哪一步没有先经过给出 form 的函数，编译不过。
+   - **每一步读哪个结构项**。比较两条 concept fact 的地方都比 form：集合的键、intro table 的"已有一模一样的"、激活列表的去重。
      只有判实例常量的头、补强、"不得是变量"的检查读 `u`。intro table 条目的键是 `u` 的键（`CONCEPT_FACT_SEARCH_PLAN.md` 2.1"外面套着截断的项按里面的项取键"）。
      "不得是变量"的报错里，说变量的那一处印 `u`，说结论的那一处印用户写的定理。
    - **匹配函数的条件 (a)**【concept B 的读法】。`CONCEPT_FACT_SEARCH_PLAN.md` 3.2 的条件 (a)"`C` 有 truncate congruence rule"，对 `concept` 以外的 `C` 同样指判据函数交得出等式。
@@ -885,7 +885,7 @@ end
 - **名字表达式** `name`：头是内部的 fact 名（`Thm_Name.T`，连同第几条）。assumption destruction 不起名之后，拆出的条目的名字表达式由来源的名字接全局的 destruction lemma 拼成，
   如 `Ref {fact = ("group.sub.ambient", 0), thms = [那条 destruction lemma], applied = [XOf [来源的名字表达式]]}`，印成 `group.sub.ambient[xOF s]`；
   来源没有名字时没有名字表达式（上文 `name_of` 一条的注）。构造子叫 `Of`、`XOf`，因为 `OF` 在 Isabelle/ML 里是中缀。
-- **形式、按键取条目、匹配**（`form_of_goal`、`entries_for`、`match_rule`）在下层、由 concept B 写；给出形式的函数与键的取法由登记与搜索共用。
+- **form、按键取条目、匹配**（`form_of_goal`、`entries_for`、`match_rule`）在下层、由 concept B 写；给出 form 的函数与键的取法由登记与搜索共用。
   concept A1 写把它们串起来的搜索过程与 `has_applicable_rule`。
 - **推导**：`Concept` 前提带着 `params` 与 `hyps`，是外面包着 `⋀`、`⟹` 的 concept 前提换出来的自由变量与假设（`CONCEPT_FACT_SEARCH_PLAN.md` 4.1）；没有时都是 `[]`。
   `conditions_of` 给出推导直接读出的条件式 Φ；`Concept_Search.tidy` 交回整理后的各条条件（就是最终定理的各条前提）与 `R₁ ⟹ … ⟹ Rᵣ ⟹ Φ` 的证明，`prove` 把两段接起来。
@@ -920,7 +920,7 @@ end
     `Concept_Package.instance_facts`、`add_instance_facts`（`5eef770`）；`truncate_eq` 交回 β-η 范式（`5c57ba0`）。
   - `is_concept_premise` 现在定义在下层文件里并导出（2026-11-25 应 concept A1 的要求加的，搜索计划 4.1 的判断）；搬进 Pure 的事没有再议。`concept_of_premise` 仍没有。
   - 代码评审 `wf_b9f2d388-5ae`（2026-11-24）之后下层文件改了的，签名上看得见的两处：
-    登记收的是 `{fact: Form.fact, user, safety, mask}`（键从形式取）；表按"键 → 规范化后的命题 → 条目"存，同一条命题只有一条。
+    登记收的是 `{fact: Form.fact, user, safety, mask}`（键从 form 取）；表按"键 → 规范化后的命题 → 条目"存，同一条命题只有一条。
     `name` 一栏 2026-11-25 11:36 至 11:40 UTC 去掉了（本块开头的注）；第二轮代码评审 `wf_a23327ee-f1f` 同日 11:42 UTC 起跑。
   - 【2026-11-25 12:12 UTC 的状态】上层文件第一版写了：`contrib/concept/concept_fact.ML`（未跟踪、未提交，md5 `87552205…`）。
     有 `prove`、`unconditional_fact`、`concept_fact_tac` 与 method `concept_fact`（`distance: n`）、`prove_proposition` 与 attribute `concept_fact`、`host_premise`；
@@ -1325,7 +1325,7 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
   `!` 只定用户登记的那条规则自己的标记，即它存进表里的那一条：写了是 `Safe_By_User`，不写是 `Unsafe`。
   登记时补强（`CONCEPT_FACT_SEARCH_PLAN.md` 2.1"补强"）换掉它的结论时（`C` 是 `D` 的严格祖先）也是这样：
   表里只存换过的那条（"原来那条不留"），它沿用这个标记（`CONCEPT_FACT_SEARCH_PLAN.md` 2.1"补强出来的条目的标记"）。
-  （这说的是形式里 `C` 下面不留截断的情形。留着截断时原来那条也留着，另添的那条记 `Unsafe`，见专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.5。）
+  （这说的是 selector-normalized form 里 `C` 下面不留截断的情形。留着截断时原来那条也留着，另添的那条记 `Unsafe`，见专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.5。）
   登记时由这条规则得出的其余条目，标记一律照 `CONCEPT_FACT_SEARCH_PLAN.md` 2.1，不看 `!`。现在有两种，举例如下，规定不限于这两种：
   - 补强另添的那一条（`C` 与 `D` 互不为祖先）记 `Unsafe`，不管写没写 `!`（作者 2026-11-21 07:22 在 concept A1 的会话里「赞同补强时另添的条目记为不安全」）；
   - 没有 concept 条件的规则登记时激活出的条目（专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.2，作者 2026-11-22 03:57）：
@@ -1348,9 +1348,9 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
   理由（generic mksimps 计划 4.4，读源码加探针）：乱序模式下（`simp` 默认、`auto`、`clarsimp`），收前提时写进上下文的登记在三个时刻也看得见、却不能用——化简这条前提自己时、它被改写之后、最后重新拼合 `P ⟹ C` 时；用了会留下 simplifier 消不掉的假设，报 "Undeclared hyps"。`simproc_can_use_thm` 判的是"这条定理的每个假设，是不是此刻 `Simplifier.prems_of` 里某条前提的命题"。
   （2026-11-18 起判据收紧，generic mksimps 的提交 1aa94bd：只数自己的假设里含这个命题的那些前提，`add_prems` 放进去的已证定理不再让条目误过，见 7.1"验证"一条的注意 1。）
   **登记前先化简结构项**【已定，作者 2026-11-17，即 7.1"查表前先化简"的 (d)】：五类条目（2026-11-18 起；第 (6) 类照 `CONCEPT_FACT_SEARCH_PLAN.md` 2.1、3.1；化简的形状以 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 为准：只化简结构项，另加剥截断的一步）登记进表之前，都先用 selector Simpset 化简结论与 concept 前提里的结构项，使表里只有一种写法，和查表时化简过的目标对得上。
-  （2026-11-22，`Q09_resolution_v4.md`：登记取的是 7.1"给出形式的函数"交回的值，它把结论与每条 concept 前提都化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的形式。）
+  （2026-11-22，`Q09_resolution_v4.md`：登记取的是 7.1"给出 selector-normalized form 的函数"交回的值，它把结论与每条 concept 前提都化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的 form。）
   （2026-11-22，`Q01_resolution_v7.md` R4："表里只有一种写法"有一处例外：化简那个结构项的调用到达了步数上限时（7.1"selector Simpset 的一次调用有步数上限"），
-  它交回输入，这条条目照写的样子进表：形式里第 1 步没有改动结构项，第 2 步剥截断照做，键是 `u` 的键（`Q09_resolution_v4.md` R5 的读法）。
+  它交回输入，这条条目照写的样子进表：form 里第 1 步没有改动结构项，第 2 步剥截断照做，键是 `u` 的键（`Q09_resolution_v4.md` R5 的读法）。
   登记之后的代码不得假定条目的结构项已经化到头。）
   例：`assume a: "total_order (ordered_group.ord int.ordered_group)"` 登记成 `total_order int.order`。结构项里只有变量与实例常量的（绝大多数）不需要化简。
   条目怎样取键、存几份、求解时怎样查，由 `CONCEPT_FACT_SEARCH_PLAN.md` 2.1、2.2 规定：键由结构项的头决定（family 的实例取 family 的名字，外面套着截断的取里面的项，头是 schematic 变量的事实用一个专门的键，细则见那里），每条规则只存一次，不往祖先下铺；祖先与距离记在 `concept_entailment` 里。
