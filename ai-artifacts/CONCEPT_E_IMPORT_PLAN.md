@@ -125,9 +125,12 @@
     【concept E 的读法，照作者定的"`int_mod 5` 对得上存着的 `int_mod ?n`"；2026-12-03 已报作者】。
   - 这一组在这个证明块或包着它的证明块里被更早的 `use_concept` 处理过。处理过的组记在证明上下文里（像 stock 记 registration 的 identities），查找链上各 concept 的组一并记下：
     `"group (G.sub H)"` 之后再写 `"comm_group (G.sub H)"`，group 与 monoid 的规则不重搬【concept E 定，作者 2026-12-02「交给你自决」】。
-  - 结构项是一个体内实例的项时（`use_concept "group (G.sub H)"`），带"经过一次体内导入"标记的行不搬，其余的行照搬
-    【concept E 的读法，2026-12-06：照"导入带来什么"里配套的那条规矩"不再导入到任何体内实例上"的字面；还没有报作者】。
-    要"子群的子群"上的规则时，把那个结构项本身写出来：`use_concept "group (group.sub (group.sub G H) K)"`。
+- 除上面三种之外，查找链各表里的行全部搬，带"经过一次体内导入"标记的行也搬，结构项是体内实例的项时（`use_concept "group (G.sub H)"`）同样
+  【已定，作者 2026-12-06 05:46:54 UTC：「我记得我以前的决策是要搬的啊，是全部统一搬的啊，是不区分"经过一次体内导入"标记的啊」；
+  他说的以前的决策是 2026-12-02 的「留着，带。」，见"导入带来什么"】。
+  "不再导入到任何体内实例上"那条规矩（"导入带来什么"里配套的一条）只管 theory 层的导入处：它为的是让自动补停得下来，证明里的一次调用不自动补、没有环。
+  例：group 的块里写过 `import_concept sub` 时，`use_concept "group (G.sub H)"` 除了 group 的规则在 `G.sub H` 上的形式，还搬来讲 `G.sub H` 的子群的那些规则
+  （前提是 `concept (group.sub (G.sub H) ?K)`），与一个全局的 group 实例得到的一样。
 - 标了 `[concept_export]` 的 lemma：带前缀时照导入处的规矩，不看判据，绑名字 `K.名字`，原件的声明全挂（每条经它的处理函数的 `declare`，在证明上下文上做）；不带前缀时与别的规则一样看判据，不起名。
 - 第一版不预先存带变量的副本，调用时现做；预存等量过再定【已定，作者 2026-12-02】。在 stock 库的替身上量到，代入一条存着的带变量的副本 5 至 14 微秒，现做时每处理一行 112 至 182 微秒（stock 库里分式域 `Frac` 的字段值取得到时 241 至 248），差 12 至 22 倍
   （`concept_E_probes/exact_import_counts_2026-12-02/`）。但整条命令省得不多：声明进证明的那一步两种做法都要付，按单价折算每次 `use_concept` 只省几毫秒到几十毫秒；预存还要多三样机制（存在哪里，concept 加了规则时怎样跟上，参数本身是实例时代入之后要再改写）。
@@ -923,6 +926,21 @@ Bad syntax⌂. The correct syntax of import_concept is:
   import_concept sub
 ```
 
+`import_concept` 的另两种报错【已定，作者 2026-12-06 05:46:54 UTC 逐字批准：「批准 Unknown instance "foo"⌂」「批准 import_concept⌂ cannot be used inside the locale "foo"」】。
+
+参数不是一个实例的名字：theory 层写的不是全局实例；块里的路径走不通，或最后一段不是体内实例（视图也在内）。引号里是用户写的整条路径，`⌂` 指向它的最后一段。
+
+```
+Unknown instance "foo"⌂
+```
+
+命令写在不该写的地方（locale、class、不带名字的上下文里）。`import_concept` 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块，都接受 `(in C)`），另加实例上下文（5.3"导入处与触发"）；
+句子是 C 区文件 10.1 已批的那几句换了命令名，判断与报错共用 C 区的函数 `Concept_Instance.host_of`，命令名是它的参数。实例上下文里不报 `cannot be used inside the context of the instance`。
+
+```
+import_concept⌂ cannot be used inside the locale "foo"
+```
+
 `use_concept` 的语法错误【已定，作者 2026-12-03 08:30:50 UTC 逐字批准：「批准此文案」】。作者定过 concept 命令自己的语法错一律报 `Bad syntax` 并给出正确写法的例子（A 区文件 10.1）。
 一个前缀后面跟了几条命题（`use_concept K: "P1" "P2"`，作者 2026-12-03 定了要报错）也报这一句，`⌂` 指向前缀后面的第二条命题；别的语法错指向解析失败的那个词。
 它不是为提醒用户另加的检查：不报错的话几条命题的有名字的副本会抢同一个名字 `K.名字`。
@@ -959,21 +977,7 @@ The rule "?t = ?t" has no concept premise at all
 
 "同一实例 `import_concept` 两次"不报错：对已经是导入处的实例再写一次什么都不做（5.3"保持最新"）。
 
-`import_concept` 的两种报错，文案还没有报作者批【concept E 拟，2026-12-06；原型里先照下面的写】：
-- 参数不是一个实例的名字（theory 层写的不是全局实例；块里的路径走不通，或最后一段不是体内实例，视图也在内）。照 C 区文件 10.1 已批的 `Unknown family "int"⌂` 的样子，引号里是用户写的整条路径，`⌂` 指向它的最后一段：
-
-```
-Unknown instance "foo"⌂
-```
-
-- 命令写在不该写的地方（locale、class、不带名字的上下文里）。`import_concept` 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块，都接受 `(in C)`），
-  所以用 C 区文件 10.1 已批的那几句，只把命令名换掉（判断与报错共用 C 区的函数 `host_of`，命令名是它的参数；concept C 2026-12-06 同意）：
-
-```
-import_concept⌂ cannot be used inside the locale "foo"
-```
-
-  实例上下文里可以写 `import_concept`（5.3"导入处与触发"），那一种不报 `cannot be used inside the context of the instance`。
+`import_concept` 的两种报错（参数不是实例的名字；命令写在不该写的地方）：已批，在 10.1。
 
 `of_concept` 的报错（5.3"`of_concept` 的细节"）。参数定成 concept fact 的项、xOF 与它完全一样之后（作者 2026-11-23），E 区自己没有要报批的文案；各种情形的归属：
 - 证 `P` 那一步的报错（完全证不出；到了上限而一个方案都没找到；`P` 的结论不是 concept fact）与收集别的方案被打断时的 warning：
