@@ -31,7 +31,7 @@ concept（一元的结构定义）的设计计划从 2026-11-19 起分成几个�
 | `CONCEPT_FACT_CACHE_PLAN.md` | concept A1 维护（2026-11-26 新写，接着上一行的文件）。证出的 concept fact 的缓存；嵌套的搜索碰到外面正在证的目标时怎么改；之后的 trace |
 | `CONCEPT_ROW_VARIABLE_PROPOSAL.md` | 3.7 的来由与提案原文，已被 3.7 取代 |
 | `CONCEPT_TAT_NOTES.md` | 给 TAT 使用说明留的笔记 |
-| `CONCEPT_E_COPY_REUSE_PLAN.md` | E 区，concept E 维护（2026-12-06 新写；作者同日 11:10:21 UTC「你可以先写一个专项计划文件，走方案评审」）。导入在证明里的一项时间上的优化：重用证明里做过的副本。方案评审中，没有开工 |
+| `CONCEPT_E_COPY_REUSE_PLAN.md` | E 区，concept E 维护（2026-12-06 新写；作者同日 11:10:21 UTC「你可以先写一个专项计划文件，走方案评审」）。导入在证明里的两项时间上的优化：只在需要时才拆 fact（作者同日定做这一项，评审通过之后开工）；缓存，即重用证明里做过的副本（他定先不做，方案留着、仍走评审）。没有开工 |
 | `CONCEPT_TYPE_WORLD_NOTATION_PLAN.md` | 会话"Pure 加局部类型缩写"维护（2026-12-03 新写；作者同日 08:41:35 UTC「可以」，答的是由该会话接着做并把草案写成 concept 的计划文件）。type world 的 notation table：块里声明的类型的短名（`type_synonym` 右边提到 concept 的类型参数的，以及块里声明的别的类型）怎样登记、怎样按标记读。表与标记归 D 区，它与 D 区的分界在它的第 4、11 节。原是独立的 feature `local_type_abbrev`，2026-12-02 并进 concept（第 9 节） |
 
 ## 哪一节在哪个文件
