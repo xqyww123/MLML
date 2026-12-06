@@ -671,9 +671,9 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    2026-11-21 新增的每个实例存着的 `concept (实例项) ⟹ D (实例项)`（名字是 `实例名.of_concept`，专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.5）。
    见 11.2"每条 concept intro rule 都要有名字"、`CONCEPT_FACT_SEARCH_PLAN.md` 2.1】。上面"可选的名字表达式"与签名里 `name` 的可选性，等这件事定全了再改。
    **搜索重新设计带来的几种新步**（`CONCEPT_FACT_SEARCH_PLAN.md` 6.2 第 4、10 项）：
-   - `concept_entailment` 的一步：照表里的 `path` 拼成 OF 链，如 `group.monoid[OF ordered_group.group[OF a]]`；路径上有一步没有名字时（如通往 base `concept` 的那条边）`path` 是 `NONE`，用后备写法【concept A1 定，2026-11-21 02:00 UTC，`CONCEPT_FACT_SEARCH_PLAN.md` 2.2】。下面例子里沿 parent 规则接起来的几步就是这种步，写法照旧。
-   - 靠截断转换的一步用后备写法：concept A1 的看法，没有定。
-   - 结果带"或"时 `name_of` 用后备写法：讨论团队的看法（`CONCEPT_FACT_SEARCH_PLAN.md` 6.2 第 10 项），没有设计。
+   - `concept_entailment` 的一步、靠截断转换的一步、带"或"的结果，都与每条 concept fact 一样写成 `[[concept_fact "P"]]`（本条开头"2026-11-25 定"一块）。
+   - 不再照 `concept_entailment` 表里的 `path`（路径上各条 parent 规则的名字）拼 OF 链；`path` 从 2026-11-25 起没有读它的。
+   - `Concept_Package.entailment` 的 `path` 一栏留不留归 concept A1 定（`CONCEPT_FACT_SEARCH_PLAN.md` 2.2）；它 2026-12-06 定去掉，本文件没有一处要用这一栏。
    祖先在实例上的 fact 没有名字（5.1），而 Sledgehammer 交给用户的证明文本里每个 fact 都要有写得出、读得回的名字；`name_of` 把有名字的零件（实例的裸名 fact、parent 规则）用 attribute 拼起来。例：`group.monoid[OF ordered_group.group[OF int.ordered_group]]` 是 `monoid int.ordered_group`（parent 规则的名字见 2.2）。
    用到带前提的实例的规则时，裸名 fact 是 iff（5.2），写 `group.sub[xOF g]`：移植进 Concept 库的 xOF（第 9 节）把 iff 当作分开前提的规则，用 `g` 填宿主前提【已定，作者 2026-11-16「让 Concept_Fact.name_of 的输出使用 xOF 这样整体还是会很短」】；不用 xOF 的等价写法是 `group.sub[THEN iffD2, OF conjI, OF g]`（未实测）。
    【2026-11-23 注，concept C 定并转告（C 区 5.2）："用 `g` 填宿主前提"要读成：`name_of` 按 iff 的分量依次填其中的 concept 前提，
