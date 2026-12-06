@@ -49,6 +49,15 @@
   - 一个名字在某个结构项上指哪一个，由标记、所在的块与结构项的类型定，不看关于这个结构项的 fact（D 区文件 6.3.8、6.3.9）。
   - **声明体内实例时，命令调 D 区的"声明处的检查"**（D 区文件 6.16）：实例名这条绑定破坏上面的规则时，这条命令报错。报错的文案由 D 区拟，待作者批。
     另一种错照旧：同一个 concept 在同一个 theory 里把同一个名字声明两次（两处是同一个全名，Isabelle 自己拒绝）。
+  - **命令在读入声明时、证明之前，调 A 区的三个名字检查**（规则与文案在 A 区文件 2.6、10.1，以那里为准）：
+    不是 family 成员的实例（在 concept 里外都算），照写的名字是任何一个 concept 的名字时被拒绝，`(in comm_group) group`、`(in comm_group) monoid` 都是；
+    family 成员不查，它写的是 family 的名字【作者 2026-12-06 10:06:03 UTC 对 concept A1「…哪怕 monoid 跟 comm_group 一点关系都没有也不准」，10:12:21 UTC 批文案并问「但这个仅针对于非 family 对吗？」，A1 答是】。
+    体内实例的名字是宿主 concept 自己的 component（字段的 accessor、带 qualifier 的视图）、major parent 的视图或合成名时，报 A 区已批的常量重名那一句（`check_constant`）；
+    后两种名字都是 concept 名，已先被上一条拦下，所以实际由这一句拦的是自己的 component（例：后来的 theory 里 `(in holder) part`，`part` 是 `holder` 带 qualifier 的视图）
+    【作者 2026-12-06 12:27:06 UTC 对 concept A1「同意拦下，批准沿用那句文案」，concept C 在它的转录里核过】。
+    体内实例的 fact `C.x` 与 concept 的声明造的 fact 同名时照 A7（`check_fact_name`）：同一个 theory 里，系统起的名字报 A7，用户写的名字（header 假设名）由 Isabelle 在存 fact 时报重复；
+    后来的 theory 里 flex mode 报"hides the existing fact"那句 warning，strict mode 报错【作者 2026-12-06 10:00:33 UTC「这个很好，且在 strict 模式下要报错拒绝此命名」，10:12:21 UTC 批文案】。
+    这几句话 concept C 在 concept A1 的转录里核过。先查名字是不是 concept 名，再查另两样。
   - 不是这条命令自己写下的冲突，声明处与导入处都不拒绝，读到这个名字的地方才报歧义：
     经 major parent、header 的假设、视图、import 带进来的两个意思；theory 合并之后才出现的两个意思。只碰到一个意思的读法不受影响。
   - 被盖住的常量用长名写（`monoid.pow \<S> x n`）。
@@ -230,7 +239,31 @@ end
     family 的成员写了 `名字: "t"` 时照样换，来源仍是所接的成员；
     那时这条等式还要用到所接成员那个节点及以下各字段与 `t` 上同名字段相同的那几条定理：这些字段是沿用 `a.P` 的，定义时与 `t` 的比较过（5.4）。
     类型层在自己里面用这些定理证出等式，定理不交出来。写了几条 `名字: "t"` 时用第一条的项。
-- **第 4 步：阶段一，照语法把目标拆开。** 这一阶段不用 `concept_fact` 去证义务本身。
+- **第 4 步：阶段一，照语法把目标拆开。** 这一阶段不用 `concept_fact` 去证义务本身，只有下面"顶上的目标取自同类型的来源"那一处例外。
+  - **顶上的目标取自同类型的来源时，先试着由来源关掉它**【已定，作者 2026-12-06 10:17:00 UTC「建议你只改 concept_instance 的证明，而别动 concept_fact tactic」，
+    10:18:45 UTC「我的意思是你先 run an Opus agent to verify the plan，若验证通过，我接受」；一个 Opus agent 核对为 SAFE；
+    方案与核对在 `concept_C_core/discuss_stage_one_step_2026-12-06/`（不提交）】。
+    - 什么时候试：新实例定义自己的常量、不是用 `名字: "t"` 声明的，类型层给出同类型来源的等式 `X = s`（下面"取自来源的那一部分"），并且 `D s` 有可用的规则（`has_applicable_rule ctxt [D X] (D s)` 为真）。
+    - 试什么：由 `X = s` 造出 `D s ⟹ D X`（`X = s` 的条件 `concept X` 由上下文的 fact 消，`concept u` 由假设的 `D s` 给出，`u` 是 `s` 去掉 major parent 的视图），
+      用它作用在顶上的目标（`D X`，或带着 `A` 的 `A ⟹ D X`）上，再用一次不带条件的 `concept_fact`（`conditions = false`）证 `D s`，必须一次证完。
+      `concept_fact` 的代码不改，经它现有的接口调用；`warn_goal_limit` 照作者 2026-11-24 的决定开着，不带条件的搜索不出 warning，到上限时这一步就当没试。
+    - 证不出：照下面的做法构造，与没有这一步时完全一样；这一步从不留下子目标，也不打印任何东西。
+    - "有可用的规则"只算挂在 `s` 上的规则（`s` 自己的 fact 与规则、视图的规则等）。refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：intro table 不存关于任意结构的规则，
+      refinement 只经 `s` 自己身上更强的 concept 的 fact 才算（有 `acg s` 时 `comm_group s` 有可用的规则）。所以多数"把已有实例加强成更强的 concept"的声明不试这一步。
+    - 结果（原型实测，2026-12-06，测试在 `Core_Test.thy`、`Core_Test2.thy`、`Core_Test_Reasoner.thy`）：
+      什么都不留的：`zg3: group = zg`、`zm2: monoid = zg`、`copy: group = G if G: "'a group"`、`zcm: comm_monoid where super = m.monoid`、`zcm2: comm_monoid = m.monoid`、
+      `cc: monoid = "capped 3"`（来源的规则的条件 `0 ≤ 3` 由化简器证掉）、`cm: monoid = "cond b"`（来源等式带前提 `concept (cond b)`）、体内的 `(in group) same': group = "\<S>"`。
+      试了而证不出的：`cc2: monoid = "capq n"`（来源的规则的条件 `qcond n` 证不掉），照旧留 monoid 的五条公理。
+      不试的：已声明 `acg` 之后 `zadd3: comm_group = zg`（`comm_group zg` 没有挂在 `zg` 上的规则），照旧留交换律；family 里的 `s: comm_group` 同样不试。
+      时间（`concept_C_core/measure_time_2026-12-06/`，不提交；每种 41 次取中位数，有这一步与没有各跑两轮，机器负载约 2.8），"有这一步"与"没有"各两轮：
+      `zz: group = zg`（成功）3.3 / 8.7 ms 与 6.6 / 4.3 ms；`zz: monoid = zg`（成功）3.1 / 5.3 ms 与 6.0 / 4.1 ms；`zz: comm_monoid where super = m.monoid`（成功）2.5 / 4.0 ms 与 3.2 / 3.1 ms；
+      `zz: monoid = "capq n"`（试了而失败）5.0 / 4.6 ms 与 4.4 / 5.3 ms；已声明 `acg` 之后 `zz: comm_group = zg`（不试）6.2 / 6.4 ms 与 3.7 / 4.2 ms；
+      `s: comm_group`（不试）23.8 / 24.3 ms 与 22.5 / 23.1 ms；逐个字段给值（不试）4.3 / 4.9 ms 与 4.3 / 4.6 ms。
+      同一份代码两轮之间差到 5 ms；两个不试的情形代码完全相同，却在两轮里都慢约 2.4 ms 与 1.2 ms，所以这次测量分辨不出几 ms 的差别。在这个分辨率之内看不出这一步多花时间。
+    - 它碰到作者的三句话，都不受影响：2026-11-13「我不赞同"递归之前先试一次 concept_fact"」：这一步试的是来源上的 `D s`，不是新实例自己，一个声明最多一次；
+      2026-11-30 03:22:39 UTC 别名「要真的视作不同」：`X = s` 只在这条义务的证明里用，声明之后 simp 照旧不把 `X` 化成 `s`；
+      2026-11-30 03:35:39 UTC「确认三问都不做」里"搜索不沿来源走"：这一步是命令做的，从 `s` 到 `X`、只在 `X` 自己的义务里做一次。
+    - 一处新的写法差别（实测）：`(in group) same: group where super = \<S>  inv = "group.inv \<S>"` 单独写了字段，没有同类型来源，照旧留群的两条公理；`same': group = "\<S>"` 什么都不留。结果跟着写法走。
   - 做法：对目标 `D X` 作用 `D` 的 construction rule（7.3），再用 selector Simpset 改写一次，得到 `D` 自己的公理与若干条 concept 子目标 `P obj`。
     公理经 selector、映射、视图的等式改写成关于给出的字段值的语句。
     construction rule 的前提就是谓词定义的各条合取（类型设计 2.4）：major parent 的写在视图上（`monoid (group.monoid \<S>)`），带 qualifier 的视图的写在视图项上（`order (ordered_group.ord \<S>)`），
@@ -247,10 +280,9 @@ end
       所以有同类型来源 `s` 时，来源上的同一句话 `D s` 由命令照"其他 `obj`"判【concept C 定，2026-12-02，方案评审第二轮】：
       它自己没有可用的规则时（`has_applicable_rule ctxt [D X] (D s)` 为假），它算正在构造的目标，与 `D X` 一起放进这个列表；
       有可用的规则时不放，前提是 `D s` 的规则照常算可用，阶段二靠那条规则证 `D s`。`s` 指这条声明给出的那个来源，不是视图等式接着化到的更深的来源。
-      判的办法与写了 `名字: "t"` 时顶上的目标 `D (V t)` 构造与否相同，结果不同：`= t` 的顶上目标 `D X` 照旧构造，`zg: group = int_add.group` 留下群自己的公理；
-      写成 `zg: group where g: "int_add.group"` 时顶上的目标换成 `group int_add.group`，有规则，什么都不留。
-      例：family `int_add` 里只有 `int_add.group`，`concept_instance zg: group = int_add.group`。`monoid (group.monoid zg)` 化成 `monoid (group.monoid int_add.group)`；
-      `group int_add.group` 有规则（它自己的 fact），不在列表里，视图的规则算可用，留给阶段二关掉，用户只证群自己的公理。`D s` 没有规则的例子是下面"几个例子"里的 `zadd`。
+      有规则时先照上面"顶上的目标取自同类型的来源"试一次；证不出才构造 `D X`。
+      例：family `int_add` 里只有 `int_add.group`，`concept_instance zg: group = int_add.group`。`group int_add.group` 是它自己的 fact，顶上的目标由它关掉，什么都不留。
+      写成 `zg: group where g: "int_add.group"` 时顶上的目标换成 `group int_add.group`，同样什么都不留。`D s` 没有规则的例子是下面"几个例子"里的 `zadd`。
       为什么要它：跨 major parent 视图的 header 假设的规则与 major 链视图的规则都在 intro table 里（类型设计 1.11），它们的前提会是正在构造的目标。
       例：family `int` 里有 `int.ring`、没有 `int.monoid`，写 `concept_instance int: cring`（`cring = ring + assumes cm: "comm_monoid \<S>"`）。目标 `cring int.ring` 构造出 `comm_monoid (ring.monoid int.ring)`；
       它对得上 `cring ?S ⟹ comm_monoid (ring.monoid ?S)`，而这条规则的前提正是顶上的目标，不算；没有别的规则，构造，用户拿到交换律。不加这一条的话它被留给阶段二、失败，用户拿到的是这条 concept 目标。
@@ -271,7 +303,8 @@ end
       【作者 2026-11-30 03:22:39 UTC 对 concept 0：「如果是化简整个实例的话我反对。用户单独定义一个别名往往是有意的，此时不能自动化简而是要真的视作不同」】；`X` 的各个 major 链视图上的等式照上一条在里面。
       带 qualifier 的视图由 `others = t`、`= t` 逐叶子补上时没有来源，照构造拆成公理：`x: ring = int.ring` 的加法群那一部分由用户重证，除非他写 `add = "ring.add int.ring"`（5.4，整个视图由一个项给出）。
       `D` 是 refinement 时，construction rule 留下的裸的前提 `P X`（refinement parent，以及 header 里同类型的 `assumes`）没有视图可以挂等式。
-      命令在新实例自己的义务证明里把 `X = s` 只用在这些裸的前提上：把每一条改写成 `P s`，不用它改写公理。条件消不掉时不改写，`P X` 照下一条构造。义务证明之外命令不用这条等式。
+      命令在新实例自己的义务证明里把 `X = s` 只用在两处：这些裸的前提，把每一条改写成 `P s`，不用它改写公理，条件消不掉时不改写，`P X` 照下一条构造；
+      以及上面"顶上的目标取自同类型的来源"那一步。义务证明之外命令不用这条等式。
       例：family 之外的 `concept_instance zadd: comm_group where super = int_add.group`；family 里带条件的 `sub.comm_monoid` 接 `sub.monoid`（条件只用 `if` 写的那种；写成 `where submonoid: "sub.monoid G H"` 的走第 3 步的替换）；
       `concept 'a field = "'a cring" + assumes dr: "division_ring \<S>"`，`concept_instance q: field = t` 而 `division_ring t` 已知：`division_ring q` 改写成 `division_ring t`，阶段二关掉，除环的公理不用重证。
     - 这两种等式都由类型层给出（今天的入口是 `Concept_Type.source_equation`，类型层重写之后以类型层计划为准）。
@@ -291,7 +324,8 @@ end
     所以字段取自一个没人知道性质的结构项时（`where ord = some_order`），义务里出现 `order some_order` 当且仅当 `concept some_order` 在上下文里查得到，之后拆到底的那一项同样关得掉；
     查不到时等式不生效，视图项不变，阶段一对 `order (ordered_group.ord X)` 构造，根上的 `concept (ordered_group.ord X)` 由不带前提的 fact 关掉。
     以后新加的"把新实例的一部分换成别的结构项"的等式或步骤都得带这个条件。
-  - `concept_fact` 在阶段一里只出现在这一处：selector Simpset 里针对 `concept _` 的 simproc。
+    不留子目标的步骤除外：顶上的目标取自同类型的来源那一步的 `concept u` 由它要证的 `D s` 给出，证不出就整步不做。
+  - `concept_fact` 在阶段一里出现在两处：selector Simpset 里针对 `concept _` 的 simproc；顶上的目标取自同类型的来源时那一次不带条件的调用。下面说前一处。
     它既关最底下那一项，也证带条件的等式的 `concept _` 前提（由 simplifier 的 prover 调到它，5.2"带条件的 selector 等式"、5.3；例见 5.4 的 `id_hom`、5.6）。
   - **selector Simpset 里的 solver 只有 `HOL_basic_ss` 的那两个**（按假设、按自反、按 `True` 关掉子目标），没有线性算术之类的判定过程：阶段一不证公理。
     用户拿到哪几条义务因此只看声明怎么写，不看某个判定过程证不证得出，每条子目标也不为它多花时间。
@@ -307,12 +341,13 @@ end
     到达上限的那一次调用交回它的输入：这一处就当没有改写，照改写之前的样子往下拆，或把子目标原样留下。
     不出 warning【作者 2026-11-22 16:15 UTC 对 concept B：「> 到步数上限时出不出 warning」「建议不出」】。
   - 否决的：先试 `concept_fact` 再构造（作者 2026-11-13 UTC「也就是说，我不赞同“递归之前先试一次 concept_fact”」）；实例自己的规则（如 `group int.group`）以 `= True` 进 simpset（破坏 simpset 语义）。
+    顶上的目标取自同类型的来源那一步不在此列：它试的是来源上的 `D s`，不是新实例，作者 2026-12-06 在核对通过的条件下接受。
   - 这一步里"来源"的两种做法与"裸的 `P X` 构造"在原型里实测过（2026-12-03，接上 reasoner 之后；测试在 `ai-artifacts/concept_C_core/tests_on_port/`，不提交），结果都照上面写的：
     同类型来源的等式只改写裸的前提：条件消得掉时改写（`ck: comm_monoid = K if K: "'a monoid"` 只留交换律），
     消不掉时照常构造（`(in group) subcg: cgrp where super = "group.sub \<S> H" for H` 不写条件时留 monoid 的五条、群的两条与交换律；`cgrp = "'a group" + assumes cm: "comm_monoid (group.monoid \<S>)"`）；
     所接成员带条件时，等式的第二个条件取自 simp 的本地假设（family `s` 里带条件的 `s: comm_group` 与 `s: acg`，都不留 concept 子目标）；
     前提是正在构造的目标的规则不算可用（`zcg: cgrp = zg` 只留交换律）；
-    同类型来源上的 `D s` 有规则时不进列表（`zg3: group = zg` 只留群自己的两条公理）；激活存下的条目经命令用得上（已有 `zcg` 之后 `zcg3: cgrp = zg` 什么都不留）；
+    同类型来源上的 `D s` 有规则时不进列表（`zg3: group = zg` 的顶上目标由 `group zg` 关掉，什么都不留）；激活存下的条目经命令用得上（已有 `zcg` 之后 `zcg3: cgrp = zg` 什么都不留）；
     有可用的规则而阶段二证不出时原样留下（另有一个 concept 也假设 `comm_monoid (group.monoid \<S>)` 时，`zcg2: cgrp = zh` 留下 `comm_monoid (group.monoid zh)`）。
     还没有测的：要用到 ring、cring 的那几个例子（`int: group` 之后 `int: comm_group` 而没有 `int.monoid`；`(in cring) csub: cring where r: "sub H"`；family `sub` 里 `sub: cring` 接 `sub.ring`），测试里没有这些 concept。
 - **第 5 步：阶段二，对每个剩下的 concept 子目标分别调 `concept_fact`**【作者 2026-11-20 03:53 UTC 在 concept A1 的会话里：「阶段二对每个残余的 concept subgoal 分别调用 concept_fact，如果某个 subgoal 失败，就把它留在那里不动。」】。
@@ -424,7 +459,8 @@ end
     另一种取法"只管 `concept t`"没有采用】。所以 `group K ∧ x ∈ carrier K ⟹ …` 也报；合取里没有这种项的（`x ∈ A ∧ y ∈ B ⟹ …`）与分开写的不报。
     量词与蕴含底下的不查【concept C 定，与 D 区对 header 的那一条同一个形状，`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.6】。
     这条规则与 concept 的 header 里的假设那一处是同一条【已定，作者 2026-12-03 08:24:19 UTC：「我建议这两处统一（文案不用）」】。
-    判定用 A 区导出的一个函数，与 D 区共用；两种模式就是 B 区的选项 `concept_strict_mode`（`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）。文案已批，在 10.1。
+    判定用 A 区导出的函数 `Concept_Package.conjoined_concept_facts`（`contrib/concept` `9618164`），与 D 区共用；命令在读入每条等式之后、判它多余与否之前，对它的每条前提调一次，查出的合取支并成一张表报一次。
+    两种模式就是 B 区的选项 `concept_strict_mode`（`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）。文案已批，在 10.1。
     这样的等式在 selector Simpset 里不触发：那里证 `concept _` 这种条件的是一个 solver，只接手整条前提恰好是 `concept u` 的情形
     （作者 2026-12-03 在 concept B2、concept B1 的会话里定的，对这种合取的形状他说「不允许，不支持这种」；B 区的 condition 计划第 8 节第 6 项）。写成两条前提就触发。
     `rewrites` 是关键字：写全名不用引号，只写短名要加引号（`thm "rewrites"`）。
@@ -536,6 +572,8 @@ end
   `a` 已经是一个普通全局实例的名字时，这条声明报错，什么都不声明【作者 2026-11-22 10:35 UTC：「先有普通全局实例 x，后写 concept_family x，要报错」；文案在 10.1】。
   "已经是"连同导入进来的 theory 里的算；比的是 concept 的命令记下的实例名，HOL 自己的常量 `int` 不算；合并 theory 时不查。`a` 已经是 family 时再写一次不报错，也不改变什么。
   family 的名字只能是一个不带点的标识符。
+  `a` 是任何一个 concept 的名字时，这条声明被拒绝：有 concept `ring` 时，`concept_family ring` 的成员 `ring.monoid` 会与拥有自己类型的 ring 的视图常量 `ring.monoid` 同名
+  【作者 2026-12-06 10:46:20 UTC 对 concept A1 的提议「好的，赞同」，concept C 在它的转录里核过；文案在 A 区 10.1，检查由 A 区导出（`check_family_name`），命令在登记 family 之前调】。
 - **`print_instances_of_concept <concept>`、`print_instances_of_family <family>`**【已定，作者 2026-11-14】：调试用，后者列出 family 下实际定义过的实例（`int.monoid`、`int.group`），未定义的节点（`int.semigroup`）不存在、不显示。
   输出只印实例的名字，一行一个，没有句子；没有实例时什么都不印（concept C 定，2026-12-02 报过作者）。名字不是 family 时的报错与两条命令的语法错误，文案在 10.1。
   `print_instances_of_family` 连不定义常量的成员一起印（`int.comm_monoid`）：它也是用 `concept_instance` 声明的、有名字的成员，`context int.comm_monoid` 写得出来【concept C 定，2026-12-02】。
@@ -1094,7 +1132,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     用户要证的只是祖先实例的条件，不必重证公理（作者选的做法；"带条件的不给等式、改证祖先那个节点的公理"没有采用）。
     带条件的 refinement 成员（类型与 `a.P` 相同）条件只用 `if` 写时走同一个流程，第 4 步里起作用的是 5.1 第 4 步"取自来源的那一部分"的同类型那一种：把 `monoid (sub.comm_monoid G H)` 改写成 `monoid (sub.monoid G H)`。
     写成 `where submonoid: "sub.monoid G H"` 的那种在 5.1 第 3 步就把新成员换成了来源，不经这一步。
-    讨论小组主张过把第 4 步换成另一种做法，没有采用，记在 11.2"阶段一加一步"。
+    这种成员有同类型的来源：`D s`（`comm_monoid (sub.monoid G H)`）已经证得出时，顶上的目标先由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不走第 4 步；证不出才走。
+    第 4 步这条链（simp 收进 `A`，`concept_fact` 看得到它）在原型里实测起作用（2026-12-06），由测试 `s: group`、`s: comm_group`、`t: group` 各只留 3 条盯着；讨论小组主张的替代做法没有采用（11.5）。
   - `where super = t` 给出的节点上的同类等式照同样处理：带什么条件看两边的隐藏字段，以及类型层存没存"实例成立则来源成立"的蕴含。上下文里有 `P t` 时那个节点的义务才由它关掉，否则照 5.1 第 4、5 步（3.6）。
   - 类型层给命令用的（今天的入口与名字，重写之后以类型层计划为准）：定义实例之前的两个查询，"拥有这个 concept 的类型的那个节点、连同它的条目"与"从那个节点起往祖先一侧第一个有条目的节点"，
     条目带着成员常量的全名与"类型是不是正是这个节点的类型"；命令据此照"判断的先后"决定定义常量、不定义常量还是报错，报错由命令出，类型对不上时由入口报。
@@ -1682,20 +1721,6 @@ instance group.sub
 
 ### 11.2 还开着的
 
-- **阶段一加一步：新实例的一个节点整个取自来源时，当场把那个节点关掉**（讨论小组的主张，concept C 没有采用）。
-  作者 2026-11-22 10:49 UTC 对"先照 5.1 现在写的做原型，这一步等原型能跑、有了实测再定"答：「好的，但你要记下来，之后要认真考虑一下」。
-  所以这是一件记着要回头做的事：原型能跑之后，实测那条依赖 generic mksimps 的链稳不稳（5.6"命令怎么用它"第 4 步里 `concept_fact` 看 simp 的本地假设），再认真比较这一步与现在的流程，向作者报告。
-  - 做法：阶段一里遇到目标 `Q u`（`u` 是本次实例 `X` 或它的视图，最顶上的目标 `D X` 也算），而那个节点有来源 `g` 时，
-    如果 `concept g` 当场查得到（或 `g` 就是 family 里所接的成员），并且 `Q g` 当场成立（是目标的前提，或查表查得到），就用 `concept X ⟹ Q g ⟹ Q u` 把这个节点关掉；否则什么都不做，照旧构造。
-    它只关节点，从不产生新的目标。
-  - 好处：命令不再依赖 generic mksimps（那条链断了的时候没有任何报错，只是用户要重证公理）；family、`super`、`名字: "t"`、`others` 用同一步。
-  - 代价：它改掉作者 2026-11-17 提出的 5.6"命令怎么用它"第 4 步，给「阶段一原样」加了一步。
-  - 到时一并比较的还有一种更小的做法：把义务证明里新实例与来源之间那条等式的第二个条件 `concept s` 写成 `A` 本身（来源比新实例浅时是视图等式 `V X = V' s`，同类型时是 `X = s`）。`A` 是第一条陈述的前提，simp 自己收前提时就能消掉它，
-    命令自己的这条路就不再需要 `concept_fact` 看得见 simp 的本地假设。它只在陈述了 `A` 之后才做得出来。
-  - 类型设计之后要重新掂量的一点：不同类型的来源上，视图等式已经常驻在 selector Simpset 里，这一步剩下的用处主要在同类型的来源与带条件的来源上。
-  - 比较时要算进去的两个现象（照现在的流程推的，没有实测）。一，别名重证 `D` 自己的公理：`zg: group = int_add.group` 与 `x: ring = int.ring` 的顶上目标照旧构造，
-    尽管 `group int_add.group`、`ring int.ring` 是现成的 fact。二，同一个 concept 的两种等价写法结果不同：交换律写成 header 假设 `cm: "comm_monoid \<S>"` 时，`zadd` 加上已有的 `int_add.comm_group` 什么都不留；
-    写成自己的公理时，`zcm: comm_monoid where super = int.monoid` 加上已有的 `int.comm_monoid` 要重证交换律。
 - 体内实例的 `where` 右边与 `if` 里写宿主字段的短名字（4.3 的例子 `mult = mult`、`x * y`、`H ⊆ carrier`）靠 D 区在块里的读取。
   类型层只认参数里的自由变量：短名字没有被读成宿主的字段时，报的是 A5 的 `uses undefined constant`。D 区接上之前，原型里要写全（`monoid.mult (group.monoid \<S>)`）。
 - **声明里的标记，D 区接上时命令要做的**。规则是 concept D 2026-12-03 定的，在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5 的 `concept_instance` 一组，以那里为准；
@@ -1726,13 +1751,20 @@ instance group.sub
 - 5.1 第 7 步"激活"一条里存什么、导出什么，等作者对"少用 concept extraction"的迭代结果最终定（concept B2 在跑）。
   定了之后要重核的两处都在 5.1 第 4 步：`comm_group int_add.group` 由 `int_add.ocg` 的激活存下的那个例子；
   同类型来源上的 `D s` 有规则，而视图等式把跨视图的子目标化到了比 `s` 更深的来源上，这时只有激活存下的条目关得掉它。
-  后一处的两个例子：`zadd` 而 family 里 `int_add.monoid` 与 `int_add.comm_group` 都有；别名的别名 `zadd2: comm_group where super = zadd`，
-  它的子目标化成 `comm_monoid (group.monoid int_add.group)`，只由 `zadd` 声明时存下的条目关掉（类型设计 5.13 末段）。
-  激活不再存这种条目的话，要考虑把一路上每个同类型来源的那句 `D` 都放进正在构造的目标的列表，让这条子目标被构造，而不是原样留成一条 concept 目标。
+  后一处的两个例子（`zadd` 而 family 里 `int_add.monoid` 与 `int_add.comm_group` 都有；别名的别名 `zadd2: comm_group where super = zadd`）里，`D s` 已经证得出
+  （`comm_group int_add.group` 是成员的 fact，`comm_group zadd` 是 `zadd` 的 fact），顶上的目标由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不再靠激活存下的条目（照代码推的，没有实测）。
+  `D s` 证不出而子目标化到更深的来源上的情形，激活不再存这种条目的话，要考虑把一路上每个同类型来源的那句 `D` 都放进正在构造的目标的列表，让这条子目标被构造，而不是原样留成一条 concept 目标。
 - 10.1"不再列的一个变体"是 concept C 定的，拿掉的是作者批过的一句，2026-12-02 已报他；他另有说法时照他的。
-- 盖住整个结构的 `= t`、`others = t` 只在 major 链上认来源，带 qualifier 的视图逐叶子补上、不认来源（5.1 第 4 步）。要不要让它们在视图的叶子全取自 `t` 的同一个视图时也认来源，没有讨论过；原型能跑之后看别名的声明实际留下多少义务再定。
+- 盖住整个结构的 `= t`、`others = t` 只在 major 链上认来源，带 qualifier 的视图逐叶子补上、不认来源（5.1 第 4 步）。
+  `D t` 已经证得出时，顶上的目标那一步把整条声明关掉（`x: ring = int.ring` 而 `ring int.ring` 已知），视图不再要重证；剩下的只是 `D t` 证不出的情形。
+  那种情形下要不要让它们在视图的叶子全取自 `t` 的同一个视图时也认来源，没有讨论过；有了 ring 的测试、看别名的声明实际留下多少义务再定。
 
 ### 11.5 已了结、留一句备查的
+
+- 讨论小组 2026-11-22 主张的"阶段一在每个节点上试着由来源关掉它"没有采用。作者当时说「好的，但你要记下来，之后要认真考虑一下」；
+  2026-12-06 原型实测之后（三个 Opus agent 讨论，材料 `concept_C_core/discuss_stage_one_step_2026-12-06/`，不提交）：顶上目标以外的节点，现在的流程已经先改写成关于来源的话、再由阶段二关掉，再加一步是重复；
+  它担心的那条链（5.6"命令怎么用它"第 4 步）实测起作用。差别只在顶上的目标，那里加了 5.1 第 4 步"顶上的目标取自同类型的来源"那一步。
+  另一种更小的做法（把等式的条件 `concept s` 写成 `A`）也不需要。
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 2262–2262 行 -->
 - 作者 2026-11-12 一条被重写的消息里的两个语法设想（`for G :: group` 取代糖、实例项作 parent）：都不再待议。

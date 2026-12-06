@@ -130,6 +130,8 @@ These rules are ABSOLUTE — each one was written after the opposite habit derai
    Three patient pages of mechanism that never say "expr_id is just a running count of the
    operations within one line" are worse than that one sentence alone — mechanism-first
    walkthroughs bury the point and leave me more confused after each round.
+5. **Abstract first (2026-12-06).** When presenting a question or a problem, open with a brief,
+   clear abstract of it — not necessarily one sentence, but clear — before any details.
 
 Comments in source code, though, should be short, on point, and load-bearing.
 

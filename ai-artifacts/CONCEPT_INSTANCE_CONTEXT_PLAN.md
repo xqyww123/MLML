@@ -20,11 +20,19 @@
   命令在声明实例时记下这几段与给出它的 concept fact 的那条定理，打开上下文时用，不从常量的全名倒推【concept C 定，作者 2026-12-06 03:47 UTC「否则我交给你自决」】。
   例：theory `T` 写了 `setup ‹Sign.mandatory_path "alg"›`，`sub` 的常量是 `T.alg.group.sub`，`context alg.group.sub` 里的短名 `closed` 找到 `T.alg.group.sub.closed`，新的定义叫 `T.alg.group.sub.foo`。
   后果，也与 locale 相同：在后来一个没有这条路径的 theory `U` 里打开它，新的定义叫 `U.group.sub.foo`，与实例自己的 fact 不在同一个名字下；短名照旧找得到实例自己的 fact（查找链记着声明时的前缀）。
+  体内实例声明时存下的 fact 在宿主名下，命令把所在 theory 的前缀记进宿主的查找链，所以宿主的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到它们。
+  实例上下文里后来存下的东西只记在实例自己的查找链上：另一个 theory 里 `context group.sub` 存的 lemma `l`，在宿主的块里要写全名 `group.sub.l`，短名 `sub.l` 只在同一个 theory 里找得到。
+  不为后一种加机制：少见，后果只是证明里报找不到这个 fact【concept C 定，照作者 2026-12-05 对少见情形加重机制的批评「至于吗？」「合理一点！」；评审 2026-12-06 提出】。
   里面的 definition、abbreviation 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.3.5、6.8）。
   里面的 `notation` 同样写这个实例自己的表：条目是符号的 key 加 type pattern，项以实例的 `for` 变量与宿主 `\<S>` 为参数。
-  **实例的表只添 key**：这些声明不能把结构项的类型上已有意思的 key 绑到别的项，挂在同一个常量上的几个实例的表要一致；否则那条命令被拒绝
+  **实例的表只添 key**：这些声明不能把结构项的类型上已有意思的 key 绑到别的项；否则那条命令被拒绝
   【"同一个类型上，一个符号或短名只有一个意思"：作者 2026-11-27 08:32:51 UTC 对 concept D「确认采纳"同一个 record 类型上，符号与短名必须一致"」，concept C 在它的转录里核过；
   落到实例的表上的细则由 concept D 定，写在 D 区文件 6.3.5、6.10"实例上下文里的声明"与 6.16，以那里为准】。
+  挂在同一个常量上的几张实例的表（family 里不定义常量的成员，如 `int.comm_monoid` 用 `int.monoid` 的常量）不要求一致，声明不因它们不同而被拒绝。
+  在实例上下文里，这几张表按这个上下文的查找链（`default_fact_qualifiers`，自己的成员在前）的先后试，第一张有这个 key 的表胜出，不比较任何项。
+  上下文之外没有查找链：`foo⇘int.monoid⇙` 两张表都对得上时，用到时报歧义，用户写全名。
+  例：`context int.monoid` 与 `context int.comm_monoid` 各定义一个 `foo`，都被接受；前一个上下文里 `foo` 是 `int.monoid.foo`，后一个里是 `int.comm_monoid.foo`。
+  【作者 2026-12-06 08:41:50 UTC 问 concept D「…能把越新的 space 放在前面，于是优先使用新的 space 吗？」，08:44:51 UTC 对它照此的提议「可以」，取代"要一致"；concept C 在它的转录里核过；细则在 D 区文件 6.3.5"挂在同一个常量上的几张实例的表"与 6.16】。
   这个检查是 D 区的一个函数，实例上下文在写下这些条目之前调它（D 区文件 6.16"声明处的检查"）。
   例：`context group.sub begin notation foo (infixl "⊚" 70) end`，`⊚` 在 `'a group` 上没有意思：接受，里面的 `x ⊚ y` 是 `group.sub.foo \<S> H x y`。
   `notation smul (infixl "*" 70)`（`smul :: 'a ⇒ 'a ⇒ 'a`）与 `definition inv …` 被拒绝：`*` 与 `inv` 在 `'a group` 上已有意思。
