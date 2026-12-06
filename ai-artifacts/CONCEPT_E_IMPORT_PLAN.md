@@ -158,6 +158,7 @@
   作者 2026-12-06 11:09:57 UTC 赞同先做能确保安全的这一种，11:10:21 UTC 令先写专项计划、走方案评审、现在不开工。
   他 12:32:16 UTC 定：这个缓存先不做，方案留着、仍走评审；只做"只在需要时才拆 fact"（合条件的调用先不拆交来的 fact，有规则的改写要启动搜索时才拆）。
   12:56:17 UTC 定这一项现在就做：concept E 的 compact 之后、专题文件的评审通过之后开工；缓存那一边什么时候做，以后再说。
+  13:37:33 UTC 定缓存只服务 `use_concept`，不服务 `r[of_concept "P"]` 与 xOF。
   两项的设计、理由、花费与没有定的问题都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`，本条不再展开。
 - 实现照 `interpret` 的做法：一个目标命令，证完之后执行导入。
   这次调用的声明都挂完之后，调一次 `Concept_Reasoner.extract_concepts []`【concept E 定，2026-12-05 复审的修正】：`[concept_intro]` 在证明里拆出的东西先放在 B 区的 `Taken_Out` 里，要有人把它们放进查找表。
@@ -214,10 +215,21 @@
       这几种在实例上要么结论不变样、判据不做副本，要么由来源实例自己的 fact 证得出（`monoid int.monoid`），做了也是白做。
     - 做法：`[concept_intro]` 在 theory 层登记一条这种形状的规则时，另把它记成 `C` 的表里的一行（像 `lemma (in C)` 那样），此后"保持最新"照常：当场处理到现有的各导入处，以后的导入处与合并 theory 时补齐。
       行上的声明是 `concept_intro`（原规则写了 `!` 时带 `!`），删除时是 `concept_intro del`；行记下时得到一个序号作身份（"保持最新"里"记什么"）。
-      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据。B 区在 theory 层登记用户规则的那一支（`register_rule`）留一个钩子，导入在上面登记【concept B2 2026-12-05 同意，concept B1 做；还没有做】：
-      theory 数据里的一列函数，`Position.T -> {rule: thm, safe: bool, delete: bool} -> theory -> theory`（`safe` 是用户写没写 `!`，副本的安全标记照它给；删除时这一位没有意义），
+      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据。B 区在 theory 层登记用户规则的那一支（`register_rule`）留一个钩子，导入在上面登记【concept B2 2026-12-05 同意，concept B1 做；2026-12-06 提交为 `contrib/concept` 的 `9910f97`，在 `5c7f952` 上，本地提交、还没有推送】：
+      Pure 的 `Hooks` 的一个实例 `Concept_Reasoner.Intro_Rule_Changed`（与 `Concept_Package.Declared` 同一做法），参数是 `Position.T * {rule: thm, safe: bool, delete: bool}`，state 是 theory；
+      导入用 `Intro_Rule_Changed.add` 按一个优先级挂上（`safe` 是用户写没写 `!`，副本的安全标记照它给；删除时这一位没有意义），
       加入规则（`register_theory` 之后）与 `[concept_intro del]` 删除之后各调一次；只在 theory 那一支，不在证明里，不对系统做出的条目，不对 `[concept_extraction]`。
-      删除只在找到了这条规则、并且 theory 里这个命题的条目带着用户的标记时才调；只有系统登记过它时不调【concept E 定，2026-12-05 方案评审的修正；concept B1、B2 同日同意，入口计划 2.2 已照改】。
+      theory 那一支包括：`context … begin … end` 里写的声明作用到背景 theory 的那一次；locale 的 interpretation 登记实例化之后的规则的那一次。
+      locale 里声明（或删除）一条规则时：locale 已有 interpretation 的，当场按每个 interpretation 各调一次，交实例化之后的规则；还没有的，声明时不调，之后的 interpretation 调一次。
+      在 interpretation 处调时，位置是 locale 里那个 attribute 所在的行，不是 `interpretation` 命令的行。
+      【concept B1 的测试 `ai-artifacts/concept_B_prototype/port/ehook/EHook_Test.thy` 看过，2026-12-06；locale 的两句出自 B2 的代码评审的测试（24 项，裁定 `concept_B_code_review_2026-12-06r/ruling.md` 第 6 节），concept B1 同日告知】
+      删除只在找到了这条规则、并且这条规则自己的行里有用户的声明时才调；只有系统登记过它时不调【concept E 定，2026-12-05 方案评审的修正；concept B1、B2 同日同意，入口计划 2.2 已照改】。
+      它与"这个命题的条目带着用户的标记"不同的地方：经 selector Simpset 之后，用户的一条规则与系统的另一个命题的副本落在同一个条目上时（concept B1 2026-12-06 告知代码是前一种读法）。
+      导入挂上的函数要照着钩子的这几点写（concept B1 2026-12-06 告知）：
+      - 钩子里 theory 是看得见的：函数里再删一条不在表里的副本，会警告 "Not a declared concept_intro rule"。
+      - locale 里一条不提 locale 参数的规则，有 N 个 interpretation 时调 N 次声明、只调一次删除；同一条规则再声明一次，会再调一次。
+      - 删除按 `rule_prop`（先 beta-eta，再 `canonical`）比命题，函数比命题也要照这样比。
+      - 调的时候 theory 里的事已做完：加入时条目已在表里；删除时放回的那一步已做完。
       理由：导入删自己的副本用的正是 `[concept_intro del]`（"导入的处理钩子"里"删除"一条），视图处的副本又恰是这种形状，调了就会把它当成用户在 theory 层删规则。
       用户自己也声明过与某条副本同一个命题的规则时，导入删这条副本会连用户的那条一起删掉（B 区按命题删，与 `simp del` 删任何人声明的规则一样），这时钩子照调，导入记下"用户的这条规则删了"，是对的。
       删除也记成行，照"保持最新"跟到各导入处，把副本删掉。stock 的 `[simp]`、`[intro]` 钩不住，这一条只对 `[concept_intro]`（"保持最新"里"只有在 concept 的上下文里做的声明才算"一条的例外）。
@@ -750,7 +762,8 @@
   "激活怎样做"作者 2026-12-05 02:39:42 UTC 定了方向（列表的条目登记成倒着用的规则，即 item rule；先研究、单独写成计划 `CONCEPT_ITEM_RULES_PLAN.md`、走方案评审、再实现）。
   item rule 是声明 concept 时 B 区自己登记的系统条目，不是导入的表里的行，导入不复制它（concept B2 2026-12-05 核对过这个读法）；副本登记时导出的东西随 B 区的规矩收窄成"这次拆真正存下的"（激活列表里被闸跳过的那几条不导出；concept B2 同日告知）。
   那份计划第 15 节留给 E 区三件，B 区定稿、量过之后告知（11.5）；在那之前这一条不变，E 区照常调 `add_system_entries`】。
-  - 入口：B 区的 `add_system_entries: Position.T -> {rule: thm, safety: safety option} list -> theory -> theory`。一次导入调用通常调它一次；
+  - 入口：B 区的 `add_system_entries: Position.T -> {rule: thm, safety: safety} list -> theory -> theory`。一次导入调用通常调它一次；
+    `safety` 自 `contrib/concept` 的 `18b0ccf`（concept A1）起不是 option：不带 `!` 的副本交 `Unsafe`，带 `!` 的交 `Safe_By_User`。
     表里有删除行时，在每条删除之前各交一次（"导入的处理钩子"里"一次调用里声明的先后"），后一次看得到前一次放的条目，与用户逐条登记规则时一样（concept B1、B2 2026-12-05 同意）。
     同一次交出的副本都在同一个 theory 上算，没有 `activate` 标志（那份文件 2.2）。
     这两样 B 区的接口交给 E 区选【concept E 定，2026-12-02】：副本带原件的安全标记（导入的种类连同 `!`、`?` 变体；`[concept_export]` 的副本照字面全挂）；位置记做出这条副本的那条命令的。
@@ -1105,15 +1118,16 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 第一版不做的；补上时不改别的步：
 - 扩展的 `cong` 规则的导入：concept 的 Isabelle 树上没有 extended cong。`cong` 的处理函数先登记成什么都不导（5.3"导入的处理钩子"里"换 base 之前的做法"），换 base 时换上函数体。
   同时要做的两处（都在下面"随别的设计要改"）：副本里结构下标那条前提怎样消；`simp` 的判据怎样读 relation 的 rewrite rule 的左边。
-- theory 层写的窄形状 `[concept_intro]` 规则成为行：等 concept B1 在 `register_rule`、`delete_rule` 里留的钩子（形状已定，还没有做）与 concept A1 的 `Concept_Package.storing_target_facts`。
-  两样都到了，导入在钩子上登记一个函数，别处不变。
+- theory 层写的窄形状 `[concept_intro]` 规则成为行：用到 concept B1 的钩子（`9910f97`，本地提交、还没有推送）与 concept A1 的 `Concept_Package.storing_target_facts`（`00ec74c`）。
+  两样都有了，原型还没有接上：导入在钩子上登记一个函数，别处不变。
 - case 分解：等上面与 concept A1 一起定的那一条。在那之前以模式开头的字段值不展开：副本里这种字段原样留着（直积上的 `mult (prod ?G ?H) x y`），
   只因为它才会变样的规则没有副本，通用的规则照旧对得上；别的字段照常改写。
 - item rule 带来的变化：等 B 区的计划定稿（下面"等作者的"第二条）；第一版照常调 `add_system_entries`。
 - D 区的两处（`use_concept` 命题上的 notation 标记；块里对不带参数的体内实例写 `import_concept` 时把它的符号条目并进 notation table）：D 区还没有代码，这两处先空着、什么都不做，D 区有了代码再接上。
 - 判之前的预检、并行做副本：候选，原型上量过再定（下面"要做的测量"）。
 - 预先存带变量的副本：第一版不做，带变量存着、代入具体值的形式也不做；重用证明里做过的副本（缓存）作者 2026-12-06 定先不做、方案留着；
-  他定只做"只在需要时才拆 fact"，专题文件的评审通过之后开工。两项都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`（5.3"证明里的导入"）。
+  他定只做"只在需要时才拆 fact"，专题文件的评审通过之后开工（复审 2026-12-06 判照改后通过，改过的几处又经核对，判照改后通过，已照改）。两项都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`（5.3"证明里的导入"）。
+  只在需要时才拆 fact 已在原型里做好、测过（2026-12-06），测试与量出的数在专题文件第 4、7 节。
 - `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：数据（`Concept_Type.provided_nodes`）与判法已定，原型还没有写；写之前这两处照常全导入，多出的是与 `t` 处相同的副本。
 - 实例上下文里写的 `import_concept` 与 `r[of_concept _]`：C 区的实例上下文已进 `contrib/concept`（`e755358`），原型还没有写。
 - "不重复做"里"比较之前把结构项用 selector Simpset 改写一次"（5.3"判据"）：第一版按写出来的项比。
@@ -1121,14 +1135,16 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   块里的 `import_concept` 做出的行在宿主的导入处上的副本（键里的结构项是 `group.sub int.group ?H` 那一种）第一版查不到，照交来的 fact 现做。
   那种副本本来要写 xOF 才指得到，而 xOF 转到导入的那一半还没有。
 
-第一版用到的别的会话的代码（形状都已商定，写在 5.3 各处；下面的都已提交，原型建在 `contrib/concept` `a15ae59` 上，不带补丁；`provided_nodes` 在 `df92fc0`）：
+第一版用到的别的会话的代码（形状都已商定，写在 5.3 各处；下面的都已提交；`provided_nodes` 在 `df92fc0`）。
+原型 2026-12-06 起建在 `contrib/concept` 的 `5c7f952` 上，不带补丁：它是 concept A1 在 `18b0ccf` 上的本地提交，带专题文件 3.3 的观察点，还没有推送（作者当晚令不推送）。
+- concept A1。`5c7f952`：`Concept_Search.with_search_counter` 与 `Search_Needed`（专题文件 3.3）。`18b0ccf`：`add_system_entries` 的 `safety` 不再是 option（5.3"副本登记进 intro table"）。
 - concept A1。`7a615fe`：`Concept_Type.selector_simpset_init`；带 simpset 的 `selector_simplify`；块里 note 改写 attribute 参数里的项。
   `00ec74c`：`Concept_Package.Noted`；`header_assumes`（形状与 `Noted` 的 fact 相同：source 在各组定理上，binding 上没有）；`storing_target_facts`；
   header 行要的两样，读包替 header 假设加的 simp 规则的入口 `header_rules`（5.3"导入带来什么"）与"判据"里对 header 行的副本多做的那一次判断 `left_shows_instance: thm -> bool`
   （参数是 simplifier 手里的那种形式的副本；它与包里判 header 假设的 `about_structure` 不是一件事，后者不导出）；
   报"填不上"的 `refuse_fill` 与 `no_concept_premise`（10.1 的两句由它们出）；改正过的填前提那一步（下一条）。
   E 区提出、它收下的两处：导出 `shift_consumes`（副本的 `consumes` 照包的数法跟着前面的前提走）；重声明的 fact 存下时留住 name hint（5.3"副本的登记"）。
-  `7de73f0`（原型的底座还没有换到它；原型用到的包里的名字在它的 signature 里都还在，concept E 2026-12-06 对过）：`parent_chain` 的先后（5.3"副本的登记"）；
+  `7de73f0`（原型的底座 `5c7f952` 含它）：`parent_chain` 的先后（5.3"副本的登记"）；
   header 假设的 attribute 参数随定理导出（5.3"保持最新"里"记什么"）；`steps_along_parent_edges` 不再导出，`along_parent_edges` 与 `steps_in_search` 照旧。
   `df92fc0`：`Concept_Type.provided_nodes`（5.3"副本怎样做"里两处排除的判法）。
 - concept C（`e755358`）：`Concept_Instance.Declared`；判断命令写在哪里的 `host_of` 多收一个命令名并导出（`import_concept` 用）；实例上下文与 `instance_elements`、`instance_named`。
@@ -1180,7 +1196,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   - concept E 自己定的：不采用"预先做一条换成变量的定理"；实例处接手更早一处做好的副本、并行做副本，记为实现时要做的候选，并行要先查线程安全（替身上 8 线程 5.8 至 6.4 倍，活少时 2 至 4.6 倍）。
 - 预存对现做的时间【作者 2026-12-02：「一定要记得测量」】：原型上量过一次，但量的那种做法给出的规则比现做少，不算数（5.3"证明里的导入"）。
   要量的是重用证明里做过的副本对现做的时间，量法在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md` 第 7 节；作者 2026-12-06 11:09:57 UTC 要两个数都报（整条 `use_concept` 命令；只算做副本的一步）。
-  十倍那条线他 12:32:16 UTC 定不再自动生效：两个数报给他，由他定缓存加不加进正式代码。
+  十倍那条线他 12:32:16 UTC 定不再自动生效：两个数报给他，由他定缓存加不加进正式代码。两个数都对只开"只在需要时才拆 fact"的代码比（专题文件 5.8）。
   替身上单看做副本一步差 12 至 22 倍，连同声明进证明上下文端到端只有 0.99 至 1.03 倍（一份语料）。
 - 每条副本声明进证明上下文的时间；一次 `use_concept` 的总时间对 stock 的 `interpret`。
 - 带参数的导入处上自动补的量（stock 里没有对应物，替身量不到）。
