@@ -16,9 +16,13 @@
 - 与 concept 的块相同的：是同一种命名 target；固定变量、至多一条假设；导出用 stock 的；可以重开。
 - 与 concept 的块不同的【规则是 concept E 2026-11-22 照作者给它的授权定的，E 区文件 5.3；C 区文件 5.1 第 7 步】：
   里面做出的东西都声明在 theory 层、名字在实例名之下，不经宿主 concept 的 target；所以它们不进宿主的体内 fact 登记表，不随宿主被导入，标 `[concept_export]` 没有效果。
+  "名字在实例名之下"的算法与 locale 的上下文相同：所在 theory 当时的 naming，加上实例 binding 的各段（`group.sub` 是 `group`、`sub`；不定义常量的成员 `int.comm_monoid` 是 `int`、`comm_monoid`），不是加实例常量的全名。
+  命令在声明实例时记下这几段与给出它的 concept fact 的那条定理，打开上下文时用，不从常量的全名倒推【concept C 定，作者 2026-12-06 03:47 UTC「否则我交给你自决」】。
+  例：theory `T` 写了 `setup ‹Sign.mandatory_path "alg"›`，`sub` 的常量是 `T.alg.group.sub`，`context alg.group.sub` 里的短名 `closed` 找到 `T.alg.group.sub.closed`，新的定义叫 `T.alg.group.sub.foo`。
+  后果，也与 locale 相同：在后来一个没有这条路径的 theory `U` 里打开它，新的定义叫 `U.group.sub.foo`，与实例自己的 fact 不在同一个名字下；短名照旧找得到实例自己的 fact（查找链记着声明时的前缀）。
   里面的 definition、abbreviation 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.3.5、6.8）。
   里面的 `notation` 同样写这个实例自己的表：条目是符号的 key 加 type pattern，项以实例的 `for` 变量与宿主 `\<S>` 为参数。
-  **实例的表只添 key**：这些声明不能把结构的类型上已有意思的 key 绑到别的项，挂在同一个常量上的几个实例的表要一致；否则那条命令被拒绝
+  **实例的表只添 key**：这些声明不能把结构项的类型上已有意思的 key 绑到别的项，挂在同一个常量上的几个实例的表要一致；否则那条命令被拒绝
   【"同一个类型上，一个符号或短名只有一个意思"：作者 2026-11-27 08:32:51 UTC 对 concept D「确认采纳"同一个 record 类型上，符号与短名必须一致"」，concept C 在它的转录里核过；
   落到实例的表上的细则由 concept D 定，写在 D 区文件 6.3.5、6.10"实例上下文里的声明"与 6.16，以那里为准】。
   这个检查是 D 区的一个函数，实例上下文在写下这些条目之前调它（D 区文件 6.16"声明处的检查"）。
@@ -79,8 +83,8 @@
     - 证明结束时的激活在同一个上下文里做，所以没有条件的实例激活出的条目是不带前提的 fact（C 区文件 5.1 第 7 步）。
     - 这条规则归 B 区的专题文件（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1、4 项与 2.4、2.5），两处一致。
   - 实例自己的 fact 不作 assumption、另假设宿主的 `C \<S>` 加各条 `if` 子句的做法不用【作者 2026-11-18「我建议：删除"实例上下文要假设宿主的 group \<S>"，三种打开方式无论哪种都是对 group.sub 进行 destruction 走标准的 assumption destruction」】。
-- **notation**：实例上下文里不写下标的符号与名字，先读实例项的，再读宿主的。这两条来源是块自己的结构，不从任何 fact 读出，不做任何 destruction
-  【来源只由写出来的标记与所在块的结构给出：作者 2026-11-27 对 concept D，07:00:26 UTC「我建议完全取代」，09:12:59 UTC「the assumption destruction 从此与 notation, syntax 毫无关系」；
+- **notation**：实例上下文里不写下标的符号与名字，先读实例项的，再读宿主的。这两条来源是块自己的结构项，不从任何 fact 读出，不做任何 destruction
+  【来源只由写出来的标记与所在块的结构项给出：作者 2026-11-27 对 concept D，07:00:26 UTC「我建议完全取代」，09:12:59 UTC「the assumption destruction 从此与 notation, syntax 毫无关系」；
   实例的块里宿主也是来源、排在实例项之后：作者 2026-12-03 08:04:12 UTC 对 concept D「按你建议来」，concept D 的建议是"宿主也算，排在实例之后"。
   这三句在 concept D 的会话里，concept C 在它的转录里核过。规则写在 D 区文件 6.3.7 第 5 条与标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.1，以那里为准】。
   - 一条来源是一个结构项加读它用的 concept。`context group.sub` 里依次是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`；`context ring.units` 里是 `(ring.units \<S>, group)` 与 `(\<S>, ring)`；
@@ -114,7 +118,7 @@
     上下文假设了 `concept t` 的（带参数的 `context group.sub`；带条件而没有参数的全局实例 `context f`）：现做，得到的是固定的项上、不带前提的形式，不论这个实例开没开成导入处。
     在这种上下文里要指声明过的那条副本时，用 xOF 交出导入处自己的那条定理：`r[xOF group.sub.of_concept]`，`f` 的是 `r[xOF f.of_concept]`。
     写项的 `r[of_concept "group (group.sub ?G ?H)"]` 不保证取到它：存着的带前提的那一条，只在交进去的 fact 正是导入处自己的那条定理时才交回，而照项去搜得到的定理可能留着别的条件。
-  - 要指别的结构时写 concept fact 的项，如 `group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF，如 `group.sub.closed[xOF s]`
+  - 要指别的结构项时写那条 concept fact，如 `group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF，如 `group.sub.closed[xOF s]`
     【已定，作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」】。
   - group 自己若有同名的 fact，要写 `group.closed`——这就是作者说的"binding name 覆盖 G 中已有的"，是 fact 名字空间的遮蔽（作者 2026-11-12 确认），不复制任何 fact：查找链上 `group.sub` 排在 `group` 的前面。
 - **`if` 里别的 concept 参数**（`if K: "group K"` 的 K）：不导入任何东西。它是一条 assumption，`concept_fact` 能关 `group K`；通用 lemma 以 `?S := K` 直接作用于它。导入只对有名字的实例做（主计划 5.3），K 不是。
@@ -123,7 +127,7 @@
   谓词不是新造的 `subgroup G H` 而是已有的 `group (group.sub G H)`；查找链带着宿主的链；不写下标的符号与名字先读实例项的、再读宿主的（见上面 notation 一条）。
   其余（fixes、唯一的假设即作者说的 the locale axiom、体内 definition 以右边用到的固定变量为参数、名字落在 `group.sub.` 下）和 locale 一样。开销是常数的：没有任何 fact 被复制。
 - **常量的短名**：块内裸写 `foo`。块外写带下标的 `foo⇘group.sub G H⇙`，或全名 `group.sub.foo G H`；`group.sub G H` 是 implicit structure 的地方（语句里写了它的标记）也可以裸写（D 区文件 6.3.5、6.3.8）。
-  实例的表只添 key：`foo` 不能是结构的类型上已有意思的名字（本节开头"实例的表只添 key"）。
+  实例的表只添 key：`foo` 不能是结构项的类型上已有意思的名字（本节开头"实例的表只添 key"）。
   实现不是 abbreviation（abbreviation 已整体取消，主计划 6.2）：短名 `foo` 走 notation 机制——实例自己的表里一条 `foo ↦ group.sub.foo ?S ?H`（参数用到哪些就带哪些）。
   这张表用在形状对得上的结构项上：头是这个实例的常量，各参数实例化 `?S`、`?H`；不看任何 fact（D 区文件 6.3.5；实例的表作者 2026-11-15 已接受）。
   对形状用的是来源或下标所用的、复合之后的结构项（结构项按一个 concept 读时，套上到那个 concept 的类型的那串 major parent 视图，D 区文件 6.3.8）。
@@ -204,8 +208,8 @@
   val destruct_assms: destruct_work -> (binding * thm list) list -> Proof.context -> Proof.context
   ```
   第二个参数是要拆的定理，每组带一个名字，无名用 `Binding.empty`，与 `note_thmss` 收到的形状一致，钩子直接转交。**不论 record 怎么填都做的**：(1) 先去掉最外层的 Pure `⋀`，得到的定理仍算进来的那条 fact 本身；再拆开合取与 `∀`，得到的是拆出的部分（下面"对象"一条；`⋀` 见本条末尾的 (i)）；(2) 进来的 fact 本身（有最外层的 `⋀` 时是去掉它之后的那条）、步骤 (1) 拆出的部分、步骤 (3) 送回 (2) 的 concept fact，其中每条形如 `C t` 的，先用 selector Simpset 化简结构项（经 selector Simpset 的入口函数，主计划 5.3、7.1），再登记进 intro table 的上下文部分；(3) 结构项以实例常量为头的，用 destruction lemma 拆出宿主前提与各条 `if` 条件，拆出的 concept fact 回到 (2)，嵌套时由此递归；(4) 去重（下面"去重"一条）。
-  【实现，concept B 的设计，2026-11-22，`Q09_resolution_v4.md`】步骤 (2) 登记的与步骤 (3) 判头用的，都取自 B 区文件 `CONCEPT_B_FACT_PLAN.md` 7.1"给出形式的函数"交回的值：
-  登记的是化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的形式的那条 fact；"结构项以实例常量为头"与下面"对象"一条里头的条件在 `u` 上判，不论谓词是什么；
+  【实现，concept B 的设计，2026-11-22，`Q09_resolution_v4.md`】步骤 (2) 登记的与步骤 (3) 判头用的，都取自 B 区文件 `CONCEPT_B_FACT_PLAN.md` 7.1"给出 selector-normalized form 的函数"交回的值：
+  登记的是化成 `CONCEPT_FACT_SEARCH_PLAN.md` 3.1 的 selector-normalized form 的那条 fact；"结构项以实例常量为头"与下面"对象"一条里头的条件在 `u` 上判，不论谓词是什么；
   下面"改写"一条里是 concept fact 的同样取那个值。"去重"一条随专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.1"去重"里 2026-11-22 新加的一句（集合存的是键）。
   **四个调用处**：
 
@@ -368,7 +372,7 @@
    占位不是 syntax constant，不定义在任何地方，不进内核，不打印，名字 `_concept_prop`（与主计划 6.4 的 `_concept_placeholder` 同一族，前缀保留）是内部名【concept C 定】。
    不用 5.3 case 标记那种"临时 fix 变量并 `Local_Defs.define`"的做法：那里标记要进改写定理，这里占位只活在 check 阶段。
 
-**与 notation 的关系**：这样读出来的命题不给 notation；要它的结构作 implicit structure，在它后面写标记（`"sub H ⟦structure⟧"`）。
+**与 notation 的关系**：这样读出来的命题不给 notation；要它的结构项作 implicit structure，在它后面写标记（`"sub H ⟦structure⟧"`）。
 concept 的 header 里整条是一个结构项的假设是例外，它与写明 `C K` 的假设同样给 notation（D 区文件 6.11"这样读出来的命题不是来源"与"在 concept 的 header 里"，以那里为准）。
 
 **与第 2 节的关系**：`assumes sub: "G.sub H"` 先按本节变成 `group (G.sub H)`，再按第 2 节展开。
@@ -379,13 +383,13 @@ concept 的 header 里整条是一个结构项的假设是例外，它与写明 
 ## 4. 没有定的
 
 - `import_concept x` 写在实例上下文之内（`context group.sub begin … end` 里）时 `x` 相对于谁：归 E 区，concept E 2026-12-02 定了并报过作者（他没有表态）。
-  `x` 是这个实例所声明的 concept 的体内实例，作用在实例项上，与在宿主的块里写路径 `sub.x` 相同；不是宿主的体内实例 `x`（E 区文件 5.3"导入处与触发"，以那里为准）。
+  `x` 是这个实例所声明的 concept 的体内实例，作用在实例项上；不是宿主的体内实例 `x`（E 区文件 5.3"导入处与触发"，以那里为准）。
   同在实例上下文里的另几件都已定：不带 `(in …)` 的 `concept_instance` 报错（C 区文件 5.1 与 10.1）；`r[of_concept _]` 可以写（第 1 节"名字"一条）；`notation` 写实例自己的表，只能添 key（第 1 节开头）。
 - `concept_instance` 这条声明里的标记：哪些写法接受、管到哪里、标记之间的先后，concept D 2026-12-03 定了，写在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5（表里 `concept_instance` 一行与表下那一组），以那里为准。
   其中与本文件有关的一条：实例上下文不因声明里的标记多来源，全局带参数实例的参数在 `context sub.group` 里照旧不是来源（第 1 节 notation 一条）。
   `where` 子句的值与 `rewrites` 等式里写的注解 `t ⟦structure: C K⟧` 不报错，只管它注解的那个项 `t`，与写在别处一样
   【已定，作者 2026-12-03 对 concept D：12:40:03 UTC「"(λx y. x * y) ⟦structure: group G⟧" 这很清楚啊，就是只限定于这个引号内的内容啊，没有任何歧义、误导啊」，13:15:22 UTC「好的，不设特例。」；
   concept C 在 concept D 的转录里核过；规则在标记计划 3.4 的 `t ⟦structure: C K⟧` 一条】。
-  不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
+  不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构项，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
 - 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
 - 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。
