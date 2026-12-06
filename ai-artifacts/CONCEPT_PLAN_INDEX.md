@@ -31,6 +31,7 @@ concept（一元的结构定义）的设计计划从 2026-11-19 起分成几个�
 | `CONCEPT_FACT_CACHE_PLAN.md` | concept A1 维护（2026-11-26 新写，接着上一行的文件）。证出的 concept fact 的缓存；嵌套的搜索碰到外面正在证的目标时怎么改；之后的 trace |
 | `CONCEPT_ROW_VARIABLE_PROPOSAL.md` | 3.7 的来由与提案原文，已被 3.7 取代 |
 | `CONCEPT_TAT_NOTES.md` | 给 TAT 使用说明留的笔记 |
+| `CONCEPT_E_COPY_REUSE_PLAN.md` | E 区，concept E 维护（2026-12-06 新写；作者同日 11:10:21 UTC「你可以先写一个专项计划文件，走方案评审」）。导入在证明里的一项时间上的优化：重用证明里做过的副本。方案评审中，没有开工 |
 | `CONCEPT_TYPE_WORLD_NOTATION_PLAN.md` | 会话"Pure 加局部类型缩写"维护（2026-12-03 新写；作者同日 08:41:35 UTC「可以」，答的是由该会话接着做并把草案写成 concept 的计划文件）。type world 的 notation table：块里声明的类型的短名（`type_synonym` 右边提到 concept 的类型参数的，以及块里声明的别的类型）怎样登记、怎样按标记读。表与标记归 D 区，它与 D 区的分界在它的第 4、11 节。原是独立的 feature `local_type_abbrev`，2026-12-02 并进 concept（第 9 节） |
 
 ## 哪一节在哪个文件
@@ -240,7 +241,7 @@ A、B 是被其余各区共同依赖的基础：先对它们做方案评审，�
 | `show_concepts` | session `Concept` 声明的 configuration option，默认关【作者 2026-11-15】。打开时：带结构的 notation（带结构的符号与名字、实例的表的名字）不印不带下标的写法；带下标的写法里也不省 major parent 的视图（两个及以上直接套着的印成合成名，作者 2026-12-05）；隐藏视图的那一步关着；被顶替的原常量不受影响。所以那时印出来不带下标的符号或名字一定不是某个结构的运算（D 区文件 6.8 的 P3，concept D 自决；`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 12.1）。 |
 | 合成名（composite name） | 一串两个及以上 major parent 视图的名字：从 concept `X` 起、最外层视图是 `Y.P` 的那一串叫 `X.P`（`group.semigroup G` 就是 `monoid.semigroup (group.monoid G)`）。由类型层登记成 internal 的 abbreviation，读入时展开，逻辑里没有它；D 区打印时把直接套着的一串印成它【作者 2026-12-05 提议并批准；`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md`】。 |
 | `concept_notation_extraction_limit` | 【已取消；2026-12-02 concept D 把本行改写成现状】没有这个 option：它管的是 syntactic destruction（在项上拆的那一遍），那一遍已随"notation 的来源只有写出来的标记"取消（见"证明里的 concept fact 与 notation"一行）。assumption destruction 的上限 `concept_extraction_limit` 是另一个 option，不受影响。 |
-| 占位（placeholder） | −200 对多候选的出现处放进项里的 schematic 变量 `Var (("_concept_placeholder", k), T_k)`，k 是新鲜 index，`T_k` 的类型变量是推断参数；候选记在**占位旁表（placeholder table）**里，它挂在 context 上、只活在一次 `Syntax.check` 里；stage 0 的引擎消掉占位（6.4）。explicit form 走 static notation table 那条路、而 `r` 的类型还没确定时也放占位（哪怕只有一个 candidate；【2026-11-22 concept D 补：这半句已过时，D 区文件 6.6 的 R6 之后只有一个候选时当场代入、不放占位】），这时用户写的结构项 `r` 留作占位的第一个参数，candidate 是结构的函数（6.4，作者 2026-11-15）。 |
+| 占位（placeholder） | −200 对多候选的出现处放进项里的 schematic 变量 `Var (("_concept_placeholder", k), T_k)`，k 是新鲜 index，`T_k` 的类型变量是推断参数；候选记在**占位旁表（placeholder table）**里，它挂在 context 上、只活在一次 `Syntax.check` 里。只有一个候选时 −200 当场代入，不放占位；占位作用到它的候选的结构项上（D 区文件 6.6 的 R6）。定占位的是宿主：原型里是 session `Concept` 自己登记在 stage −1 的 temporary placeholder check（D 区文件 6.7 的 E1 (a)），最终由哪个引擎来定还没定（E1 (c)）。 |
 | notation | 只用这个英文词，不再写"记法"【作者 2026-11-15】。复合术语同样：notation constant、static notation table、contextual notation table。 |
 | 以 schematic 函数变量为头的项 | 如 `?f (?f ?x ?y) ?z`，导出 lemma 里要消灭的形状。注意 Isabelle 术语 higher-order pattern 指的是**好的**那一类（`pattern.ML:380`），不要混用。 |
 
@@ -303,10 +304,15 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
       `C_axiom` 是一条普通的假设，经 `note_thmss` 的钩子走标准的 assumption destruction，最后一步是激活。
       祖先的 fact、视图的 fact、header 假设的 fact 都不预先放进上下文；各从哪里来（`concept_fact` 沿 parent 规则或视图的规则推，或由激活放进 intro table），见那份文件第 3 节的表。
       所以块里与块外（证明里 `assume "C G"`）得到的 fact 相同，区别只在名字。
-    - `notes`：用 theory target 的导出得到全局形式，以 `C.` 前缀记成全局 fact；再把同一个全局形式的定理在块里记一次，让 attribute 生效、让短名可用（2.3 定的行为）。
-    - `define`：在 `global_form` 下定义，不带前提；右边用到 `\<S>` 时 `\<S>` 是参数（`C.d ?S x`，见下面"参数照 stock 的规则"）；本地不加 abbreviation，往 static notation table 登记名字类条目（2.2，D 区）。**它是这个 target 自己的操作**（复审 R4）。
+    - `notes`：用 theory target 的导出得到全局形式，以 `C.` 前缀记成全局 fact；再把同一个全局形式的定理在块里不带名字记一次，让 attribute 生效（2.3 定的行为）；短名由查找链解析
+      【concept A1 2026-12-06 改准，代码评审 `concept_command_code_review_2026-12-06` R1-2；原先写的"让短名可用"不准，细节在 A 区 2.6"块里的定理怎样存"】。
+    - `define`：不带块的前提的，是 2.5 那几个包在 `global_form` 里的入口定义出的定理（`definition`、`datatype`、`primrec` 等）；`fun`、`function`、`inductive` 存下的定理照旧带 `C ?S`（如 `ev.intros`、`pw.simps`；A 区 2.5、2.6）。
+      右边用到 `\<S>` 时 `\<S>` 是参数（`C.d ?S x`，见下面"参数照 stock 的规则"）；本地不加 abbreviation，往 static notation table 登记名字类条目（2.2，D 区）。**它是这个 target 自己的操作**（复审 R4）。
+      新名字的本地绑定只活到这条命令结束（`Local_Theory.reset`），所以"声明块与重开的块行为相同"照样成立（A 区 2.6"target 自己的 `define` 与 `abbrev`"）【concept A1 2026-12-06 改准，同一评审 R1-2】。
       - **参数照 stock 的规则**【已定，作者 2026-11-17「我建议统一为：如果 definition（无论哪种 definition）中没有用到 \<S>，则统一定义为 concept.name」】：新常量带哪些参数，只看右边用到了哪些固定变量（展开本地定义之后，按 `Variable.fixed_ord`；`generic_target.ML:259-271`）；右边另有外加的类型变量时，stock 还会在最前面加 `TYPE('b)` 这类参数（`:264-269`），这时 `\<S>` 是参数但不在第一位，dot 访问按下面"登记什么"里不带 `\<S>` 的那一支处理（我定）。在 concept 的块里固定变量只有 `\<S>`：`definition double where "double x = x * x"` 得 `monoid.double ?S ?x`；`definition two where "two = (2::nat)"` 得不带 `\<S>` 的 `monoid.two`；`datatype` 在内部定义的构造子、case 组合子等照 stock 成为裸常量。实例上下文里同理，用到 `\<S>`、各 `for` 变量里的哪些就带哪些。`define` 是所有定义的唯一入口（stock 里约 61 处调用），`datatype` 等包定义完内部常量后立刻把结果当裸常量用（`bnf_lfp.ML:239-246`、`ctr_sugar.ML:1130`），强加 `\<S>` 会让 concept 体内的 `datatype` 当场失败（A 区小范围核对指出）。
-      - **不留本地绑定**：stock 的会把新名字绑成本地的固定变量（`local_defs.ML:103-114`），6.1 里固定变量先于名字类条目解析，那样裸写的名字在声明块里指本地变量、在重开的块里指名字类条目，违背"声明块与重开的块行为相同"（2.3）。所以名字只经名字类条目可达。`generic_target.ML` 不改。
+      - **本地绑定只活到命令结束**：stock 的会把新名字绑成本地的固定变量（`local_defs.ML:103-114`），6.1 里固定变量先于名字类条目解析；但每条命令结束时工作 context 被复位（`Local_Theory.reset`），
+        所以命令之后裸写的名字在声明块与重开的块里一样，只经名字类条目可达，"声明块与重开的块行为相同"（2.3）成立；同一条命令之内是本地变量，与 stock 的每一种 target 相同。`generic_target.ML` 不改
+        【concept A1 2026-12-06 改准，代码评审 `concept_command_code_review_2026-12-06` R1-2；原先写的"不留本地绑定"与实现不符，实测与理由在 A 区 2.6"target 自己的 `define` 与 `abbrev`"】。
       - **登记什么**【已定，作者 2026-11-17】：在 **concept 的块里**（实例上下文另按分册第 1 节：短名进实例自己的表，没有 dot 写法），经这个 `define`（以及 `abbrev`）定义的、没有 concealed 的常量，一律登记**块里的短名**（名字类条目），和 stock 的 locale 一致（stock 在同一位置给每个常量加块内的缩写或别名，`generic_target.ML:149-160`）；并一律登记 **dot 访问**，同一个集合（作者「好的我赞同 A 同一个集合」）。第一个参数是 `\<S>` 的登记成真正的字段，`G.double x` 即 `monoid.double G x`；不带 `\<S>` 的登记成只读的 `λ_. 常量`，`G.two` 读作 `monoid.two`，打印时不印回 `G.two`（作者「或者另一种思路是例如对于 two 我们绑定 G.two 为 \lambda _. two」「这样可以接受读取 G.two 但打印就算了」，「1. 确认」）。`λ_` 登记不是没有意义：dot_syntax 按 `G` 的类型选哪个 concept 的常量；常量类型里出现 concept 的类型参数时，`G` 的类型把它定下来（`G.empty_part :: 'a set` 的 `'a` 取 `G` 的元素类型）。代价（作者看过实测清单后接受）：`datatype` 会带来 `G.Leaf`、`G.case_tree`、`G.full_exhaustive_tree`、`G.typerep_tree` 等十几个只读读法，`fun` 会带来 `G.pow_dom`、`G.pow_sumC`；不打印，用户不写就碰不到。实测（stock Isabelle2026，locale 块模拟，探针 `ai-artifacts/concept_unary_partition_A_probes/Dot_Names_Probe.thy`；**这是上界**：探针列的是名字带块前缀的全部常量，其中 `full_exhaustive_tree`、`narrowing_tree`、`random_tree`、`term_of_tree`、`typerep_tree*` 和一个同名的 `size_tree` 是 class instance 的常量，在 background theory 上定义、不经 target 的 `define`（`bnf_lfp_compat.ML:461`、`Typerep.thy:59/74`、`bnf_lfp_size.ML:242-247`，简短复审读源码指出，未实测），所以不会被登记；上面举的 `G.full_exhaustive_tree`、`G.typerep_tree` 因此不会出现。按 `define` 路径重测放到原型里）：`datatype tree = Leaf | Node tree nat tree` 新增 13 个没隐藏的常量、21 个隐藏的；`fun pow` 新增 `pow`、`pow_dom`、`pow_sumC`，`pow_graph`、`pow_rel` 是隐藏的。**dot_syntax 一侧**（2026-11-17 问过 dot_syntax 会话，它答的技术事实）：ML 接口 `Dot_Field.declaration` 收的就是项，模式类型取项的第一个参数类型，`λ_` 登记照常按 `G` 的类型挑选、定下类型参数；作者 11-01 定的"只能登记常量"针对的是 attribute `[[dot_field …]]`。读出 `(λ_. monoid.two) G` 后，stock 检查末尾的 β 化简（`variable.ML:294-298`）把它化成 `monoid.two`；`is` 这类 pattern 模式不做这一步，所有 λ 登记都一样。打印只折"项化简后就是某个常量"的登记，`λ_. 常量` 不会被折回，所以不需要另设"只读"标志；带自己参数、不带 `\<S>` 的常量登记成 `λ_. monoid.foo` 恰好避免被误印成 `y.foo`。作者 2026-11-17 已同意把两条写进 dot_syntax 的计划（`contrib/dot_syntax/ai-artifacts/DOT_SYNTAX_PLAN.md` §1 第 31 条末尾，据 dot_syntax 会话通报）：ML 层的 `Dot_Field.declaration` 可以登记任意的项，attribute 仍只收常量；登记的项不用其对象时只用于读入，打印从不折回。它会配测试钉住。
     - 名字前缀：`init`（`named_target.ML:136`）现在用 `base_name ident` 取命名，`Other` 的 target 要自己给出背景命名，即完整的 qualifier 路径（`C`、`int.group`、`group.sub`）（复审 R4）。
     - 重开（`context C begin`、`lemma (in C)`）和声明块走同一个 setup，两者自然一致。
@@ -455,7 +461,8 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
   - Pure 里不为 `obtain`、`define` 加报错；`consts` 与 HOL 里 `datatype`、`typedef`、`record` 的报错也不改【已定，作者 2026-11-21 02:45 UTC「确认撤掉obtain、define 那处 Pure 的改动和它的报错文案」；`consts` 等几处随作者同一分钟对"11-19 为 `_` 定的那几条规矩"说的「很好。这些相关的也全部移动到 TAT 层面」一起撤掉；3.7 开头第 3 条】。所以"Pure 只放通用的钩子""都只是加钩子或一处调用"仍然成立。
     - 2026-11-23 的限定：这句话有例外，都在上文"改动的现有文件"与"2026-11-23 加的四处"里逐个标着"只加钩子或一处调用之外的一处"
       （`Syntax.remove_xprods`、`Subgoal` 的两个导出、`Local_Theory.redeclaring` 连同它的两个函数、`Generic_Target.thm_definition` 的导出；
-      2026-12-06 加 `check_terms` 交给 term check 的位置，"D 区的位置一批"；标记计划 7.4 列出的几处；indexed syntax 一批的 `expression.ML` 修改）。"Pure 不认识 concept"没有例外。
+      2026-12-06 加 `check_terms` 交给 term check 的位置，"D 区的位置一批"；标记计划 7.4 列出的几处；indexed syntax 一批的 `expression.ML` 修改）。
+      Pure 的用户可见文字不提 concept，只有一处例外：没有加载 `Concept` 时，Pure 读标记的函数用 D 区已批的三句文案报错（标记计划 7.2"没有导入 `Concept` 的 theory 里"）。
   - `truncate` 改成用户可见的 `C.truncate`（3.5 开头），第 8 节封死清单里的 `truncate` 随之拿掉；每个 `P.truncate` 一个 simproc。
 - 【拆分时加的指路】**2026-11-19 新增两处补丁，本节上文尚未列入**：作者「赞同对 Generic_Target.define 加回调点」（`src/Pure/Isar/generic_target.ML`）、「好的，赞同给 function 包加回调点，走补丁」（`src/HOL/Tools/Function/function.ML`），用来自动推 truncate congruence rule，内容在 `CONCEPT_TRUNCATE_CONG_PLAN.md` 3.1、3.2。本节上文说的"`generic_target.ML` 一行不改""`generic_target.ML` 不改""Pure 里与 target 有关的全部改动"以及 Pure 一侧"改动的现有文件"那份清单，都要加上 `generic_target.ML` 这一处；`function.ML` 是 HOL 的文件（`CONCEPT_TRUNCATE_CONG_PLAN.md` 3.2），不进 Pure 一侧的清单。
   - 2026-11-23：对 `generic_target.ML` 现在有两处改动，这里的回调点之外还有 `Generic_Target.thm_definition` 的导出（上文"2026-11-23 加的四处"）。

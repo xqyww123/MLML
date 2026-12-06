@@ -61,6 +61,7 @@
 
   `_constrain … 位置` 是 Isabelle 自己的位置约束，包在 `Pure.concept_notation $ Abs (…)` 外面，参数在它外面；Isabelle 给带位置的常量头的就是这个形状（`syntax_phases.ML:223-226`）。
   下文写触发形状时不写这一层；位置怎样读、怎样用，见 6.4"位置的约定"。
+  binder 模板（`_binder_Sup`）照 stock 的 `mk_binder_tr`（`syntax_trans.ML:139-145`）：翻译拆开 `_idts`，用导出的 `Syntax_Trans.abs_tr`（`syntax_trans.ML:21`）给每个变量各做一层，每层都是这个触发形状作用到一个 λ 上，带同一个 payload 与同一个位置约束。【评审 `concept_D_marks_positions_review_2026-12-06` S13】
 
 - 头 `Pure.concept_notation` 叫 trigger head【名字是提案，11.3】，是声明过的逻辑常量。
   这满足作者的原意：活在项里的东西是真常量
@@ -96,7 +97,7 @@
 - `concept` 命令注册模板的产生式时，在第一个定界符之后插入这个槽（6.12 的 (3)）：
   `syntax "_infix_otimes" :: "logic ⇒ concept_index ⇒ logic ⇒ logic" ("(_ ⊗_ _)" [71, 1000, 70] 70)`。
   `x ⊗ y` 的 AST 是 `_infix_otimes x _concept_noindex y`，`x ⊗⇘R⇙ y` 是 `_infix_otimes x (_concept_index R) y`；
-  钩子按模板登记表里的参数位置取走下标的项，分别产出体为 `Bound 0` 和体为 `R` 的触发形状。
+  模板的 parse translation 从它的 key 名定下的那个参数位置取走下标的项（上文"触发形状"），分别产出体为 `Bound 0` 和体为 `R` 的触发形状。
 - 下标的位置接受任意项。写成 `C K`（concept 谓词作用到结构项）时意思是"按 `C` 读 `K`"（标记计划 3.4）。
 - 用户的模板里不许写 `\<index>` 或 `(structure)`【作者 2026-11-11】（怎样拒绝：`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.5）。
 - concept 的下标是 `concept_index`；Isabelle 自己的 `\<index>` 下标在导入了 `Concept` 的 theory 里照原版保留（下一条），两者并存。
@@ -379,6 +380,7 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
   1. 被 binder 限住范围、范围盖住这个位置的标记：范围靠里的在前，范围相同的按书写先后；
   2. 当前证明块里已经写下的标记，按书写先后；
   3. 正在读的这条语句里管整条语句的标记，按书写先后（语句头上的与引号里的算同一层）；命令的括号算在这一层、排在最前（标记计划 3.3、7.3）；
+     括号的结构项里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住时，括号是第 1 级、范围是那条 clause，排在同一范围的标记之前（标记计划 3.3"级别"）；
   4. 外层的语句与块的标记，靠里的在前；
   5. 所在块自己的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
      体内实例的块里先是实例项、再是宿主：`context group.sub` 里是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`，`context ring.units` 里是 `(ring.units \<S>, group)` 与 `(\<S>, ring)`。
@@ -397,7 +399,9 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
 - **证明里**只有写出来的标记添来源（`fix M assume "group M" (structure)`，标准写法；`fix M :: "'a group" (structure)`；带标记的 `presume`、`obtain`、`define`、`have`、`show`、`use_concept`；标记计划 3.5 表下）；不带标记的 `assume`、`obtain`、`case`、`note` 与证完的结果不添。
   同一个证明块里先写的标记在前，所以后写的标记不会改掉块里已经读得出的符号。
   【作者 2026-11-22 03:48 UTC「确认 (a) 确认证明里引入的新结构不进表」，理由 03:35「我最大的担心是改了证明语句的顺序后可能导致符号的解析发生变化」；2026-11-29「赞同 fix M assume "group M ⟦structure⟧"」为写出来的标记开了口子；标记计划 3.4、4.1】
-- **多个 clause 的命令**不另立规则【作者 2026-11-22 03:48 UTC「好的，赞同」】：`where` 之后的括号管每个 clause；写在某个 clause 里的 `⟦structure⟧` 管那个 clause（标记计划 3.3、3.4）。
+- **多个 clause 的命令**不另立规则【作者 2026-11-22 03:48 UTC「好的，赞同」】：`where` 之后的括号管每个 clause；
+  写在某个 clause 里的标记：结构项说到 Isabelle 给这个 clause 加的封闭所绑住的变量时只管那个 clause（标记计划 3.4"范围"）；否则管整条命令（每个 clause，含写在它前面的），与 `axiomatization` 相同（标记计划 3.3）。只要管一个 clause，用注解 `t ⟦structure: C K⟧`。
+  例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R x" | "R ((x::'a) * y)"`：`G` 是固定的，不被封闭，第二个 clause 里的 `*` 是 `G` 的。
   例：`fun f :: "'a group ⇒ 'a list ⇒ 'a" where (structure "G" :: "'a group") "f G (x # xs) = x * f G xs" | "f G [] = 𝟭"`，两个 clause 里的 `*` 与 `𝟭` 都是 `G` 的。
 - **语句与它的证明**读得一样：管整条语句的标记，在 `lemma` 一族与证明里的语句上也管它的证明体；结构项提到被绑定变量的标记只管最靠里的那个 binder 的体（标记计划 3.4）。
 
@@ -567,11 +571,11 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
     剥掉的话，那个推断参数不再连着任何东西，悬停看到的是一个未定的类型变量。
   - **条目是 λ**：先 η 收缩；仍是对操作数的 λ 时（少见，6.1"没有带点的名字类 key"），当场 β 化简，位置约束包在化简出来的应用外面，悬停看到的是这个应用的类型。
     不把 redex 留给 stage 0：pattern 模式下 stage 0 不做 β 化简（`Isar/proof_context.ML:711-722`）。
-  - **标记**：一个出现处定下来时，在它的每个位置上报所选的项的头常量的 entity 标记（η 收缩之后取头，是 `Const` 才报；标记取自 `markup_const`）。
+  - **标记**：一个出现处定下来时，在它的每个位置上报位置约束所包的那个项的头常量的 entity 标记（是 `Const` 才报；标记取自 `markup_const`）。
     −200 当场定的在 −200 报；占位在它被换掉时报（6.7 的 E1 (b) 第 8 条的输出函数）。`examine` 不报（它没有副作用）。
     选中的是名字的"类型自带的那一条"时，报 `check_const` 带着位置交回的 stock 自己的报告（6.1"名字类 trigger"后果第 3 条）；被顶替的 stock 符号选中原常量时，报的与 stock 今天报的相同。
     报告经 `Term_Position.store_reports`（各定界符保留 stock 的 `syntax` 标志，`term_position.ML:40-46`）与 `Context_Position.reports_text` 发出（context 不可见时不发）。
-  - **报错**：`⌂` 是 `Position.here_list` 作用到记下的位置，一个位置时就是 `Position.here`（`check_const` 的报错同此，`Isar/proof_context.ML:627`）。−200 之后才报的错（最后检查）从旁表取位置，因为那时位置约束可能已经被 −100 去掉。
+  - **报错**：`⌂` 是记下的位置里（按文本先后）第一个的 `Position.here`，与 10.1 的约定一致；标记仍报在每个记下的位置上。最后检查按同一个位置给各段排序。【评审 `concept_D_marks_positions_review_2026-12-06` S14】−200 之后才报的错（最后检查）从旁表取位置，因为那时位置约束可能已经被 −100 去掉。
   - **与 stock 的一处不同**：stock 的 entity 标记在 parse 之后报，typing 在全部检查通过之后报；D 区的标记在检查中途报。
     所以一段文本有几棵语法树时，过了 −200 而后来被类型排除的那一棵也报了标记。少见，接受；不为它加"检查全部通过之后才报"的通道。
   - **测试**：报错里的位置在批构建里测；标记与悬停要 PIDE（`Context_Position.reports_enabled0` 要 `pide_reports`，`context_position.ML:66`），用 Isabelle-MCP 的 hover 实测，不从源码推断。
@@ -600,7 +604,7 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
 - G2：打印没有露出来的 major parent 视图，读入时会被补回来，不需要类型标注，coercion 开或关都一样：隐藏的那一步藏掉的视图，与带下标的写法省掉的视图（6.8 的 P1.1）。印出来的文本有几棵语法树时，读它可能是 Isabelle 的 "Ambiguous input"，不会是另一个项。
 - G3：类型没标全时，实际发生的是读入报错、不是选到别的候选，靠的是第三步"未决定的占位一律报错"；但对外只承诺 G1。
 - G4：不追求"写下的内容读入再打印出来与原文一致"【作者：「Isabelle 本就不保证 parsing 与 printing 是可逆的」】。检查过的项里标记从不印出来：Pure 在每次项检查的出口去掉标记的常量；`t ⟦structure: C K⟧` 第一版只读不印。
-  （检查当中报错时印的项还带着管整条语句的标记的常量，照写的印，6.8 的 P1.7。）
+  （检查当中报错时印的项还带着管整条语句的标记、注解与括号的常量，6.8 的 P1.7：标记与注解经它们的产生式照写的印；括号的常量没有记号，照常量印，如 `implicit_structure_scope (x * y) G`。标记计划 7.1。）
   例：`lemma "∀M :: 'a group. group M ⟦structure⟧ ⟶ (x::'a) * y = y * x"` 印成 `∀M. group M ⟶ x *⇘M⇙ y = y *⇘M⇙ x`。
 
 **数据与打印处的来源**
@@ -681,7 +685,7 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
 - **印什么**：这个 context 里生效的符号连同类型。【作者 2026-11-21 05:49 UTC「在交互模式下，把此 concept/instance context 下生效的 notations 及其类型都打印出来。只在交互模式下的，`concept` 和 `context` 命令处打印」】
 - **什么时候印**【作者 2026-11-22 04:14 UTC「如果是在交互模式下，每次设置 notation table，就要把符号全部打印出」；"设置"现在就是标记生效，印的地方的清单：自决，小组 `wf_3307468d-b55`】：交互模式下，在每个有标记生效的命令处印一次：
   `concept` 命令（一次，在它的表存下之后；读 header 不算）；`context … begin`（concept 的块、实例的块、`context fixes … structure …`）；
-  管整条语句的标记管到它的证明的语句；添标记的证明命令（`assume`、`obtain`、`define`、`use_concept`，以及标记管自己的证明的 `have`、`show`）；
+  管整条语句的标记管到它的证明的语句；添标记的证明命令（`assume`、`presume`、`fix`、`obtain`、`define`、`use_concept`，以及标记管自己的证明的 `have`、`show`）；
   带标记计划 3.3 的括号、或自己有管整条语句的标记的命令（`term (structure "G" :: "'a group") "x * y"`、`fun … where (structure …)`、`definition`），列的是这条命令的来源。
   被 binder 限住的标记不引起打印。没有可列的时什么都不印。
 - **交互模式怎样判定**【作者 2026-11-21 11:28 UTC「1. 赞同」】：`Interactive.enabled ()`（`src/Pure/PIDE/interactive.ML`，读系统选项 `interactive`）；stock 的 `have` 打印结果用的是同一个判定（`Isar/proof.ML:1241`）。
@@ -897,7 +901,7 @@ R7.1、R7.2、R7.3、R7.7 随"来源取自语句的假设"一起作废，编号�
 6. 被复制的结构项（前导参数，或写在候选里的）与它写出来的那一处是同一个结构：它的类型用一个共用的推断参数绑到原处，写出来的类型约束不抄，宿主不得把各份拷贝分开。
    一个候选可以不用某些前导拷贝（几条来源时每个候选只用自己的；条目不提 `\<S>` 的）。宿主容不下这一点的话，由此产生的报错是新的用户可见的限制，连同"由哪个引擎来定"一起归作者定。
 7. 到不动点时，全部没定的占位一次交给 D 区的 `report`，由 D 区报一个错。
-8. 输出：宿主对每个定下的占位调 D 区的输出函数一次，自己不做替换。这个函数把占位换成它的选择作用到参数上并 β 化简；位置约束还在的留着（条目是 λ 的与 6.11 包了谓词的，照 6.4"位置的约定"与 6.11 摆位置约束）；在旁表记下的位置报所选常量的标记。
+8. 输出：宿主对每个定下的占位调 D 区的输出函数一次，自己不做替换。这个函数把占位换成它的选择作用到参数上并 β 化简；位置约束还在的留着，照 6.4"位置的约定"摆（条目是 λ 的照它的 λ 一条；6.11 包了谓词的，再在整个应用外面套 `C`）；在旁表记下的位置报标记。
    它与第 5、7 条一样是宿主回头调 D 区的一处，temporary placeholder check 与以后的宿主用同一个函数【自决，小组 `concept_D_trigger_positions_team_2026-12-05/RULING.md`】。
 9. 结果不依赖宿主看各个占位的先后。
 10. 带 coercion 时：每个被接受的批次都等于宿主自己对"把每个占位写成它的选择"的那段文本的推断；占位只在未解的子类型约束已经改变不了的类型上查看；有占位的批次不走跳过占位的捷径。
@@ -920,14 +924,15 @@ D 区的原型在那之前用 E1 (a)。等两件都成立再问：D 区原型的
   这个函数同时把 context 设成不可见（`Context_Position.set_visible false`，Isabelle 自己试着读声明时的做法，`Isar/specification.ML:106-109`），所以试读不报任何标记。
   - 照常报错的：stage −200 当场的报错（没有任何来源提供这个 key；`k⇘C K⇙` 而 `C` 没有 `k`；下标前面不是名字类 key）；一个占位的候选被类型全部排除（"没有候选对得上"）；Isabelle 自己的类型错误。
   - 不报的：操作数或结构的类型未定；类型已定而几个候选分不开的歧义。它们由调用方最后那一次照常的读入来报。
-- 交回的项里可能还有占位。调用方只用"读得通与否"，不用这些项。
+- 交回的项里可能有 dummy pattern（本条末）。调用方只用"读得通与否"，不用这些项。
 - 用处：`concept_instance` 第 1 步试每条线索时用它，最后一次读入照常。
   例：`concept_instance (in group) sub: group where carrier = H  mult = mult … if closed: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H" … for H`，`H` 没写类型。
   `x * y` 有群的与 `times` 两个候选；只读必须读得通的那一部分时它的类型未定。没有这种读入的话，每次试读都因此失败，每条线索都被放下，这条本来读得出的声明最后报"类型未定"。
   有了它，线索 `carrier = H`、`mult = mult` 都留下；最后一次读入时 `H :: 'a set`，`x * y` 是群的乘法。
-- 怎样做，不向宿主要任何东西【自决，2026-12-04】：在这样的 context 里，到不动点还剩着候选的没定占位，由 D 区自己定成一个不带来任何类型信息的项：
-  session `Concept` 的一个常量（类型 `'a`，名字待定，11.3），取这个占位当前的类型，作用到它的参数上。于是没有占位未决地离开宿主，读得通与否只取决于类型对不对得上。
-  交回的项里因此可能有这个常量，所以这些项只能用来判断读不读得通。temporary placeholder check（E1 (a)）与以后的宿主都照此做；宿主不必知道有这种读入。
+- 怎样做，不向宿主要任何东西【自决，2026-12-04；用 Isabelle 的 dummy pattern：评审 `concept_D_marks_positions_review_2026-12-06` S15】：在这样的 context 里，到不动点还剩着候选的没定占位，由 D 区自己定成一个不带来任何类型信息的项：
+  Isabelle 的 `Term.dummy_pattern τ`（`Pure.dummy_pattern :: 'a`，`term.ML:1077`），`τ` 是这个占位当前的类型，作用到它的参数上；上面那个换 context 的函数同时设 `Proof_Context.allow_dummies`，让它过得了检查（`proof_context.ML:771-783`）。
+  于是没有占位未决地离开宿主，读得通与否只取决于类型对不对得上。交回的项里因此可能有 dummy pattern，所以这些项只能用来判断读不读得通。
+  这种读入只由 D 区自己的设置打开，不由 `allow_dummies` 打开：Isabelle 用 `allow_dummies` 试读几棵语法树（`syntax_phases.ML:422-424`），那里若也不报"类型未定"，留下哪几棵树就变了。temporary placeholder check（E1 (a)）与以后的宿主都照此做；宿主不必知道有这种读入。
 
 **E2 决定规则**
 - **原则**：一个占位只在"不论它的类型以后怎样补全，凡有读法的补全读法都相同"时定下。这保住作者 2026-11-09 的"定不下来的报错、不按先后兜底"；它只是把一些类型没标全的输入读成它们标全之后本来的读法。
@@ -1335,11 +1340,12 @@ A 区在 parse 之后用 `⋀` 封闭每条假设里没 fix 的自由变量，�
 - 第 1 步：候选照别的位置一样造（6.4 第一步、6.6 的 R1、R2、R6、实例的表）。
 - 第 2 步：设 `as` 是这个出现处的全部参数（R6 的前导结构项在前，然后是写出来的参数）。对候选 `t`，若 `t as` 的 β 范式是 `c u1 … um`，`c` 是 `concept_instance` 命令定义出的常量或视图的常量（major parent 的视图也算），且 `m` 恰好是 `c` 声明的类型里的参数个数，就把 `t` 换成 `λas. C (t as)`。
   `C` 取 C 区给 `c` 定的那个 concept（下文"`C` 取哪个"）。别的候选不动。−200 在这里不排除任何候选。
-- 第 3 步：照 6.4 第一步 (d)。没有候选，报错；一个候选，当场代入并 β 化简，得到 `C (t as)`；几个候选，换成占位，类型是第 2 步之后各候选类型的 anti-unifier。
-  位置约束留在 `t` 上：得到的是 `C ((位置约束 $ t) $ as)`，悬停在写的名字或符号上看到的是 `t` 的类型。
-  不让位置约束包着 `λas. C (t as)`：约束隔在 λ 与参数之间，留下的 redex 在 pattern 模式下 stage 0 不化简（6.4"位置的约定"）。占位定下时由输出函数照此摆（6.7 的 E1 (b) 第 8 条）。
+- 第 3 步：照 6.4 第一步 (d)。没有候选，报错；几个候选，换成占位，类型是第 2 步之后各候选类型的 anti-unifier。
+  一个候选（以及占位定下时）：这个出现处照没有第 2 步时一样造（6.4 第一步 (d) 与"位置的约定"，连同它的 λ 一条；占位由输出函数造，6.7 的 E1 (b) 第 8 条）；选中的候选在第 2 步被包过谓词时，再在整个应用外面套上 `C`。
+  得到的是 `C ((位置约束 $ t′) $ a1 … am)`，`t′` 是放进了结构项的条目（占位时是 β 化简过的 `t K1 … Kn`）；悬停在写的名字或符号上看到的是 `t′` 的类型，标记照"位置的约定"报给 `t′` 的头常量（`assumes "sub H"` 的 `sub` 得到 `group.sub` 的标记）。
+  【评审 `concept_D_marks_positions_review_2026-12-06` S12：位置约束只有"位置的约定"一条摆法，6.11 不另设】
   `Trueprop` 要 `bool`，所以没有包上谓词的候选只在它的结果可以是 `bool` 时才留得下。引擎与 R4 不变。
-- 占位旁表多记两样：这个占位是不是某个 `Trueprop e` 的整个 `e`（R5 以后才给出的候选也要过第 2 步）；每个候选原来的样子（R6 留给引擎做的同 key 合并比的是原样，匹配、先后、报错文案用第 2 步之后的样子）。
+- 占位旁表多记两样：这个占位是不是某个 `Trueprop e` 的整个 `e`（R5 以后才给出的候选也要过第 2 步）；每个候选原来的样子（R6 留给引擎做的同 key 合并比的是原样，输出函数也用原样造出现处、再套 `C`；匹配、先后、报错文案用第 2 步之后的样子）。
 - −200 仍然可以重复执行：第 3 步之后头是占位或 concept 谓词，两种都不会再被处理。
 
 **例**
@@ -1656,7 +1662,8 @@ locale target 里带 `\<index>` 的 datatype 构造子（不经那五处）。
 - **声明处的检查**：D 区提供一个函数，凡是命令自己写下一条绑定的地方都调它
   （header 里的 qualifier；块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；体内的实例名；实例上下文里的同类声明），
   这条绑定破坏上面三条之一时，拒绝这条命令。调用方是 A 区、C 区的命令。
-  拿它比的是：同一个类型上别的 concept 自己声明的条目；这个 concept（没有新叶子时）从来源拿到的条目；别的没有新叶子的 concept 已经声明过这个 key、又会因这条声明多拿到一条的情形（标记计划 6.4"拿这条绑定与什么比"）。
+  拿它比的是：同一个类型上别的 concept 自己声明的条目；这个 concept（没有新叶子时）从来源拿到的条目；别的没有新叶子的 concept 已经声明过这个 key、又会因这条声明多拿到一条的情形（标记计划 6.4"拿这条绑定与什么比"）；
+  实例上下文里写下的 key，与按类型读（6.3.9）在这个实例的结构类型上给出的候选比（同处；例：comm_group 经 header 拿到 `finprod` 之后，`context group.sub begin definition finprod … end` 被拒绝）。
   不算冲突的：同一个 concept 在后来的 theory 里把一个 key 再绑一次；拥有类型的 concept 覆盖上面的类型来的 key；
   同一个类型上不相干的另一个 concept 只是经 header 从别的类型拿到、自己没有声明的条目（那种冲突用到时才报，下一条）。
   被拒绝的例：`(in comm_group) inv`；group 有 `center` 时的 `(in comm_group) center`；`context comm_group begin notation cmult (infixl "*" 70) end`；group 有 `sub` 时的 `concept_instance (in comm_group) sub …`；`context group.sub begin definition inv … end`。
@@ -2051,7 +2058,7 @@ The structure "quotient G N"⌂ contains an unfixed variable "G", which is not a
 The structure "quotient G N"⌂ contains unfixed variables "G" and "N", which is not allowed
 ```
 
-**管整条语句的标记写在不接受它的地方**（标记计划 3.5 表与表下：locale 一族、concept 的 header、`obtains` 的变量、等式后面的 `for`、`interpretation … for`；被 binder 限住的标记与注解不触发它）
+**管整条语句的标记写在不接受它的地方**（标记计划 3.5 表与表下：locale 一族、concept 的 header、`obtains` 的变量、等式后面的 `for`、证明里语句的 `for`、`interpretation … for`；被 binder 限住的标记与注解不触发它）
 【作者 2026-12-06 08:23 UTC「可以，但要说“which is not allowed”」，并写出这两句】。
 `⌂` 在标记处。引号里是用户写的关键字（`locale`、`experiment`、`class`、`interpretation`、`global_interpretation`、`sublocale`、`interpret`、`obtains`、`for`）：
 
