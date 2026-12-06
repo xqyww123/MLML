@@ -125,6 +125,9 @@
     【concept E 的读法，照作者定的"`int_mod 5` 对得上存着的 `int_mod ?n`"；2026-12-03 已报作者】。
   - 这一组在这个证明块或包着它的证明块里被更早的 `use_concept` 处理过。处理过的组记在证明上下文里（像 stock 记 registration 的 identities），查找链上各 concept 的组一并记下：
     `"group (G.sub H)"` 之后再写 `"comm_group (G.sub H)"`，group 与 monoid 的规则不重搬【concept E 定，作者 2026-12-02「交给你自决」】。
+  - 结构项是一个体内实例的项时（`use_concept "group (G.sub H)"`），带"经过一次体内导入"标记的行不搬，其余的行照搬
+    【concept E 的读法，2026-12-06：照"导入带来什么"里配套的那条规矩"不再导入到任何体内实例上"的字面；还没有报作者】。
+    要"子群的子群"上的规则时，把那个结构项本身写出来：`use_concept "group (group.sub (group.sub G H) K)"`。
 - 标了 `[concept_export]` 的 lemma：带前缀时照导入处的规矩，不看判据，绑名字 `K.名字`，原件的声明全挂（每条经它的处理函数的 `declare`，在证明上下文上做）；不带前缀时与别的规则一样看判据，不起名。
 - 第一版不预先存带变量的副本，调用时现做；预存等量过再定【已定，作者 2026-12-02】。在 stock 库的替身上量到，代入一条存着的带变量的副本 5 至 14 微秒，现做时每处理一行 112 至 182 微秒（stock 库里分式域 `Frac` 的字段值取得到时 241 至 248），差 12 至 22 倍
   （`concept_E_probes/exact_import_counts_2026-12-02/`）。但整条命令省得不多：声明进证明的那一步两种做法都要付，按单价折算每次 `use_concept` 只省几毫秒到几十毫秒；预存还要多三样机制（存在哪里，concept 加了规则时怎样跟上，参数本身是实例时代入之后要再改写）。
@@ -414,12 +417,13 @@
   - 本段有两处要随它改，归类型层（concept A1），还没有改：
     - 原则"所有规则的条件都只能是 `concept _`"：`rewrites` 等式可以带用户写的前提，这条原则只对 selector 等式成立。
     - "它终止"的论证：用户写的等式可以循环。它们在用户自己的 simp 里同样循环，不为此加检查。
-  - 它对 intro table 的影响：intro table 靠"登记时与查询时把结构项化成同一个写法"来匹配，条目登记时化简一次就存下，所以后加的等式会让早先存下的条目对不上。
-    例：不定义常量的 family 成员带一条左边是 `Units int.monoid` 的等式；在它之前登记的条目存的是没改写的写法，之后的目标被化成改写后的写法，查表落空。
+  - 它对 intro table 的影响：intro table 的条目与搜索的目标都按 selector-normalized form 存、按它比（`CONCEPT_PLAN_INDEX.md` 第 0 节的术语表：selector Simpset 化简之后的命题），
+    条目的 form 在登记时算一次就存下，所以后加的等式会让早先存下的条目对不上。
+    例：不定义常量的 family 成员带一条左边是 `Units int.monoid` 的等式；在它之前登记的条目，存下的 form 里这条等式没有用上，之后的目标的 form 用上了它，查表落空。
     - 处理【已定，作者 2026-12-01 对 concept B2】：等式存下时、theory 层登记规则时、theory 开头，由 package 给 intro table 补存改写后的条目；证明里临时假设的规则不补。
       设计在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5，代码归 B 区。
     - 导入的副本不变。等式出现之前已做的其余种类的副本（simp、intro 等）不重做，这是留下的损失（"保持最新"里"每行在每个导入处只判一次"）。
-    - 带用户前提的等式：theory 里登记规则时前提证不出、等式不触发，证明里前提在手、目标被改写，两边写法不同。
+    - 带用户前提的等式：theory 里登记规则时前提证不出、等式不触发，证明里前提在手、目标被改写，两边的 form 不同。
       用户的 `simp` 本来就先用这些等式改写目标再调 `concept_fact` 的 simproc，所以这个落差在 `by simp` 里原来就有；放进去之后 `by concept_fact` 与 `by simp` 一致。
     - 用户的等式循环时，selector Simpset 的一次调用走满步数上限后交回输入，不报错（B 区定的）。几个实例的等式合起来循环同样不检查；代价是每次碰到那个项都走满一遍上限【concept E 定，作者 2026-12-02 交它自决】。
 
@@ -572,7 +576,8 @@
 - 做法：一个 attribute `[concept_import_simp]`，用户（或库）把普通的 lemma 标进去，如 `declare Pow_iff [concept_import_simp]`；`[concept_import_simp del]` 取消。写在 theory 层才对导入起作用。
   做副本的函数改写那一步（"这套做法是一个函数"每条规则第 5 步）用的是 selector Simpset 与这些规则合起来的 simpset，只做一遍；判据看的就是这一遍的结果。
   导入、当场补与合并时补、`use_concept`、`of_concept` 与 xOF 现做的副本都经这个函数，所以都用它。
-- 这些规则不进 selector Simpset：selector Simpset 还用在 intro table 条目的写法、实例的证明义务、`of_concept` 证命题等处，并进去会让它们处处生效（concept C、concept B2 2026-12-03 指出的那几样后果：intro table 的写法对不上，类型层靠头常量跳过化简的那条快路失效）。
+- 这些规则不进 selector Simpset：selector Simpset 还用来算 intro table 的条目与目标的 selector-normalized form、化简实例的证明义务、给 `of_concept` 证命题等，并进去会让它们处处生效
+  （concept C、concept B2 2026-12-03 指出的那几样后果：存着的条目与目标的 form 对不上，类型层靠头常量跳过化简的那条快路失效）。
 - 存法【作者 2026-12-05 提的做法】：`concept_import_simp` 本身是一张 simpset，存在 theory 数据里（与 selector Simpset 同一种存法，`contrib/concept/concept_type.ML` 的 `Selector_Simpset`），theory 合并时用 `Raw_Simplifier.merge_ss` 合并；attribute 的加与删就是对这张 simpset 加、删规则。
   它的初值就是 selector Simpset 的初值（当前上下文 `clear_simpset` 之后换上 `HOL_basic_ss` 的两个 solver、装回改写每个参数的那几条 congruence rule；没有改写规则与 simproc；`concept_type.ML` 的 `Selector_Simpset`），
   由类型层导出成一个值 `Concept_Type.selector_simpset_init: simpset`，selector Simpset 的 theory 数据的 `empty` 也改成用它，两边永远是同一个值，E 区不另造一份
@@ -592,7 +597,8 @@
   另保留改写前的形式时，探针上整个导入约 +17%，替身上 +12% 至 +21%，没有采用。
 - 两条配套的规矩【concept E 定，2026-12-03 报过作者】：
   - 改写后成了平凡命题的副本不声明（"判据"里不挂声明的几种）。例：carrier 是 `UNIV` 时闭包规则成了 `True`。
-  - `[concept_intro]` 的副本两种形式都交给 `add_system_entries`（只经 selector Simpset 改写的与加上这些规则改写的，两者不同时）：intro table 的条目照 selector Simpset 的写法存，目标经用户的 simp 来时带的是加上这些规则之后的写法，经 `by concept_fact` 对着手写的目标来时带的是前一种（concept B2 2026-12-03 指出）。这种规则少，多出的一遍不计。
+  - `[concept_intro]` 的副本两种形式都交给 `add_system_entries`（只经 selector Simpset 改写的与加上这些规则改写的，两者不同时）：intro table 的条目按 selector-normalized form 存，算它时只用 selector Simpset；
+    目标经用户的 simp 来时已被这些规则化简过，对得上的是后一种副本，经 `by concept_fact` 对着手写的目标来时没有被它们化简，对得上的是前一种（concept B2 2026-12-03 指出）。这种规则少，多出的一遍不计。
     另一种形式怎样来【concept E 定，2026-12-05 方案评审的修正】：做副本的函数交回的那个用到才算的值（"这套做法是一个函数"），`[concept_intro]` 的处理函数取它；每对"行与导入处"仍只调一次函数。判据看的是合并改写的那一种（上面"做法"）。
     两种形式是 intro table 里的两条规则。登记表里这一处、这条规则名下的副本是合并改写的那一种：`of_concept` 与 xOF 取回的、`[concept_export]` 的名字绑的都是它，与现做的一条相同（"`of_concept` 的细节"）；
     另一种只作为它多出的一个 intro table 条目记在旁边，为的是删得掉。`use_concept` 的副本与有名字的副本同样交两种形式。
@@ -747,7 +753,9 @@
     - note 的 binding 是空的时（事后的 `declare foo [concept_export]`：stock 的 `declare` 先把 fact 的引用解析成定理，再交给 `notes`），名字取自定理的 name hint 的名字那一部分，不带序号，
       就是做副本的函数第 7 步本来要挂在每条副本上的那个名字；用它的最后一节作 binding：`gl` 得 `int.group.group.gl`，块里的 lemma `foo` 得 `int.group.group.foo`。
       一个 note 条目里 hint 名字相同的各条定理算一条 fact。原 fact 的 binding 在 concept 之下有好几节时（少见）只留最后一节【concept E 定，2026-12-05 复审的修正】。
-      块的 note 这条路上 name hint 留不留得住是论证的，写代码时用一个探针核实（第 7 步挂 name hint 也靠它）。
+      块的 note 这条路上 name hint 留不留得住，在原型上量过【concept E，2026-12-06】：带名字的 note 存下的定理带着自己的全名；
+      事后的 `declare` 这条路上原来留不住（包对重声明的定理另造一条，存下的那条的 name hint 是空的），所以包在这一步把交进来的定理的 name hint 挂回去
+      （concept A1 2026-12-06 同意，随它的下一批提交）；挂回之后这条路上按名字绑得上。第 7 步挂 name hint 靠的也是它。
   - 实测（concept E 2026-11-22 在 stock Isabelle2026 的 HOL 会话上测的，探针 `ai-artifacts/concept_E_probes/Copy_Name_Probe.thy`，不提交）。
     探针里 `A.x`、`N` 代表导入处；`G`、`M` 代表"声明该 fact 的 concept"那一节，`G` 的 concept 比 `M` 的具体；`sub`、`G2` 是内层导入处的两节。
     - 先绑实例自己的 `A.x.foo`，再绑中间一节可省的副本 `A.x.G.foo`：`A.x.foo` 与带 theory 名的全名都读成副本，实例自己的那条在这个 theory 里没有任何写法叫得出。
@@ -951,6 +959,22 @@ The rule "?t = ?t" has no concept premise at all
 
 "同一实例 `import_concept` 两次"不报错：对已经是导入处的实例再写一次什么都不做（5.3"保持最新"）。
 
+`import_concept` 的两种报错，文案还没有报作者批【concept E 拟，2026-12-06；原型里先照下面的写】：
+- 参数不是一个实例的名字（theory 层写的不是全局实例；块里的路径走不通，或最后一段不是体内实例，视图也在内）。照 C 区文件 10.1 已批的 `Unknown family "int"⌂` 的样子，引号里是用户写的整条路径，`⌂` 指向它的最后一段：
+
+```
+Unknown instance "foo"⌂
+```
+
+- 命令写在不该写的地方（locale、class、不带名字的上下文里）。`import_concept` 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块，都接受 `(in C)`），
+  所以用 C 区文件 10.1 已批的那几句，只把命令名换掉（判断与报错共用 C 区的函数 `host_of`，命令名是它的参数；concept C 2026-12-06 同意）：
+
+```
+import_concept⌂ cannot be used inside the locale "foo"
+```
+
+  实例上下文里可以写 `import_concept`（5.3"导入处与触发"），那一种不报 `cannot be used inside the context of the instance`。
+
 `of_concept` 的报错（5.3"`of_concept` 的细节"）。参数定成 concept fact 的项、xOF 与它完全一样之后（作者 2026-11-23），E 区自己没有要报批的文案；各种情形的归属：
 - 证 `P` 那一步的报错（完全证不出；到了上限而一个方案都没找到；`P` 的结论不是 concept fact）与收集别的方案被打断时的 warning：
   都由 B 区的入口 `prove_proposition` 出，与 `[[concept_fact "P"]]` 相同，情形与文案以 B 区文件 7.1 与 10.1 为准（上限现在是目标数的上限，原来的 Config 选项已删除）。证到只剩条件时不报错（5.3"`of_concept` 的细节"第 1 步）。
@@ -959,7 +983,8 @@ The rule "?t = ?t" has no concept premise at all
   登记在 `Concept.Fill_Premise` 上的函数报 xOF 的那一句；其余情形（前提的谓词是变量、前提不是 concept fact、fact 带前提等）它不报，照 `OF` 原样填、报错也照 `OF` 的。
   `r[of_concept "P"]` 只在同一个条件下报它的那一句，其余填不上的情形与 xOF 一样交给 `OF`：填前提的那一步在别的情形也交 `NONE`
   （两个 concept 有关系但结构项对不上，如 `field F` 对 `ring (ring.sub ?R ?S)`；证出来的 fact 带条件），那时说"concept 不对"是假的。规则没有 concept 前提时报 10.1 的第二句。
-  这里的"后代"只沿 major parent 往下数（隔几代、refinement 都算），带名字的 parent 不算：`ordered_group G` 填不进 `order ?S`；这种情形报不报那一句，concept A1 在等作者答。
+  这里的"后代"只沿 major parent 往下数（隔几代、refinement 都算），带名字的 parent 不算：`ordered_group G` 填不进 `order ?S`，这种情形照样报那一句
+  【已定，作者 2026-12-06 03:13:34 UTC 在 concept A1 的会话里：「同意」；concept E 在它的转录里核过】。
   `⌂` 要的位置：`Concept.Fill_Premise` 的参数多一项 `pos: Position.T`，xOF 把每条 fact 写的位置带进来（concept A1 来做）。
 - concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]` 的报错：已批，在 10.1。
 
@@ -1045,16 +1070,25 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - item rule 带来的变化：等 B 区的计划定稿（下面"等作者的"第二条）；第一版照常调 `add_system_entries`。
 - D 区的两处（`use_concept` 命题上的 notation 标记；块里对不带参数的体内实例写 `import_concept` 时把它的符号条目并进 notation table）：D 区还没有代码，这两处先空着、什么都不做，D 区有了代码再接上。
 - 判之前的预检、预先存带变量的副本、并行做副本：候选，原型上量过再定（下面"要做的测量"）。
+- `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：读哪份数据还没有与 concept A1、concept C 定
+  （类型层记着一个实例的哪个节点取自哪个项，但从它分不出"留下来的 `super = t`"与"family 里沿用的节点"）；第一版在这两处照常全导入，多出的是与 `t` 处相同的副本。
+- 实例上下文里写的 `import_concept` 与 `r[of_concept _]`：等 C 区的实例上下文进 `contrib/concept`。
+- "不重复做"里"比较之前把结构项用 selector Simpset 改写一次"（5.3"判据"）：第一版按写出来的项比。
+- `of_concept` 取回存着的副本（5.3"`of_concept` 的细节"第 2 步）：第一版只认结构项是导入处自己的那几个（它的结构项，与查找链上的视图项）的副本；
+  块里的 `import_concept` 做出的行在宿主的导入处上的副本（键里的结构项是 `group.sub int.group ?H` 那一种）第一版查不到，照交来的 fact 现做。
+  那种副本本来要写 xOF 才指得到，而 xOF 转到导入的那一半还没有。
 
-第一版要等别的会话交的代码（除注明的之外形状都已商定，写在 5.3 各处）：
-- concept A1：`Concept_Package.Noted`、`header_assumes`；`Concept_Type.selector_simpset_init`；带 simpset 的 `selector_simplify` 与块里 note 改写 attribute 参数里的项（在它的副本里，未提交）。
-  header 行要的两样：读包替 header 假设加的 simp 规则的入口 `Concept_Package.header_rules`（5.3"导入带来什么"），
-  与"判据"里对 header 行的副本多做的那一次判断，`Concept_Package.left_shows_instance: thm -> bool`，参数是副本（照"判据"里 header 行那一条的写法判；concept A1 写在包里判 header 假设的 `about_structure` 旁边，E 区不另抄一份）
-  【concept A1 2026-12-05 定的名字；`about_structure` 本身判的是另一件事（只认一条前提、整个结构项出现在结论里），不导出】。
-- concept C：`Concept_Instance.Declared`（在它的工作拷贝里，测试通过，未提交）。
-- 填第一条 concept 前提的那一步：concept E 已写，`Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的位置、规则、fact），
-  2026-12-05 以 diff 交 concept A1。它的代码评审查出两处错（fact 带 schematic 变量时 `concept` 那一支错交 `NONE`；规则与 fact 同名的变量在走过步子之后被并成一个），它已改正、测试加到 26 例，签名不变；
-  改正后的代码在它的副本 `concept_A_prototype/fill_fix/` 里，随它的块 target 那一批之后提交。E 区底座里用的还是改正前的那一份（导入交给它的 fact 参数都是固定的，碰不到这两处），换底座时换成它的。
+第一版用到的别的会话的代码（除注明的之外形状都已商定，写在 5.3 各处；原型建在 `contrib/concept` `7a615fe` 加下面还没有提交的几样上）：
+- concept A1。已提交（`7a615fe`）：`Concept_Type.selector_simpset_init`；带 simpset 的 `selector_simplify`；块里 note 改写 attribute 参数里的项。
+  在它的副本 `concept_A_prototype/e_iface/` 里、代码评审已过、待提交：`Concept_Package.Noted`；`header_assumes`（形状与 `Noted` 的 fact 相同：source 在各组定理上，binding 上没有）；`storing_target_facts`；
+  header 行要的两样，读包替 header 假设加的 simp 规则的入口 `header_rules`（5.3"导入带来什么"）与"判据"里对 header 行的副本多做的那一次判断 `left_shows_instance: thm -> bool`
+  （参数是 simplifier 手里的那种形式的副本；它与包里判 header 假设的 `about_structure` 不是一件事，后者不导出）；
+  报"填不上"的 `refuse_fill` 与 `no_concept_premise`（10.1 的两句由它们出）；改正过的填前提那一步（下一条）。
+  E 区提出、它同意收下的两处：导出 `shift_consumes`（副本的 `consumes` 照包的数法跟着前面的前提走）；重声明的 fact 存下时留住 name hint（5.3"副本的登记"）。
+- concept C：`Concept_Instance.Declared`；判断命令写在哪里的 `host_of` 多收一个命令名并导出（`import_concept` 用，concept C 2026-12-06 同意）。都在它的工作拷贝里，随它的文件提交。
+- 填第一条 concept 前提的那一步：`Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的位置、规则、fact）。
+  concept E 2026-12-05 写的第一版有两处错（fact 带 schematic 变量时 `concept` 那一支错交 `NONE`；规则与 fact 同名的变量在走过步子之后被并成一个），
+  concept A1 的代码评审查出并改正，测试 26 例，签名不变；E 区的原型用的是改正后的那一份。
 - xOF 本身（`rule_attributes.ML`）还不在 `contrib/concept` 里：`r[xOF th]` 填 concept 前提时转到导入的那一半等它；`r[of_concept "P"]` 不等它，证出 `P` 之后直接调做副本的函数。
 
 文件与加载【concept E 定；concept A1、concept C 2026-12-05 同意】：导入的代码放 E 区自己的文件 `concept_import.ML`（ML 的 structure `Concept_Import`），加载在 `concept_instance.ML` 之后；
