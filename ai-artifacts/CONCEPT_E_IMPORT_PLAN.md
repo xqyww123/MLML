@@ -540,7 +540,8 @@
     导入在 session `Concept` 里，直接调这一步。xOF 在它填的每条 concept 前提上用的也是这一步（作者 2026-11-21 定的"后代的 fact 可以填祖先的前提"，`CONCEPT_PLAN_INDEX.md` 第 9 节）；
     两份 xOF 逐字节相同、Minilang 的那一份看不到 session `Concept`，所以 xOF 经 Pure 的 `concept.ML` 里的一个入口调到它，道理与 `Instantiation_Rewrite` 相同，没有登记时照 `OF` 原样填。
     这个入口【concept E 定，2026-12-05 复审的修正；形状与 concept A1 同日商定，写进了 A 区文件 2.6】：Pure 的 `concept.ML` 里
-    `structure Fill_Premise = Hooks(type arg = {context: Proof.context, rule: thm, fact: thm, i: int}; type state = thm)`，`i` 是要填的那条 concept 前提的序号。
+    `structure Fill_Premise = Hooks(type arg = {context: Proof.context, rule: thm, fact: thm, i: int}; type state = thm)`，`i` 是要填的那条 concept 前提的序号；
+    参数里另加一项 `pos: Position.T`，是用户写这条 fact 的位置，报"填不上"时 `⌂` 用它（concept A1 2026-12-06 提，文案见 10.2）。
     xOF 填第 `i` 条 concept 前提时调 `Fill_Premise.invoke_until_success`，fallback 是照 `OF` 原样填（没有登记、或登记的函数填不了时走它，报错也照它的），初始的 state 交规则本身；
     session `Concept` 登记的函数调 `Concept_Package.fill_concept_premise context i rule fact`，填得出时 `raise Fill_Premise.Success`，填不出时原样交回 state。
     它与下面 `Instantiation_Rewrite` 的新参数是两个钩子（一个管填，一个管填完之后改写），一次做、一次通知 Minilang Upgrading。
@@ -933,6 +934,18 @@ concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]`�
 of_concept⌂ can be used without a proposition only inside a concept or inside the context of an instance
 ```
 
+`r[of_concept "P"]` 的规则填不上【已定，作者 2026-12-06 03:10:53 UTC 在 concept A1 的会话里批：对第一句「赞同」，第二句是他自己给的（「建议：…」）；concept E 在它的转录里核过。
+全文、说明与 xOF 的那一句在 A 区文件 10.1，以那里为准；报错由 A 区包里的一个函数出，xOF 的钩子与 `of_concept` 共用】。
+第一句：证出的 fact 的 concept 既不是规则第一条 concept 前提的 concept、也不是它的后代；印用户写的项，`⌂` 指它。第二句：规则根本没有 concept 前提；印规则在 `of_concept` 作用时的陈述，不印规则名，没有 `⌂`。
+
+```
+"group G"⌂ cannot fill the rule's first concept premise, which needs a fact of "ring" or of a descendant of it
+```
+
+```
+The rule "?t = ?t" has no concept premise at all
+```
+
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
@@ -941,22 +954,16 @@ of_concept⌂ can be used without a proposition only inside a concept or inside 
 `of_concept` 的报错（5.3"`of_concept` 的细节"）。参数定成 concept fact 的项、xOF 与它完全一样之后（作者 2026-11-23），E 区自己没有要报批的文案；各种情形的归属：
 - 证 `P` 那一步的报错（完全证不出；到了上限而一个方案都没找到；`P` 的结论不是 concept fact）与收集别的方案被打断时的 warning：
   都由 B 区的入口 `prove_proposition` 出，与 `[[concept_fact "P"]]` 相同，情形与文案以 B 区文件 7.1 与 10.1 为准（上限现在是目标数的上限，原来的 Config 选项已删除）。证到只剩条件时不报错（5.3"`of_concept` 的细节"第 1 步）。
-- 规则的第一条 concept 前提用这条 fact 填不上（规则的 concept 不是这条 fact 的 concept 或它的祖先；或者 `r` 根本没有 concept 前提）：这是 xOF 填前提那一步的报错，归 A 区措辞。
-  谁在什么情形报【concept A1 与 concept E 2026-12-05 商定；文案由 concept A1 拟、报作者批】：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
-  登记在 `Concept.Fill_Premise` 上的函数直接报 A 区的这一句；其余情形（前提的谓词是变量、前提不是 concept fact、fact 带前提等）它不报，照 `OF` 原样填、报错也照 `OF` 的。
-  `r[of_concept "P"]` 直接调填前提的那一步，填不上时报同一句，用 A 区给的同一个报错的函数。
-  下面两块草稿是讨论小组拟的，作者未批，concept A1 拿它们作底。它们是参数还是 fact 名时拟的，用之前要照项的写法改；没有名字的规则用它的陈述代替名字的那种变体（`Q10_synthesis.md` 第 6 节）没有收进来。
+- 规则的第一条 concept 前提用这条 fact 填不上（规则的 concept 不是这条 fact 的 concept 或它的祖先；或者 `r` 根本没有 concept 前提）：文案已批，在 10.1 与 A 区文件 10.1。
+  谁在什么情形报【concept A1 与 concept E 2026-12-05、12-06 商定】：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
+  登记在 `Concept.Fill_Premise` 上的函数报 xOF 的那一句；其余情形（前提的谓词是变量、前提不是 concept fact、fact 带前提等）它不报，照 `OF` 原样填、报错也照 `OF` 的。
+  `r[of_concept "P"]` 只在同一个条件下报它的那一句，其余填不上的情形与 xOF 一样交给 `OF`：填前提的那一步在别的情形也交 `NONE`
+  （两个 concept 有关系但结构项对不上，如 `field F` 对 `ring (ring.sub ?R ?S)`；证出来的 fact 带条件），那时说"concept 不对"是假的。规则没有 concept 前提时报 10.1 的第二句。
+  这里的"后代"只沿 major parent 往下数（隔几代、refinement 都算），带名字的 parent 不算：`ordered_group G` 填不进 `order ?S`；这种情形报不报那一句，concept A1 在等作者答。
+  `⌂` 要的位置：`Concept.Fill_Premise` 的参数多一项 `pos: Position.T`，xOF 把每条 fact 写的位置带进来（concept A1 来做）。
 - concept 的块与实例上下文之外写 `r[of_concept _]` 或 `r[of_concept]` 的报错：已批，在 10.1。
 
-这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。`⌂` 指用户写的那个参数。
-
-```
-ring.foo is a rule of ring, but int.group⌂ is an instance of group, which is not a ring
-```
-
-```
-refl is not a rule of a concept, so it has no copy at int.group⌂
-```
+这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。
 
 ## 11. 待定问题（本文件只收 E 区的）
 
