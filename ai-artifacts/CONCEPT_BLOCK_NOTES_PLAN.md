@@ -383,21 +383,37 @@ fun export (name_pos, th) lthy =
 - 它有时把一个 fact 拆成两条（先声明、后改写的 attribute 混写时）。结果要按交来的 fact 重新分组，每组的最后一条才是带名字的那条。
 
 E 区另要 target 在每次 `notes` 之后把这次存下的定理与它们的声明记进一张表、并处理自动导入处（concept E 2026-11-22 16:2x UTC 的通知）。
-接口与 concept E 商定（2026-12-05，E 区计划方案评审的 C3、C6 与复审的 R3-1；header 行的两样照 B 区入口计划 3.6 第 5 项；作者 2026-12-05 准写进本计划；都还没有写）：
+接口与 concept E 商定（2026-12-05，E 区计划方案评审的 C3、C6 与复审的 R3-1；header 行的两样照 B 区入口计划 3.6 第 5 项；作者 2026-12-05 准写进本计划；
+2026-12-06 已提交，`contrib/concept` `00ec74c`（作者批准）；测试 `concept_A_prototype/e_iface/Interface_Test.thy`；经过代码评审
+（`concept_e_iface_and_texts_code_review_2026-12-06/ruling.md`，不提交）与短复审，裁定的修改都在里面）：
 - `Concept_Package.Noted`：一个 Pure `Hooks` 实例，state 是 `local_theory`；arg 是 `{concept: string, kind: string, facts: Attrib.fact list}`：
   concept 名、kind、这次存下的 fact 连同它们的 attribute source（source 已经过 `block_morphism`）。
+  fact 里的定理是 `Attrib.global_notes` 交回的那几条，也就是 theory 里存下的、带名字的定理；`declare` 那种没有名字的条目同样在里面，binding 为空。
   `notes` 在 `Attrib.global_notes` 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`，三者走同一个 `notes`），实例上下文不调。
   E 区在这里记行、处理各导入处（E 区计划 5.3"保持最新"里"note 怎样到导入"）。
 - `Concept_Package.storing_target_facts: theory -> bool`：包往 theory 存一个 target 的 fact 的那一段里为真，在同一次 background 操作里置真、清掉，存完的 theory 里总是假。
+  实现是一个 Config 开关（进去时置真，出来时恢复原值），与 `Context_Position` 的可见性、包里的 `auto_extraction` 同一种写法【2026-12-06 代码评审的 R1-2】。
   覆盖 `notes` 的那次 `global_notes`（块与实例上下文都算），与声明时存 header `assumes`、parent notes 的那几次。
   E 区挂在 B 区 `register_rule`、`delete_rule` 的钩子上的函数读到真就原样交回、不记行，所以块里的规则不会被 note 与这个钩子各记一行；不比较项，B 区不加开关。
-- `Concept_Package.header_assumes: theory -> string -> Attrib.fact list`：声明时存下的带 attribute 的 header `assumes`（交给那次 `global_notes` 的那一份，source 是全局形式）；E 区在 `Declared` 钩子里调它。
+- `Concept_Package.header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着 attribute 的 header `assumes`，形状与 `Noted` 交的 fact 相同：
+  `global_notes` 交回的定理，各带剩下的 attribute（source 是全局形式）；E 区在 `Declared` 钩子里调它。
+  声明存 header 假设时与 `notes` 走同一条路：attribute 先算一次（`Attrib.partial_evaluation`），改定理的（`symmetric`）作用掉，只做声明的（`simp`）留下。
+  原先交的是算之前的规则连同全部 attribute，`[symmetric, simp]` 的假设在导入处会被挂成方向没翻的 simp 规则（导入不认得 `symmetric`，跳过它）；
+  同一张表的两个来源必须是一种约定【2026-12-06 代码评审的 R1-1；concept E 同日同意】。
+  声明的 attribute 写在改定理的前面时（`[simp, symmetric]`），拆出来的那一条 binding 为空、定理是改之前的，带着这条假设的名字提示。
 - `Concept_Package.header_rules: theory -> string -> thm list`：包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（名字照 B 区入口计划 3.6 第 5 项的终稿）；
-  E 区在 `Declared` 钩子里读它，记成 C 的带 header 标记的行。
+  E 区在 `Declared` 钩子里读它，记成 C 的带 header 标记的行。每条带着它那条假设的名字提示（concept E 2026-12-06 要的，副本在 simp 的 trace 里看得出来源）。
+  变量编号不归零，照 `RS Eq_TrueI` 留下的样子（`?S1`）：假设是一个关系时，这正是 `[simp]` 写在这条假设上做出的那条规则，
+  simplifier 按命题认规则、连变量编号一起比，所以两条算一条，`simp del: C.a` 删得掉包加的这一条；归零就成了两条不同的规则，删不掉
+  【2026-12-06 短复审查出，归零是 concept E 同日要的，E 做副本时自己归零】。假设是否定或等式时 `[simp]` 做出的是另一条会改写的规则，包的这一条只证不改写，本来就不是同一条。
 - `Concept_Package.left_shows_instance: thm -> bool`：判 header 行的副本"左边看不看得出是哪个实例"，写在 `about_structure`（今天 `define` 里的局部函数）旁边。
   判据照 E 区计划 5.3"判据"与 B 区入口计划 3.6 第 5 项：带前提的副本，前提里的每个 schematic 变量（项的与类型的）都出现在左边一个类型属于某个 concept 的子项里，才算看得出；
   不带前提的副本总是算看得出。它不是 `about_structure`：后者要一条前提、且前提的整个结构项出现在结论里，
   例如副本 `concept (prod ?G ?H) ⟹ P (carrier ?G) (carrier ?H) ≡ True` 照判据看得出，`about_structure` 却不认。E 区对带 header 标记的行的副本调它，不另抄一份。
+  "左边"取结论 `≡` 的左边（包加的规则都是 `… ≡ True`）；结论不是 `≡` 时取整个结论。
+  前提里一个 schematic 变量都没有的副本（没有参数、只带 `if` 条件的实例 `p` 上的 `concept p ⟹ … ≡ True`）照判据的字面算看得出：
+  前提自己写明了结构项，simp 不用去找；作者自己在同一条假设上写的 `[simp]` 在 `p` 上做出的也是同一条规则【2026-12-06 代码评审的 R2-1，驳回了"这种也该拦"；已告诉定判据的 concept B2】。
+- 两样 header 的东西存在 concept 的记录里（`concept` 类型多出 `header_assumes`、`header_rules` 两个字段），上面两个函数直接读存着的那一份，不经 `the_concept`。
 
 ### 6.2 `declaration`
 

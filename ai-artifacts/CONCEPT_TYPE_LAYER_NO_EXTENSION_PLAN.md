@@ -20,7 +20,7 @@
 
 ## 0. 用词
 
-- 用词照设计第 0 节与 `CONCEPT_PLAN_INDEX.md` 的术语表：major parent、major 链、视图、节点、来源、parent 边、叶子、隐藏字段、形式、selector Simpset。
+- 用词照设计第 0 节与 `CONCEPT_PLAN_INDEX.md` 的术语表：major parent、major 链、视图、节点、来源、parent 边、叶子、隐藏字段、selector-normalized form、selector Simpset。
 - **major 链的视图**：一个有 major parent 的 concept `C` 到它的 major parent `P` 的那个视图常量 `C.P`，如 `group.monoid :: 'a group ⇒ 'a monoid`。几个连着写叫"一串 major 链的视图"，记作 `V`。
 - **带 qualifier 的视图**：header 里带名字的 parent 的视图 `C.q`，如 `ordered_group.ord`。与今天相同。
 - **拥有类型的 concept**：存叶子的 concept，它有自己的类型。**refinement**：不存叶子的 concept，它的名字是它 major parent 的类型的缩写。
@@ -108,8 +108,10 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   登记用 `Sign.add_abbrev Print_Mode.internal`：读入时在任何 mode 下都展开，打印时 Isabelle 从不折回，定理里没有它；名字与 `X.Q` 一样在必选的 qualifier `X.` 之下。
   一串一串往上走用 `major_step`（`up_major_chain`）。每个合成名在常量种类的表里记成 `Composite_Name`，`is_composite_name: theory -> string -> bool` 读它（concept D 要的，D 区读入时展开、打印时认作自己的输出）。
   `X` 保留的名字是 major parent 的视图与各合成名的名字（`reserved_view_names: theory -> string -> string list`，包的块里定义常量时查）；
-  `check_declaration` 查字段名与 qualifier 时也查这张单子：major parent 的名字照旧报上面那一句，更远的那几个报它的一个变体（第 12 节"3.11 的文案"那一句的变体，文案待作者批，A 区计划 10.2）。
-  打印时印成合成名、读入时先展开，是 D 区的事（那份方案 3.2、3.3）。在副本 `concept_A_prototype/noext_composite_type/` 里，测试 `Composite_Name_Test`，没有落地。
+  `check_declaration` 查字段名与 qualifier 时也查这张单子：major parent 的名字照旧报上面那一句，更远的那几个报
+  `You cannot name a component as "monoid"⌂ as it is reserved for the monoid part of the concept "ring"`（作者 2026-12-06 拟定，A 区声明计划 10.1"名字相撞的另外三句"）。
+  打印时印成合成名、读入时先展开，是 D 区的事（那份方案 3.2、3.3）。已提交，`contrib/concept` `a15ae59`（2026-12-06，作者批准；代码评审 `concept_e_iface_and_texts_code_review_2026-12-06/`），测试 `Composite_Name_Test`。
+  体内实例的名字同样查这张单子：包导出 `Concept_Package.check_constant`，concept C 的实例命令调它（C 同意，随它的下一次提交）。
 - **带 qualifier 的视图**：`C.q`，与今天相同：它照 parent 的规范项重建一个值，隐藏字段是 `True`，叶子取自存着的没有名字的叶子与 `where` 的映射。
 
 抽象层照旧【旧计划 3.15；作者 2026-11-23 16:40「你应该像 record 那样做抽象层出来」】：
@@ -139,7 +141,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
    经过 concept fact 的循环的判断里结构项的头那个条件不用它：它照项本身读（设计 2.3）。
    键、匹配、`[concept_intro]` 拒绝的形状不用它，照项本身读。
 3. **定理 `concept (V t) ≡ concept t`**，`V` 是任意一串 major 链的视图，由每个视图的 `concept (C.P ?S) = concept ?S` 用内核推理接起来。
-   用它的：`concept t` 的形式（设计 2.3：β-η、去掉、selector Simpset、β-η、去掉；代码在 concept B1 的 `Form.fixed_form`，取代那里的 `truncation_equation` 与 `dest_truncation`）；
+   用它的：`concept t` 的 selector-normalized form（设计 2.3：β-η、去掉、selector Simpset、β-η、去掉；代码在 concept B1 的 `Form.fixed_form`，取代那里的 `truncation_equation` 与 `dest_truncation`）；
    xOF、`of_concept`、E 区的副本填 `concept (…)` 前提；类型层自己陈述来源的条件（6.4）。
 
 它接替今天的 `mk_truncate`、`dest_truncation`、`below_truncations`、`truncate_eq`（第 10 节）。
@@ -157,7 +159,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   设计 2.3 里"包的分量的种类 `Major` 并进 `View`"一句由 concept 0 照此改成只说拥有类型的 concept 的 major parent。
   concept B1 登记视图条目时，规则取自包的各个 `View` 分量（major parent 的在内），事实 `concept (C.q ?S)` 取自类型层的 `views`、跳过没有 qualifier 的那一个。
   `declare_activation`（`concept_reasoner.ML:2443-2482`）读 `View` 分量的那一处，随之把 major parent 的合取与别的视图的合取同样对待。
-  怎样对待不归本文件：`declare_activation` 与 `activate` 归 concept B1 写，照设计 2.3、5.13：视图的合取（major parent 的在内）留在列表里、带标记，激活时只在形式被挪动的地方存下
+  怎样对待不归本文件：`declare_activation` 与 `activate` 归 concept B1 写，照设计 2.3、5.13：视图的合取（major parent 的在内）留在列表里、带标记，激活时只在 form 被挪动的地方存下
   （今天的代码把它们留在列表外，照设计要改）。激活里两种候选做法不同的那一部分由新类型层上量到的时间定（第 13 节）。
   今天 `add_view_entries`（`concept_reasoner.ML:2582-2593`）把每个视图的定理都做成 `concept (C.q ?S)` 的安全条目，对没有 qualifier 的那一个不能这样做；这一处归 concept B1 改。
 
@@ -315,7 +317,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
   存的是"在哪个 theory 里查过没有"；一条记录（等式或"没有"）对包含那个 theory 的每个 theory 都有效。
   理由：给得出值的只有键里各个常量的定义（实例的、视图的），它们随常量一起进 theory，之后不变；一个不是实例的常量在键里已被换成变量，所以它日后在别处成了实例也是另一个键。
   两种记录包在同一个弱引用里（`datatype cached = Value of thm | No_Value of Context.theory_id`），生死与清理的办法相同，没有另开一张表。
-ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept_condition`、`making_form`、条目带着自己的前提定形式，都保留。
+ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept_condition`、`making_form`、条目带着自己的前提定 selector-normalized form，都保留。
 
 里面有的（设计 2.8）：
 
@@ -409,8 +411,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 新添两项。`selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
 `is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（第 13 节）。
 `selector_simplify` 多一个参数（2026-12-05 应 concept E 之请，实现层面，concept A1 定）：`Proof.context -> simpset -> thm -> thm option`，这个 simpset 只在这一次调用里并进 selector Simpset（`merge_ss`，它在后），别处不受影响；不并东西时给 `Simplifier.empty_ss`。
-E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。在副本 `concept_A_prototype/noext_block_type/`，没有落地。
-再添两项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；都还没有写）：
+E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。已提交，`contrib/concept` `7a615fe`。
+再添两项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；第一项已提交，`7a615fe`；第二项还没有写）：
 - `selector_simpset_init: simpset`：selector Simpset 的初值（加载时的 context 上 `clear_simpset`，加 HOL_basic_ss 的两个 solver，加改写每个参数的那几条 cong），`Selector_Simpset` 的 `empty` 改用它。
   E 区那张 `concept_import_simp` 的初值就是它：`merge_ss` 取两边 solver、cong、simproc 的并，初值相同，合并才只多出改写规则。
 - `with_pattern_values: string list -> Proof.context -> Proof.context`：只给导入那一遍用的入口；参数是要标记的 case 算子（每个类型实例一个）。
@@ -528,8 +530,9 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
   `Illegal concept name "foo": its scheme type needs the name "foo_scheme", but a type of that name already exists`；
   `Cannot assign the field "more"⌂ to int.group, a member of a family "int", because the field is determined by the further members in the family`；
   `No truncate congruence rule for …` 两条；`Not a truncate congruence rule: …` 一组。
-- 例子要换的：`Illegal field name "more" in concept "foo": this name is reserved` 这一句照留，保留名现在是 `super`、`others` 与 `\<S>`（`others` 是作者 2026-11-22 07:06 定的；`\<S>` 是 header 与 block 里结构的名字，A 区声明计划 2.6），例子里的 `more` 换成 `super`，与 A 区声明计划 10.1 相同。
-  字段叫 major parent 的名字时不报这一句，不论字段的类型，报 A 区声明计划 10.1"名字相撞的另外三句"的第一句：`You cannot name a field as "group"⌂ as the name "group" is reserved for the base of the concept "bigroup"`（作者 2026-11-23 11:06 UTC 改定）；
+- 用户可见文字里的 `field` 一律说 `component`（作者 2026-12-06，照 TAT；A 区声明计划第 10 节开头的用词规则）；旧计划 3.11 各句照此只换单词，header 里"给了两次"三句改成合成路径（A 区声明计划 10.2）。
+- 例子要换的：`Illegal component name "more" in concept "foo": this name is reserved` 这一句照留，保留名现在是 `super`、`others` 与 `\<S>`（`others` 是作者 2026-11-22 07:06 定的；`\<S>` 是 header 与 block 里结构的名字，A 区声明计划 2.6），例子里的 `more` 换成 `super`，与 A 区声明计划 10.1 相同。
+  字段叫 major parent 的名字时不报这一句，不论字段的类型，报 A 区声明计划 10.1"名字相撞的另外三句"的第一句：`You cannot name a component as "group"⌂ as it is reserved for the base of the concept "bigroup"`（作者 2026-11-23 11:06 UTC 改定，2026-12-06 改用词）；
   `"super"⌂ of subog stands for its group part, of type "('a, 'm) group_scheme", but the assigned value "H" has type "'a set"` 里的类型印成 `"'a group"`；
   Ill-sorted 那一句里印 `_scheme` 的一种情形没有了。
 - 名字补了双引号的：旧计划 3.11 里几句（字段给了两次、路径找不到字段的两行、已被 parent 定死、类型不符的两句、与继承来的名字重名的三行）句中的名字原来不带引号，
