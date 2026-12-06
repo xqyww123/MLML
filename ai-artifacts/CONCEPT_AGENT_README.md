@@ -19,8 +19,8 @@
   出处：公共文件第 0 节 :135、第 10 节 :445。
   - 例外（concept A1 提，作者「好」）：A 区与类型层已批文案补引号由 concept A1 照他定的读法补，改过的列成表留他过目（公共文件 :142-143）。
 - 单复数两版的文案一起报批（`CONCEPT_B_FACT_PLAN.md` 11.2 :1828）。
-- 报批的文案放在一轮的最后一条消息里、停下来发；同一句既写成加粗的行内文字，也放进代码块。
-  理由：干活中途发的文字到作者那边只剩概述，他看不到代码块（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :4432，concept A1 的记录）。
+- 报批的文案放在一轮的最后一条消息里、停下来发（干活中途发的文字到作者那边只剩概述，`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :4432，concept A1 的记录）。
+  每句只印一次，放进代码块；不再另写一遍加粗的行内文字【作者 2026-12-06 在会话 concept D 里「为什么你总是同一句话打印两次？不需要」】。
 
 ### 1.2 格式
 
@@ -58,9 +58,10 @@
 - 内部的词不进用户可见的文字：view（视图）、mapping；leaf 等同样不用（leaf 一类是类型层会话的引申）。
   - 出处：作者 2026-11-11 定（`CONCEPT_A_DECLARATION_PLAN.md` 10.1 :1043；`CONCEPT_OWN_TYPE_PLAN.md` 第 1 节 :401）。
   - 作者 2026-11-23 09:36「注意"视图"是内部概念，对外部我们说的应该是 parent 或者字段之类」（公共文件 :131-132）。
-- 对用户：parent 只指第一个不带名字的那一项，带名字的项都叫 field。
+- 对用户：parent 只指第一个不带名字的那一项，带名字的项都叫 component（复数 components）。
   - 例：已批的 `The first parent has no name; every later parent and every assumption has one`
-    改成 `The parent has no name; every field and every assumption has one`（作者 2026-11-23 11:11「#1 批准」，`CONCEPT_A_DECLARATION_PLAN.md` :1071-1075）。
+    改成 `The parent has no name; every component and every assumption has one`（作者 2026-11-23 11:11「#1 批准」；`CONCEPT_A_DECLARATION_PLAN.md` 10.1 :972）。
+  - 报错、warning 与打印里原来说 field 的，2026-12-06 起一律说 component，只换单词【作者 2026-12-06 约 02:14 UTC「确认 把 field 统一改成 component，只改单词」；公共文件第 10 节 :493】。
 - 给字段写值，英文说 assign，不说 give。
   - 作者 2026-11-23 07:37 至 07:58 之间「你为什么总喜欢说 "give" 这里恰当吗？」「别的你用 "give" 的地方也要自查一下，我一直都觉得很怪了」。
   - 例：`… but the given value …` 改成 `… but the assigned value …`；`… 2 given, 1 expected`（说写了几个类型参数）他同意不改。
@@ -87,6 +88,7 @@
 - 说 syntactic、syntax，不说"句法"（作者 2026-11-16，公共文件 :210）。
 - parent 只指 major parent，即 header 里第一个不带名字的项；header 里带名字的项一律叫字段（field）。
   - 作者 2026-11-23 10:03「我建议把 non-major parent 叫作 field，因为实际就是一个 field 只不过类型/constraint 是 a concept」「而 parent 始终只明确地指 the major parent」。
+  - 这是计划里的词；用户可见的文字（报错、warning、打印）里这个词是 component，见 1.3【作者 2026-12-06 约 02:14 UTC；公共文件第 10 节 :493】。
   - 单指类型是 concept 的那种字段时，用描述的说法"类型是 concept 的字段"，不另造名词（concept A1 的读法，公共文件 :128-129）。
   - 旧文里的 non-major parent、带 qualifier 的 parent、带名字的 parent 照此读，不逐处改；新写的文字用新说法
     （concept A1 提的做法，已报作者；公共文件 :121-134）。

@@ -294,7 +294,8 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
     - 2026-11-23 的两处注：
       "`interpretation`、`sublocale`、registration 一律不许"说的是以 concept 为目标。concept 的块里对 stock 的 locale 做本地 `interpretation` 照 stock，不拦
       （作者 2026-11-22 13:41 UTC「允许，把上面这一处记成已知的例外」；A 区文件 2.6"块里别的操作"，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 10 节）。
-      "`generic_target.ML` 一行不改"已有两处例外，都只是把已有的东西露出来：`Generic_Target.define` 的回调点（2026-11-19）、`Generic_Target.thm_definition` 的导出（2026-11-23）；`locale.ML`、`expression.ML` 仍然一行不改。
+      "`generic_target.ML` 一行不改"已有两处例外，都只是把已有的东西露出来：`Generic_Target.define` 的回调点（2026-11-19）、`Generic_Target.thm_definition` 的导出（2026-11-23）；`locale.ML` 仍然一行不改。
+      `expression.ML` 有 D 区的两处（2026-12-06，作者批了量）：标记计划 7.4（读语句时的标记）与 D 区的 indexed syntax 一批（`locale` 重读隐含参数改为 certify）。
   - **`Named_Target` 的扩展点**（Pure 里与 target 有关的全部改动；通用，Pure 不认识 concept）：`named_target.ML` 的 `target` 现在只有 Theory、Locale、Class 三种，加一种 `Other of {ident: string, setup: theory -> Proof.context, operations: Local_Theory.operations}`（`Local_Theory.operations` 本来就是一份函数记录，stock 的三种 target 是它的三个实例）【2026-11-18 实现时改，实现层面、我定：记录是 `{naming: Name_Space.naming -> Name_Space.naming, setup, operations}`，不放 `ident`（没有任何地方用到它），`naming` 给出下文"名字前缀"那条要的背景命名；`ident_of_target`、`ident_of` 随之删去，另加 `init_other`（打开给定的 `Other`）与 `init_cmd`（按名字解析后打开），钩子叫 `Named_Target.Other_Target`】；名字解析在 `target_context.ML:28` 写死为 `Locale.check_global`，改成先问一个 `Hooks` 实例（arg 为 `theory * (xstring * Position.T)`，state 为 `Other` 的选项），没有钩子认领再走 `Locale.check_global`；`exit_global_reinitialize` 记下整个 target 而不只是名字，以便重开。改动落在 `target_context.ML` 的一行和 `named_target.ML` 的几处：`target` 数据类型（`:31`）、名字与 target 互转的 `target_of_ident`、`ident_of_target`（`:33-41`；前者对不是 locale 的名字报 "No such locale"）、`operations`（`:95-119`）、`setup_context`（`:121-123`）、`init`（`:130-140`，它现在收的是名字，钩子认领的 `Other` 要能传进去）、`exit_global_reinitialize`（`:154-157`）。（我向作者说的是"`named_target.ML` 一处、`target_context.ML` 一行"，说少了；校对时对着源码列出了上面这几处。）
   - **concept 的 target**（HOL 一侧，`Concept_Package`）：就是一个 theory target，底层 context 里固定了 `\<S>`、假设了 `C \<S>`，名字加 `C.` 前缀。依据（读源码的结论，原型里验证）：stock 的 theory target 本来就把 fact 导出成全局形式，`Generic_Target.notes` 把 `\<S>` 泛化成 `?S`、把假设 `C \<S>` 变成前提，`context fixes S assumes "C S" begin lemma … end` 得到的正是 `C ?S ⟹ …`。
     - 打开时：fix `\<S>`（类型是 C 的 scheme，more 槽是新变量）；假设 `C \<S>`，记成 `C_axiom` 并挂 `[intro!]`（名字 2026-11-23 16:30 UTC 由 `C_axioms` 改成 `C_axiom`，作者对 concept A1：「group_axioms 要改名 group_axiom」；它经过 `note_thmss`，assumption destruction 自然生效）；打开 `global_form` 的开关（2.5）；放上查找链的 qualifier 列表。不激活任何东西（这里的"激活"是旧的意思，指给 lemma 造本地副本；不是 assumption destruction 的第二阶段，见术语表"激活"一行）。
@@ -324,11 +325,21 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
   - **新文件**（`Pure.thy` 不动，从 `ROOT.ML` 加载，见下文"不改任何 `.thy` 文件"一条）：
     - `src/Pure/hooks.ML`，functor `Hooks`：通用的钩子 functor（下文），紧跟 `context.ML` 加载。它和 `Concurrent/cache.ML` 是同一类通用小工具，照 Isabelle 的习惯单独一个文件。
     - `src/Pure/concept.ML`，结构 `Concept`：谓词 ↦ concept 的表（light_locale 里映到 locale，改成映到 concept 名）；认出 concept 前提；Minilang 依赖的 API（`Concept.concept_positions`，11.5）；`Instantiation_Rewrite` 钩子和 `Concept.rewrite_instantiated`（下文 xOF 一条）。结构名 `Concept` 不能动，Minilang 依赖它。
-  - **改动的现有文件**，都只是加钩子或一处调用：`Isar/named_target.ML`、`Isar/target_context.ML`（上一条的扩展点，A 区）；`Isar/proof_context.ML`（`read_var` 的钩子，裸 concept 类型的 warning，5.2；`note_thmss` 的钩子，assumption destruction，分册第 2 节）；`Syntax/syntax_phases.ML`（D 区的三处，见下面"D 区的位置一批"）；`pure_thy.ML`（声明 `Pure.concept_notation`，6.1，D 区）；D 区别的改动见标记计划 7.4 与下面"D 区的 indexed syntax 一批"；`Syntax/syntax.ML`（新加一个导出的通用函数 `Syntax.remove_xprods`，把满足给定条件的产生式从文法与各 print mode 的打印条目里去掉并交回来；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的一处，作者 2026-11-22 14:22 UTC 把这件事交 concept D 设计：「这个你可以自主设计」；dot_syntax 已在同一文件加过同类的 `Syntax.has_notation`；D 区文件 6.12 的 (7)）；`sign.ML`（signature 里加一行，导出已有的 `Sign.map_syn`，同上）；`Isar/subgoal.ML`（`SUBGOAL` 的签名里加两行，导出已有的内部函数 `lift_import`、`lift_subgoals`；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的又一处；proof method `concept_fact` 的实现用它们；B 区文件 7.1"实现"一段；concept B 2026-11-22 定，作者 16:14 UTC「交给你自主决定了」）；`Isar/rule_cases.ML` 及 proof method 的几处（`Rule_Cases.concept_get`，Minilang 依赖、名字不变；concept 前提的识别与挪动、major premise 选择、`consumes` 计数，即原提案列的那几样；连同 11.5 里 Minilang 要的 `Tools/induct.ML` 两个导出函数，都属 B 区，B 区评审时定细节）。
-  - **D 区的 indexed syntax 一批**（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 第 4 节，D 区文件 6.15；都待作者批，D 区文件 11.2 第 4 条）：
+  - **改动的现有文件**，都只是加钩子或一处调用：
+    - `Isar/named_target.ML`、`Isar/target_context.ML`（上一条的扩展点，A 区）；
+    - `Isar/proof_context.ML`（`read_var` 的钩子，裸 concept 类型的 warning，5.2；`note_thmss` 的钩子，assumption destruction，分册第 2 节）；
+    - `Syntax/syntax_phases.ML`（D 区的三处，见下面"D 区的位置一批"）；
+    - `pure_thy.ML`（声明 `Pure.concept_notation`，6.1，D 区）；
+    - D 区别的改动见标记计划 7.4（作者 2026-12-06 批了量，做法交 concept D；它有几处在"只加钩子或一处调用"之外，列在 7.4）与下面"D 区的 indexed syntax 一批"；
+    - `Syntax/syntax.ML`（新加一个导出的通用函数 `Syntax.remove_xprods`，把满足给定条件的产生式从文法与各 print mode 的打印条目里去掉并交回来；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的一处，作者 2026-11-22 14:22 UTC 把这件事交 concept D 设计：「这个你可以自主设计」；dot_syntax 已在同一文件加过同类的 `Syntax.has_notation`；D 区文件 6.12 的 (7)）；
+    - `sign.ML`（signature 里加一行，导出已有的 `Sign.map_syn`，同上）；
+    - `Isar/subgoal.ML`（`SUBGOAL` 的签名里加两行，导出已有的内部函数 `lift_import`、`lift_subgoals`；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的又一处；proof method `concept_fact` 的实现用它们；B 区文件 7.1"实现"一段；concept B 2026-11-22 定，作者 16:14 UTC「交给你自主决定了」）；
+    - `Isar/rule_cases.ML` 及 proof method 的几处（`Rule_Cases.concept_get`，Minilang 依赖、名字不变；concept 前提的识别与挪动、major premise 选择、`consumes` 计数，即原提案列的那几样；连同 11.5 里 Minilang 要的 `Tools/induct.ML` 两个导出函数，都属 B 区，B 区评审时定细节）。
+  - **D 区的 indexed syntax 一批**（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 第 4 节，D 区文件 6.15；作者 2026-12-06 在会话 concept D 里「批准」，批的是量，做法交 concept D）：
     钩子 `Syntax.New_Mixfix` 与 `check_new_mixfix`、`check_new_notation`，在 `Isar/proof_context.ML`（`prep_var`）、`sign.ML`（`gen_add_consts`）、`Isar/local_theory.ML`（`gen_syntax`、`gen_notation`）、`Isar/proof.ML`（`gen_write`）各一个调用；
-    `Isar/expression.ML` 一处修改（`locale` 重读导入的 locale 的隐含参数改为 certify）；"这个写出来的类型是不是 concept 类型"的钩子，标记计划 7.2 那个函数里一处调用。
-  - **D 区的位置一批**（`Syntax/syntax_phases.ML`，D 区文件 6.1"Pure 侧的改动"，以那里为准；作者 2026-12-06 交 concept D 自决）：
+    `Isar/expression.ML` 一处修改（`locale` 重读导入的 locale 的隐含参数改为 certify；这处是"只加钩子或一处调用"之外的一处）；"这个写出来的类型是不是 concept 类型"的钩子，标记计划 7.2 那个函数里一处调用。
+  - **D 区的位置一批**（`Syntax/syntax_phases.ML`，D 区文件 6.1"Pure 侧的改动"，以那里为准）：
+    作者 2026-12-06 把第 3 处交 concept D 自决（「这个需要跟我讨论吗？不需要的话我交给你自决」）；第 2 处照同一标准自决，它的改动量作者 2026-12-06「批」；第 1 处是 2026-11-17 已列的 Free 分支的钩子，改的只是先问钩子、后走 stock。
     `decode_term` 的 Free 分支的钩子（名字类 trigger；经 `Hooks.invoke_until_success` 调，退路是 stock 原来的代码）；
     "语法常量的头带不带定界符的位置"的钩子（arg 为 `Proof.context * string`，state 为 `bool`），在 `parsetree_to_ast` 与 `ast_to_term` 各一处调用；
     `check_terms` 把 `prepare_positions` 交回的位置放进交给 term check 的 context，导出查它的函数，并导出已有的 `markup_const`。最后这一处是"只加钩子或一处调用"之外的一处。
@@ -444,7 +455,7 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
   - Pure 里不为 `obtain`、`define` 加报错；`consts` 与 HOL 里 `datatype`、`typedef`、`record` 的报错也不改【已定，作者 2026-11-21 02:45 UTC「确认撤掉obtain、define 那处 Pure 的改动和它的报错文案」；`consts` 等几处随作者同一分钟对"11-19 为 `_` 定的那几条规矩"说的「很好。这些相关的也全部移动到 TAT 层面」一起撤掉；3.7 开头第 3 条】。所以"Pure 只放通用的钩子""都只是加钩子或一处调用"仍然成立。
     - 2026-11-23 的限定：这句话有例外，都在上文"改动的现有文件"与"2026-11-23 加的四处"里逐个标着"只加钩子或一处调用之外的一处"
       （`Syntax.remove_xprods`、`Subgoal` 的两个导出、`Local_Theory.redeclaring` 连同它的两个函数、`Generic_Target.thm_definition` 的导出；
-      2026-12-06 加 `check_terms` 交给 term check 的位置，"D 区的位置一批"）。"Pure 不认识 concept"没有例外。
+      2026-12-06 加 `check_terms` 交给 term check 的位置，"D 区的位置一批"；标记计划 7.4 列出的几处；indexed syntax 一批的 `expression.ML` 修改）。"Pure 不认识 concept"没有例外。
   - `truncate` 改成用户可见的 `C.truncate`（3.5 开头），第 8 节封死清单里的 `truncate` 随之拿掉；每个 `P.truncate` 一个 simproc。
 - 【拆分时加的指路】**2026-11-19 新增两处补丁，本节上文尚未列入**：作者「赞同对 Generic_Target.define 加回调点」（`src/Pure/Isar/generic_target.ML`）、「好的，赞同给 function 包加回调点，走补丁」（`src/HOL/Tools/Function/function.ML`），用来自动推 truncate congruence rule，内容在 `CONCEPT_TRUNCATE_CONG_PLAN.md` 3.1、3.2。本节上文说的"`generic_target.ML` 一行不改""`generic_target.ML` 不改""Pure 里与 target 有关的全部改动"以及 Pure 一侧"改动的现有文件"那份清单，都要加上 `generic_target.ML` 这一处；`function.ML` 是 HOL 的文件（`CONCEPT_TRUNCATE_CONG_PLAN.md` 3.2），不进 Pure 一侧的清单。
   - 2026-11-23：对 `generic_target.ML` 现在有两处改动，这里的回调点之外还有 `Generic_Target.thm_definition` 的导出（上文"2026-11-23 加的四处"）。
