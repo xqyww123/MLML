@@ -534,8 +534,9 @@
     函数由 E 区提供。它收的是原规则与用来填的那条 concept fact，不是填完之后的定理；每条规则第 1 步用的填前提那一步要能单独调用、不带改写。
     填前提的那一步放哪里【concept A1 与 concept E 2026-12-05 商定】：`rule_attributes.ML` 还没有进 `contrib/concept`，何时写没有日子，第一版不等它。
     这一步由 concept E 照 A 区文件 2.6 的约定先写，写在 A 区的 `concept_package.ML` 里（`by_steps` 旁边），以 diff 交 concept A1 过目、由它并进去：
-    同一个类型里沿 parent 边换谓词用包里的 `steps_along_parent_edges`、`steps_in_search` 加 `by_steps`，不另写一条走法；跨类型的那串视图用 `Concept_Type.views_to`；`concept (V t) ≡ concept t` 用 `Concept_Type.concept_below_views`
-    （`steps_along_parent_edges`、`steps_in_search` 在 concept A1 的副本 `concept_A_prototype/noext_items2/` 里，未提交；这一步先在那份上写）。
+    同一个类型里沿 parent 边换谓词用包里的 `steps_along_parent_edges`、`steps_in_search` 加 `by_steps`，不另写一条走法；跨类型的那串视图用 `Concept_Type.under_views_to`；
+    `concept (V t) ≡ concept t` 那一步用 `Concept_Type.concept_at`；规则对着真正用来填的那条定理匹配、并与它的变量错开，用 `Concept_Type.match_at`
+    （`by_steps` 每走一步都会把 fact 的 schematic 变量换编号，所以读项与错开变量都要取走完步子之后的那条定理；concept A1 2026-12-05 的代码评审查出并改正，`concept_fill_step_code_review_2026-12-05/ruling.md`）。
     导入在 session `Concept` 里，直接调这一步。xOF 在它填的每条 concept 前提上用的也是这一步（作者 2026-11-21 定的"后代的 fact 可以填祖先的前提"，`CONCEPT_PLAN_INDEX.md` 第 9 节）；
     两份 xOF 逐字节相同、Minilang 的那一份看不到 session `Concept`，所以 xOF 经 Pure 的 `concept.ML` 里的一个入口调到它，道理与 `Instantiation_Rewrite` 相同，没有登记时照 `OF` 原样填。
     这个入口【concept E 定，2026-12-05 复审的修正；形状与 concept A1 同日商定，写进了 A 区文件 2.6】：Pure 的 `concept.ML` 里
@@ -1045,7 +1046,8 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   【concept A1 2026-12-05 定的名字；`about_structure` 本身判的是另一件事（只认一条前提、整个结构项出现在结论里），不导出】。
 - concept C：`Concept_Instance.Declared`（在它的工作拷贝里，测试通过，未提交）。
 - 填第一条 concept 前提的那一步：concept E 已写，`Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的位置、规则、fact），
-  2026-12-05 以 diff 交 concept A1（`concept_E_import/fill/fill_step.diff`，13 例测试在 cslh19 上通过），等它并入。
+  2026-12-05 以 diff 交 concept A1。它的代码评审查出两处错（fact 带 schematic 变量时 `concept` 那一支错交 `NONE`；规则与 fact 同名的变量在走过步子之后被并成一个），它已改正、测试加到 26 例，签名不变；
+  改正后的代码在它的副本 `concept_A_prototype/fill_fix/` 里，随它的块 target 那一批之后提交。E 区底座里用的还是改正前的那一份（导入交给它的 fact 参数都是固定的，碰不到这两处），换底座时换成它的。
 - xOF 本身（`rule_attributes.ML`）还不在 `contrib/concept` 里：`r[xOF th]` 填 concept 前提时转到导入的那一半等它；`r[of_concept "P"]` 不等它，证出 `P` 之后直接调做副本的函数。
 
 文件与加载【concept E 定；concept A1、concept C 2026-12-05 同意】：导入的代码放 E 区自己的文件 `concept_import.ML`（ML 的 structure `Concept_Import`），加载在 `concept_instance.ML` 之后；
