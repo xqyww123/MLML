@@ -1224,7 +1224,16 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
   它的键见 `CONCEPT_FACT_SEARCH_PLAN.md` 2.1：键是结构项的头，这条 fact 的键是视图常量（此前这里写的"只登记在 `concept` 这一个 key 下"是旧的登记方式，2026-11-20 改）。
   起因：用户证 refinement 的 intro rule 时展开一个直接建在 base 上的 concept 的定义式（如 `order_def`），会留下 `concept (ordered_group.ord (group.sub G H))`，原先没有任何用户够得着的办法证它（3.6 的结论因此证不出，复审 R3）；
   (3) 用户经 attribute **`[concept_intro]`** 自己证明并提供的 intro rule，有无前提都行【已定，作者 2026-11-14；名字作者批】。
-  **结论的结构项不得是变量**【已定，作者 2026-11-17「可以报错，文案让我批一下」】：`group ?G ⟹ (⋀x y. …) ⟹ comm_group ?G` 这种讲任意结构的规则和 construction rule 是同一类，登记时报错（文案见 10.1）；结论是 `comm_group (center ?G)` 这种头为常量的才合法。
+  **结论的结构项不得是变量，除非某个前提是同一个变量上的 concept fact，或者 concept 前提都写在这个变量的视图上**
+  【已定：前半句作者 2026-11-17「可以报错，文案让我批一下」；
+  "除非"的一半作者 2026-12-06 13:24:50 UTC「可以」，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 第 7 节第 5 项；
+  "或者"的一半作者 2026-12-07 02:58:01 UTC「采纳此规则」，那份计划第 7 节第 14 项】：
+  `(⋀x y. …) ⟹ comm_group ?G` 这种讲任意结构、又没有一个 concept 前提写在 `?G` 或它的视图上的规则，登记时报错（文案见 10.1，一字不改）；
+  结论是 `comm_group (center ?G)` 这种头为常量的合法；`group ?G ⟹ (⋀x y. …) ⟹ comm_group ?G` 这种带着 `?G` 上的 concept 前提的也收，
+  两个 attribute 都把它登记成由搜索在目标处试的引理（那份计划）；
+  移植来的 `ringI: comm_group (ring.add ?R) ⟹ monoid (ring.monoid ?R) ⟹ … ⟹ ring ?R` 这种 concept 前提都写在视图上的也收，登记成同一样东西，
+  搜索只在它的各个 concept 前提都由手上的 fact 给出的地方用它（那份计划 3.3）。2026-11-17 的理由"和 construction rule 是同一类"不再用：
+  作者 2026-12-06 10:32:29 UTC 定用户自己证明、登记的规则不算 construction。
   （此前这里另有一句理由"按 7.1 的搜索在哪一种形状下都轮不到它"，说的是旧搜索的形状，2026-11-20 去掉；规定与它的本意不变，`CONCEPT_FACT_SEARCH_PLAN.md` 第 7 节 (a)。）
   **这条规定扩到截断之后**【已定，作者 2026-11-21 02:16 UTC 在 concept A1 的会话里「按你建议来」，我核过转录；`CONCEPT_FACT_SEARCH_PLAN.md` 6.1 第 2 项】：
   结论的结构项去掉外面的截断后不得是变量，即 `… ⟹ C (P.truncate ?x)` 也不许登记。
@@ -1748,25 +1757,38 @@ concept extraction stopped the work on a fact: its count reached the limit of 30
 T4，一条被上限停下过的 fact 再提，上限没有调大：
 
 ```
-concept extraction did not take a fact apart again: the limit stopped work below it at 300, and the limit is 300.
+concept extraction did not take a fact apart again: the limit stopped work below it at 300, and the limit is 300
   fact: ‹F›
 ```
 
 T5，再提，上限调大了：
 
 ```
-concept extraction takes a fact apart again: the limit stopped work below it at 300, and the limit is now 600.
+concept extraction takes a fact apart again: the limit stopped work below it at 300, and the limit is now 600
   fact: ‹F›
 ```
 
 T6，后来的 fact 碰到表项，把被上限停下的工作接着做了：
 
 ```
-concept extraction continued 2 pieces of work that the limit had stopped.
-concept extraction continued 1 piece of work that the limit had stopped.
+concept extraction continued 2 pieces of work that the limit had stopped
+concept extraction continued 1 piece of work that the limit had stopped
   entry: ‹E›
   counted for: ‹F›
 ```
+
+T6 的另一处：交进来的 fact 自己正要做的一步，恰好就是一条声明被上限停下、存在 theory 里的那一步（没有碰到表项，所以没有 `entry:` 一行）。
+一次拆 fact 最多印一次；`at:` 是接着做的那一步所在的命题，每份工作一行；两份工作来自同一条声明时也说 `at declarations`（存下的工作不记是哪条声明留下的）：
+
+```
+concept extraction continued 2 pieces of work that the limit had stopped at declarations, while taking the fact apart
+concept extraction continued 1 piece of work that the limit had stopped at a declaration, while taking the fact apart
+  at: ‹p›
+  counted for: ‹F›
+```
+
+【这一句作者 2026-12-07 02:28:16 UTC 在会话 concept B1 里「批准」，单复数两版逐字。T4、T5、T6 三句句末原来有句号，
+他 02:35:50 UTC「去掉」（同一会话；本会话在它的转录里核过两句）。都已提交，`contrib/concept` `9ca7614`。】
 
 T7，碰到了但没有接着做，因为这条 fact 的计数满了：
 

@@ -156,7 +156,7 @@
     这个例子拆得出那一条，靠的是"子群自己是群"这种造了东西的引理被向前用；3.6 的 strict mode 下那种引理不是 extraction rule，这个例子就拆不出它，
     那时在目标处倒着证，条件 `subgroup evens int_add` 由下面说的 `[simp]` 给。
     与证明里的三点不同【concept B1 15:28 UTC 对他说的，他答的「3. 好」连着它们】：定理里不是 concept fact 的部分不记（theory 层没有查找表；要消条件用得上，照惯例标 `[simp]`）；
-    存下的条目按声明处的上限定，撞上限时在声明处给 warning（被上限拦下的那部分以后怎样补，是 3.3 第 4 项：作者 15:48:29 UTC 定了要补）；locale 里的定理有与 `[concept_intro]` 相同的限制。
+    存下的条目按声明处的上限定，撞上限时在声明处给 warning（被上限拦下的那部分存进 theory、后来接着做，3.3 第 4 项：第一阶段已提交，`9ca7614`）；locale 里的定理有与 `[concept_intro]` 相同的限制。
     theory 层的上限与撞上限时的那一行已在提交了的代码里（`contrib/concept` `96e1a22`；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 讲代码状态的一节："每一处的上限（theory 层也有）"）。
   - 它与登记 extraction rule 的 `[concept_extraction]` 名字相近、作用不同；它在 theory 层不为防写混而报错。
 - **ML 函数 `extract_concepts: thm list -> Proof.context -> Proof.context`**：调用方把 fact 交进来；处理过的不再处理，重复调用无害。
@@ -236,7 +236,7 @@ assumption destruction 碰到表里已有一模一样的条目，就不激活（
 ```ML
 val fact_context: Proof.context -> thm -> thm * Proof.context
 val add_instance_entries: Position.T -> {rule: thm, theorem: thm} -> theory -> theory
-val add_system_entries: Position.T -> {rule: thm, safety: safety option} list -> theory -> theory
+val add_system_entries: Position.T -> {rule: thm, safety: safety} list -> theory -> theory
 ```
 
 两个函数的第一个参数是条目的位置，照这个文件里别的函数（`register_rule`、`delete_rule` 等）的样子单独写在前面
@@ -249,19 +249,25 @@ concept C 同意它那两行跟着改，concept E 已告知；已提交，`contr
   - 每种实例恰好给出一条规则；命令不需要从这次调用拿回任何东西。
 - `add_system_entries`：concept E 每次导入通常调用它一次；表里有删除的行时，在每条删除之前各交一次，同一处的声明照行的先后生效【concept E 2026-12-05，它的方案评审】。
   一次调用的各条规则都在同一个 theory 上算，结果不随它们的先后变。没有 `activate` 标志：带不带前提、前提里有没有 concept 前提，一律拆、激活（3.1）。
-- **给导入的钩子**（还没有做，concept B1 做，名字归它）：theory 数据里一列函数，每个是 `Position.T -> {rule: thm, safe: bool, delete: bool} -> theory -> theory`，
+  `safety` 是调用者给的标记，不再是 option（`contrib/concept` `18b0ccf`：声明时的判断只在化成 form 的条目上做，不由这个参数的 `NONE` 引出；concept E 给 `Safe_By_User` 或 `Unsafe`）。
+  位置：concept E 给"做出这条副本的那条命令"的位置，合并 theory 时做的副本给 `Position.none`【concept E 2026-12-03 要的；上面的第一个参数】。
+- **给导入的钩子**（已提交，concept B1，`contrib/concept` `9910f97`，只动 `concept_reasoner.ML`；评审 `ai-artifacts/concept_B_code_review_2026-12-06r/ruling.md`；
+  测试 `ai-artifacts/concept_B_prototype/port/ehook/`，20 项检查）：
+  `Concept_Reasoner.Intro_Rule_Changed`，Pure 的 `Hooks` 的一个实例（与 `Concept_Package.Declared` 同一做法），参数是一对 `Position.T * {rule: thm, safe: bool, delete: bool}`，
+  state 是 theory；导入用 `Intro_Rule_Changed.add` 按一个优先级把自己挂上。
   参数是声明的位置、用户写的规则、它带不带 `!`（theory 层 `[concept_intro!]` 的副本要带原规则的 `!`）；登记时在 `register_rule` 的 theory 那一支、
-  `register_theory` 之后调（`delete = false`）；删除时在 `delete_rule` 删得精确之后调（`delete = true`），只在找到了这条规则、且找到的来源里有用户声明的
-  （`user = true`）时调：导入删自己的副本也是对副本写 `[concept_intro del]`，那次删除不能当成用户在 theory 层删规则
-  【concept E 要一个钩子带标志，不要两个；`safe` 与"全是系统的来源时不调"是它 2026-12-05 方案评审之后要的】。只管用户在 theory 层写的 `[concept_intro]`
-  （含 `context … begin` 里声明作用到 theory 的那一次、locale 与 class 的规则在 interpretation 处生效的那一次）；证明里、系统与实例的条目、`[concept_extraction]` 都不调。
+  `register_theory` 之后调（`delete = false`）；删除时在 `delete_rule` 删得精确、该放回的条目放回之后调（`delete = true`），只在找到了这条规则、
+  且这条规则自己的来源里有用户声明的（`user = true`）时调：导入删自己的副本也是对副本写 `[concept_intro del]`，那次删除不能当成用户在 theory 层删规则
+  【concept E 要一个钩子带标志，不要两个；`safe` 与"全是系统的来源时不调"是它 2026-12-05 方案评审之后要的】。
+  调的次数【评审读代码，测试钉住】：声明每作用到 theory 一次调一次；`context … begin … end` 块里的声明调一次；locale 或 class 里的规则每个 interpretation 调一次，
+  已有的 interpretation 在声明处调（class 总有它自己的一个），以后的在 `interpretation` 命令处调，位置是 locale 里写 attribute 的那一行；locale 里写的删除同样。
+  包自己往 theory 存一个 target 的 fact 时也调，concept E 靠 `Concept_Package.storing_target_facts` 认出来、不记行。
+  证明里、陈述的假设上、系统与实例的条目（`add_system_entries`、`add_instance_entries`）、补全、theory 的合并、`[concept_extraction]` 都不调。
   用处：作者 2026-12-05 在会话 concept E 里定（10:25:09 UTC「好的，赞同要做这个」，11:19:01 UTC「赞同按窄的形状做」），
   第一个前提是 `C ?x`、结论的结构项在 `?x` 的一个部分上面还有东西的用户规则，也记成 `C` 的表里的一行，由导入复制（E 区计划 5.3"导入带来什么"）；
   导入不能被 reasoner 调，所以由导入把自己挂到这个钩子上。Isabelle 的 `Plugin`（HOL 的 typedef 用它）看过：它要 `local_theory`，这里是 theory 上的
-  declaration attribute，导入在任何用户规则之前就挂上，用不着它跨合并补做的那一步，所以用一列函数。
+  declaration attribute，导入在任何用户规则之前就挂上，用不着它跨合并补做的那一步，所以用 Pure 的 `Hooks`。
   删除也调：在 theory 层删掉一条记成行的规则，行与它到各处的副本都跟着去掉（E 区计划的"保持最新"）。
-  `safety` 给 `NONE` 时，安全标记由声明时的判断定。
-  位置：concept E 给"做出这条副本的那条命令"的位置，合并 theory 时做的副本给 `Position.none`【concept E 2026-12-03 要的；上面的第一个参数】。
 - 声明 concept 时，每个视图的规则与 fact `concept (C.q ?S)` 也经 `add_system_entries` 进表，位置是 concept 声明的位置；
   调用者是 intro table 挂在 `Concept_Package.Declared` 上的那个函数，在它做完激活列表之后【concept B1；concept A1 同意由这一侧调】。
   这样"视图的 intro rule 进表时结论也被拆、激活"由那一个登记函数对所有登记一并成立
@@ -277,7 +283,8 @@ concept C 同意它那两行跟着改，concept E 已告知；已提交，`contr
 【对激活列表里的条收窄成"导出这次拆真正存下的东西"：闸跳过的条不导出（item rule 计划第 14 节第 6 项，作者 2026-12-05 13:49:33 UTC 确认）】
 - 为什么：一条规则进 theory 时把它的活做全、结果存全，之后任何地方再碰到一模一样的条目都挡，不丢东西（3.1）。
   这只在登记没有被 `concept_extraction_limit` 截住时成立：theory 层的登记 2026-11-29 起也受这个上限管（`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节），
-  被截住的登记只存下截住之前的东西，之后碰到一模一样的条目照样挡。
+  被截住的登记只存下截住之前的东西，之后碰到一模一样的条目照样挡；被拦下的那一步存在 theory 里，碰到条目的遍历接着做它
+  （3.3 第 4 项，第一阶段已提交，`9ca7614`；激活列表里被拦下的还补不回来）。
   存下的条目过时（2.3）是"挡了会丢东西"的另一种情形。两种都在 3.3 第 4 项。
 - 登记规则、导入副本、声明实例三处用同一个函数、同一条规矩；带条件的实例声明时导出的也全存
   【作者 2026-11-28 14:08:25 UTC 直接对 concept B1，对这个读法：「第 5 条赞同你的意见」】。
@@ -334,7 +341,7 @@ concept C 同意它那两行跟着改，concept E 已告知；已提交，`contr
 
 ### 2.4 没有定的
 
-- 导入的副本带哪个安全标记：接口是 `safety option`，怎样用由 concept E 定；theory 层写的 `[concept_intro!]` 记成行的副本带原规则的 `!`（钩子的 `safe`，2.2）。
+- 导入的副本带哪个安全标记：接口是 `safety`（`18b0ccf` 起不再是 option），给哪个由 concept E 定；theory 层写的 `[concept_intro!]` 记成行的副本带原规则的 `!`（钩子的 `safe`，2.2）。
   副本的位置定了：做出这条副本的那条命令的位置（2.2 的第一个参数，已提交 `6da5d8d`）。【2026-12-05 concept E 的方案评审指出此前这里写的"没有定"过时】
 
 ### 2.5 声明时补全：`rewrites` 等式改写掉的条目（已提交：`contrib/concept` `c4596d2`）
@@ -680,10 +687,18 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
    `assume "⋀K. pz K ⟹ zc (zi.zc K)"`、extraction rule `pz K ⟹ group K`、手上 `pz L`，则 `group L`、`zc (zi.zc L)`、照写出来的样子的 `group (zc.base (zi.zc L))`
    都由 `concept_fact` 与 `simp` 证出；`pz M` 是目标的前提时同样；selector Simpset 在那里把 `zc.base (zi.zc L)` 改写成 `L`。
    它没有找到因此丢掉的目标：照字段选择写的目标字面上对得上那条条目，具体的结构上 `concept` 一证掉字段选择就被改写。
-4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；设计有了、评判过，没有实现。**
-   - 设计的状态【2026-12-04】：一个 Opus 小组的定稿（三份设计、各一份攻击、一个定稿者；`ai-artifacts/concept_stopped_work_theory_level_design_2026-12-03/final.md`，
-     不提交），concept B1 对着落地的代码评判为"接受，带八处改动"（同一目录的 `judgement_B1.md`）。都是读代码与论证，没有实现。
-     做法一句话：声明被上限拦下时，被拦下的工作存进 theory（theory 部分的数据里多一个字段，由写 theory 部分的那一个函数写），记在它所属的条目名下，带着当时的上限；
+4. **被 `concept_extraction_limit` 截住的登记，在证明里补不回来**（2.2、3.1 的"挡"）：**方向定了，要补；第一阶段做了、提交了；第二阶段（激活列表）没有做。**
+   - **现在的状态**：第一阶段（声明被拦下的工作，不含激活列表）已提交，`contrib/concept` `9ca7614`（2026-12-07，concept B1；没有推送）。
+     做成什么、测试与数在 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节、5.4、第 8 节末与第 11 节。还留着的：
+     - 激活列表里被拦下的工作（第二阶段）。它的设计要管到的一种形状（2026-12-07 的核查，`CONCEPT_ITEM_RULES_PLAN.md` 第 14 节第 2 项末条）：
+       声明处被拦下的是一条就在实例项本身上的激活结果的"再往下的工作"，而那条有了 item rule、激活时被跳过，于是实例的 concept 的带别的前提的条哪里都做不出来；
+     - 带变量的条目只在证明里碰得到；内部调用、simp 的处理器、判断宿主前提不收存下的工作；
+     - 做过的一份工作不因后来添的规则重做；每个证明各把存下的工作接一遍；
+     - 节点自己的一步顶替存下的工作时，那一步照节点自己的大小放行；新节点之下的产物可能再数一次（两处是代码上的事，concept B1 与 concept B2 认了，写在提交说明里）；
+     - 不存链，接着做时循环探测从头起，一个循环可能多转一圈（作者接受了，下面第 5 项里同一类的那一条）。
+   - 设计【2026-12-04】：一个 Opus 小组的定稿（三份设计、各一份攻击、一个定稿者；`ai-artifacts/concept_stopped_work_theory_level_design_2026-12-03/final.md`，
+     不提交），concept B1 对着落地的代码评判为"接受，带八处改动"（同一目录的 `judgement_B1.md`）。
+     做法一句话：声明被上限拦下时，被拦下的工作存进 theory（theory 部分的数据里多一个字段，由写 theory 部分的那一个函数写），记在它所属的条目名下，不存上限的值；
      以后一条交给包的 fact、或更晚的一个声明（补全的那几遍在内）碰到这样的条目时把它接过来，用证明里现成的代码接着做；证明里补出来的留在证明里，声明补出来的写回 theory。
      分两段做：先是声明被拦下的工作，后是被拦下的激活列表（那一半是新机制，没证实的说法大多在那里）。
    - 今天的丢失跑出来了【concept B1 2026-12-04，`ai-artifacts/concept_B_prototype/port/stopped_probe/`，不提交】：在上限 1 之下声明的 concept 的列表是空的，
@@ -717,10 +732,11 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
      - 不加条件时，可能在什么都不缺的时候印撞上限的那一行（P 自己那一段重做时用光了计数，存着的那份工作还记着能接着做，开不了头）。
      - 存着的工作被别的路做完之后仍然存着，之后在更高的上限下再做一遍（计 8，对 6）。
      没有量：真正的 Isar `have P [extract_concepts]`（用的是 ML 里的 `extract_concepts`）；带变量的 fact；列表。
-   - 还要作者批的：一句新的 trace 文字（单数、复数各一句）；它说几次由 concept B2 定，与文字一起报他。
+   - 新的一句 trace 文字批了（单数、复数各一句；一次拆 fact 最多印一次）【作者 2026-12-07 02:28:16 UTC 在会话 concept B1 里「批准」】；
+     逐字的文案在 `CONCEPT_B_FACT_PLAN.md` 10.1 的 T6。
    - concept B2 定了的：那句撞上限的 warning 只在遍历真的到了上限的新地方印（声明或交 fact 时接着做列表的工作而又被拦下；concept 的块开头接着做而又被拦下），
      证明的上限不高于声明的上限、只是碰到了不许接着做的工作时不印（那时这句话不成立，而且每个交这种 fact 的证明都会印一遍）。
-     同一步、同一条命题的两份存下的工作在 theory 里算一份。`[concept_intro del]` 把被删条目的名字从存下的工作里拿掉，随"删得精确"的设计一起做（3.6）。
+     同一步、同一条命题的两份存下的工作在 theory 里算一份。`[concept_intro del]` 把真的离开 theory 的条目的名字从存下的工作里拿掉（`9ca7614` 做了）。
    - 作者的决定：把证明里现成的那套机制接到 theory 层
      【2026-11-30 15:27:38 UTC：「我记得这个我们之前讨论过，而且我当时的意见是会记录每个 concept facts 展开的深度，这样在 concept_extraction_limit 改变后就能继续展开了，对吗？」；
      15:48:29 UTC：「好的，赞同交给 concept B1 把这套机制接到 theory 层。这应该是很自然的对吗？」】。
@@ -754,6 +770,8 @@ B、E 各声明一条规则，C import A 与 B，D import C 与 E。带着 `gpro
 5. **要作者确认**：concept B2 2026-12-02、12-03 定的几项，他没有答之前是本会话的决定：
    - "让搜索知道一条 fact"与"把它拆开"不分成两个入口（3.5"两个小组答了的"）。没有按时间量过。
    - 规则声明得晚时循环可能多转一圈：接受（3.5"结果随声明的次序变不变"）。2026-12-03 07:59:45 UTC 告诉他这一条改成"等测量"。
+     同一类的另一处他接受了：theory 里存下的被拦下的工作接着做时循环探测从头起，一个循环可能多转一圈
+     【作者 2026-12-07 02:27:29 UTC 在会话 concept B1 里「接受」；`CONCEPT_DESTRUCTION_ENDING_PLAN.md` 5.4】。规则声明得晚的这一条仍等测量。
    - concept 的不带前提的 header 假设的结论不自动成为手上的 fact（条件计划第 8 节第 1 项）：**他确认了**（2026-12-03 07:59:15 UTC「好」）。
      他定了的是另一半：包给满足三个条件的 header 假设加一条 simp 规则（3.6）。
    - （不在此列：包不另存结论是关系的定理（3.6）。他 2026-12-03 06:58:25 UTC 同意：「好，赞同」。）
@@ -833,10 +851,11 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
 - 结论是 concept fact、说的是第一个前提里没有的结构变量时印的那一句：两个模式下都报错，3.6 给它加了一句出路。
 留在这里的一句是草稿，没有批，由 concept B1 做向前用规则时报给作者，可能改字。
 它是 `[concept_intro]` 第二句的另一种样子，只在 theory 里、而且 `[concept_extraction]` 收得下同一条定理时印
-（例 `fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R`；恰好是 `C ?S ⟹ D ?S` 的引理两个 attribute 都登记成 entailment，不会得到它）。
+（例 `pg: group (prod ?G ?H) ⟹ group ?G`，把一个构造拆开的。恰好是 `C ?S ⟹ D ?S` 的引理与 `fdc` 那一类两个 attribute 都收、做同一件事，不会得到它；
+`fdc` 原是这句草稿的例子，作者 2026-12-06 13:03:39 UTC 定它两个 attribute 都收）。
 要用户去标的 attribute 带方括号，照他对 3.6 的句子说的（2026-12-03 01:45:54 UTC「中括号要加」）：
 
-`A concept_intro rule cannot have a conclusion about an arbitrary "field" structure. Please declare your rule [concept_extraction] to apply it to each fact that matches "domain ?R"`
+`A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] to apply it to each fact that matches "group (prod ?G ?H)"`
 
 （草稿的 `Please` 照作者 2026-12-05 05:18:55 UTC 定的规则"叫用户去做什么的那句以 Please 开头"补的，公共文件第 10 节。）
 
@@ -905,7 +924,12 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
   concept B1 认了报告的 1.1 至 1.4（12:31:57 UTC）；1.6 的文案是草稿，由它报批（3.4）】：
   - 判据只有一条，就是 `[concept_intro]` 已经在做的那个检查：结论是不是一条 concept fact，并且它的结构项化成 selector-normalized form 之后头上不是 schematic 变量。
     通过的引理只倒着用，写 `[concept_intro]`；第一个前提是 concept fact 而通不过的引理只向前用，写 `[concept_extraction]`。
-    第一个前提是 concept fact 的引理，除了恰好是 `C ?S ⟹ D ?S` 的那一种（两个 attribute 都把它登记成一条 entailment，下面），没有一条两个 attribute 都收；
+    第一个前提是 concept fact 的引理里，两个 attribute 都收的只有三种，三种都不向前用、两个 attribute 做同一件事：
+    恰好是 `C ?S ⟹ D ?S` 的（都把它登记成一条 entailment，下面）；
+    结论说的就是第一个前提的那个结构变量、带别的前提的（`fdc`；都把它登记成由搜索在目标处试的引理，
+    作者 2026-12-06 13:03:39 UTC 定，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 第 7 节第 3 项）；
+    结论在裸结构变量上、concept 前提都只写在这个变量的视图上的（移植来的 `ringI`、`cringI`；也登记成由搜索在目标处试的引理，
+    搜索只在它的各个 concept 前提都由手上的 fact 给出的地方用它；作者 2026-12-07 02:58:01 UTC 定，那份计划 3.3 与第 7 节第 14 项）。别的没有一条两个 attribute 都收；
     所以"单是一条 `[concept_intro]` 规则不向前用"由构造成立，"向前用的规则要不要同时是 introduction rule"不再是问题。
     （第一个前提是关系、结论以常量开头的引理，如 `sub ?H ?G ⟹ cgrp (center ?H)`，两个 attribute 都收：
     一个把它登记成 introduction rule，一个把它登记成普通的 extraction rule；它不是向前用的规则。
@@ -954,6 +978,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
       `declare_activation` 与激活列表的标记、凡是在声明时定下来的判断（跨视图的 header 假设的规则的标记、xOF 与 `of_concept` 的填法）。
     - **只在每个类型上都成立的引理才登记成 entailment**【concept B2 定，同一句委托；迭代小组的报告】：`?S` 的类型与 `C` 的谓词的参数类型互为实例。
       只在某些类型上成立的（`fin_domain (?S :: int ring) ⟹ field ?S`）不登记成 entailment：匹配是在目标的类型上接 entailment 的定理的。
+      它也不向前用：与 `fdc` 那一类一样登记成由搜索在目标处试的引理（上面的表；作者 2026-12-06 13:08:01 UTC 定的范围，
+      `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 第 7 节第 4 项），前提换了位置的 `finite (carrier ?R) ⟹ domain ?R ⟹ field ?R` 也是。
       跨 major parent 的引理（取消 record extension 之后写作 `group ?G ⟹ comm_monoid (group.monoid ?G)`）也不是 entailment，它是 `group.monoid` 键下的一条普通规则。
     - **声明实例时，用经用户登记的 entailment 够得着的 concept 的激活列表**
       【concept B2 定，在作者的委托下：2026-12-02 05:22:07 UTC「交给你自决。但一定要考虑性能」】。
@@ -987,8 +1013,8 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     这与他 13:32:08 UTC 定报错的 `center_comm` 是同一种循环；区别在退路：`center_comm` 有 `[concept_intro]` 这一种更好的写法，结论是关系的引理没有。
     拒绝它的话，用户要为每个构造、每条由它推出的关系各写一条 `[simp]` 引理（如 `normal_sub (center G) G`）【第二个小组的攻击 3 第 5 节，论证的】。
   - 向前用的引理的结论因此是两种之一。
-    一种是 concept fact，说的是第一个前提的结构项里的一个结构变量：那个项自己，而且引理带别的前提（`fdc: domain R ⟹ finite (carrier R) ⟹ field R`；
-    不带别的前提的 `fd` 登记成 entailment，下表第二行），或它的一部分（把一个构造拆开，`pg: group (prod ?G ?H) ⟹ group ?G`）。
+    一种是 concept fact，说的是第一个前提的结构项里的一个结构变量，而那个项是一个构造（把构造拆开，`pg: group (prod ?G ?H) ⟹ group ?G`）。
+    说第一个前提的那个项自己的（`fdc`、`fd`）与 concept 前提都只写在结论的变量的视图上的（`ringI`）不向前用，见下表。
     另一种不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`）；它的产物由 extraction rule 接着拆。
   - 各种形状在两个 attribute 下：
 
@@ -996,10 +1022,9 @@ extraction rule 的形状（改掉 defining-context 计划第 4 节"恰好一个
     |---|---|---|
     | 结论是 concept fact，结构项以常量开头（`center_comm`、`units_group`、`C ?S ⟹ D (C.q ?S)`） | introduction rule，照旧 | strict mode 拒绝，文案说出 `concept_intro`；flex mode 报警、向前用（3.6） |
     | 恰好是 `C ?S ⟹ D ?S`（`fd`） | 登记成一条 entailment（上面） | 登记成一条 entailment（上面） |
-    | 结论是 concept fact，说第一个前提里的一个结构变量，上一行之外的（`fdc`、`pg`） | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
-
-    【上面这一行的 `fdc` 那一半已改：作者 2026-12-05 06:09:01 UTC 定这种引理（结论说的就是第一个前提的那个结构变量、带别的前提）后向用，不向前用，
-    怎样登记、文案怎样说随后向的设计定；拆开构造的 `pg` 照旧向前用。】
+    | 结论是裸结构变量上的 concept fact，某个前提是同一个变量上的 concept fact，上一行之外的（`fdc`；前提排第几、带不带别的前提不论） | 登记成由搜索在目标处试的引理 | 同左，做同一件事 |
+    | 结论在裸结构变量上，concept 前提都只写在这个变量的视图上（`ringI`、`cringI`） | 登记成由搜索在目标处试的引理，只在各个 concept 前提都由手上的 fact 给出的地方用 | 同左，做同一件事 |
+    | 结论是 concept fact，说第一个前提里的一个结构变量的一部分（把一个构造拆开，`pg`），上一行之外的 | 拒绝；在 theory 里文案提示 `concept_extraction` | 向前用 |
     | 结论不是 concept fact（`grp ?G ⟹ normal_sub (center ?G) ?G`） | 拒绝，已批的文案 | 向前用；3.6 的检查不接受的，flex mode 报警、strict mode 报错 |
     | 结论是 concept fact，说一个第一个前提里没有的变量（`grp ?G ⟹ iso ?G ?H ⟹ grp ?H`） | 拒绝，已批的文案 | 拒绝（新文案） |
     | 第一个前提不是 concept fact（`sub ?C ?H ?G ⟹ ?C ?H`） | 照旧 | 普通的 extraction rule；3.6 的检查不接受的，flex mode 报警、strict mode 报错 |
@@ -1242,7 +1267,7 @@ concept `od` 给 `domain` 加了字段，所以有自己的类型，它的 paren
 - 第二个小组点出的三条【它的报告 8.4，论证的；没有请他批】：
   这三条在它的报告里是用 `fd: fin_domain R ⟹ field R` 讲的；`fd` 现在登记成 entailment，下面换成向前用的 `fdc` 来讲【concept B2】。
   - 没有带向前规则的遍历跑过的地方，`fdc` 这种规则的结论证不出：前提之下化成 form 时与 selector Simpset 里面（向前用的规则在那里关着）；
-    被 theory 层上限拦下的工作，在"接着做被拦下的工作"（3.3 第 4 项）做出来之前。
+    被 theory 层上限拦下的工作里还没有被接着做的那些（3.3 第 4 项：第一阶段已提交，激活列表里的那一半没有做）。
   - 带条件的产物（一条结论是 `domain (quot ?R ?I)` 的 `[concept_intro]` 规则登记时，`fdc` 在它的结论上做出一条结论是 `field (quot ?R ?I)` 的条目）
     把规则的那些条件直接记成 `field` 的条件，`domain` 到 `field` 的那一步不计进 leap；
     带条件的方案的排序因此可以与他的「每一个 gap 都是一个 leap」（搜索计划）有出入。
@@ -1383,7 +1408,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   form 是带着规则自己的前提化出来的【concept B1 的提醒】。这就是 3.5 说的那一条判据。
 - 不接受的条件有两个，满足一个就不接受：
   - 下面那一遍在结论里查出了第一个前提没有的东西。
-  - 第一个前提是 concept fact，而 `[concept_intro]` 收它的形状（3.5 的表的第一行）。这种引理本该标 `[concept_intro]`。
+  - 第一个前提是 concept fact，而 `[concept_intro]` 把它收作 introduction rule（3.5 的表的第一行）。这种引理本该标 `[concept_intro]`。
+    两个 attribute 做同一件事的两种（恰好是 `C ?S ⟹ D ?S` 的，与 `fdc` 那一类）不在其内：它们不走这个检查，两个模式下都不报错、不报警。
     那一遍在这种引理上查不出东西的例子：`C ?S ⟹ D (C.q ?S)`（结论说的是前提的结构的一个字段或视图），
     `grp (center ?G) ⟹ cgrp (center ?G)`（结论的结构项就写在前提里）。
 - 提示哪一种：`[concept_intro]` 收它的形状的，提示 `concept_intro`；别的提示 Isabelle 自己的办法。
@@ -1418,7 +1444,8 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
 - 例（合并小组设计 1.3 的表照三种结论改过；论证的，没有跑过）：
   - 接受：`normal ?N ?G ⟹ group ?G`；`normal ?N ?G ⟹ subgroup ?N ?G`；`ideal ?I ?R ⟹ normal ?I (ring.add ?R)`；`bspec`、`mp`、`sub ?C ?H ?G ⟹ ?C ?H`；
     `group_hom ?G ?H ?h ⟹ ?h ∈ hom ?G ?H`；`group_hom ?G ?H ?h ⟹ ?h (one ?G) = one ?H`；上面那条族的引理；
-    第一个前提是 concept fact 的 `pg`、`fdc`、`fd`（3.5），与 `group ?G ⟹ subgroup (carrier ?G) ?G`。
+    第一个前提是 concept fact 的 `pg`（3.5），与 `group ?G ⟹ subgroup (carrier ?G) ?G`。
+    （`fd`、`fdc` 与 `ringI` 不走这个检查：两个 attribute 把它们登记成 entailment、由搜索在目标处试的引理，3.5。）
   - 不接受、提示 `concept_intro`：`sg_group: subgroup ?H ?G ⟹ group ?G ⟹ group (sub ?G ?H)`；`center_comm: grp ?G ⟹ cgrp (center ?G)`。
   - 不接受、提示 Isabelle 自己的办法：`subgroup ?H ?G ⟹ group ?G ⟹ subgroup (normalizer ?G ?H) ?G`；`grp ?G ⟹ normal_sub (center ?G) ?G`；
     `ghom ?G ?H ?h ⟹ subgroup (?h ` carrier ?G) ?H`；`incl_subgroup`（`?I`）；
@@ -1691,7 +1718,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   提交了的代码里也是；修法对添加与删除的四种写法都用：只在 `Context_Position.is_visible ctxt` 时报错】。
   bundle 由证明里的 `include`、`including` 带进来时，带着的 `[concept_extraction]` 的声明或删除、`[concept_intro del]` 不生效（locale 被激活时同样）；
   此前 `including` 一个带 `[concept_extraction]` 的 bundle 会报"Cannot declare …"。不生效的地方怎样报，见下面"local context 里的声明"。
-- **local context 里的声明：不生效，只报 warning；不想办法让它生效**【作者 2026-12-05：04:59:13 UTC「那我建议直接放弃 bundle，主要以合理的方式报错/报警就好」；
+- **local context 里的声明：不生效，不想办法让它生效；warning 只在 locale 与 class 里印（下面"印在哪里"）**【作者 2026-12-05：04:59:13 UTC「那我建议直接放弃 bundle，主要以合理的方式报错/报警就好」；
   05:10:07 UTC，对 locale、class、locale 的假设上的同类失效"也照 bundle 办吗"：「照 bundle 办，只报 warning」；
   05:15:43 UTC「我觉的就不要分了，就说不能在 the local context 下添加就行了？」；05:19:58 UTC 对下面四句文字：「可以」】。
   - 用词：local context 指 theory 与证明之外的上下文：一个 local theory 的各个 level（Isabelle 的词，`Local_Theory.level`：local theory 里叠着的一摞上下文，
@@ -1710,14 +1737,28 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     `A concept_intro rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
     `A concept_extraction rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
     它们取代下面"写在还没有 interpretation 的 stock locale 里"那两句（与 `concept_extraction` 的两句）。
-  - 印在哪里：locale、class 里声明或删除这样的规则处，每次都印，不管有没有 interpretation；写在 locale 假设上的，印在 locale 声明处；
-    bundle 被带进来、规则因此不生效处（`[concept_intro]`：`context includes`、`lemma includes`；另外三种还有 `include`、`including`）。
-    theory 里与 `context … begin … end` 块里普通的声明不印：Isabelle 把每条声明先作用到 theory、再作用到各个 level，theory 那一次已经登记了。
-  - 唯一要分的：一次作用到 local context 上的，theory 刚登记过（普通声明的重复作用，不印）还是没有（印）；不分 bundle、locale、class。
-    做法：查一份"这个 theory 登记过哪些规则"的记录；在 local context 里拿到的定理带着假设或 local context 固定的变量时（`context fixes … assumes …` 块里普通的声明）不查、不印。
-    每条声明上的代价由 concept B1 量，量到的数报作者定（他 2026-12-05 11:12:05 UTC 定不设死门槛，`CONCEPT_AGENT_README.md` 第 5 节）。
-  - 行为不变：locale 里声明的规则在 interpretation 处照样登记（文字里的"in the theory and in proofs"包括 theory 里的 interpretation 与证明里的 `interpret`）。
-  - 没有做，没有提交。
+  - **印在哪里：只在 locale 与 class 里**【作者 2026-12-07 在会话 concept B1 里：06:49:16 UTC「warning 而已，不值得 hack Isabelle」；
+    06:49:33 UTC「我的建议 warning 这里需要这么多细节吗？」；06:53:26 UTC「可以」，答的是 concept B1 的
+    「warning 照刚才那样简化，只在 locale 和 class 里印、用上面那四句文字，可以吗？」；本会话在它的转录里核过】：
+    - locale、class 里声明或删除这样的规则处，每次都印，不管有没有 interpretation；写在 locale 假设上的，印在 locale 声明处。
+    - bundle 被带进来、规则因此不生效的地方（`context includes`、`lemma includes`、`include`、`including`、带 `opening` 的几种写法）不印：
+      规则在那里不生效，也不出声。这改了他 2026-12-05 批的"bundle 那里也报"；Isabelle 的 `[simp]` 在 `includes` 处是生效的，用户在这里得不到提示。
+    - theory 里与 `context … begin … end` 块里普通的声明不印，照旧登记。
+  - 做法：一次作用是真正可见的、所在 level 最底下的 target 是 locale 或 class（`Named_Target.bottom_locale_of`）时印。
+    就是今天的 `warn_uninterpreted` 去掉"还没有 interpretation"那个条件、换上上面四句，包里约 12 行；
+    不要"theory 登记过哪些规则"的记录，不看假设、level、是不是陈述，没有每条声明上的代价要量。
+  - 行为不变：locale 里声明的规则在 interpretation 处照样登记（文字里的"in the theory and in proofs"包括 theory 里的 interpretation 与证明里的 `interpret`）；
+    `context fixes x assumes A [concept_extraction]` 维持今天的报错。
+  - 没有做，没有提交；concept B1 在当前 HEAD 的拷贝里做，新的测试取代 `Locale_Warn.thy`（下面那份裁定第 4 节第 2 步，带进 bundle 的那几行预期不印）。
+  - 不取的认法【一个只读的 Opus 小组的裁定 `ai-artifacts/concept_local_context_warnings_mechanism_2026-12-06/verdict.md`；
+    concept B1 的探测 `ai-artifacts/concept_B_prototype/port/lwarn_probe/REPORT.md`，builds 1802、1810】：
+    - 查一份"这个 theory 登记过哪些规则"的记录、定理带着假设时不查：有假设的 locale 里每条定理都带着假设，locale 的 warning 全没了；
+      那份记录也分不开 `context includes b` 与重新打开的 `context L begin`。
+    - 看 level、看是不是陈述（concept B1 照探测提的）：在 theory 里的 `unbundle b`、`open_bundle`、局部的 `interpretation` 处误报。
+    - Pure 的 `Bundle.apply_bundle` 置一个标志，包据此在带进 bundle 的地方也印（小组推荐的）：作者不改 Pure（上面 06:49:16 的话）。
+  - concept B2 定的一处（照他 2026-12-05 05:10:07 的话办，2026-12-06 报了他）：三种只在 theory 里起作用的（`[concept_extraction]`、两种 `del`）
+    写在 locale 或 class 的假设上，今天报错，改成照这一条只印 warning；读 locale 或 class 的声明时那一次作用什么都不做，warning 由 locale 自己的那次声明印
+    （裁定 2.4 的 `is_stmt` 那一行与 2.7 第 4 点）。上面"在证明里、或写在语句的假设上：报错"一条因此有这一个例外。
 - **写在还没有 interpretation 的 stock locale 里**（这一条与本块末它的两句文字，由上面"local context 里的声明"取代；改之前代码照这一条）：warning，不报错。那里什么都没删；之后在 theory 里做 interpretation 时，这次删除作用在整个 theory 上，
   与 Isabelle 的 `declare r [simp del]` 写在 locale 里一样（那里一声不吭）；没有证明了的失败。给 warning 是因为它在 locale 里面完全不生效，而 `simp del` 在里面立刻生效。
 - **顺带的写法**：`[concept_extraction add]`、`[concept_intro add]`、`[concept_intro add!]`，与不写 `add` 同义（用的是 Isabelle 现成的 `Attrib.add_del`）。
@@ -2023,7 +2064,7 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
   两个上限选项的说明作 ML 注释、声明时补全（2.5）、实例化目标的 schematic variables、两个 `del` 形式（3.6）、证明里 `interpret` 被误报错的修复。
   concept A1 的类型层、包、搜索与 concept C 的实例命令在同一个提交里。
 - 四次代码评审的裁决在 `ai-artifacts/concept_B_code_review_2026-12-03b/`、`concept_B_code_review_2026-12-03c/`、`concept_B_code_review_2026-12-03d/`（不提交）。
-- 落地里没有的：向前用规则（3.5，只有测量用的拷贝）；闸的修法（reasoner 计划第 7 节，后来提交了，下面）；theory 层被拦下的工作接着做（3.3 第 4 项）；
+- 落地里没有的：向前用规则（3.5，只有测量用的拷贝）；闸的修法（reasoner 计划第 7 节，后来提交了，下面）；theory 层被拦下的工作接着做（3.3 第 4 项；第一阶段后来提交了，`9ca7614`）；
   `del` 删得精确（3.6）与 λ 之下的补全（2.5），这两样后来提交了（下面）。
 
 **2026-12-05 的提交**（`contrib/concept`；HEAD `fdc864b`）：
