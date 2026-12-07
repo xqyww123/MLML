@@ -8,7 +8,7 @@
 - 2026-11-20 的几条是作者在 concept B 的会话里说的（原话导出在 `ai-artifacts/concept_unary_partition_B_owner_messages_2026-11-19_after_fork.md`，不提交），2026-11-22 的是在 concept C 的会话里说的。
 - 本文件只写现行的规则；怎样走到这里的经过在讨论记录 `ai-artifacts/concept_unary_C_probes/ancestor_constants_discussion_2026-11-21.md`，
   2026-12-02 照类型设计重写之前的全文在同一目录的 `CONCEPT_INSTANCE_WHERE_PLAN_before_no_extension_2026-12-02.md`（都不提交）。
-- 这里的写法在原型里实现了：`super = t`、`others = t`、`= t`、`名字: "t"` 都有测试（`ai-artifacts/concept_C_core/tests_on_port/`，不提交）。
+- 这里的写法都实现了：`super = t`、`others = t`、`= t`、`名字: "t"` 都有测试（`contrib/concept/tests/Instance/`）。
   第 2 节第 8、9 项（`others` 写在路径里、`others` 作字段名）还没有测试。
 
 ## 1. 起因

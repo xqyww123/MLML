@@ -17,7 +17,7 @@
   parent rule 只指 major parent 的那条，如 `ordered_group ?S ⟹ group (ordered_group.group ?S)`。
 - **实现由谁写**【已定，作者 2026-11-21 02:23 UTC 对 concept A1：「批准此分工」】：concept C 写 `concept_instance` 命令的流程，声明时调用 B 区做成函数的激活与"声明时的判断"（5.1）；
   intro table、搜索与 `concept_fact` 归 B 区与 concept A1；类型层归 concept A1。
-  `concept_instance` 的核心在类型层照类型设计重写之后动手；命令的前端（语法、`concept_family`、两条 print 命令）已有原型，在 `ai-artifacts/concept_C_frontend/`。
+  命令的代码在 `contrib/concept/concept_instance.ML`；测试在 `contrib/concept/tests/Instance/`（session `Concept_Instance_Test`，构建时加 `-d contrib/concept/tests`）。
 - dot 访问（`G.sub H`）原型阶段不启用，设计不变【作者 2026-11-22 07:50 UTC 在 concept D 的会话里：「确认不启用，但让它跑完，通知 agent concept A B C」】。
   本文件里用点号写的例子说的是设计；原型与测试里写成 `group.sub G H`。
 
@@ -302,7 +302,7 @@ end
       要一条都不漏，判据得是"搜索证得出"，那是下面"否决的"里的"先试 `concept_fact` 再构造"。
       "有可用的规则"的读法是 concept A1 定的【作者 2026-11-20 17:16 UTC 对它：「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
       例：义务里出现 `comm_group int_add.group`，family 里有 `int_add.ocg`；`int_add.ocg` 声明时的激活存下了 `comm_group int_add.group`（类型设计 5.13），判为有规则，留给阶段二证掉，不对 `int_add.group` 重新构造。
-      这个例子靠的是"激活时存下 selector-normalized form 被挪到来源上的 fact"；那一处等作者对"少用 concept extraction"的迭代结果最终定，定了之后这个例子随之核对。
+      这个例子靠的是"激活时存下 selector-normalized form 被挪到来源上的 fact"；激活列表里不带标记的条改为 item rule（11.2"5.1 第 7 步"一条）落地之后，这个例子随之核对。
     - 这样递归到根，根上剩下的是关于 `concept` 的一项。
   - **取自来源的那一部分，怎样不必重证公理**【concept C 定；作者 2026-11-22 10:43 UTC：「这里我交给你去自主设计了」】。
     新实例的某个节点整个取自一个已有的项时，这个项叫那个节点的来源（类型设计第 0 节）；哪些写法给出来源、给出的是哪个项，见 WHERE 计划第 3 节第 2 项"来源"。
@@ -357,14 +357,17 @@ end
     不出 warning【作者 2026-11-22 16:15 UTC 对 concept B：「> 到步数上限时出不出 warning」「建议不出」】。
   - 否决的：先试 `concept_fact` 再构造（作者 2026-11-13 UTC「也就是说，我不赞同“递归之前先试一次 concept_fact”」）；实例自己的规则（如 `group int.group`）以 `= True` 进 simpset（破坏 simpset 语义）。
     顶上的目标取自同类型的来源那一步不在此列：它试的是来源上的 `D s`，不是新实例，作者 2026-12-06 在核对通过的条件下接受。
-  - 这一步里"来源"的两种做法与"裸的 `P X` 构造"在原型里实测过（2026-12-03，接上 reasoner 之后；测试在 `ai-artifacts/concept_C_core/tests_on_port/`，不提交），结果都照上面写的：
+  - 这一步里"来源"的两种做法与"裸的 `P X` 构造"在原型里实测过（2026-12-03，接上 reasoner 之后；测试在 `contrib/concept/tests/Instance/`），结果都照上面写的：
     同类型来源的等式只改写裸的前提：条件消得掉时改写（`ck: comm_monoid = K if K: "'a monoid"` 只留交换律），
     消不掉时照常构造（`(in group) subcg: cgrp where super = "group.sub \<S> H" for H` 不写条件时留 monoid 的五条、群的两条与交换律；`cgrp = "'a group" + assumes cm: "comm_monoid (group.monoid \<S>)"`）；
     所接成员带条件时，等式的第二个条件取自 simp 的本地假设（family `s` 里带条件的 `s: comm_group` 与 `s: acg`，都不留 concept 子目标）；
     前提是正在构造的目标的规则不算可用（`zcg: cgrp = zg` 只留交换律）；
     同类型来源上的 `D s` 有规则时不进列表（`zg3: group = zg` 的顶上目标由 `group zg` 关掉，什么都不留）；激活存下的条目经命令用得上（已有 `zcg` 之后 `zcg3: cgrp = zg` 什么都不留）；
     有可用的规则而阶段二证不出时原样留下（另有一个 concept 也假设 `comm_monoid (group.monoid \<S>)` 时，`zcg2: cgrp = zh` 留下 `comm_monoid (group.monoid zh)`）。
-    还没有测的：要用到 ring、cring 的那几个例子（`int: group` 之后 `int: comm_group` 而没有 `int.monoid`；`(in cring) csub: cring where r: "sub H"`；family `sub` 里 `sub: cring` 接 `sub.ring`），测试里没有这些 concept。
+    要用到 ring、cring 的那几个例子（`int: group` 之后 `int: comm_group` 而没有 `int.monoid`；`(in cring) csub: cring where r: "sub H"`；family `sub` 里 `sub: cring` 接 `sub.ring`）也测了（2026-12-07，`Core_Test_Reasoner.thy`），都只留交换律：
+    测试里 comm_group 写作 `cgrp`，ring、cring 写作 `rgm`、`crgm`；family `ic` 是第一个例子，`rs` 是上面"其他 `obj`"里的 `int: cring`，
+    `rs2` 是 family `sub` 那一种（成员带参数与条件，定义自己的常量，来源是所接的成员）；`csub` 的项是体内实例 `rgm.opp \<S>`，它带一条只有 `r` 给得出的条件。
+    挡住规则的正在构造的目标：`ic`、`rs`、`csub` 是顶上的目标，`rs2` 是来源上的那句 `D s`（它没有规则）；`ic`、`rs`、`rs2` 先断言那条规则在、只被这个目标挡住。它们放在 `cgrp2` 之前，因为另一个 concept 也假设了同一件事时那条规则算可用，义务原样留下（上面 `zcg2` 那一条）。
 - **第 5 步：阶段二，对每个剩下的 concept 子目标分别调 `concept_fact`**【作者 2026-11-20 03:53 UTC 在 concept A1 的会话里：「阶段二对每个残余的 concept subgoal 分别调用 concept_fact，如果某个 subgoal 失败，就把它留在那里不动。」】。
   - `concept_fact` 要么把这个子目标的 concept 前提全部闭合，要么失败，没有部分进展；失败的子目标原样留下。
   - 成功时留下的是所用规则的条件里 `concept_fact` 自己消不掉的那些。
@@ -493,7 +496,7 @@ end
     【已定，作者 2026-12-01 14:40:02 UTC 对 concept B2：「赞同做"声明时补全"／接受"证明里临时假设的规则不补"」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5】。
     例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，存下 `monoid int.monoid ⟹ group int_units`，目标 `group int_units` 照字面对得上。
   - **激活**（机制以 B 区的 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.4 节与 `CONCEPT_FACT_ENTRY_PLAN.md` 为准）。
-    本条里"存什么、导出什么"的几句等作者对"少用 concept extraction"的迭代结果最终定（他 2026-12-02 在 concept B2 那边令跑迭代）；定之前照下面写的。
+    本条里"存什么、导出什么"的几句是 item rule 落地之前的做法：作者 2026-12-05 定了激活列表里不带标记的条改为声明 concept 时登记的 item rule（11.2"5.1 第 7 步"一条），落地后这几句随 B 区的计划改。
     声明时把实例的 fact 交给 assumption destruction，它的最后一步是激活（这件由 B 区的函数做，命令只调它，见下）；激活出的 fact 带着实例的原前提导出到 intro table 的 theory 数据【已定，作者 2026-11-20 16:11 UTC 对 concept B 的这个读法答「确认」】。
     "原前提"指 `x.of_concept` 的那一条前提 `concept (实例项)`，不是 5.2 说的实例的前提表。拆的时候只看结论，这条前提留在定理上（B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2、3.1）。
     声明时用的这个实例上下文从 theory 建起，不嵌在宿主的块里（由 B 区的函数从 theory 建，下面）：嵌在块里的话，导出时会经过块的 `C_axiom`，把 `C ?S` 加回前提【concept C 定，2026-11-23】。
@@ -1738,13 +1741,17 @@ instance group.sub
 
 - 体内实例的 `where` 右边与 `if` 里写宿主字段的短名字（4.3 的例子 `mult = mult`、`x * y`、`H ⊆ carrier`）靠 D 区在块里的读取。
   类型层只认参数里的自由变量：短名字没有被读成宿主的字段时，报的是 A5 的 `uses undefined constant`。D 区接上之前，原型里要写全（`monoid.mult (group.monoid \<S>)`）。
-- **声明里的标记，D 区接上时命令要做的**。规则是 concept D 2026-12-03 定的，在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5 的 `concept_instance` 一组，以那里为准；
+- **声明里的标记**。规则是 concept D 2026-12-03 定的，在标记计划 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 3.5 的 `concept_instance` 一组，以那里为准；
   `where` 子句的值与 `rewrites` 等式里写的注解 `t ⟦structure: C K⟧` 不报错，只管它注解的项 `t`（作者 2026-12-03 对 concept D 定，标记计划 3.4；分册第 4 节记着原话）；
-  它由 D 区在读那个项时读完去掉，命令不为它做任何事。命令这一侧：
-  - 语法：`for G :: T (structure)`；`if` 子句后面一个可有可无的 `(structure)`。括号 `(structure "K" :: "T")` 不用命令做什么。
-  - 第 1 步最后那一次读入用交回标记的读法，把交回的标记放进 context，然后才调类型层。
-  - 第 1 步里各项的先后改成：参数、`名字: "t"` 的项、各条 `if`、各个值（原型现在是各条 `if` 在 `名字: "t"` 的项之前）。
-  - 之后的每一次读入都在由第 1 步的 context 延伸出的 context 上做。原型已经是这样：类型层拿到的就是这个 context，证义务的 context 由它 transfer 得到，`rewrites` 在证义务的 context 里读。
+  它由 D 区在读那个项时读完去掉，命令不为它做任何事。命令这一侧已写在 `read_spec` 里，用的是 D 区在 Pure 里的函数：
+  - 语法：`for G :: T (structure)`（`Proof_Context.take_structure_vars`）；`if` 子句后面一个可有可无的 `(structure)`（`Parse.propp` 外套 `Scan.permissive`，读不成或带 `(is …)` 时退回 `Parse.prop`）。
+    括号里别的东西，`(is …)` 在内，留到命令末尾，报 10.1 的 Bad syntax，位置在那个括号；跟在 `(structure)` 后面时位置在 `(structure)`。括号 `(structure "K" :: "T")` 不用命令做什么。
+  - 类型写法的 `if G: "'a C" (structure)` 的标记照写出来的类型名取 concept，与它的条件 `C G` 相同（refinement 的类型是缩写，不展开）。
+  - 第 1 步里各项的先后照标记计划 4.1：参数上的标记（类型写法的 `if` 在前，然后 `for` 变量），`名字: "t"` 的项，各条 `if`，各个值。
+  - 第 1 步最后那一次读入用 `Syntax.check_terms_marks`，交回的标记 `add_marks` 再 `merge_marks` 放进 context，然后才调类型层。
+    之后的每一次读入都在由它延伸出的 context 上做：类型层拿到的就是这个 context，证义务的 context 由它 transfer 得到，`rewrites` 在证义务的 context 里读。
+  - 单独读一个值来定它自己的 concept 时，也带着参数上与 `if` 里的标记；那些 `if` 单独读不通时只带参数上的，错由最后那一次读入报。
+  - 测试在开发 session `ai-artifacts/concept_C_core/marks_dev/`（只读地链到 D 区的原型，不提交）；D 区的文件提交之后移进 `tests/Instance`。
 - **D 区接上之后，第 1 步的线索怎样试**【做法 concept C 2026-12-03 定，等 D 区接上时做、实测；问题是 concept D 的小组提出的，concept C 对着原型核过，成立】。
   第 1 步的规则是"必须读得通的部分先要读得通，线索一条一条加、加了还读得通的才留"（5.1 第 1 步）。它默认读不通只有一种原因：类型相抵。
   D 区接上之后多一种：一个符号有几个候选、类型还定不下来，D 区在读入的最后报"类型未定"。这不是相抵，而正是要靠线索来定的情形。
@@ -1760,8 +1767,10 @@ instance group.sub
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
 - `(in X)` 写在块里时是否保持 Isabelle 原来的"先离开这个块、跑完命令、再把块重新打开"，归作者，在 `NAMED_CONTEXT_IN_BLOCK_PLAN.md` 第 11 节；改了的话 5.1"`命令 (in N) …`"里"数据没有了"那一句随之变。
-- 5.1 第 7 步"激活"一条里存什么、导出什么，等作者对"少用 concept extraction"的迭代结果最终定（concept B2 在跑）。
-  定了之后要重核的两处都在 5.1 第 4 步：`comm_group int_add.group` 由 `int_add.ocg` 的激活存下的那个例子；
+- 5.1 第 7 步"激活"一条里存什么、导出什么：作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定了，激活列表里不带标记的条在声明 concept 时登记成倒着用的规则（item rule），不在每次激活时存下；
+  做法在 concept B2 的 `CONCEPT_ITEM_RULES_PLAN.md`，代码归 concept B1。命令照旧只调 `add_instance_entries`，命令的代码不变。
+  item rule 用得上的义务在第一阶段原样留给第二阶段（那份计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
+  它落地之后要重核的两处都在 5.1 第 4 步：`comm_group int_add.group` 由 `int_add.ocg` 的激活存下的那个例子；
   同类型来源上的 `D s` 有规则，而视图等式把跨视图的子目标化到了比 `s` 更深的来源上，这时只有激活存下的条目关得掉它。
   后一处的两个例子（`zadd` 而 family 里 `int_add.monoid` 与 `int_add.comm_group` 都有；别名的别名 `zadd2: comm_group where super = zadd`）里，`D s` 已经证得出
   （`comm_group int_add.group` 是成员的 fact，`comm_group zadd` 是 `zadd` 的 fact），顶上的目标由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不再靠激活存下的条目（照代码推的，没有实测）。
@@ -1775,7 +1784,7 @@ instance group.sub
   只改一个字段的变体（反环）也要重证整个视图；作者 2026-12-06 定由类型层从值上认（WHERE 计划第 3 节第 2 项"带 qualifier 的视图也从值上认来源"，5.1 第 4 步）。
 - `private concept_instance …` 与 `qualified concept_instance …` 在哪里都报错，没有"不起作用、也不报错"的地方，命令不为它们做任何事（concept C 2026-12-06 实测）。
   theory 顶层、concept 的块（与 Isabelle 自己的 locale 块一样）都没有 local scope，Isabelle 自己报 `Missing local scope -- cannot restrict name space accesses`；
-  不带名字的 context 有 scope，而命令在那里不许写（10.1），写在 concept 块里嵌套的不带名字的 context 里也一样。测试在 `concept_C_core/tests_on_port/Core_Test3.thy` 末节（不提交）。
+  不带名字的 context 有 scope，而命令在那里不许写（10.1），写在 concept 块里嵌套的不带名字的 context 里也一样。测试在 `contrib/concept/tests/Instance/Core_Test3.thy` 末节。
 - 讨论小组 2026-11-22 主张的"阶段一在每个节点上试着由来源关掉它"没有采用。作者当时说「好的，但你要记下来，之后要认真考虑一下」；
   2026-12-06 原型实测之后（三个 Opus agent 讨论，材料 `concept_C_core/discuss_stage_one_step_2026-12-06/`，不提交）：顶上目标以外的节点，现在的流程已经先改写成关于来源的话、再由阶段二关掉，再加一步是重复；
   它担心的那条链（5.6"命令怎么用它"第 4 步）实测起作用。差别只在顶上的目标，那里加了 5.1 第 4 步"顶上的目标取自同类型的来源"那一步。
