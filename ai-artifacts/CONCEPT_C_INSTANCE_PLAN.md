@@ -301,7 +301,8 @@ end
     - 来源与新实例是同一个类型（带条件的 refinement 成员、refinement 的 concept 上的 `super = t`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`。
       它不在 selector Simpset 里：simp 不把整个实例化成它的来源
       【作者 2026-11-30 03:22:39 UTC 对 concept 0：「如果是化简整个实例的话我反对。用户单独定义一个别名往往是有意的，此时不能自动化简而是要真的视作不同」】；`X` 的各个 major 链视图上的等式照上一条在里面。
-      带 qualifier 的视图由 `others = t`、`= t` 逐叶子补上时没有来源，照构造拆成公理：`x: ring = int.ring` 的加法群那一部分由用户重证，除非他写 `add = "ring.add int.ring"`（5.4，整个视图由一个项给出）。
+      带 qualifier 的视图不在 `X = s` 里：类型层照 WHERE 计划第 3 节第 2 项"带 qualifier 的视图也从值上认来源"另认它们的来源（视图等于 `C.q s`，照上一条在 selector Simpset 里，不带条件），不认的照构造拆成公理。
+      同一条规则也管 `others = t` 没有盖住整个结构的情形：反环 `rop: ring where mult = "λx y. mult y x"  others = R` 的加法群由 `ring.add R` 关掉。
       `D` 是 refinement 时，construction rule 留下的裸的前提 `P X`（refinement parent，以及 header 里同类型的 `assumes`）没有视图可以挂等式。
       命令在新实例自己的义务证明里把 `X = s` 只用在两处：这些裸的前提，把每一条改写成 `P s`，不用它改写公理，条件消不掉时不改写，`P X` 照下一条构造；
       以及上面"顶上的目标取自同类型的来源"那一步。义务证明之外命令不用这条等式。
@@ -324,6 +325,9 @@ end
     所以字段取自一个没人知道性质的结构项时（`where ord = some_order`），义务里出现 `order some_order` 当且仅当 `concept some_order` 在上下文里查得到，之后拆到底的那一项同样关得掉；
     查不到时等式不生效，视图项不变，阶段一对 `order (ordered_group.ord X)` 构造，根上的 `concept (ordered_group.ord X)` 由不带前提的 fact 关掉。
     以后新加的"把新实例的一部分换成别的结构项"的等式或步骤都得带这个条件。
+    例外：`t` 是带 qualifier 的视图项 `C.q u` 时，`concept t` 字面上是 `True`，等式不带条件、总生效。用户写的 `q = "C.q u"`、由别的来源推出的视图来源、类型层由 `others = u` 认出的视图来源都是这样
+    【作者 2026-12-06 13:31:46 UTC「接受」】。所以给一个带条件的实例起别名而不假设那个条件时（`others = zmod_ring n` 而没写 `prime n`），视图那部分成了目标 `monoid (C.q u)`，
+    阶段二关不掉或把它化成那个条件，可能证不出，而逐叶子拆出的公理也许证得出；这种情形少见，后果只是证明变难，不另加机制。用户要避开时把这个视图的叶子（与外层共用的在内）都明写出来，类型层就不认它的来源。
     不留子目标的步骤除外：顶上的目标取自同类型的来源那一步的 `concept u` 由它要证的 `D s` 给出，证不出就整步不做。
   - `concept_fact` 在阶段一里出现在两处：selector Simpset 里针对 `concept _` 的 simproc；顶上的目标取自同类型的来源时那一次不带条件的调用。下面说前一处。
     它既关最底下那一项，也证带条件的等式的 `concept _` 前提（由 simplifier 的 prover 调到它，5.2"带条件的 selector 等式"、5.3；例见 5.4 的 `id_hom`、5.6）。
@@ -1742,9 +1746,6 @@ instance group.sub
   - 今天的原型里没有 D 区，这个问题不出现，也测不了。
 - **实例上下文里定义的常量的短名与 mixfix**：照分册第 1 节写进实例自己的表，那张表归 D 区，还没有。在它接上之前，实例上下文里 `definition foo (infixl "⊚" 70) …` 只得到长名 `group.sub.foo`，mixfix 不起作用，也不报 warning
   【concept C 定，2026-12-05：缺口由 D 区补上，不为它另拟文案；concept A1 的 target 通知定义出常量的那个钩子将来带上"是谁的块"，D 区的实例表接在那里】。
-- `private concept_instance …` 与 `qualified concept_instance …`：没有讨论过。原型里常量与各条 fact 直接绑在 theory 上，这两个前缀不起作用，也不报错。
-  没有 local scope 的地方 Isabelle 自己报 `Missing local scope`；不带名字的 context 有 scope，而命令不许写在那里（10.1）；剩下的只可能是 concept 的块，那里有没有 scope 没有查。
-- `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件：concept A1 说会在 A 区文件写一句，还没有写（5.2"用户没法点名用这些等式"）。
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
 - `(in X)` 写在块里时是否保持 Isabelle 原来的"先离开这个块、跑完命令、再把块重新打开"，归作者，在 `NAMED_CONTEXT_IN_BLOCK_PLAN.md` 第 11 节；改了的话 5.1"`命令 (in N) …`"里"数据没有了"那一句随之变。
@@ -1755,12 +1756,15 @@ instance group.sub
   （`comm_group int_add.group` 是成员的 fact，`comm_group zadd` 是 `zadd` 的 fact），顶上的目标由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不再靠激活存下的条目（照代码推的，没有实测）。
   `D s` 证不出而子目标化到更深的来源上的情形，激活不再存这种条目的话，要考虑把一路上每个同类型来源的那句 `D` 都放进正在构造的目标的列表，让这条子目标被构造，而不是原样留成一条 concept 目标。
 - 10.1"不再列的一个变体"是 concept C 定的，拿掉的是作者批过的一句，2026-12-02 已报他；他另有说法时照他的。
-- 盖住整个结构的 `= t`、`others = t` 只在 major 链上认来源，带 qualifier 的视图逐叶子补上、不认来源（5.1 第 4 步）。
-  `D t` 已经证得出时，顶上的目标那一步把整条声明关掉（`x: ring = int.ring` 而 `ring int.ring` 已知），视图不再要重证；剩下的只是 `D t` 证不出的情形。
-  那种情形下要不要让它们在视图的叶子全取自 `t` 的同一个视图时也认来源，没有讨论过；有了 ring 的测试、看别名的声明实际留下多少义务再定。
 
 ### 11.5 已了结、留一句备查的
 
+- `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件（5.2"用户没法点名用这些等式"）：A 区文件已写，在它 11.2 的"B 区文件 11.2 里要 A 区跟着改或一起定的"一条下，由 concept A1 维护。
+- 带 qualifier 的视图由 `others = t`、`= t` 逐叶子补上、不认来源的问题：ring 的测量（`concept_C_core/measure_ring_2026-12-06/`，不提交）显示不止 `D t` 证不出时才有，
+  只改一个字段的变体（反环）也要重证整个视图；作者 2026-12-06 定由类型层从值上认（WHERE 计划第 3 节第 2 项"带 qualifier 的视图也从值上认来源"，5.1 第 4 步）。
+- `private concept_instance …` 与 `qualified concept_instance …` 在哪里都报错，没有"不起作用、也不报错"的地方，命令不为它们做任何事（concept C 2026-12-06 实测）。
+  theory 顶层、concept 的块（与 Isabelle 自己的 locale 块一样）都没有 local scope，Isabelle 自己报 `Missing local scope -- cannot restrict name space accesses`；
+  不带名字的 context 有 scope，而命令在那里不许写（10.1），写在 concept 块里嵌套的不带名字的 context 里也一样。测试在 `concept_C_core/tests_on_port/Core_Test3.thy` 末节（不提交）。
 - 讨论小组 2026-11-22 主张的"阶段一在每个节点上试着由来源关掉它"没有采用。作者当时说「好的，但你要记下来，之后要认真考虑一下」；
   2026-12-06 原型实测之后（三个 Opus agent 讨论，材料 `concept_C_core/discuss_stage_one_step_2026-12-06/`，不提交）：顶上目标以外的节点，现在的流程已经先改写成关于来源的话、再由阶段二关掉，再加一步是重复；
   它担心的那条链（5.6"命令怎么用它"第 4 步）实测起作用。差别只在顶上的目标，那里加了 5.1 第 4 步"顶上的目标取自同类型的来源"那一步。

@@ -108,7 +108,18 @@ concept_instance (in group) normal: group
      所以 `zadd: comm_group where others = int_add.group` 与 `where super = int_add.group` 结果一样：字段相同，用户只证交换律。
      `others`（或 `= t`）至少补上了一个字段时才认；一个字段都没补上时它等于没写，不认那个项是来源【已定，作者 2026-11-22 16:12：「3. 建议不认那个项是来源」】。
      例：`zadd: comm_group = int_add.group where carrier = "UNIV"  mult = "(+)"  one = "0"  inv = "uminus"`，四个字段都明写了，`= int_add.group` 一个也没补上，群的公理由用户证；去掉那四条明写的子句，群的部分就自动关掉。
-     有 `super` 或 family 的来源时不再为 `others` 另记来源。
+     有 `super` 或 family 的来源时，major 链上不再为 `others` 另记来源；带 qualifier 的视图照样认（下一条）。
+   - **带 qualifier 的视图也从值上认来源**【已定，作者 2026-12-06 13:31:46 UTC 对 concept C：「1. 按你建议来 2. 接受 赞同这个补充」】：
+     每个带 qualifier 的视图单独看：它的每个叶子（经 header 映射、与外层共用的叶子在内）存下的值都与在 `C.q t` 上同一路径读出的相同时（`C` 是声明这个视图的 concept），
+     `C.q t` 是这个视图的来源，与用户写了 `q = "C.q t"` 一样（C 区 5.4）。
+     例：计划里的 ring（major parent 是乘法 monoid，加法群是视图 `add`）的反环 `rop: ring where mult = "λx y. mult y x"  others = R`：
+     乘法换了，major 链上没有哪个节点的字段都相同；视图 `add` 的叶子都相同，`ring.add R` 是它的来源，加法群的公理不用重证（没有这条规则时要重证 8 条，参数 `R` 上 `auto` 关不掉；concept C 2026-12-06 实测）。
+     - 有 `super` 或 family 的来源时照样认：major 链上只能有一个来源，视图各有各的来源。
+     - `others` 至少补上了这个视图的一个叶子时才认（上面 2026-11-22 16:12 那一条用到每个视图上）；用户把这个视图的叶子（与外层共用的，如 `carrier`，在内）都明写出来，它就不认。
+     - 不认的：已有来源盖住的视图（那个来源的路径不空，是视图路径的前缀；整个结构的来源 `X = s` 不算盖住）；子句整个给出的视图；
+       header 里把某个叶子写成定值的视图（这种视图也不能写 `q = t`）；视图里面嵌套的视图（少见，不在范围内）。
+     - 视图的等式不带条件：`concept (C.q t)` 字面上是 `True`，是 C 区 5.1 第 4 步"要保住的一条性质"的例外（那里写明）。
+     - 代码在类型层的 `define_instance`，归 concept A1。
    - 给类型层入口的约定：`where` 的参数分成两种，原来的子句列表，或一列（名字，项）；`名字: "t"` 在 family 之外另记一种来源（不借用 `super`，免得报错去引一条用户没写的 `super = …`）；接在 family 成员上时来源仍是那个成员。
 3. **等式**（类型设计 2.5）。来源在比新实例浅的节点上时是"视图等于来源"，在 selector Simpset 里；来源与新实例同一个类型时是 `X = 来源`，不登记成改写规则，simp 不用它，搜索也不沿它走。
    - `名字: "t"`（family 之外）：证明结束之后是 `concept X ⟹ X = V t`，只带一个条件（`t` 成立是 `X` 的条件里的一项；命令由第一条 `名字` 条件做出交给类型层的蕴含，C 区 5.1 第 7 步）。
