@@ -125,7 +125,7 @@ trace 选项开不开都不影响合不合条件（第 1 节末）。
 - 每次搜索都从 `Concept_Search.run`（`base/concept_search.ML:2997`，concept E 核过这个函数在这里；这个文件归 concept A1）进。
   `Concept_Search` 里有一个证明上下文的数据槽，放一个可选的计数器（一个 `int Unsynchronized.ref`），由 `with_search_counter` 放进上下文；
   `run` 判过"是不是 concept 的 goal"之后，见到计数器就把它加一并抛出 `Search_Needed`，不搜索。没有放计数器时 `run` 与现在一样。
-  【concept A1 照这个形状写好，`contrib/concept` 的 `5c7f952`，2026-12-06 本地提交、还没有推送】
+  【concept A1 照这个形状写好，`contrib/concept` 的 `5c7f952`，2026-12-06 提交，已推送】
 - 一次做的结果用不用，看计数器动没动，不看那个异常，所以中间有代码吞掉异常、或把它换成别的异常也不影响。
   这一次做不论以什么结束（做出定理、填不上前提、抛出 interrupt 以外的异常），计数器动了就丢掉结果；interrupt 照样往外抛。
 - 计数器只在 3.4 的那一步里面放在上下文里，每一步用一个新的。
@@ -453,8 +453,18 @@ trace 选项开不开都不影响合不合条件（第 1 节末）。
 - 所以要搜索的例子用的是带条件的别名实例：`cK b` 以 `super = zsK` 给出 major parent 的值、条件是不可判定的 `qc b`。
   于是 `concept (cK b)` 只能从交来的 fact 拆出来，拆与不拆结果真的不同。
 - 正例对照：不放计数器时，对拍在 `use_concept` 与 `of_concept` 上都报出不同（命题相同、依赖的定理不同）；不搜索的调用不放计数器也没有不同。
-- 没能证实的：处理函数的两例（T2），行（`a_twoc`、`a_hp`）写进了测试、跑在对拍下，但处理函数跑在做副本的上下文里，测试从外面看不到它是不是真走到了那条路上。
-  要证实，得在 B 区的代码里加一个只给测试用的观察点，没有做。
+- 处理函数的两例（T2）：在一份不提交的 `concept_reasoner.ML` 副本里，在那几处写文件做记号，只构建 `Lazy_Test`（concept B1 建议的做法；`concept_E_import/probe_t2/`，脚本 `scripts/run_probe.sh`）。
+  B 区不在正式代码里加计数器：那是为一个测试在正式路径上加全局状态，而且并行跑的东西会把计数搅在一起（concept B1 2026-12-07）。
+  - 第一例走到了：`a_twoc` 的副本做的时候，处理函数经 `put_premise` 写表 143 次。
+  - 第二例：`a_hp` 走不到 `hold_premises`。`Form.of_thm` 只在前提结论的结构项里有 selector Simpset 认的常量时才假设它的前提
+    （`may_rewrite` 是按字面判的，不问改不改得动；concept B1 2026-12-07 指出）；`wrapt {5}` 里没有。
+    为此加了一行 `a_hp2`（前提 `x ∈ s1.carrier \<S> ⟹ t0 (wrapt (s1.carrier G))`，`G` 是规则自己的变量，所以 `s1.carrier G` 化不掉）：
+    它走完了 `hold_premises`、`enter_lookup`、`further_forms`，共 41 次。
+  - 把 `put_premise` 改成什么都不写之后，或把 `further_forms` 改成什么都不给之后，测试的输出都与原来逐字相同，几行的副本也相同。
+    这正是 T2 的论证说的：做副本时处理函数写下的东西只有搜索读，而在没拆的上下文里一启动搜索，计数器就让这次的结果作废。
+    所以不启动搜索的做法里这些东西影响不到副本，测试也就找不到"副本依赖它、又不搜索"的行。
+  【跑出来的：运行 `pr2`、`pr4`（记号）、`pr3`（`put_premise` 不写）、`pr5`（`further_forms` 不给），2026-12-07，cslh19；
+  输出在 `concept_E_import/logs/` 下的 `probe_pr2.log`、`probe_pr4.log` 与 `lazy_test_pr2.out` 至 `lazy_test_pr5.out`】
 
 ### 7.3 缓存
 
@@ -489,7 +499,7 @@ trace 选项开不开都不影响合不合条件（第 1 节末）。
 
 【提案；要作者下令才向别的会话要代码】
 - concept A1，两项都要：`Concept_Search` 里的观察点（3.3），约 5 行，不放计数器时什么都不变。没有它，两项都做不了。
-  作者 2026-12-06 12:56:17 UTC 准了，当时就提了。concept E compact 之后确认了形状，concept A1 写好、测过，2026-12-06 提交为 `contrib/concept` 的 `5c7f952`（本地提交，还没有推送）。
+  作者 2026-12-06 12:56:17 UTC 准了，当时就提了。concept E compact 之后确认了形状，concept A1 写好、测过，2026-12-06 提交为 `contrib/concept` 的 `5c7f952`，已推送。
 - concept A1，只有缓存要：`selector_simplify` 旁边一个函数，交出 5.2 的那些对象，并说 selector Simpset 里有没有 selector simproc 之外的 procedure。没有提（作者「以后再说」）。
 - T2（4.2）的两半：
   - "每次搜索都从 `run` 进"：concept A1 2026-12-06 对着 `contrib/concept` 的 `65fe4ed` 确认。内核的搜索只在 `searched` 里调，`searched` 只由 `run` 调，嵌套的搜索也经 `run`；

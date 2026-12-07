@@ -215,14 +215,14 @@
       这几种在实例上要么结论不变样、判据不做副本，要么由来源实例自己的 fact 证得出（`monoid int.monoid`），做了也是白做。
     - 做法：`[concept_intro]` 在 theory 层登记一条这种形状的规则时，另把它记成 `C` 的表里的一行（像 `lemma (in C)` 那样），此后"保持最新"照常：当场处理到现有的各导入处，以后的导入处与合并 theory 时补齐。
       行上的声明是 `concept_intro`（原规则写了 `!` 时带 `!`），删除时是 `concept_intro del`；行记下时得到一个序号作身份（"保持最新"里"记什么"）。
-      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据。B 区在 theory 层登记用户规则的那一支（`register_rule`）留一个钩子，导入在上面登记【concept B2 2026-12-05 同意，concept B1 做；2026-12-06 提交为 `contrib/concept` 的 `9910f97`，在 `5c7f952` 上，本地提交、还没有推送】：
+      `[concept_intro]` 是 B 区的 attribute，记行是 E 区的数据。B 区在 theory 层登记用户规则的那一支（`register_rule`）留一个钩子，导入在上面登记【concept B2 2026-12-05 同意，concept B1 做；2026-12-06 提交为 `contrib/concept` 的 `9910f97`，已推送】：
       Pure 的 `Hooks` 的一个实例 `Concept_Reasoner.Intro_Rule_Changed`（与 `Concept_Package.Declared` 同一做法），参数是 `Position.T * {rule: thm, safe: bool, delete: bool}`，state 是 theory；
       导入用 `Intro_Rule_Changed.add` 按一个优先级挂上（`safe` 是用户写没写 `!`，副本的安全标记照它给；删除时这一位没有意义），
       加入规则（`register_theory` 之后）与 `[concept_intro del]` 删除之后各调一次；只在 theory 那一支，不在证明里，不对系统做出的条目，不对 `[concept_extraction]`。
       theory 那一支包括：`context … begin … end` 里写的声明作用到背景 theory 的那一次；locale 的 interpretation 登记实例化之后的规则的那一次。
       locale 里声明（或删除）一条规则时：locale 已有 interpretation 的，当场按每个 interpretation 各调一次，交实例化之后的规则；还没有的，声明时不调，之后的 interpretation 调一次。
       在 interpretation 处调时，位置是 locale 里那个 attribute 所在的行，不是 `interpretation` 命令的行。
-      【concept B1 的测试 `ai-artifacts/concept_B_prototype/port/ehook/EHook_Test.thy` 看过，2026-12-06；locale 的两句出自 B2 的代码评审的测试（24 项，裁定 `concept_B_code_review_2026-12-06r/ruling.md` 第 6 节），concept B1 同日告知】
+      【concept B1 的测试 `ai-artifacts/concept_B_prototype/port/ehook/EHook_Test.thy` 看过，2026-12-06；locale 的两句出自 B2 的代码评审的测试（20 项，裁定 `concept_B_code_review_2026-12-06r/ruling.md` 第 6 节），concept B1 同日告知】
       删除只在找到了这条规则、并且这条规则自己的行里有用户的声明时才调；只有系统登记过它时不调【concept E 定，2026-12-05 方案评审的修正；concept B1、B2 同日同意，入口计划 2.2 已照改】。
       它与"这个命题的条目带着用户的标记"不同的地方：经 selector Simpset 之后，用户的一条规则与系统的另一个命题的副本落在同一个条目上时（concept B1 2026-12-06 告知代码是前一种读法）。
       导入挂上的函数要照着钩子的这几点写（concept B1 2026-12-06 告知）：
@@ -489,6 +489,10 @@
     实例处的路径照子句写的，视图处的路径是 selector Simpset 给这个节点的名字（如 `[pl.ord]`）。恰在节点上的行（结构项化去 major parent 视图之后就是节点的项），组的 concept 是 `Q` 或它的祖先时不导入；
     节点以下的行，直接作用在节点的项上的那个常量是 `Q` 声明的（`Q` 的视图，major parent 视图在内；或 `Q` 里的实例）时不导入；别的照旧。
     例：`cring = "'a ring" + cm: "'a comm_monoid" where super = \<S>`，实例 `r: "int cring" where super = int.ring`：ring 及其祖先的行不导入；cring 自己的行与它的视图 `cm` 上的行照旧导入，`int.ring` 那一处没有它们。
+    【没有定，concept E 2026-12-06 写代码之前想到，原型因此还没有写这两处】
+    - `t` 自己那一处没有打开时（`t` 带参数或带条件、没有被 `import_concept` 打开，如 `super = foo 3`），`t` 处没有这些副本，照上面不导入，这些规则就哪里都没有了。
+      要么只在 `t` 那一处打开着时排除，要么排除时把它打开；还没有想定。
+    - 证明里对这种实例的调用（`use_concept "cring (rp 3)"`、`of_concept`）要不要同样排除：上面只说了导入处。照同样的理由排除最一致，但碰到上一条的同一个问题。
   - 已知的损失：带参数的实例上，副本里带着作用在参数上的视图（如 `group.monoid ?a`）时，参数换成一个有来源的实例之后：`[concept_intro]` 的副本，目标照视图或实例项写、交给 `concept_fact` 时碰得到，写在来源上或已经化简过就碰不到（那份设计 2.11 第 5 项）；
     simp 的副本碰不到，因为 simp 先把目标里的视图化成来源。
   - 本文件里讲 `truncate`、截断等式、truncate congruence rule、"按 record 的层"的文字是 record extension 下的写法，照这份设计读：指冻结主计划的原句各段（selector Simpset 等）。类型层的那几段归 A 区重写。
@@ -1118,8 +1122,11 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 第一版不做的；补上时不改别的步：
 - 扩展的 `cong` 规则的导入：concept 的 Isabelle 树上没有 extended cong。`cong` 的处理函数先登记成什么都不导（5.3"导入的处理钩子"里"换 base 之前的做法"），换 base 时换上函数体。
   同时要做的两处（都在下面"随别的设计要改"）：副本里结构下标那条前提怎样消；`simp` 的判据怎样读 relation 的 rewrite rule 的左边。
-- theory 层写的窄形状 `[concept_intro]` 规则成为行：用到 concept B1 的钩子（`9910f97`，本地提交、还没有推送）与 concept A1 的 `Concept_Package.storing_target_facts`（`00ec74c`）。
-  两样都有了，原型还没有接上：导入在钩子上登记一个函数，别处不变。
+- theory 层写的窄形状 `[concept_intro]` 规则成为行：用到 concept B1 的钩子（`9910f97`）与 concept A1 的 `Concept_Package.storing_target_facts`（`00ec74c`）。
+  原型 2026-12-07 接上了：导入在钩子上登记一个函数（`intro_rule_changed`），别处不变。
+  删除时用表里同一个命题（照 `rule_prop` 比）的那一行的规则做删除行，副本的键才对得上；包存 target 的 fact 时原样交回。
+  测试 `concept_E_import/import/Intro_Rows_Test.thy` 12 项都过（运行 `ih2`）：形状合适的成为行、已有与以后的导入处有副本、`!` 的副本是 `Safe_By_User`、
+  不合形状的两种不成为行、块里的规则只记一行、删除成为行并删掉各处的副本、删除之后声明的实例没有这条副本。
 - case 分解：等上面与 concept A1 一起定的那一条。在那之前以模式开头的字段值不展开：副本里这种字段原样留着（直积上的 `mult (prod ?G ?H) x y`），
   只因为它才会变样的规则没有副本，通用的规则照旧对得上；别的字段照常改写。
 - item rule 带来的变化：等 B 区的计划定稿（下面"等作者的"第二条）；第一版照常调 `add_system_entries`。
@@ -1129,14 +1136,18 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   他定只做"只在需要时才拆 fact"，专题文件的评审通过之后开工（复审 2026-12-06 判照改后通过，改过的几处又经核对，判照改后通过，已照改）。两项都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`（5.3"证明里的导入"）。
   只在需要时才拆 fact 已在原型里做好、测过（2026-12-06），测试与量出的数在专题文件第 4、7 节。
 - `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：数据（`Concept_Type.provided_nodes`）与判法已定，原型还没有写；写之前这两处照常全导入，多出的是与 `t` 处相同的副本。
-- 实例上下文里写的 `import_concept` 与 `r[of_concept _]`：C 区的实例上下文已进 `contrib/concept`（`e755358`），原型还没有写。
+- 实例上下文里写的 `import_concept` 与 `r[of_concept _]`：C 区的实例上下文已进 `contrib/concept`（`e755358`）。
+  `r[of_concept _]` 原型 2026-12-07 写好（`own_fact`）：规则第一条 concept 前提是 `concept _` 时交上下文假设的 `concept t`（隐藏字段是字面的 `True` 时由 `concept_holds` 给），否则交上下文里以 `…_axiom` 绑着的 `D t`。
+  `Import_Test.thy` 里四种实例上下文（`zint`、`shifted`、`cnd`、`monoid.sub`）与 destruction lemma 一例都照"导入处与触发"末条说的结果通过（运行 `ic4`）。
+  `import_concept` 写在实例上下文里的还没有写。
 - "不重复做"里"比较之前把结构项用 selector Simpset 改写一次"（5.3"判据"）：第一版按写出来的项比。
 - `of_concept` 取回存着的副本（5.3"`of_concept` 的细节"第 2 步）：第一版只认结构项是导入处自己的那几个（它的结构项，与查找链上的视图项）的副本；
   块里的 `import_concept` 做出的行在宿主的导入处上的副本（键里的结构项是 `group.sub int.group ?H` 那一种）第一版查不到，照交来的 fact 现做。
   那种副本本来要写 xOF 才指得到，而 xOF 转到导入的那一半还没有。
 
 第一版用到的别的会话的代码（形状都已商定，写在 5.3 各处；下面的都已提交；`provided_nodes` 在 `df92fc0`）。
-原型 2026-12-06 起建在 `contrib/concept` 的 `5c7f952` 上，不带补丁：它是 concept A1 在 `18b0ccf` 上的本地提交，带专题文件 3.3 的观察点，还没有推送（作者当晚令不推送）。
+原型 2026-12-07 起建在 `contrib/concept` 的 `6850662` 上，不带补丁（它含 concept A1 带专题文件 3.3 观察点的 `5c7f952` 与 concept B1 的钩子 `9910f97`，都已推送）。
+构建在 concept 的私有树里，那里有 concept D 2026-12-07 打上、还没有提交的 Pure 补丁（marks）；不登记它的钩子时读法与原版相同，原型的测试照样通过。
 - concept A1。`5c7f952`：`Concept_Search.with_search_counter` 与 `Search_Needed`（专题文件 3.3）。`18b0ccf`：`add_system_entries` 的 `safety` 不再是 option（5.3"副本登记进 intro table"）。
 - concept A1。`7a615fe`：`Concept_Type.selector_simpset_init`；带 simpset 的 `selector_simplify`；块里 note 改写 attribute 参数里的项。
   `00ec74c`：`Concept_Package.Noted`；`header_assumes`（形状与 `Noted` 的 fact 相同：source 在各组定理上，binding 上没有）；`storing_target_facts`；
