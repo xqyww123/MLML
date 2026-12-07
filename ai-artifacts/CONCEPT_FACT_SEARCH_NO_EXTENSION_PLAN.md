@@ -74,7 +74,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
    refinement 不走直接的一步，它到 `concept` 的 entailment 经它那一块合成、取短的一路（与今天 entailment 的合成相同），所以算它到那个拥有类型的 concept 的层数加一。
    每个 concept 在 `concept_entailment` 里仍各有一条到 `concept` 的 entailment（匹配要它）。理由在 5.2。
 5. **条目有哪几种**（怎样进表归 B 区；这里只列搜索会碰到的，标记决定 leap，5.4）：
-   - 用户登记的：`[concept_intro]`（不安全）、`[concept_intro!]`（用户标安全）。结论的结构项头是 schematic 变量的照旧不许；`… ⟹ monoid (group.monoid ?G)` 可以登记（头是常量 `group.monoid`）。
+   - 用户登记的：`[concept_intro]`（不安全）、`[concept_intro!]`（用户标安全）。结论的结构项是 schematic 变量的照旧不许，除非某个前提是同一个变量上的 concept fact（作者 2026-12-06 13:24:50 UTC 对 concept B2「可以」；详见 `CONCEPT_PLAN_INDEX.md` 的"用户规则结论的形状"）；`… ⟹ monoid (group.monoid ?G)` 可以登记（头是常量 `group.monoid`）。
      另外也拒绝结构项在 major 链视图下面是"schematic 变量作用在参数上"的规则（设计 2.11 末条；检查在 concept B1 的 `check_rule` 里）。
    - 实例自己的规则：系统标安全。
    - 视图的规则，major parent 的在内【已定：作者 2026-11-30 08:54:02 UTC「1. 赞同」，他 08:41:40 的话：「我的直觉是改成普通视图应该更安全？因为 the term 本身就引导了推理的方向」】：系统标安全。带 qualifier 的视图另有不带条件的 `concept (C.q ?S)`。
@@ -451,7 +451,7 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 | 第 0 节 术语 | 照旧用；"截断"一类的词随 extension 作废；新添的在本文件第 0 节 |
 | 第 1 节 本质与来由 | 来由照旧；"先用 selector Simpset 化简再查表"改成第 4 节 |
 | 2.1 intro table | 按头取键、每条规则只存一次照旧；键与条目的种类见本文件第 2 节。补强改成在 major 链视图下面读实例、沿 parent 边判换不换掉原来那条；激活列表留着视图的 fact 并打标记、激活时存下 selector-normalized form 不同的；这两样在设计 2.3、2.11 与 B 区的计划里 |
-| 2.2 `concept_entailment` | 只留同一个结构项上的 entailment（第 2 节第 4 项）；`path` 一栏的去留旧计划留给 concept A1，它现在没有读者，实现时定 |
+| 2.2 `concept_entailment` | 只留同一个结构项上的 entailment（第 2 节第 4 项）；`path` 一栏没有读者，2026-12-06 去掉（A 区声明计划 2.6"parent 边的形状"，命令的代码评审 R2-3） |
 | 2.3 安全与不安全的标记 | 三种标记照旧；跨视图的 header 假设的规则的三种标记是新的（第 2 节第 5 项）；给激活条目定标记的那个声明时的判断，跨视图时沿 parent 边读（设计 2.3；concept 0 的通知 9 加的，没有经评审） |
 | 2.4 family 里声明实例时证过的蕴含 | 留着，存法照旧；它现在给"视图等于来源"那条等式的条件用（设计 2.5、2.8），搜索不再读它 |
 | 2.5 相连的键 | 去掉（第 2 节第 3 项） |
@@ -503,7 +503,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
   - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
     第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义给出的 entailment 的那一个；搜索里 5.2 与 5.3 两处用同一个取法，它在这里只起一次名字（`given_in_search`），不各写一遍【搜索的代码评审 2026-12-02 的裁定 G】。
     今天它读的也是定义给出的 entailment。用户登记的 entailment 进来之后（第 7 节第 1 项）它读不读，随那一项定：那里现在写的是只在匹配"`N` 是否 entails `C`"处读，照那样的话 `given_in_search` 不变。函数本身不管 entailment 存在哪里。
-    5.2 的那一处在 concept B1 的 `match_rule` 里，还没有换成这个名字（已告诉它）。
+    5.2 的那一处在 concept B1 的 `match_rule` 里，已经调它（`contrib/concept` `concept_reasoner.ML` 的 `match_rule`）。
+    沿 parent 边的那一步现在只经 `steps_in_search` 与 `given_in_search` 导出；`steps_along_parent_edges` 2026-12-06 起不再导出（命令的代码评审 R4-1），
+    "一个 concept 在同一个结构上给得出哪些 concept"由 `Concept_Package.ancestor_names` 给，不取 entailment 的定理。
   第三个函数与前两个放在一处，写了，测试过（`Command_Test`）：
   - `view_rules: theory -> string -> {rule: thm, concept: string, views: string list} list`：一个 concept `C` 声明时登记在视图上的各条规则 `C ?S ⟹ D (V ?S)`。
     每个 `View` 分量一条，`views` 是那一个视图常量（带 qualifier 的或 major parent 的；分量自己带着这个常量，A 区声明计划 2.2）；每个视图列表非空的 `Edge (D, views)` 分量一条。
@@ -639,18 +641,31 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
    子目标的结论就是它的一条前提；或者它的一条带前提的前提结论对得上，那条前提的各个前提再照同样的办法关。每一步消掉一条前提、只照现有的样子对，所以会停，也不实例化变量。
    于是子目标 `P ⟹ P` 不论 `P` 多深都关得掉。测试三例（`Closing_Test` 末节：三层深的字面假设；两条假设、一条的前提就是另一条；前提只是相似时不关），去掉这一步的变异体被抓到。
    没有测试钉住的一点："只照现有的样子对"换成做合一的变异体，在两层以内的规则步本来就实例化变量，三层以上才看得出差别，没有为它造例子。
-4. 作者定了、搜索里一直没有的两条【同一次自查；记在 `CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项】：最小的生效距离是 0 时各个解法也用"或"合起来、有不留条件的解法才提早结束（2026-11-27 03:34 UTC）；
-   并列的解法在每个"第一个解法带条件"的条目上都记（2026-11-29 11:21:17 UTC）。内核现在在第一个距离 0 的解法处停下，只在距离大于 0 时记并列。
-   要改：内核两处、Python 对拍模型与 1688 条向量、各测试里距离 0 的期望；写法与 form 不同的目标在距离 0 上也就有两个并列的解。还没有做。
+4. 作者定的两条：最小的生效距离是 0 时各个解法也用"或"合起来、有不留条件的解法才提早结束（2026-11-27 03:34 UTC）；
+   并列的解法在每个"第一个解法带条件"的条目上都记（2026-11-29 11:21:17 UTC）。已做，连同界住它的设计：`contrib/concept` `cc6eb7e`（作者 2026-12-05 批准）；做法、量到的后果与测试在 `CONCEPT_FACT_CACHE_PLAN.md` 第 2 节第 4 项。
+   （这一项不再属于"还没有做的"，留在这里只为编号不动。）
 5. 目标的上下文（我 2026-11-29 的报告 2.11"第二阶段"：wrapper 下面的目标得到一个上下文，里面有 assumption destruction 从它的假设里的 concept fact 做出的东西）与条件计划第 8 节第 4 项（起作用的假设是等式时 intro table 那一侧的归一）：一直没有排期。排在上面三项之后，与 concept B1 一起做。
-6. 声明时给存下的带前提的条目定标记的那个判断（旧计划 2.3，作者 2026-11-20 16:37、17:14 UTC 定；第 8 节 2.3 那一行）没有写。
-   写出来之前，concept B1 的 `stored_safety` 把带前提的记不安全、不带前提的记系统安全。
-   后果只在次序上：本来会通过判断的条目多一个 leap，方案的先后会变，撞到 `concept_fact_max_leaps` 时少数证明找不到；证出来的东西不变。
-   没有人量过有多少条目受影响（`concept_fact_trace` 印每个条目的标记，可以数）。
-   没有 record extension 之后查法改两处：穿过截断的那一步没有了；穿过视图的那一步沿 parent 边读，`Concept_Package.presupposed` 已经做了这一段。
-   没写的是：读带前提的实例的各条 destruction lemma；拿条目的前提与得到的 fact 比（concept 前提 `E' v` 要有得到的 `E v`，`E` 是 `E'` 或它的后代）。
-   函数放在 `concept_package.ML` 里 `presupposed` 旁边，`destruction_entries` 用它代替 `stored_safety`；实例的 destruction lemma 在那里读不读得到，动手时与 concept C 核。
-   排在并入已提交的包之后，不是并入的前提【concept B2 2026-12-03 10:40 UTC 问，concept A1 同日答】。
+6. 声明时给存下的带前提的条目定标记的那个判断（旧计划 2.3，作者 2026-11-20 16:37、17:14 UTC 定；第 8 节 2.3 那一行）。
+   没有 record extension 之后查法改两处：穿过截断的那一步没有了；穿过视图的那一步沿 parent 边读（`Concept_Package.presupposed`）。
+   做法：`Concept_Reasoner.premises_given: theory -> thm -> bool`，在唯一用它的 `stored_safety` 前面（它用的 `canonical`、`instance_destructions` 都在 reasoner 里；package 不改）。
+   从条目结论的结构项 `w` 起，已知合法的结构项给出 `presupposed` 给的，
+   头是实例时再给出这个实例各条 destruction lemma（`instance_facts`，体内实例的 `ambient` 在内；concept C 2026-12-06 确认每个定义了常量的实例都有记录）在这个项上的结论；
+   得到的 concept fact 说到的结构项接着读；这样走得完，因为实例的条件在它的常量定义之前读，destruction lemma 只带进更早的实例。
+   concept 前提 `E' v` 要有得到的 `E v'`，由它沿 parent 边（跨 major 视图）到得了 `E' v`（reasoner 给声明时的标记用的 `gives_along_parent_edges`，与搜索在前提处保留距离用的 `given_in_search` 走同一条路）
+   【concept A1 定，2026-12-06 短评审 `concept_judgment_2026-12-06/review.md` 第 1 条：旧设计在同一个结构上数后代，没有 record extension 之后祖先站在 major 视图上，
+   例：`group G` 给出 `monoid (group.monoid G)`】；别的前提要与得到的那一条形状相同（HHF，外层 ⋀ 当作 schematic 变量，只许这些变量改名）。
+   比法：两边都把条目的整句放在前面再用 `canonical` 按出现次序给 schematic 变量重新起名，于是条目的变量两边名字相同，只有各自另有的变量改名。
+   destruction lemma 的读法：按条目的变量编号平移、代入后 beta-eta 归一，取它第一条前提之后的整句；只有这一句没有前提、没有剩下的变量时才当 concept fact（同一评审第 2 条）。
+   concept B1 的 `stored_safety` 改成这个判断（不带前提的仍是系统安全），两处调用：`destruction_entries`、带条件的补全（concept B1 同意改它的文件）。
+   `add_system_entries` 的每条规则都带标记，不再有"没给标记"的情形（同一评审第 3 条，复审第 1 条）：视图那边本来就都给；导入照 concept E 2026-12-06 同意的改，有 `!` 给 `Safe_By_User`，没有给 `Unsafe`。
+   状态：已落地，`contrib/concept` `18b0ccf`（作者 2026-12-06 批准；只改 `concept_reasoner.ML`）。评审：`concept_judgment_2026-12-06/review.md`、`rereview.md`。
+   测试（不在仓库里）在 `concept_A_prototype/judgment_test/`：`Judgment_Test.thy` 21 例判断，另有三例查声明存下的标记；`Judgment_Entries.thy` 是声明，同样的声明在 `1a28c07` 上（`judgment_base_test/`）存下的都是不安全。
+   A 区搜索会话的输出不变；concept B1 的 19 个会话全过。
+7. E 区要的"这次做副本起没起搜索"的观察者【作者 2026-12-06 12:56:17 UTC 准 concept E 来要；E 区 `CONCEPT_E_COPY_REUSE_PLAN.md` 3.3、3.4、4.1、4.2 与第 8 节】：
+   `Concept_Search` 里一份 Proof_Data，放一个可选的计数器（默认没有）；`with_search_counter` 把计数器放进上下文；异常 `Search_Needed`；
+   `run` 在"目标是 concept 目标"的检查之后、起搜索之前，上下文里有计数器时加一并抛 `Search_Needed`，不搜索；没有计数器时 `run` 与今天完全相同。
+   依据：每一次搜索都从 `run` 进入（内核的搜索只在 `searched` 里调，`searched` 只由 `run` 调；concept A1 2026-12-06 照代码答 concept E）。
+   状态：形状由 concept E 在它的方案复审后确认；已提交 `contrib/concept` `5c7f952`（与 trace 那一句同一个提交；作者 2026-12-06 准提交、不准推送，没推送）。测试在 `noext_tc_search/Search_Smoke.thy` 末尾。
 
 **评审过的**：第 4 节整节（设计 2.3 的要求）、5.2 的算法读法、5.5，2026-12-02 评审，照裁定改过，改过的文字复看过一次。
 其中 4.5 评审定的是"照常展开"，作者同日改定为按形式认（4.5）；4.5 现在的文字是照他的决定写的，没有再经评审。

@@ -116,7 +116,7 @@ concept ('a, 'b) C = "'a Base"
   refinement 的 major parent 那条说的是结构自己，仍是 `Major`，是 `concept_entailment` 里的一条 entailment（类型层计划第 5 节）。
   没有 major parent 的 concept 的第一条 `concept S` 也是 `Major`，指谓词 `concept`。
   是 parent 边的 `assumes`（2.1）种类是 `Edge`，带着它那串 major 链视图的常量（先作用的在前）：直接说 `\<S>` 的是空的一串，套着视图的不是空的；别的假设是 `Plain`。
-  代码里：`kind = Major of string | View of string option * string | Edge of string * string list | Plain`【concept A1 定，2026-12-02；已告 concept B1、concept C】。
+  代码里：`kind = Major of string | View of string * string | Edge of string * string list | Plain`【concept A1 定，2026-12-02；已告 concept B1、concept C】。
   - **名字**：和 destruction lemma（4.1）、`assumes` 的全局形式同一种取法，"所有者加分量名"。视图的 parent 规则叫 `C.q`，`q` 是视图的 qualifier：`ordered_group.ord : ordered_group ?S ⟹ order (ordered_group.ord ?S)`【作者「赞同视图用 qualifier（ordered_group.ord）」】；它和视图的常量同名，fact 与常量是两个名字空间；取名的方式和 4.1 的糖 `if G : "'a group"` 得到 `sub.group.G` 相同。没有名字的 parent 叫 `C.⟨parent 的 concept 名⟩`：`ordered_group.group`、`cring.ring`【作者「赞同没有名字的 parent 的 parent 规则用 parent 的 concept 名」】，读法同 `int.group`（"有序群是群"）；这条规则与 major parent 的视图常量同名，fact 与常量是两个名字空间。没有 major parent 的 concept 没有这条规则：它的定义式里的 `concept S` 对应 `concept_entailment` 里到谓词 `concept` 的那一行，不起名，没有 `monoid.concept`（作者 2026-11-17，4.1）。2.1 改用 `assumes` 写"本结构还满足另一个 concept"之后，没有名字的 parent 只剩 major parent；parent 边的 `assumes` 给出的 parent 规则就叫那条 `assumes` 的名字（`cring.cm`）。保留名 `ambient` 不借来用：它指子结构所在的另一个结构，而 major parent 的结论说的是同一个结构；一条 `ordered_group (G.sub H)` 可以按实例和按谓词两个方向拆，前一个方向已占 `ambient`。这些名字和体内 lemma、`assumes`、体内实例的裸名 fact 同在 `C.` 名字空间里，重名在声明处报错（10.1）。
   - **不绑 `C.axioms`**：同一条定理不绑两个名字；而且 stock 只在 locale 有 import 时才绑它（`expression.ML:762-779`；探针 `ai-artifacts/concept_unary_partition_A_probes/Axioms_Probe.thy` 实测：parent 写成 `assumes` 的 locale 没有 `.axioms`，写成 import 的有）。
   - **只在全局有名字**：concept fact 进入上下文时，assumption destruction 不把祖先的 fact 逐条拆出来；祖先的 fact 由 `concept_fact` 按需推（7.3）：同一个类型里沿 `concept_entailment`，跨类型沿视图的规则，每过一个视图一步（设计 2.3）。assumption destruction 按结构项的头常量找规则、结构项是变量就停，parent 规则不进它。这一条说的只是 assumption destruction；concept 的块打开时把祖先与视图的 fact 声明为 `[intro!]`、但不起名，是另一件事，见 2.3。
@@ -201,7 +201,7 @@ concept ('a, 'b) C = "'a Base"
 
 任何上下文里用的都是全局形式，所以不需要 locale 式的激活。导入只由用户写 `import_concept` 触发（5.3）。
 
-【已定，作者 2026-11-10】**声明块里也只用全局形式**：块里的 `assoc` 就是 `group ?S ⟹ …`，不再像 stock 那样把导出的定理导回成 `\<S>` 固定、前提 `COMP` 掉的本地形式（`generic_target.ML:307-352`）。理由：light locale 本来就定了重开 concept context 不重新激活，导回形式只在声明块里存在，块与重开的块行为不一致；统一为全局形式后两者完全相同。后果，作者接受：`by (rule assoc)` 要改成 `by (rule assoc) (rule group_axiom)`（2026-11-23 改名之前写的是 `group_axioms`），概念前提 `group \<S>` 固定留作一个新增子目标（7.2）。块里的 note（2026-11-17 起是 concept target 自己的 `notes` 操作，第 9 节）退化为"全局 note，加把同一个 thm 对象在块里 note 一次"：后者只为 attribute 在块里生效（`Proof_Context.transfer` 不合并 generic data，theory target 也要 `standard_notes` 到各层，`generic_target.ML:407`）和本块 fact 的短名，不是副本。
+【已定，作者 2026-11-10】**声明块里也只用全局形式**：块里的 `assoc` 就是 `group ?S ⟹ …`，不再像 stock 那样把导出的定理导回成 `\<S>` 固定、前提 `COMP` 掉的本地形式（`generic_target.ML:307-352`）。理由：light locale 本来就定了重开 concept context 不重新激活，导回形式只在声明块里存在，块与重开的块行为不一致；统一为全局形式后两者完全相同。后果，作者接受：`by (rule assoc)` 要改成 `by (rule assoc) (rule group_axiom)`（2026-11-23 改名之前写的是 `group_axioms`），概念前提 `group \<S>` 固定留作一个新增子目标（7.2）。块里的 note（2026-11-17 起是 concept target 自己的 `notes` 操作，第 9 节）退化为"全局 note，加把同一个 thm 对象在块里 note 一次"：后者只为 attribute 在块里生效（`Proof_Context.transfer` 不合并 generic data，theory target 也要 `standard_notes` 到各层，`generic_target.ML:407`），不是副本；在块里 note 的那一次不带名字，短名由查找链解析（2.6"块里的定理怎样存"）。
 
 【已定；作者 2026-11-10 定了"上下文里的 concept fact 一律 `[intro!]`"、11-11 去掉 `[simp]`；放哪些 fact 的清单 2026-11-19 至 11-20 改小】
 **打开 concept context（声明块与重开）时，上下文里只放本 concept 自己的 `C \<S>` 一条，它声明为 `[intro!]`。**
@@ -316,10 +316,11 @@ concept ('a, 'b) C = "'a Base"
 ### 2.6 `concept` 命令与它的块：实现时定下的各点（2026-11-22）
 
 来由：作者 2026-11-22 08:36 UTC 把 `concept` 命令的设计交给 concept A1，条件是「要进行充分的 Opus agent team 讨论与评审」。
+交的范围：命令层的设计（作者 08:36:45 UTC「后面命令层的设计交给你…」），包括实现中新冒出来的用户可见文字，由 concept A1 定、事后向作者报告（concept A1 08:35 UTC 那条消息的第 3 项问的就是这个）；已批的报错文案不动。
 没定的设计列成六处，每处开一个讨论小组（三个提示词相同的 Opus 各自作答，一个只比较异同）。结果在 `concept_A_prototype/discussion_T1_result.json` 至 `discussion_T6_result.json`（不提交）。
 下面标【concept A1 定】的是小组一致或多数、concept A1 照此定下的，作者可以推翻。
 2026-11-22 10:2x UTC 报给作者定的四处，作者 10:57 UTC 都答了，各处已写明他的原话（一个名字下几个命题；同名常量的打印；动 Isabelle 的源码；命令结束时印什么）。
-本节还没有送对抗评审；命令的代码写出来后与本节一起送。
+本节与命令的代码 2026-12-06 一起送了对抗评审（`concept_command_code_review_2026-12-06/ruling.md`）：标【concept A1 定】的各处站得住；本节照裁定改写过，只讲现在的设计。
 
 **语法**（讨论 T1）【concept A1 定】
 - `assumes` 前的 `+` 必须写。2.4 里 `group_hom` 的例子少写了这个 `+`，是笔误。
@@ -331,33 +332,36 @@ concept ('a, 'b) C = "'a Base"
 - 一条命令，关键字种类 `thy_decl_block`，`begin` 可有可无，像 `locale` 那样走 `Toplevel.begin_main_target`，只能写在 theory 层。
 - `begin` 之前的 `opening ⟨bundle⟩` 先不做，以后加不改变已经接受的文本。
 - `where` 的路径只收标识符；右边恰好一个 token。项的名字带点、或是空串 `""` 时报 Bad syntax。
-- `\<S>` 加进保留的字段名，沿用已批的 `Illegal field name "\<S>" in concept "foo": this name is reserved`。
+- `\<S>` 加进保留的字段名，沿用已批的 `Illegal component name "\<S>" in concept "foo": this name is reserved`。
 - 每个带名字的项，语法上都收"类型、可选的 mixfix、可选的 `where`"；读完类型才知道它是字段还是 parent，那时报 2.1 说的两种 Bad syntax。
+- Bad syntax 的 `⌂` 指向读不下去的那个最小结构的第一个词，或能读的部分结束之后的那个词（10.1）。解析器照这条规矩留着，不改成"指向出错的那个词"：
+  那样 `⌂` 会离开最常见的几种笔误——无名的 `assumes "x = x"`（`⌂` 留在那个命题上）、`where` 右边写了几个词、`where` 的一条少写了右边【concept A1 定，2026-12-06 代码评审 R2-1】。
 - **一个假设名下可以写几个命题，写法仍同 locale**【已定，作者 2026-11-22 10:57 UTC：「我感觉一个名字下写几个命题（assumes ax: "A" "B"）是可以被允许的」「(is …) 应该也是无害的？」】。
-  讨论小组三个都建议只收一个命题，concept A1 照此报给作者，作者没有采纳。
+  讨论小组三个都建议只收一个命题，作者没有采纳。
   - `assumes ax: "A" "B"`：`A`、`B` 各是谓词定义式的一个合取分量，按书写的先后；fact `C.ax` 是两条定理（各自的全局形式），`ax` 的 attribute 作用在这两条上。
   - `(is …)`：语法上照 locale 收（`Parse.propp`）。stock 的 locale 声明自己就不许它，报 `Illegal term bindings in context element`（`expression.ML` 的 `no_binds`，concept A1 核过源码）；
     header 照 locale，报的是 stock 的这一句。这半句是 concept A1 对"写法同 locale"的读法，已在答复里告诉作者。
 
 **header 的假设怎样读**（讨论 T2）【concept A1 定】
-- 没有 fix 的自由变量全称封闭。先后照 `Specification.read_multi_specs` 的做法：每条假设各自 parse、各自封闭（按第一次出现的先后，最先的在最外），然后全部假设一起做一次类型检查。
-  与 locale 的一处差别：两条假设里同名的自由变量各自定类型。`_` 当作不起名的全称变量。
+- 没有 fix 的自由变量全称封闭。先后照 `Specification.read_multi_specs` 的做法：每个命题各自 parse、各自封闭（按第一次出现的先后，最先的在最外），然后全部命题一起做一次类型检查。
+  与 locale 的一处差别：两个命题里同名的自由变量各自定类型（locale 在检查之后才封闭）。`_` 当作不起名的全称变量。
+- 各项的类型（major parent 与各个带名字的项）一起读一次，照 record 读字段的做法：写在一个类型里的 sort 对别的类型同样成立；各读各的话，后读的会把 sort 盖掉【2026-12-06 代码评审的 R2-5】。
 - concept D 要在"封闭之后、一起检查之前"插一步（把记号表建好放进 context，D 区文件 6.9），所以命令照那个函数的三步自己写，不整个调它。
-  这一步的内容随 D 区文件 6.9 的改写而变：header 的 notation 只来自整条是 `C K` 的假设，不搜索、不做 destruction；合取里面的 `C K` 由同一个判定认出来报警或报错
-  （`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.6）。集成 D 区时照那两节接。
-- 假设里写了正在声明的 concept 自己的名字时报错，否则它会被悄悄封闭成一个变量：
-  `The assumption "a"⌂ uses "ordered_group" itself, which is a circular reference`（句式照 10.1"用了正在声明的这个视图自己的名字"那一句）。
-- 不是 concept 类型参数的类型变量，在定义谓词之前报出来，不让内核去拒绝：
-  - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：沿用类型层 3.11 第 3 句 `Extra type variable 'b in concept "foo": every type variable must be a type parameter of the concept`，单复数照算。
-  - 类型推断留下的（`fin: "finite UNIV"`）：`The assumption "fin"⌂ needs a type annotation on the term "UNIV"`，后半句由 `Undetermined_Types.message` 给出，复数是 `needs type annotations on the terms …`；`⌂` 指假设的名字。
+  这一步的内容随 D 区文件 6.9 的改写而变：header 的 notation 只来自整条是 `C K` 的假设，不搜索、不做 destruction；合取里面的 `C K` 报警或报错
+  （`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 4.6），判定是包导出的 `Concept_Package.conjoined_concept_facts`（`9618164`，与 C 区的 `rewrites` 前提共用）。
+  集成 D 区时命令照封闭之前的样子调它（封闭加的 `⋀` 底下它不看），照那两节接；现在命令还没有调它。
+- 假设里写了正在声明的 concept 自己的名字时报错，否则它会被悄悄封闭成一个变量（文案在 10.1"header 的假设读不下去时的三句"）。
+- 不是 concept 类型参数的类型变量，在定义谓词之前报出来，不让内核去拒绝（同在 10.1 那一组）：
+  - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：沿用类型层 3.11 第 3 句，单复数照算。
+  - 类型推断留下的（`fin: "finite UNIV"`）：`⌂` 指假设的名字，指出该标类型的项。
 - 把 `\<S>` 用在别的类型上，得到的是 Isabelle 自己的 `Type unification failed`。
   用在 major 链上祖先的 concept 的位置上不算错：`comm_monoid \<S>` 在环的 header 里读作 `comm_monoid (ring.monoid \<S>)`，视图由 D 区读取时的那一步补上（设计 5.4）；
   那一步做出来之前要自己写出视图，不写就是上面那个类型错误。
-- 写不成 HOL 公式的命题（如 `PROP P`、`OFCLASS(…)`）：`The assumption "a"⌂ is not a formula of HOL: "…"`。
+- 写不成 HOL 公式的命题（如 `PROP P`、`OFCLASS(…)`）报错（文案在 10.1 同一组）。
 - schematic 变量是 Isabelle 自己的 `Unbound schematic variable: ?x`。不提 `\<S>` 也不提任何字段的命题照收。
-- **parent 边的形状**（2.1）：读完之后整条假设恰好是 concept 的谓词作用在 `\<S>` 上，或作用在 `\<S>` 外面套着一串 major 链视图的项上。`D \<S> ∧ P`、说带 qualifier 的视图的 `D (C.q \<S>)` 都是普通假设。
+- **parent 边的形状**（2.1）：读完之后整条假设恰好是某个 concept（不是 base `concept`）的谓词作用在 `\<S>` 上，或作用在 `\<S>` 外面套着一串 major 链视图的项上。`D \<S> ∧ P`、说带 qualifier 的视图的 `D (C.q \<S>)` 都是普通假设。
   同一个 `D` 已经是祖先、或同一条边用两个名字各写一次，都接受、不出声；各自有自己的合取分量与全局形式，用到"第一条"的地方取书写在先的。
-  这条边的 fact 被 attribute 改写过时（如 `[simplified]`），`concept_entailment` 的 `path` 在这一步记 `NONE`，蕴含本身用改写之前的定理。
+  这条边的 fact 被 attribute 改写过时（如 `[simplified]`），蕴含用改写之前的定理。存下的蕴含只有步数与定理两样，不记各步规则的名字：没有谁读它（`name_of` 2026-11-25 起不拼 OF 链）【2026-12-06 代码评审 R2-3】。
   `concept_entailment` 里只有作用在 `\<S>` 自己上的边；套着视图的边交给 B 区登记成 intro table 的规则（2.1），交过去的同样是改写之前的蕴含【concept A1 定，2026-12-02】。
 - **谓词的定义式与全局形式**：每条封闭好的假设各自用 `Object_Logic.atomize` 化成 HOL 的公式，作一个合取分量；合取右嵌套（不用 stock `def_pred` 的平衡合取，四个分量起它会印成 `(A ∧ B) ∧ C ∧ D`）。
   全局形式是用户写的命题原样、前面加前提 `C ?\<S>`，由 atomize 的那条等式换回来，不做 rulify：用户写成 `∀x. P x ⟶ Q x` 的，全局形式里仍是这个样子。
@@ -373,7 +377,7 @@ concept ('a, 'b) C = "'a Base"
   D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名字类 trigger"后果第 3 条；这条前提是那里的第 5 条），concept D 与 concept A1 商定以后保持。
   下面的例子里 `ordered_group` 的第一个 parent 是 `group`，它有一个类型是 concept 的字段 `ord`。
   - header 的假设叫 `group`、`ord` 或 `equality`：报 A7（上一条，原来就有）。
-  - header 里的字段叫 `group`：报错，10.1 的"You cannot name a field as …"第一句。
+  - header 里的字段叫 `group`：报错，10.1 的"You cannot name a component as …"第一句。
     类型是 concept 的字段会造出与第一个 parent 的规则同名的规则。
     类型是普通类型的字段会造出常量 `C.group`，它与 major parent 的视图常量 `ordered_group.group` 同名：major parent 的名字是这个 concept 的一个保留的字段名，这是设计 5.2 取 `C.P` 这个名字时列明的代价
     【作者 2026-11-30 02:24:52 UTC「赞同用 parent 的名字」】。
@@ -383,8 +387,19 @@ concept ('a, 'b) C = "'a Base"
   - 别的 theory 里重开的块里，lemma 的名字与声明时造出的任何一条定理相同（第一个 parent 的规则、类型是 concept 的字段的规则、`equality`、header 里用户写的假设）：
     全名不撞（带那个 theory 的名字），lemma 照常存下，此后短名读成新的这一条；给一个 warning，不拒绝（作者 09:36 UTC「这里我建议是报警」）。
     warning 只在上下文可见时印，照 Isabelle 印 warning 的惯例。
+    strict mode（`concept_strict_mode`）下改为报错、拒绝这个名字，句子是 warning 那句加 A7 的第二行（10.1）【作者 2026-12-06 10:12:21 UTC「批准。块里的 lemma 也照此报错」】。
   - 声明这个 concept 的 theory 里，块里的 lemma 与 header 里用户写的假设同名：全名相撞，得到 Isabelle 自己的 `Duplicate fact declaration`，不另拟文案
     （作者 09:36 UTC「这个你最多给个警报」；这里全名相同，存不下去，所以连 warning 也轮不到）。
+  - 体内实例（`concept_instance (in C) x: …`）的名字照块里的 lemma 办，它的 fact 存在 `C.x`（10.1 A7 的标题本来就列了体内实例名）：
+    声明这个 concept 的 theory 里，`x` 是系统造的规则的名字时报 A7，在证明之前；与 header 里用户写的假设同名时，存 fact 时得到 Isabelle 自己的 `Duplicate fact declaration`。
+    别的 theory 里同名的，与 lemma 一样：flex mode 给那句 warning，strict mode 报错【作者 2026-12-06 10:00:33 UTC：「这个很好，且在 strict mode 下要报错拒绝此命名」】。
+  - 不是 family 成员的实例（体内的与 concept 外的都算），用户写的名字是某个 concept 的名字时一律拒绝，在证明之前报错（10.1），不管两者有没有关系，宿主 concept 自己的名字也算
+    【作者 2026-12-06 10:00:33 UTC「我的建议是 "concept_instance (in comm_group) group" 这种实例名跟 concept name 相同的应该被拒绝」；
+    10:06 UTC「你就直接说出来"你不能把 an instance 命名成另一个 concept 的名字"就行了，不用管这些情况，哪怕 monoid 跟 comm_group 一点关系都没有也不准」；
+    10:12:21 UTC 文案「批准」，并问「但这个仅针对于非 family 对吗？」，concept A1 答：是】。
+    family 的成员不查：用户写的是 family 的名字（`concept_instance int: …`），成员的名字 `int.group` 由系统用 family 与 concept 拼成。
+    family 自己的名字是某个 concept 的名字时，`concept_family` 同样拒绝（`check_family_name`，10.1）【作者 2026-12-06 约 10:46 UTC「好的，赞同」】。
+    所以上面 A7 与 warning 两条，对实例只剩不是 concept 名的那些名字：类型是 concept 的字段的规则（`ordered_group.ord`）、`equality`、header 里用户写的假设名。
   - 别的 theory 里的块里，lemma 与另一个 theory 的块里证的 lemma 同名：这是查找链本来的用法（本 theory 的在前），不出声。
   - 拥有自己类型、有 major parent 的 concept 的块里定义或缩写一个与 major parent 同名的常量（`ordered_group` 的块里 `definition group`、`abbreviation group`、`fun group` 等凡经块的"定义常量"入口的）：
     它的全名就是视图常量 `ordered_group.group`，报错，10.1 的常量那一句【concept A1 照本条的规则定，2026-12-02】。
@@ -395,28 +410,34 @@ concept ('a, 'b) C = "'a Base"
     不拦的话，在另一个 theory 里重开的块里会悄悄接受，此后用户写的 `ring.monoid` 读成块里的那个常量（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1）。
     这一句原来管的是块里叫 `truncate` 的常量（作者 2026-11-23 09:57 UTC「赞同拦下 abbreviation truncate」）；系统的 `C.truncate` 没有了，块里叫 `truncate` 的常量不再拦。
     不拥有自己类型的 concept（如 `comm_group`）没有 major parent 的视图常量，它的块里照常可以。
+    concept 自己各个部件的常量同样拦、同一句：字段的 accessor（`monoid.carrier`）、带名字的 parent 的视图常量（`holder.part`）；
+    块里的定义与体内实例都拦。不拦的话，后面的 theory 里同名的常量悄悄遮住它，此后写着它的项意思都变了（concept C 实测：`(in holder) part: monoid …` 之后 `holder.part` 读成新实例的常量）
+    【作者 2026-12-06 约 12:27 UTC「同意拦下，批准沿用那句文案」】。
   - 实现：前两种报错在 `declare` 里、读完各项的类型之后查；lemma 的两种在块存 fact 的入口（`notes`）开头查；常量的在块的 `foundation` 与 `abbrev` 两个入口开头查。
+    实例与 family 的命令在 C 区，它们不经块的入口，所以包导出四道检查，都在证明之前调：
+    `check_constant: string -> binding -> Proof.context -> unit` 与 `check_fact_name: string -> binding -> Proof.context -> unit`（concept 名、用户写的 binding、宿主 concept 的块），
+    `check_instance_name: binding -> Proof.context -> unit`、`check_family_name: binding -> Proof.context -> unit`。
+    实例命令的 `read_spec` 对不是 family 成员的实例先调 `check_instance_name`，有宿主 concept 时再调 `check_constant` 与 `check_fact_name`；`concept_family` 调 `check_family_name`
+    【concept C 2026-12-06 查出、要，签名它同意】。包这一边与本节的改动一起提交，C 区的调用随它自己的提交。
+    `check_fact_name` 是块里那道检查的单个名字的版本（块的 `notes` 对每个 fact 调它）。
+    strict mode 的开关 `concept_strict_mode` 声明在包里（`Concept_Package.strict_mode`），B 区的 `Concept_Reasoner.extraction_strict` 就是它【concept B1 同意，2026-12-06】。
 
 **同名的 locale**（讨论 T3）【concept A1 定】
 - 声明 concept 时不为同名的 locale 发 warning（公共文件第 9 节留的那个问题）。不改 Isabelle 的源码，不 hide stock 的名字，不绑占位的 fact。
 - concept 有自己的名字空间（kind 是 `concept`）。`context C begin`、`(in C)` 的名字先在里面解析；认不得的名字原样放过，由 Isabelle 当 locale 去解析，所以既不是 concept 也不是 locale 的名字得到的仍是 `Undefined locale`。
-- 查找链上有哪些 concept：本 concept，然后是沿 parent 边（2.1）到得了的各个 concept，近的在前，一样近的按名字。
+- 查找链上有哪些 concept：本 concept，然后是沿 parent 边（2.1）到得了的各个 concept，**每个排在它所有祖先之前**：按到它最长的那条路分层，同一层按 header 的书写先后
+  （第一层是本 concept 的 header 的先后，往后是上一层的先后、再各自 header 的先后）。E 区要的正是"每个 concept 排在它所有祖先之前"（E 区导入计划 5.3"副本的登记"，作者 2026-12-02 的裁定：两条有名字的副本重名时短名归更具体的 concept）。
+  例：`comm_group2 = "'a group" + assumes cg: "comm_group \<S>"` 的链是 `comm_group, group, monoid`；`X = "'a cmon" + assumes s: "semigroup \<S>"`（`cmon` 经 `mon2` 到 `semigroup`）的链是 `cmon, mon2, semigroup`。
+  不按最短的路：那样 `X` 里直接写的 `semigroup` 会排到它的后代 `mon2` 前面；不按名字：那样声明它的 theory 的名字会决定次序【concept A1 定，2026-12-06 代码评审 R1-5】。
   parent 边在这里是 major parent（拥有类型的 concept 经它的视图，refinement 直接）与是 parent 边的 `assumes`（说 `\<S>` 自己的与套着 major 链视图的都算）；带 qualifier 的视图不算，谓词 `concept` 不算。
-  它不再从 `concept_entailment` 读：那张表现在只有同一个结构项上的 entailment（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名
-  【concept A1 定，2026-12-02；同一个类型之内与今天的次序相同】。
+  它不从 `concept_entailment` 读：那张表只有同一个结构项上的 entailment（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名【concept A1 定，2026-12-02】。
 - 查找链里放的是带 theory 名的完整前缀，不放裸的 qualifier。否则块里的短名会抓到 stock locale 的同名 fact（`monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）。
-- 别的 theory 里重开的块证的 lemma，全名带那个 theory 的名字（`T2.monoid.foo`）。所以链上每个 concept 放的是"存过它的 fact 的各个前缀"，由命令在存的时候记下；
-  先后是 ancestor 多的 theory 的在前，再按名字。不采用"一律挂在 concept 的全名下"：两个互不 import 的 theory 各证一条同名的 lemma 时，合并会报重复。
-  【2026-11-23 照代码评审 `review_concept_package_1` 的 K1、K2 与复审 `review_concept_package_2` 的 L1 改准，concept A1 定并已报作者（06:4x UTC）：
-  - 块自己的 concept 那一段里，**当前这个块的前缀恒在**，不等它存下第一条 fact：否则别的 theory 里第一次打开的块读不到自己刚证的 lemma（K1）。用户看不出差别，没有 fact 的前缀什么也解析不出。
-  - 前缀取自 target 给块里的 fact 起名用的那个 naming（theory 的 naming 加 concept 这一段），不是"theory 名接 concept 名"拼出来的：
-    theory 的 naming 多一段路径时（HOL 自己用的 `setup ‹Sign.mandatory_path "alg"›`），块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`（L1）。
-    所以一个 theory 在两种 naming 下都存过同一个 concept 的 fact 时记两个前缀；说"每个 theory 各一个"不准，是"存过 fact 的各个前缀"。
-  - "ancestor 多的在前"用的那个数在存前缀的时候一并记下（存它的 theory 有多少 ancestor），排序只读数据（K2）。】
-  【2026-11-23 第三次评审 `review_concept_package_3` 的 M1，concept A1 照裁判的建议定并已报作者（09:0x UTC）：
-  - 块自己的 concept 那一段里，**当前这个块的前缀不但恒在，而且恒在最前**，不参加"ancestor 多的在前、再按名字"的排序。
-    一个 theory 在两种 naming 下各存过同一个 concept 的 fact 时（上面 L1 的情形），按排序当前块的前缀可能排在同一个 theory 的另一个前缀之后，
-    块里刚证的 lemma 的短名会读到另一个前缀下的同名旧 lemma；放在最前就不会。】
+- 链上每个 concept 放的是"存过它的 fact 的各个前缀"，由命令在存的时候记下：别的 theory 里重开的块证的 lemma，全名带那个 theory 的名字（`T2.monoid.foo`）。
+  不采用"一律挂在 concept 的全名下"：两个互不 import 的 theory 各证一条同名的 lemma 时，合并会报重复。一个 concept 的各个前缀的先后：
+  - 当前这个块的前缀恒在、恒在最前，不等它存下第一条 fact（否则别的 theory 里第一次打开的块读不到自己刚证的 lemma；一个 theory 在两种 naming 下都存过时，也不会读到另一个前缀下的同名旧 lemma）；
+  - 其余的，存它的 theory 的 ancestor 多的在前（这个数在存前缀时一并记下），再按名字（互不 import 的 theory 之间没有别的先后）。
+  - 前缀取自 target 给块里的 fact 起名用的那个 naming（theory 的 naming 加 concept 这一段）：theory 的 naming 多一段路径时（`setup ‹Sign.mandatory_path "alg"›`），块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`。
+  【concept A1 定，2026-11-23，代码评审 `review_concept_package_1` 至 `_3` 的 K1、K2、L1、M1，已报作者】
 - 要知道的后果：
   - concept 叫 `order`、`ring`、`lattice`、`field` 时，`context order begin` 打开的是 concept 而不是 type class（class 也是 locale）；要 class 写 `context Orderings.order begin`。
   - concept 的 fact 盖住 stock 的同名 fact（如 `order.trans`）；concept 没有而 locale 有的带前缀的名字（`monoid.intro`、`monoid.left_neutral`）在 theory 层仍读成 locale 的定理。
@@ -428,22 +449,19 @@ concept ('a, 'b) C = "'a Base"
     这个功能我决定 fork 你的 session 去派你的 fork 去做」。它不归本会话做，由作者 fork 出的会话做；公共文件 11.5 里"在 TAT 里禁用整个 locale 系统"那一条与它有关。
 
 **块里的定理怎样存**（讨论 T4）
-- **方案已另写成文件 `CONCEPT_BLOCK_NOTES_PLAN.md`（2026-11-22 写，2026-11-23 03:29 UTC 评审通过）；本段与它不一致的地方以那份文件为准。**
-  `notes` 与 `declaration` 的细节以那份文件第 3 节、第 6 节为准；它要的四处 Isabelle 源码改动 2026-11-23 已在私有树里做了。
-  它定了本段留着没定的两处：不带 hyps 的定理原样存的做法（在"把假设暂时放到一边"的状态下调 stock 的导出，再抄回规则标签）；"第一条前提正是块的假设时先消掉"定为不做（那份文件第 11 节）。
-- 计划此前漏掉的一件：块里按名字拿到的是全局形式，所以 `lemmas bar = foo`、`declare foo [simp]` 交去存的定理已经带着前提，照 stock 的导出会再贴一遍，得到 `C ?S2 ⟹ C ?\<S> ⟹ …`。
-- 【作者 2026-11-22 10:57 UTC 同意动 Isabelle 的源码，设计交给 concept A1，方案要单独写一个文件、走评审：「赞同。我交给你去自主设计，但要把方案写到单独一个文件里走评审」。
-  那个文件是 `CONCEPT_BLOCK_NOTES_PLAN.md`；下面是讨论小组当时一致的做法，与那个文件不一致处以它为准】做法是 light_locale 用过的：`Local_Theory` 里加一个通用的标记"这条命令只是重新登记已有的定理"，
-  `lemmas` 与 `declare`（`specification.ML` 一处）、bundle（`bundle.ML` 两处）设它；带着这个标记来、又没有 hyps 的定理只把固定变量泛化、原样存，其余一律照 stock 导出。
-  另要 `generic_target.ML` 把 `thm_definition` 导出。它不随证明是否并行而变（stock 的那一支不看 hyps；带标记的命令交来的定理，hyps 一般不随并行而变），
-  只有一种例外：块里本地 `interpretation` 的定理再登记时（下面"块里别的操作"里 `interpretation` 一条）。
-  它改了 2.5"`lemmas`、`declare` 不包，规则照常带 `C ?S`"的字面意思：前提带且只带一次，本来不依赖块的定理不带（块里 `declare group.assoc [simp]` 登记的就是 `group.assoc` 本身）。
+- **方案在 `CONCEPT_BLOCK_NOTES_PLAN.md`**（2026-11-22 写，2026-11-23 03:29 UTC 评审通过；作者 2026-11-22 10:57 UTC 同意动 Isabelle 的源码：「赞同。我交给你去自主设计，但要把方案写到单独一个文件里走评审」）。
+  `notes` 与 `declaration` 的细节在那份文件第 3 节、第 6 节；它要的四处 Isabelle 源码改动在私有树里；"第一条前提正是块的假设时先消掉"定为不做（那份文件第 11 节）。
+- 块里按名字拿到的是全局形式，所以 `lemmas bar = foo`、`declare foo [simp]` 交去存的定理已经带着前提，照 stock 的导出会再贴一遍（`C ?S2 ⟹ C ?\<S> ⟹ …`）。
+  所以 `Local_Theory` 有一个通用的标记"这条命令只是重新登记已有的定理"，`lemmas`、`declare`、bundle 设它；带着它来的定理，没有 hyps、或只有块的假设一条 hyp 的，原样存（有那条 hyp 的先把它变回前提，再只把固定变量泛化），
+  其余照 stock 导出（规则在那份文件第 3 节第 3 步）。前提带且只带一次，本来不依赖块的定理不带（块里 `declare group.assoc [simp]` 登记的就是 `group.assoc` 本身）；
+  这改了 2.5"`lemmas`、`declare` 不包，规则照常带 `C ?S`"的字面意思。
 - 【concept A1 定】`notes` 交回给调用方的是本地形式，与 stock 相同。`Specification.theorem` 会拿交回的定理再记一次总名，`fun`、`inductive` 等包拿交回的定理接着算，交回全局形式两者都会坏。
 - 【concept A1 定】attribute 在块的上下文里（带查找链）用 `Attrib.partial_evaluation` 算一次。改写定理的那部分（`OF`、`of`、`rule_format`…）作用在证出来的本地陈述上、导出之前，
   所以 `lemma foo [OF bar]: "A ⟹ B"` 里 `OF` 填的是 `A`，与 locale 相同；声明性的那部分（`simp`、`intro`…）作用在存下的全局定理上，theory 一次、块的每一层各一次。
   声明性的 attribute 的参数（项、fact）照 declaration 的办法经 `block_morphism` 送到它作用的那一层：到 theory 时块里固定的 `\<S>` 成了 `?\<S>`，在块的各层仍是固定的 `\<S>`，与 locale target 用导出 morphism 变换 attribute 相同
-  【concept E 2026-12-05 读代码发现原先没有变换（例：extended_cong 的 `[cong "eqs \<S>"]` 存进 theory 时关系仍是 Free），concept A1 实测确认并修了；`Command_Test` 末节钉着；在副本 `noext_block_type/`，没有落地】。
-- 【concept A1 定】块里不再用本地名字把全局定理记一次：短名由查找链解析到 `C.foo`。2.3 与公共文件第 9 节说的"在块里再 note 一次"只留"让 attribute 在块里生效"这一半。
+  【concept E 2026-12-05 读代码发现原先没有变换（例：extended_cong 的 `[cong "eqs \<S>"]` 存进 theory 时关系仍是 Free）；已提交 `7a615fe`，`Command_Test` 末节钉着】。
+  header 假设上的 attribute 同样：参数在固定了 `\<S>` 的上下文里读，经导出 morphism 存进 theory，那里是 `?\<S>`，与定理一致【2026-12-06 代码评审 R3-2】。
+- 【concept A1 定】块里不用本地名字把全局定理记一次：短名由查找链解析到 `C.foo`。2.3 与公共文件第 9 节说的"在块里再 note 一次"只是"让 attribute 在块里生效"。
 - 【concept A1 定】嵌套的无名 `context fixes … assumes … begin` 里，按名字拿到的也是全局形式（那一层的假设成了前提）；`end` 之后相同。
   **初版不支持块里嵌套的无名 context**【已定，作者 2026-11-22 15:42 UTC：「我建议初版先不支持嵌套 context，这些设计请保留，之后再考虑激活」】：
   关于它的设计与实测保留在 `CONCEPT_BLOCK_NOTES_PLAN.md` 第 7 节，初版不激活。concept A1 的读法（等作者纠正）：指块里再写的任何无名 `context … begin`；代码里不检查、不报错，文档里写明不支持。
@@ -453,23 +471,27 @@ concept ('a, 'b) C = "'a Base"
   块里 `named_theorems`、`attribute_setup`、`method_setup` 起的短名只在定义的块里认，之后写 `C.foo`【作者同一条：「可接受」】；
   `inductive_cases`、`inductive_simps` 在块里不能用，记作初版的已知限制【作者 16:01 UTC：「记一下吧，之后可以考虑修复以支持 concept」】。
   bundle 的名字同样只在定义的块里按短名认，别处写 `C.b`【作者 16:16 UTC：「赞同同样接受，不另做处理」】。
-- **块里按名字取到的仍是全局形式，短名长名都一样**（2.3，没有变）。作者 2026-11-22 13:01 UTC 提过"写短名时自动消掉开头的 concept 前提"，14:42 UTC 给那个 attribute 起名 `in_concept`；
-  `CONCEPT_BLOCK_NOTES_PLAN.md` 的第二轮评审指出它的几个后果（按短名删除声明落空、印的名字与取到的定理对不上、要在 Pure 取定理处接钩子）之后，他撤回了：
-  16:06 UTC「我建议取消 in_concept 改为 `of_concept _`」，16:08 UTC「我提议取消短名自动 of_concept 而是要求用户手写 of_concept / 短名还是走 global form」。
-  所以要本地形式时用户手写 `foo[of_concept _]`（E 区的 attribute，`_` 指块自己的结构）；同一条里他另定 xOF 填 concept 前提时也做 case 分解，与 `of_concept` 一致（归 `rule_attributes.ML`）。
-  【2026-11-23 16:14 至 16:23 UTC，作者在 concept B 的会话里（原话 concept A1 在它的转录里核过）：assumption destruction 一个名字都不绑，统一走 `[of_concept]`；`concept_implications` 没有了；实例上下文里的短名也不绑；
-  他重申 xOF 与 `of_concept` 完全一样，并提议 `of_concept` 的参数由一条 fact 改成一个 concept fact 的项、自动用 `concept_fact` 证
-  （归 E 区；作者 2026-11-23 16:30 UTC 对 concept E 确认了：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」，细节在 E 区文件）。这些归 B、C、E 三区的文件。
-  落在 `rule_attributes.ML`（还没有写进 `contrib/concept`）上的约定，concept A1 与 concept B、concept E 当天对过：
+- **块里按名字取到的仍是全局形式，短名长名都一样**（2.3）。要本地形式时用户手写 `foo[of_concept _]`（E 区的 attribute，`_` 指块自己的结构）
+  【作者 2026-11-22 16:06 UTC「我建议取消 in_concept 改为 `of_concept _`」，16:08 UTC「我提议取消短名自动 of_concept 而是要求用户手写 of_concept / 短名还是走 global form」】。
+  xOF 填 concept 前提时也做 case 分解，与 `of_concept` 一致；xOF 与 `of_concept` 完全一样（作者 2026-11-23 16:14 至 16:23 UTC）。
+  `of_concept` 的参数是一个 concept fact 的项：作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」
+  （细节在 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 与 E 区文件 5.3）。
+- **函数包的数据只在定义函数的块里可用，而且中间不能隔带 `(in …)` 的命令**（带 `(in …)` 的命令会让块从 theory 重建；`CONCEPT_BLOCK_NOTES_PLAN.md` 6.2）：
+  - `fun` 的自动终止性证明在定义函数的块里照常。
+  - **`termination` 必须写在定义函数的那个块里**（作者 2026-11-22 13:01 UTC：「可接受，termination 必须在同一个块里去做。」；
+    16:00 UTC：「可以假设 termination 总是在 function 之后，总是在一个块中」）；别处写属于不被支持的用法，不检查、不报错（实测：抛内部异常）。
+  - **`fun_cases` 离开定义函数的块对块里的每个函数都不能用**，不用 `\<S>` 的也是（实测）；用到 `\<S>` 的函数在定义的块里也不能用（stock 的 locale 同样）。
+    【作者 2026-11-23 02:21 UTC：「接受 fun_cases 的限制比我说的大」】
+- `declare [[…]]` 走的是 `notes`，对整个 theory 生效，块关了还在。
+- 接受并写进文档的一处：块里 `lemma foo` 证完时 Isar 印的是本地的陈述，`thm foo` 给的是全局形式（改它要动 Pure 的 `specification.ML`）。
+- 不做（2026-11-22 定，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 11 节）："待存的定理第一条前提正好是块的假设时，先把它消掉再导出"。
+  它管的只是两种少见的写法（用户自己把 `C \<S>` 写进陈述；`[OF …]` 里用全局形式），这两种各有不用它的写法；重开的块里的 `termination` 已定为不支持。
+
+**填 concept 前提的那一步**（xOF、`of_concept`、导入共用；`rule_attributes.ML` 还没有写进 `contrib/concept`）。concept A1 与 concept B、concept E 对过的约定：
   - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式，再做 case 分解）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
   - 那个函数由 E 区提供，收的是原规则与用来填的那条 concept fact，不是填完之后的定理；xOF 要留得出这两样。
-  - 那个函数先查登记表，有存着的副本时在这两种情形交回存着的那条，别的情形现做；所以 xOF 在"给的是 concept fact、填的是 concept 前提"时也可能取回存着的副本。
-    存着的原件不带前提时：交给它的 fact 的结构项是原件结构项的实例就交回原件（`int_mod 5` 对 `int_mod ?n`）。
-    存着的原件带一条前提时（体内实例、带条件的实例、视图）：只在交来的 fact 就是那一处自己的定理时（至多 schematic 变量改名：`group.sub.of_concept`、`ring.add`、`f.of_concept`）交回原件；否则从这个 fact 现做副本。
-    （2026-12-02 的写法是两个条件："结构项相同"并且"fact 还带着前提"。E 区导入计划的设计评审 2026-12-03 改成这一个：xOF 与 `of_concept` 给的是同一条定理，选哪一条只能看交来的定理；"还带着前提"分不清搜索留下的条件与用户自己写的前提。）
-    例：用户的 `s: group (group.sub G K)` 写 `r[xOF s]` 是从 `s` 现做 `G K` 上的副本；`r[xOF group.sub.of_concept]` 交回声明时的原件。
-    这条细则归 E 区定，以 E 区文件 5.3"`of_concept` 的细节"第 2 步为准；`of_concept` 与 xOF 共用这一个函数，函数由 E 区给
-    【concept E 定；作者 2026-12-02 11:00:22 UTC 对它的建议：「你的想法不错，交给你自决」，记在公共工作记录 `concept_plan_split_worklog_2026-11-19.md`；concept E 2026-12-02 告知 concept A1】。
+  - 那个函数先查登记表，有存着的副本时可能交回存着的那条，别的情形现做；什么时候交回存着的，归 E 区定，在 E 区文件 5.3"`of_concept` 的细节"第 2 步
+    【concept E 定；作者 2026-12-02 11:00:22 UTC 对它的建议：「你的想法不错，交给你自决」】。
   - 填前提那一步是匹配并沿 parent 边换谓词（规则的第一条 concept 前提可以是 `concept (group.sub ?G ?H)`），不是只代入一个结构变量。
     同一个类型里沿 `concept_entailment`；跨类型时，结构项外面那串视图由类型那一层的函数给，谓词沿登记在视图上的规则走（设计 2.3 讲 xOF 的一条；类型层计划第 5 节）。
     填 `concept (…)` 前提时用 `concept (V t) ≡ concept t` 把结构项头上的 major 链视图全部去掉，再不改写地匹配；
@@ -481,7 +503,7 @@ concept ('a, 'b) C = "'a Base"
     并同时改 `CONCEPT_PLAN_INDEX.md` 第 9 节与 11.5 记的形状。
     Minilang 的那份 xOF 看不到 session `Concept`，所以填每条 concept 前提那一步也要经 Pure `concept.ML` 的一个入口，与上面的新参数一起改、一起通知
     （concept A1 与 concept E 商定；作者 2026-12-05：实现上的事两边自决）：另一个 Pure `Hooks` 实例 `Concept.Fill_Premise`，
-    arg 是 `{context, rule, fact, i}`（i 是要填的那条 concept 前提的序号），state 是定理；xOF 以规则本身为初始 state，用 `invoke_until_success` 调它，
+    arg 是 `{context, rule, fact, i, pos}`（i 是要填的那条 concept 前提的序号，pos 是用户写那条 fact 的地方，给报错的 `⌂`），state 是定理；xOF 以规则本身为初始 state，用 `invoke_until_success` 调它，
     fallback 照 `OF` 原样填（没有登记、或登记的函数交回原样时走它，报错也照它的）。session `Concept` 在它上面登记的函数调 `Concept_Package.fill_concept_premise`，填得出就 `raise Success`。
     填不上时谁报错（concept A1 与 concept E 商定，2026-12-05）：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
     登记的函数报 A 区的那一句（文案在 10.1）；其余情形照 `OF`。
@@ -493,35 +515,24 @@ concept ('a, 'b) C = "'a Base"
     两句都由包里导出的函数报，钩子上的函数与 `of_concept` 都调它，文案只有一处：
     `Concept_Package.refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`（上下文、是不是 `of_concept` 的说法、fact 写在哪里、前提的序号、规则、fact），
     该报时报错，不该报时什么都不做，调用方在填的那一步交回 `NONE` 之后调它；`Concept_Package.no_concept_premise: Proof.context -> thm -> 'a` 报没有 concept 前提的那一句。
-    `refuse_fill` 里"不是后代"的判断比字面窄一点：fact 的 concept 沿 parent 边（`parent_chain`：major parent，以及 header 里对 major 链视图的假设）到得了前提的 concept 时不报。
+    `refuse_fill` 里"不是后代"的判断比字面窄一点：fact 的 concept 沿 parent 边（查找链用的那种，上面"查找链上有哪些 concept"一条）到得了前提的 concept 时不报。
     到得了而仍填不上的是结构项对不上，那一句的原因对它是假的；带名字的 parent 不是 parent 边，所以照上面报。
-    `⌂` 要的位置是用户写那条 fact 或那个参数的地方：钩子的 arg 加 `pos: Position.T`（concept E 2026-12-06 同意，concept A1 做、连同通知 Minilang Upgrading）；`of_concept` 的位置由 E 区从 attribute 的参数取。
-    状态：已提交，`contrib/concept` `00ec74c`（2026-12-06，作者批准）；测试 `concept_A_prototype/e_iface/Interface_Test.thy`，代码评审 `concept_e_iface_and_texts_code_review_2026-12-06/`。
+    `⌂` 要的位置是用户写那条 fact 或那个参数的地方：xOF 的由钩子的 `pos` 给（concept E 2026-12-06 同意）；`of_concept` 的位置由 E 区从 attribute 的参数取。
+    状态：包里的三个函数已提交，`contrib/concept` `00ec74c`（2026-12-06，作者批准；测试 `concept_A_prototype/e_iface/Interface_Test.thy`，代码评审 `concept_e_iface_and_texts_code_review_2026-12-06/`）。
+    Pure 的两个钩子（`Concept.Fill_Premise`，与 `Concept.Instantiation_Rewrite` 的新 arg）已商定、还没有做：concept A1 做，做时通知 Minilang Upgrading。
   - 填 concept 前提那一步（导入填第一条，xOF 填它填的每一条）归 concept A1：
     `Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的序号、规则、fact），放在 `concept_package.ML` 的 `by_steps` 旁边。
-    同一个类型里沿 parent 边换谓词用 `steps_along_parent_edges`、`steps_in_search`（item rules 第 2 步加的，`contrib/concept` `fdc864b`）加 `by_steps`，不另写一条走法；
+    同一个类型里沿 parent 边换谓词用 `steps_in_search`（item rules 第 2 步加的，`contrib/concept` `fdc864b`）加 `by_steps`，不另写一条走法；
     跨类型的视图用类型层的 `Concept_Type.under_views_to`（`views_to` 建在它上面），`concept (V t) ≡ concept t` 用 `Concept_Type.concept_at`（建在 `concept_below_views` 上）；
     规则的变量与填进去的那条定理的变量由 `Concept_Type.match_at` 分开。`by_steps` 会给 fact 的变量换编号，所以读出的项、变量的分开都取自真正填进去的那条定理。
-    concept E 照本节先写成 diff 交 concept A1（`concept_E_import/fill/fill_step.diff`）；代码评审（`concept_fill_step_code_review_2026-12-05/`）查出两个毛病，concept A1 照裁定重写、补测试（26 例），
-    已提交，`contrib/concept` `00ec74c`（2026-12-06，与 E 要的接口一起）。导入自己在 session `Concept` 里，直接调这一步。】
-- **函数包的数据只在定义函数的块里可用，而且中间不能隔带 `(in …)` 的命令**（带 `(in …)` 的命令会让块从 theory 重建；`CONCEPT_BLOCK_NOTES_PLAN.md` 6.2）：
-  - `fun` 的自动终止性证明在定义函数的块里照常。
-  - **`termination` 必须写在定义函数的那个块里**（作者 2026-11-22 13:01 UTC：「可接受，termination 必须在同一个块里去做。」；
-    16:00 UTC：「可以假设 termination 总是在 function 之后，总是在一个块中」）；别处写属于不被支持的用法，不检查、不报错（实测：抛内部异常）。
-    本段原来写的"在重开的块里 `termination` 要点名函数"实测不成立。
-  - **`fun_cases` 离开定义函数的块对块里的每个函数都不能用**，不用 `\<S>` 的也是（实测）；用到 `\<S>` 的函数在定义的块里也不能用（stock 的 locale 同样）。
-    【作者 2026-11-23 02:21 UTC：「接受 fun_cases 的限制比我说的大」】
-- `declare [[…]]` 走的是 `notes`，对整个 theory 生效，块关了还在。
-- 接受并写进文档的一处：块里 `lemma foo` 证完时 Isar 印的是本地的陈述，`thm foo` 给的是全局形式（改它要动 Pure 的 `specification.ML`）。
-- 不做（2026-11-22 定，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 11 节；此前写的是"没定、留给原型试的"）："待存的定理第一条前提正好是块的假设时，先把它消掉再导出"。
-  它管的只是两种少见的写法（用户自己把 `C \<S>` 写进陈述；`[OF …]` 里用全局形式），这两种各有不用它的写法；重开的块里的 `termination` 已定为不支持。
+    代码评审 `concept_fill_step_code_review_2026-12-05/`；已提交 `00ec74c`。导入自己在 session `Concept` 里，直接调这一步。
 
-**target 自己的 `define` 与 `abbrev`**（2026-11-23）【concept A1 定；实测，`concept_A_prototype/command_dev/build17.log`；还没有送评审】
+**target 自己的 `define` 与 `abbrev`**（2026-11-23）【concept A1 定；实测，`concept_A_prototype/command_dev/build17.log`；2026-12-06 代码评审核过：复用 stock，只省 stock theory target 的那两件】
 - 做法：复用 stock 的 `Generic_Target.define` 与 `Generic_Target.abbrev`，只换其中"在 theory 里落地"的那一步：
   定义走 `Generic_Target.background_foundation`，abbreviation 走 `Sign.add_abbrev`（用用户写的 print mode）；
   stock 的 theory target 接着做的两件不做：给块的各层加短名的缩写，给 theory 声明 mixfix。新常量的参数照 stock 的规则（算参数的就是 stock 的那段代码）。
-- 与公共文件第 9 节"`define`"一条的关系：那里定的是"不留本地绑定"，理由是 stock 把新名字绑成本地的固定变量、会抢在名字类条目之前被解析。
-  查下来那个本地的名字只活到这条命令结束：每条命令结束时工作 context 被复位（读源码，`Target_Context.switch_named_cmd` 交回的收尾函数是 `Local_Theory.reset`）。
+- 与公共文件第 9 节"`define`"一条的关系：那里关心的是 stock 把新名字绑成本地的固定变量、会抢在名字类条目之前被解析。
+  那个本地的名字只活到这条命令结束：每条命令结束时工作 context 被复位（读源码，`Target_Context.switch_named_cmd` 交回的收尾函数是 `Local_Theory.reset`）。
   所以不必为了去掉它而重写 `define`；已定的性质"声明块与重开的块行为相同"成立。
   实测：`definition dbl …` 之后，同一个块里与重开的块里 `dbl` 都读成一个没有固定的自由变量，`pointed.dbl \<S>` 读得到；`abbreviation sq` 同样。
   同一条命令之内（如 `function` 交给用户证的目标里）新名字是本地变量，这与 stock 的每一种 target 相同，各个包也只在这种形状下被用过。
@@ -530,19 +541,13 @@ concept ('a, 'b) C = "'a Base"
   - 是不是 concealed 按常量在名字空间里的登记判：函数包是用 context 的命名把内部常量设成 concealed 的，binding 上看不出来（读源码，`function_core.ML`）。
   - 实测交来的：`definition dbl`、`definition two`（带着 mixfix）、`abbreviation sq`；`fun pw` 交来 `pw_sumC`、`pw_dom`、`pw`（`pw_graph`、`pw_rel` 是 concealed 的，不交）；`inductive ev` 交来 `ev`。
     这与公共文件第 9 节里作者看过的那份清单（`fun` 带来 `pow_dom`、`pow_sumC`）一致。
-- mixfix 不在 theory 里声明，只交给钩子；没有人挂在钩子上时它不起作用（上面"mixfix 写在块里的 `definition`、`abbreviation` 上"一条）。
+- mixfix 不在 theory 里声明，只交给钩子；没有人挂在钩子上时它不起作用（下面"块里别的操作"里"mixfix 写在块里的 `definition`、`abbreviation` 上"一条）。
 - 没有人挂在钩子上时，块里定义的常量只能写长名 `C.d \<S>`。`termination` 因此写成 `termination "C.f \<S>"`（实测通过）；
   `CONCEPT_BLOCK_NOTES_PLAN.md` 的探针里 `termination q1` 能写短名，是因为探针用的是 stock theory target 的 `define`，它给块加了缩写。
 - 实测通过的（真正的 `concept` 块里）：`definition`、带 mixfix 的 `definition`、`abbreviation`、`fun`、`function` 连同 `termination`、`inductive`，以及用到 `pw.simps` 的一条 lemma。
-- **还缺的一块，不在 concept 这棵树里**：2.5 定的"`definition` 等九个入口包在 `global_form` 里跑"与那个开关还没有做（读源码：私有树里除 `local_theory.ML` 自己之外没有一处调 `global_form`；
-  `global_form` 这个 feature 的第 2 版只提供了函数本身）。所以现在块里 `definition dbl` 得到的 `dbl_def` 带着前提 `C ?\<S>`（实测：`pointed ?\<S> ⟹ pointed.dbl ?\<S> ?x = …`）。
-  那是 `global_form` 那个 feature 里的改动，由谁做要作者定。
-- 【2026-11-23 12:4x UTC：上一条说的那一块到位了，以下取代它】
-  - 开关与六个入口在 `global_form` 的树里做了（它的提交 `5a9a011`；2.5"2026-11-23 实现时的改动"）。它经 base 的链到 concept 的树：
-    作者 11:46 UTC 下令把 `generic_mksimps` 的 base 从 `dot_syntax` 换成 `global_form`（`dot_syntax` 在 Isabelle2026 上还没有自己的提交），
-    `generic_mksimps` 的树合并了它（`d7a6103`），concept 的树再合并 `generic_mksimps`（作者 11:20 UTC 许可；合并提交 `59cf128`）。
-    下一条那一行代码在 `contrib/concept` 的 `336d26f`，代码评审 `wf_e9d5e119-699` 通过。
-  - **concept 的 target 在 `setup` 里把开关打开**：`Config.put Local_Theory.global_form_enabled true`，设在 target 自己的上下文里，所以块的每一层、重开的块都有它。
+- **2.5 的 `global_form`**：开关与 2.5 定的入口里的六个在 `global_form` 的树里（它的提交 `5a9a011`），经 base 的链到 concept 的树
+  （作者 2026-11-23 11:46 UTC 下令把 `generic_mksimps` 的 base 换成 `global_form`，11:20 UTC 许可 concept 的树合并 `generic_mksimps`）；哪些入口做了、`record` 等 localized_record，见 2.5。
+  - **concept 的 target 在 `setup` 里把开关打开**（`contrib/concept` `336d26f`）：`Config.put Local_Theory.global_form_enabled true`，设在 target 自己的上下文里，所以块的每一层、重开的块都有它。
     不设不行：合并之后 `Local_Theory.global_form_result` 只在开关开着时才把假设放到一边，而块存定理（`notes` 的 `export`）与 declaration 的 morphism 都靠它；
     不设时"重新声明的 fact 按原样存"那条路失效（实测：bundle 里装的不再是规则本身）。
   - 效果（实测，真正的 `concept` 块里）：`definition` 的定义定理不带块的前提（`pointed.dbl ?\<S> ?x = …`，`pointed.two = 2`）；
@@ -553,42 +558,27 @@ concept ('a, 'b) C = "'a Base"
 **块里别的操作**（讨论 T5，三个一致）【concept A1 定】
 - `abbreviation`：成为一个全局的 abbreviation 常量 `C.sq`，参数照 stock 的规则（右边用到的固定变量，块里就是 `\<S>`），用用户写的 print mode；块里不留本地的 abbreviation。
 - **块里对 stock locale 的 `interpretation` 照 stock**：到块结束为止的本地 interpretation，不用写代码，也不为它改 Isabelle 的源码
-  【已定，作者 2026-11-22 13:41 UTC：「允许，把上面这一处记成已知的例外」】。
-  - 经过：`CONCEPT_BLOCK_NOTES_PLAN.md` 的评审（N2）指出下面那条例外；作者 12:50 UTC 先定「concept context 内不准 interpretation」；
-    13:28 UTC 他问「如果我们允许在 concept 块中写 interpretation 会怎样呢？有什么问题呢？」，concept A1 实测后报了三条路（不准；允许并记作例外；允许并在登记时给定理补上块的假设），他取了第二条。
-    12:50 的决定与为它拟的三句报错都作废；下一条里两句报错的提示"Use interpretation instead …"保持原样。
+  【已定，作者 2026-11-22 13:41 UTC：「允许，把上面这一处记成已知的例外」；三条路里他取的是"允许并记作例外"】。
   - **已知的例外**（探针 `concept_A_prototype/block_interp_probe/`）：这样的 interpretation 若证明没有用到块的假设，它的定理再经 `lemmas`、`declare` 或 bundle 登记时，
     存成什么样子取决于 interpretation 的那条证明有没有并行跑：并行跑的存成带前提 `C ?\<S>` 的，没有并行跑的存成不带前提的。两种都是正确的定理。
     量过的是批量构建：默认设置下那条证明并行（带前提）；`parallel_proofs=0` 与单线程 `threads=1` 下不并行（不带前提）。打开 proof terms 时也不并行（读源码）。
     例：`interpretation n: loc id`，`lemmas t = n.f_twice` 存成 `mono ?\<S> ⟹ id (id ?x) = ?x` 或 `id (id ?x) = ?x`。
   - 不受影响的（实测，三种设置下相同）：证明用到块的假设的 interpretation，定理再登记后恰带一条前提；用 interpretation 的定理证出来的 lemma 恰带一条前提；块重开之后这些定理不在了。
-  - **哪一边不被支持**【已定，作者 2026-11-22 14:33 UTC，纠正 concept A1 对他 13:40 UTC「不能接受 parallel_proofs=0」一句的读法】：
+  - **哪一边不被支持**【已定，作者 2026-11-22 14:33 UTC】：
     「不能接受 parallel_proofs=0 指的是，我们必须允许用户开或者不开 parallel_proofs，必须支持。但不使用 G \<S> 的 interpretation 是不被支持的，只是代码里我们不做检查也不写报错」。
     所以：证明并行与不并行两种运行方式都必须支持；不被支持的是"证明不用块的假设的 interpretation"这种用法，代码里不检查、不报错。
-    concept A1 原来的读法（"concept 不支持在 `parallel_proofs=0` 下构建"）是错的，作废。
-    14:35 UTC 把 `Concept_Command_Dev` 与 `Concept_A_Test` 两套测试在 `-o parallel_proofs=0` 下各跑了一遍，都通过。
   - **要明确告诉用户**【作者 2026-11-22 13:42 UTC：「可以在某处明确告知用户，不利用 C \<S> 的 interpretation 会有问题，强烈不建议这么做」】：
     写进用户文档讲块的那一节（文档还没有）。不做运行时的 warning：并行证明的结果带着全部假设，从定理上看不出证明用没用到块的假设，
     而且块里的 `interpretation` 不经过 target，要拦就得加上面取消的那处源码改动。
-    文字（concept A1 14:36 UTC 报的一版，作者 14:42 UTC 批了：「> 告知用户的那段英文 / 好」；`C` 到时换成文档里例子的 concept 名）：
-    > Inside a concept block, an interpretation whose proof does not use the assumption of the block is not supported. It is neither checked nor reported.
-    > When a fact of such an interpretation is declared again by `lemmas`, `declare` or a bundle, the stored theorem has the premise `C ?S` if proofs run in parallel,
-    > and no such premise if they do not; a theory may then build under one setting of `parallel_proofs` and fail under the other.
-    > Write such an interpretation outside the block, or use `interpret` inside a proof.
-
-    上面这一版已被下面的定稿取代。`CONCEPT_BLOCK_NOTES_PLAN.md` 的第二轮评审（15:28 UTC 回来，M3）指出它按"构建设置"说不准确：
-    决定结果的是 interpretation 的那条证明有没有并行跑，而这在默认设置下也因前端而异（读源码，没有量）：多线程的批量构建里整条证明并行；
-    编辑器里只有直接接在目标后面的 `by` 并行，`apply … done` 不并行；经 Isa-REPL 执行的命令从不并行（AoA 走的是 REPL）。
-    concept A1 把这件事报给作者，作者 16:05 UTC：「交给你了，请你自决」。
-
-    **定稿**【concept A1 定，2026-11-22 16:06 UTC，照作者的委托；16:0x UTC 逐字报给了他】：
+    文字（`C` 到时换成文档里例子的 concept 名）【concept A1 定，2026-11-22 16:06 UTC，作者 16:05 UTC「交给你了，请你自决」；逐字报给了他】：
     > Inside a concept block, an interpretation whose proof does not use the assumption of the block is not supported. It is neither checked nor reported.
     > When a fact of such an interpretation is declared again by `lemmas`, `declare` or a bundle, the stored theorem may or may not get the premise `C ?S`,
     > depending on how the proof of the interpretation was run (for example, in parallel or not).
     > Write such an interpretation outside the block, or use `interpret` inside a proof; a lemma proved from its facts is not affected.
 
     取舍：什么不被支持，照作者 14:33 UTC 的原话（"不用块的假设的 interpretation"），没有采用评审建议的更宽的说法（"块里 interpretation 的定理一律不要再登记"）；
-    后果那一句不再提 `parallel_proofs` 这个设置，只说"取决于那条证明怎样跑的"，举"并行与否"为例（这一点量过，前端之间的差别没有量，所以不写进去）；
+    后果那一句不提 `parallel_proofs` 这个设置，只说"取决于那条证明怎样跑的"：决定结果的是那条证明有没有并行跑，而这在默认设置下也因前端而异
+    （读源码，没有量：批量构建里整条证明并行；编辑器里只有直接接在目标后面的 `by` 并行；经 Isa-REPL 执行的命令从不并行），举"并行与否"为例（这一点量过）；
     末尾加了量过的一句：用它的定理证出来的 lemma 不受影响。
   - 没有采用的第三条路（实测可行）：登记时给 interpretation 的每条定理补上 context 的全部假设作 hyps，两种构建就都存成带前提的；它要在 Isabelle 的源码里加一处扩展点。
 - 块里的 `global_interpretation` 与不带名字的 `sublocale` 报错（在它们的证明结束时报，与 stock 的 `Not possible in locale target` 同一个时刻）：
@@ -602,18 +592,22 @@ concept ('a, 'b) C = "'a Base"
 - 块里 `typedef` 做得出类型，但它存下的 `type_definition_w` 照 stock 的导出带着块的假设当前提，所以接着要原样的 `type_definition` 的包用不了：`setup_lifting type_definition_w` 报 "Unsupported type of a theorem. Only Quotient or type_definition are supported"
   【会话"Pure 加局部类型缩写" 2026-12-05 实测，在 concept A1 2026-12-03 的副本上；concept A1 没有重跑；还没有处理】。
 - mixfix 写在块里的 `definition`、`abbreviation` 上：交给 notation 那一层；它没加载时不起作用。
+- header 里字段的 mixfix 读了就丢、不起作用，写在里面的 `\<index>`、`(structure)` 现在也不报：照作者 2026-11-11 的决定，字段的 mixfix 只进 D 区的表（D 区文件 6.2），
+  集成 D 区时在类型层声明类型之前交给它（D 区文件 6.9 的 H1.7 (i)、H1.8 A-6）；它不经 `Declared`，也不进 `Concept_Type.Field`【2026-12-06 代码评审 R1-6，只补记】。
 
 **打印**（讨论 T6）
-- 【concept A1 定】target 的 `pretty` 照 `Locale.pretty_locale` 的版式印三行，后面留一个钩子给 D 区接符号列表：
-  `concept ordered_group` / `  fixes \<S> :: "'a ordered_group"` / `  assumes ordered_group_axiom: "ordered_group \<S>"`（2026-11-23 改名之前这一行印的是 `ordered_group_axioms`）。
+- 【concept A1 定】target 的 `pretty` 照 `Locale.pretty_locale` 的版式印三行（名字的引号是 stock `Attrib.pretty_binding` 加的，2026-11-22 12:12 UTC 报过作者）：
+  `concept ordered_group` / `  fixes \<S> :: "'a ordered_group"` / `  assumes "ordered_group_axiom": "ordered_group \<S>"`。
+  D 区的符号列表集成 D 区时在这里接，形状由 D 区定（D 区文件"打印符号列表"的落点）；现在没有这个钩子。
   `concept` 命令结束时、`context C begin` 时、`print_context` 时印它；`lemma (in C)` 不印。header 的假设不列在 `assumes` 下面，免得被读成块里的本地假设。
 - `concept` 命令结束时除这三行外还印新常量的清单【concept A1 定；作者 2026-11-22 10:57 UTC：「我交给你自主决定了」；讨论小组三个意见不一：不印、印常量清单、再加类型与 fact 名】。
-  措辞照 2.2 `concept_instance` 的那一句，每个常量一行、格式照 stock 的 `consts` 输出；只列用户写得出的名字，先谓词，再按 header 的先后列各项的常量：major parent 的视图（拥有类型的 concept 才有）、字段、带名字的 parent 的视图
-  【major parent 的视图列进来：concept A1 定，2026-12-02，这张清单是作者上面那句话交给它定的；`C.truncate`、`C.more` 两行随对象去掉】。
+  措辞照 2.2 `concept_instance` 的那一句，每个常量一行、格式照 stock 的 `consts` 输出；只列用户写得出的名字：先谓词，再 major parent 的视图与各个合成名（拥有类型的 concept 才有），再按 header 的先后列字段、带名字的 parent 的视图
+  【concept A1 定（这张清单是作者上面那句话交给它定的）：major parent 的视图 2026-12-02 列进来；合成名 2026-12-06 列进来（代码评审 R1-3），与拒绝同名常量的那道检查取自同一个函数 `Concept_Type.reserved_view_names`；合成名是缩写，类型照 `Consts.type_scheme` 印】。
   ```
   Defined the new constants
     ordered_group :: "'a ordered_group ⇒ bool"
     ordered_group.group :: "'a ordered_group ⇒ 'a group"
+    ordered_group.monoid :: "'a ordered_group ⇒ 'a monoid"
     ordered_group.ord :: "'a ordered_group ⇒ 'a order"
     ordered_group.norm :: "'a ordered_group ⇒ 'a ⇒ real"
   ```
@@ -621,17 +615,18 @@ concept ('a, 'b) C = "'a Base"
 - 按需打印一个 concept 的命令（`print_concept`）三个小组成员都认为该有，印什么意见不一；原型里先不做。
 
 **与别的会话约定的实现安排**（不是设计决定；2026-11-22 concept B、C、D 都同意，已报作者）
-- 原型阶段各会话各写各的文件，稳定后再照公共文件第 9 节合并。`concept_package.ML` 只放 `concept` 命令、每个 concept 的数据（谓词、定义式、各条规则、construction rule、`concept_entailment`）与命名 target。
+- 原型阶段各会话各写各的文件，稳定后再照公共文件第 9 节合并。`concept_package.ML` 放 `concept` 命令、每个 concept 的数据（谓词、定义式、各条规则、construction rule、`concept_entailment`）与命名 target；
+  后来加进来的：实例的 fact（4.1）、填 concept 前提的那一步（上面"填 concept 前提的那一步"）、`left_shows_instance`（`CONCEPT_BLOCK_NOTES_PLAN.md` 6.1）。
 - 它紧跟 `concept_type.ML` 加载；命令在几个时刻调 `Hooks` 的实例，别的会话的文件加载时往上登记，没加载时是恒等。
 - **命名 target 由一个 `block` record 做出，concept 的块与实例上下文共用**（实现层面，concept A1 定，2026-12-05 应 concept C 之请；照公共文件"A 区与 C 区的分界"第 1、2 点与实例上下文分册第 1 节"同一种命名 target"）。
   record 的各项：是谁的块（`whose`：某个 concept 的块，或某个实例的上下文，带它的名字）；名字的各段（`path`）；打印用的名字；固定的变量；假设与块的 fact；块自己的前缀之后的前缀链（`chain`）；`global_interpretation` 与 `sublocale` 的两句报错（整句）。
   记前缀用的键、`place`、打印的关键字、查不查 concept 的登记表，都由 `whose` 推出，不另给，所以写不出自相矛盾的 record（短复看 `concept_block_target_short_look_2026-12-05/short_look.md` 第 2 条）。块自己的前缀（本 theory 里的那一个，再是记在它名下的）由 target 放在最前面。
   假设与块的 fact 两种：concept 的块照原样，把 `C_axiom` 当 statement 的 fact 假设进来、拆开；实例上下文给一条规则，至多一个前提：有前提时把前提当假设、不拆，规则的结论当块的 fact 记下、拆开；先 declare 规则的命题，没有参数的实例的类型变量因此在上下文里固定。每个块都有它的 fact。
-  另导出 `parent_chain`（沿 parent 边到达的 concept，近的在前）与 `recorded_prefixes`（记在某个 concept 或实例名下的前缀），实例上下文的前缀链要用；
+  另导出 `parent_chain`（沿 parent 边到达的 concept，每个排在它所有祖先之前，见上面"查找链上有哪些 concept"）与 `recorded_prefixes`（记在某个 concept 或实例名下的前缀），实例上下文的前缀链要用；
   以及唯一的写入处 `record_prefix`（在本 theory 的 naming 下按名字记一段路径的前缀）：concept 声明、块的 notes 都经它记，`concept_instance` 存实例的 fact 时也经它记（concept C 2026-12-05 查出原先实例声明时存的 fact 不记前缀，后来的 theory 里 `context group.sub` 的 `closed` 会解析成 `monoid.closed`）。
   测试：`Command_Errors_Test` 末两节钉 concept 块里两句报错与块打印出来的样子（在改之前的字节上也得同样几行）。
-  `registry` 为空时不查 fact 名与常量名、不调 `Defined`：实例上下文分册第 1 节"它写哪个 concept 的登记表一项，实例上下文的这一项是空的"由构造保证。concept 的块用它时行为不变（两个会话的测试输出与改之前相同）。
-  实例上下文那一份 record 由 concept C 在 `concept_instance.ML` 里做；它的关键字、名字与报错提示是用户可见文案，由 concept C 提、作者批。在副本 `concept_A_prototype/noext_block_type/`，没有落地。
+  只有 concept 的块（`whose` 是 `Concept_Block`）查 fact 名与常量名、调 `Defined`（`registered`）：实例上下文分册第 1 节"实例上下文不写 concept 的登记表"由构造保证。
+  实例上下文那一份 record 由 concept C 在 `concept_instance.ML` 里做；它的关键字、名字与报错提示是用户可见文案，由 concept C 提、作者批。已提交：`7a615fe`（record 与 target），实例一侧 concept C 的 `e755358`。
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 252–350 行 -->
 
 ---
@@ -950,7 +945,8 @@ header 的字段名与带名字的项的名字照本条查，三行的那句照�
 
 **A 区的报错文案【已定，作者 2026-11-16，逐字】**。引号里的名字、项、类型填实际的；`⌂` 同上。
 
-**语法错误一律报 "Bad syntax"，并给出正确写法的例子**（作者「我建议类似这种情况直接统一报错：Bad Syntax, 然后把正确的语法实例给出来」；首句措辞作者定；例子里一律印真实的条件，作者「必须的」；末尾提示保留，作者「留吧，挺好的」）。实现：在命令的解析器外面包一层，解析失败时换成这段文字，`⌂` 指向解析失败的那个词。`where` 跟在不带名字的 parent 后面、无名的 `if` 子句、无名的 header `assumes` 都由语法拦下，归这一句（作者「A2、A10、A13 都并进 "Bad syntax"」）。**2026-11-17 加两种**（A 区评审 A9.1，作者「A9.1 赞同你的建议」）：带名字但类型不是 concept 的项（字段）后面跟了 `where`；带 qualifier 的 parent 后面跟了 mixfix。这两种要读完类型才看得出是字段还是 parent，所以不是解析器拦下的，而是读完类型后由命令报同一句，`⌂` 指向那个 `where` 或那个 mixfix（位置是我定的实现细节）。parent 不接受 mixfix，要符号就在体内用 `notation`（2.1）。
+**语法错误一律报 "Bad syntax"，并给出正确写法的例子**（作者「我建议类似这种情况直接统一报错：Bad Syntax, 然后把正确的语法实例给出来」；首句措辞作者定；例子里一律印真实的条件，作者「必须的」；末尾提示保留，作者「留吧，挺好的」）。实现：在命令的解析器外面包一层，解析失败时换成这段文字；`⌂` 指向读不下去的那个最小结构的第一个词，或能读的部分结束之后的那个词
+（例：无名的 `assumes "x = x"` 指向那个命题；位置由测试按行号钉着；理由在 2.6"语法"末条；2026-12-06 代码评审 R2-1）。`where` 跟在不带名字的 parent 后面、无名的 `if` 子句、无名的 header `assumes` 都由语法拦下，归这一句（作者「A2、A10、A13 都并进 "Bad syntax"」）。**2026-11-17 加两种**（A 区评审 A9.1，作者「A9.1 赞同你的建议」）：带名字但类型不是 concept 的项（字段）后面跟了 `where`；带 qualifier 的 parent 后面跟了 mixfix。这两种要读完类型才看得出是字段还是 parent，所以不是解析器拦下的，而是读完类型后由命令报同一句，`⌂` 指向那个 `where` 或那个 mixfix（位置是我定的实现细节）。parent 不接受 mixfix，要符号就在体内用 `notation`（2.1）。
 
 **2026-11-23 放宽"一律"**【已定，作者 08:18 UTC「按你建议来」，答的是 concept A1 报的代码评审 `review_concept_package_1` 的 K5，裁判与 concept A1 的建议相同】：
 - 报 `Bad syntax` 的是 concept 命令自己的语法出的错：`=`、项与项之间的 `+`、名字后面的 `:` 与 `::`、`where` 与它的各条、`assumes` 与 `and`、假设的名字等。
@@ -1123,6 +1119,7 @@ The constant name "group" is already bound to the constant ordered_group.group
 - 句子是作者 2026-11-23 09:57 UTC 为块里叫 `truncate` 的常量定的：「"The constant name "truncate" is already bound to the constant monoid.truncate." 就够了」，同一条消息「赞同拦下 abbreviation truncate」。行末不带句号。
   `C.truncate` 没有了；这一句现在用在 major parent 的视图常量上，句子不变，换的是名字【concept A1 拟，2026-12-02；一句批过的话用到新的情形上；已批，作者 2026-12-03 对 concept A1："> 两句还没批、但代码已经在印的 ／ 都批准"】。
   也用在合成名上（`ring` 的块里 `definition monoid`：`The constant name "monoid" is already bound to the constant ring.monoid`）【作者 2026-12-06「批准」】。
+  也用在 concept 自己的字段与带名字的 parent 上（后面的 theory 里 `holder` 的块里 `definition part`、`(in holder) part: …`：`… already bound to the constant holder.part`）【作者 2026-12-06 约 12:27 UTC「同意拦下，批准沿用那句文案」】。
 - 理由：这是一次真的重名（`ordered_group` 的块里 `definition group` 的全名就是 `ordered_group.group`），不是保留字段名那一种；不处理的话用户看到的是 Isabelle 内部的重复声明报错。
   别的 theory 里重开的块里同样报（那里全名不撞，不报的话会被接受，此后 `group` 在块里指谁就乱了）。
 - 不拥有自己类型的 concept（如 `comm_group`）没有 major parent 的视图常量，块里可以照常定义与 major parent 同名的东西。块里叫 `truncate` 的常量不再拦。
@@ -1137,7 +1134,7 @@ Please use a different name
 
 （例子里那条 fact 的项是 `ordered_group ?S ⟹ group (ordered_group.group ?S)`；major parent 的视图印不印出来照 D 区的打印规则，设计 5.4。）
 
-A7 管到哪里【2026-11-23，随 2.6"名字相撞时怎么办"写准】：header 的假设名、声明这个 concept 的 theory 里块里的 lemma 名，与系统造的规则
+A7 管到哪里【2026-11-23，随 2.6"名字相撞时怎么办"写准】：header 的假设名、声明这个 concept 的 theory 里块里的 lemma 名与体内实例名，与系统造的规则
 （第一个 parent 的规则、类型是 concept 的字段的规则、`C.equality`）全名相同时报这一句。别的 theory 里的块里的同名 lemma 不报这一句，报下面的 warning。
 
 **名字相撞的另外三句**【已定，作者 2026-11-23，逐字；规则在 2.6"名字相撞时怎么办"】
@@ -1178,6 +1175,28 @@ The theorem name "group"⌂ hides the existing fact ordered_group.group⌂
 
 - 第一个 `⌂` 指向新 lemma 的名字，第二个指向被遮住的那条 fact 声明的地方。
 - 作者 09:36 UTC：「且记一下：TAT 也要报警」，记在 `CONCEPT_TAT_NOTES.md` 末尾。
+- 别的 theory 里的体内实例名同样用这一句【作者 2026-12-06 10:00:33 UTC「这个很好」】。
+
+strict mode 下，同一种情形（块里的 lemma 与体内实例）报错、拒绝这个名字【作者 2026-12-06 10:12:21 UTC「批准。块里的 lemma 也照此报错」】：
+
+```
+The theorem name "ord"⌂ hides the existing fact ordered_group.ord⌂
+Please use a different name
+```
+
+不是 family 成员的实例，用户写的名字是某个 concept 的名字（体内的与 concept 外的都算，与宿主有没有关系都不管；规则在 2.6"名字相撞时怎么办"）
+【作者 2026-12-06 10:12:21 UTC「批准」；句子照他 10:06 UTC 的「你不能把 an instance 命名成另一个 concept 的名字」】：
+
+```
+You cannot name an instance as "monoid"⌂ as it is the name of a concept
+```
+
+family 的名字是某个 concept 的名字（C 区的 `concept_family` 调包里的 `check_family_name`）【作者 2026-12-06 约 10:46 UTC「好的，赞同」，concept A1 的建议：
+有 concept `ring` 时 `concept_family ring` 的成员 `ring.monoid` 与拥有类型的 `ring` 的视图常量 `ring.monoid` 同名，与实例名那条是同一种毛病】：
+
+```
+You cannot name a family as "ring"⌂ as it is the name of a concept
+```
 
 假设重名（A11，作者「name "closed" has already been used in another assumption: <expression>」的改写；实例的 `if` 子句与 header 的 `assumes` 共用；第二个 `⌂` 指向先用了这个名字的那一条，糖 `G : 'a group` 生成的情形由此自然说明）：
 
@@ -1187,6 +1206,33 @@ The name "closed"⌂ is already used by another assumption⌂: "⋀x y. x ∈ H 
 
 ```
 The name "G"⌂ is already used by another assumption⌂: "group G"
+```
+
+先用了这个名字的那一条在一个名字下写了几个命题时，照书写先后用逗号隔开（`assumes a: "x = x" "y = y" and a: "z = z"`）
+【作者 2026-12-06 10:12:21 UTC 在两种印法里选「(b)」；另一种是照 header 里的样子用空格排开】：
+
+```
+The name "a"⌂ is already used by another assumption⌂: "x = x", "y = y"
+```
+
+header 的假设读不下去时的三句【concept A1 定：作者 2026-11-22 08:36 UTC 把命令层的设计、连同实现中新冒出来的用户可见文字交给它（2.6 开头）；讨论 T2；10:19 UTC 逐字报给作者；2026-12-06 代码评审核过】。
+假设里写了正在声明的 concept 自己的名字（否则它会被悄悄封闭成一个变量；句式照上面"用了正在声明的这个视图自己的名字"那一句）：
+
+```
+The assumption "a"⌂ uses "ordered_group" itself, which is a circular reference
+```
+
+类型推断留下了不是类型参数的类型变量（`fin: "finite UNIV"`）；后半句由 `Undetermined_Types.message` 给出，几个项时是 `needs type annotations on the terms …`；`⌂` 指假设的名字。
+用户明写的类型变量不用这一句，用类型层 3.11 第 3 句 `Extra type variable 'b in concept "foo": every type variable must be a type parameter of the concept`：
+
+```
+The assumption "fin"⌂ needs a type annotation on the term "UNIV"
+```
+
+写不成 HOL 公式的命题（如 `PROP P`、`OFCLASS(…)`）：
+
+```
+The assumption "a"⌂ is not a formula of HOL: "PROP P"
 ```
 
 `interpret`、`interpretation`、`global_interpretation`、`sublocale` 以 concept 为目标（A12）：**这句文案删去**【作者 2026-11-17「确认删掉 A12」】。concept 不注册成 locale（第 9 节），这些命令按名字找 locale 时找不到，得到 stock 的 `Undefined locale: "ordered_group"`，这句话本身是准确的；不为一句报错去碰 `Locale`。（2026-11-18 更正：只在没有同名的可见 locale 时如此，`monoid`、`group` 等与 Main 的 locale 同名，见第 9 节"作者确认的后果"一条。）

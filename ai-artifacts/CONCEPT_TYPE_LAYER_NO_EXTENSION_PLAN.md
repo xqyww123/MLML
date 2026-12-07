@@ -207,6 +207,10 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 **从 `others = t` 或 `= t` 认出的来源**【作者 2026-11-22 12:40「赞同 others = 项 也由类型层认出来源」、16:12「建议不认那个项是来源」；规则在 `CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项，本文件不重抄】：
 实例在 major 链上没有别的来源（没有 `super`，在 family 里也没有接在成员上）、`others`（或 `= t`）至少补上了一个字段时，类型层找 major 链上最靠上的节点 Q，使 Q 及以下每个字段存下的值都与在 `t` 上读出的相同（比较用 C 区 5.4 的那个函数），
 把 `t` 在 Q 上的部分记作 Q 上的来源；`t` 是后代类型时这一部分由第 5 节第 1 样套上视图。之后与 `super = t` 的来源相同。
+带 qualifier 的视图各自另认【作者 2026-12-06 13:31:46 UTC 对 concept C；规则在同一处"带 qualifier 的视图也从值上认来源"】：有 `super` 或 family 的来源时也认；
+`others` 补上了这个视图的叶子、没有来源盖住它（路径不空、是视图路径的前缀；整个结构的来源不算）、header 没把它的叶子写成定值、它的每个叶子存下的值都与在 `C.q t` 上同一路径读出的相同时，
+`C.q t` 是它的来源，与写了 `q = "C.q t"` 一样（`C` 声明这个视图；`t` 先由第 5 节第 1 样套上到 `C` 的类型的视图）。视图里面嵌套的视图不认。
+做法在 `define_instance` 的 `recognised_views`，与 major 链共用判断"全都相同"的 `all_agree`。已提交 `contrib/concept` `554a829`（2026-12-06，没推送；测试 `concept_A_prototype/viewsrc_test/`，concept C 的套件另有 `Core_Test_View_Source`）。
 
 ### 6.4 视图等于来源
 
@@ -229,7 +233,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 - **来源与实例同一个类型时**（带条件的 refinement 成员、refinement 的 concept 上的 `super = t`、`名字: "t"`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`，条件照同样的规矩。
   它不进 selector Simpset，simp 不用它，搜索也不沿它走【作者 2026-11-30 03:22:39、03:35:39 UTC】；`X` 的各个视图上的等式照上面在里面。
   做法：`source_equation` 对"一个 major 链的视图 `v` 作用在 `X` 上"给出 `v X = v s`，由 `X = s` 那一条做一次同余得到，条件与它相同（major 链的视图不改隐藏字段）；
-  外面再套的视图由 simp 自内向外用同余跟上，与别的路径一样，所以只处理一层。带 qualifier 的视图不在这一条里。
+  外面再套的视图由 simp 自内向外用同余跟上，与别的路径一样，所以只处理一层。带 qualifier 的视图不在这一条里：它们的来源由 6.3 末段从值上另认，等式不带条件。
   类型层经 `source_equation` 把它交给 C 区的命令（C 区计划 5.1 第 4 步只在一处用它）。
   写了 `名字: "t"` 的实例，C 区在阶段一之前要 `X = V t`（C 区计划 5.1 第 3 步），family 内外都由类型层的另一个入口给：family 之外它就是上面的 `X = s`；
   family 的成员写了时来源仍是所接的成员（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 2 项末条），字段那一半用定义时字段比较得到的定理（今天记录里的 `agreed`）在类型层里证出，那些定理不交出去（C 区计划 5.4）。
@@ -418,6 +422,14 @@ E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"
 - `with_pattern_values: string list -> Proof.context -> Proof.context`：只给导入那一遍用的入口；参数是要标记的 case 算子（每个类型实例一个）。
   它在那一遍的 context 上同时打开 `concept_pattern_values`、在一份 Proof_Data 里放下这些标记，selector simproc 在改写开始时读标记。
   用户的 simp 不经它：作者 2026-11-10 收窄的"含模式匹配 λ 的字段不给原形"（C 区文件 5.2）照旧管用户的 simp。这是方向，细节等 E 区第一版之后两边再定。
+又添一项，导入要跳过"别的结构给出的节点"上的行（E 区计划 5.3"副本怎样做"；concept E、concept C、concept A1 2026-12-06 商定由类型层一处给出，C 不另建表）：
+- `provided_nodes: theory -> string -> {views: string list, concept: string} list`：一个结构里由别的结构给出的节点，各带从结构到节点的视图常量（先作用的在头上）与拥有节点类型的 concept。
+  - 带 qualifier 的视图的常量：header 整个给出的节点，就是有 node equation 的那些，路径是 selector Simpset 给节点的名字（视图条目存的 `nodes`）。
+  - 实例的名字：定义取的那一句 `super` 子句（路径最短的那一句，命令留下了它）给出的节点，路径照子句写的。存下的来源为此多一个字段 `by_super`。
+  - 别的都不列：family 成员接着的节点、`others = t` 认出的节点、named 子句给的整个实例、视图整个由现成实例给出的、由 node equation 推出来的来源；没有自己常量的成员也没有。
+    多列会让导入丢行，少列只多出重复的副本。
+  - 短评审 `concept_provided_nodes_review_2026-12-06/`。它查出：照 E 起初说的"以列出的路径为前缀的行一律排除"，带自己视图的 refinement（`cring` 的 `cm`）上会丢行。
+    concept E 2026-12-06 答：那句是它说错了，与 E 区计划 5.3 原文不合；照原文，节点处只排除节点 concept 及其祖先的行，节点以下只排除节点 concept 声明的视图或实例上的行。不用作者定。
 
 另与 concept D 商定的一条约束（不是新添的函数）：类型层造的常量（字段的 accessor、视图，以及 D 区方案 `CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 的合成名，即一串 major 链的视图的合成名）
 一律在必选的 qualifier 之下，裸短名够不着（今天 `Sign.qualified_path true`）。

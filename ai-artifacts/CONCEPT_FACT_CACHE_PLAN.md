@@ -236,7 +236,7 @@
      理由与上面相同；内核里收进一个方案只有一个函数（`admit`），第一个方案与每个打平的方案都经它。
      作者批的是"第一个方案"的情形；这一步延伸是消条件的代码评审（Workflow `wf_793cd60b-214`）提的，concept A1 2026-11-28 在会话里向作者说明过，他没有反对。
    - 来由：消条件实现设计的评审（Workflow `wf_470075bd-aee`）指出的；读结果时消条件使这种情形变多（`CONCEPT_FACT_CONDITION_PLAN.md` 第 3 节）。
-   - 与第 4 条的关系：第 4 条（距离 0 也取"或"）还没有设计；它做的时候，"不留条件就停"这一个判断已经在内核里。
+   - 与第 4 条的关系：第 4 条（距离 0 也取"或"）做的时候（`cc6eb7e`），"不留条件就停"这一个判断已经在内核里，第一个解法不留条件时由它停下。
 
 ## 3. 一次调用之内证出的事实的表
 
@@ -1256,7 +1256,9 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
    子目标的前提（证明方法那里含 `using` 交进来的）；simplifier 的前提（solver 那里）；上下文里的 concept fact（有 mask 的，在 mask 成立处）。
    从不作来源的：`[concept_intro]` 规则；theory 里的 fact（如实例 `group int_add`）；查找表里的 fact；这次调用里搜索证出的 fact。
    所以库里添一条规则或一个实例不改变 instantiation；它只有一种影响：新规则让目标照原样就证得出时，不再实例化。
-   "上下文里的 concept fact"包括拆一条 fact 时得到的东西；拆的时候由实例的定理做出来、代替所陈述的 fact 进上下文的那一条（companion）也算在内，它不是 theory 里的 fact。
+   "上下文里的 concept fact"包括拆一条 fact 时得到的东西；拆的时候由实例的定理做出来的那一条（companion）也算在内，它不是 theory 里的 fact。
+   companion 只在 intro table 里代替所陈述的 fact；在上下文的 concept fact 里它站在所陈述的 fact 旁边，所陈述的那一条在补强之前就记下了
+   （一个 form 一种写法的修复之后如此，作者 2026-12-05 09:35:04 UTC「那就修吧」；concept B2 的复看 `concept_B_code_review_2026-12-06q/ruling.md` 第 6 节）。
 5. **次序**（heuristics）：子目标的前提，然后 simplifier 的前提，然后上下文里的 concept fact；同一来源里，经过的 parent 边与 view 少的在前；
    再按位置：子目标的前提从第一条起，simplifier 的前提照它的列表，上下文里的 concept fact 新的在前。
    目标的写法与它的 form 不同时：对每个候选，先照目标的写法试，再经目标的 form 试；所以来源排在最前，写法与 form 之分排在最后
@@ -1305,9 +1307,13 @@ concept B 的两个文件要照第 5 节改（推导的类型两处；几个函�
         修法（Opus 小组裁定 `ai-artifacts/concept_one_writing_per_form_2026-12-05/final.md` 第 3 节）：新结构的一行只给一个定理，键是（form，这一行给的定理）；记一条 fact 先记 form 那一行，写法与 form 不同再记写法那一行，所以写法总在它的 form 前面；
         拆解看到一条 concept fact 时，在决定拆还是跳过之前就记（`destruct_fact` 的 `leaf_of` 之后、`visit_fact` 第一行），`add_contextual` 只记 form；`registration` 的 `written` 字段和它的传递去掉，`context_facts` 给定理表。
         先前评审接受的偏离"新结构由 `add_contextual` 写"随之变成"由 `add_context_fact` 写，在拆解看到 concept fact 处和条目进入 contextual part 处调用"。
+        `put_premise`（simplifier 的 handler 在做 form 时、做 form 时拿着的前提）也照进来的样子记，与旧代码相同，与定稿 3.4 列的"simplifier 的 handler"一致；
+        与裁定 3.1 第 4 项"写法只在拆解看到处记"那句不同（concept B1 实现时保留，concept A1 2026-12-06 同意；今天没有读者读到这些行）。
         落地前实测 concept extraction 的时间（裁定第 7 节 M1，大多数 fact 被跳过的那条路上）；测试裁定第 7 节的 11 例。实现：concept B1（它的 `concept_reasoner.ML`、`concept_fact.ML`），排在闸与计数落地之后、写在那棵树上（两处都改 `put_strengthened` 和试放进表的那一步）。
         定稿 3.4、3.8 的文字已改：3.4 写进这个决定（新结构在哪些地方写入、先记 form 再记写法）；3.8 加一个例外：一条让 selector 化简的条件证得出来的规则或 instance，
         会改变已有 fact 的 form，新的 form 可能多给出一个值，排在已有的值后面【作者 2026-12-05 10:43:51 UTC 对 concept A1：「可以」】。
+        一行里的定理分两种【作者 2026-12-06 11:06:44、12:11:37、约 13:00 UTC 对 concept B1】：说过的（进过 assumption destruction 的 fact、它的一部分、或两者的 form；包交进来的 fact 也算）与拆解给出的；
+        `context_facts {stated}` 分开读，说过的在前（定稿 3.4 的来源 3、4）。已并入 `contrib/concept` `1a28c07`（concept B1，`ai-artifacts/concept_B_prototype/port/owpf/REPORT3.md`）。
     - `concept_package.ML`（concept A1；已写，`noext68.log`、`search67.log` 通过）：`along_parent_edges`（一条 concept fact 沿 parent 边给得出的各条 fact，连同走过的步；
       `given_along_parent_edges` 改建在它上面，结果不变）；`by_steps`（把一条定理沿这些步带过去）；
       `concepts_given`（一个 concept 的 fact 沿 parent 边给得出哪些 concept 的 fact；按 concept 取候选时用，不相干的 concept 的 fact 不花时间）。

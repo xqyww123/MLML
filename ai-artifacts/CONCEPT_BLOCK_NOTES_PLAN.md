@@ -351,32 +351,10 @@ signature 加一行：
 
 ### 6.1 `notes`
 
-就是第 3 节的六步。判定函数与导出那一步（`block_assumption` 给出块的假设 `C \<S>`，target 自己知道它）：
-
-```ML
-(*a theorem that re-declares a fact and depends on nothing but the assumption of the block, with
-  that assumption made a premise again: it has no hyps and is stored as it is.  NONE for every
-  other theorem, which takes the stock export*)
-fun redeclared lthy th =
-  if Local_Theory.redeclaring lthy then
-    let val A = block_assumption lthy; val hyps = Thm.chyps_of th in
-      if null hyps then SOME th
-      else if forall (fn h => h aconvc A) hyps then
-        SOME (th |> Thm.implies_intr A |> Rule_Cases.save th |> shift_consumes 1)
-      else NONE
-    end
-  else NONE;
-
-fun export (name_pos, th) lthy =
-  (case redeclared lthy th of
-    SOME th' =>
-      Local_Theory.global_form_result (Generic_Target.thm_definition (name_pos, th')) lthy
-      |>> (fn (_, global) =>
-        (Global_Theory.name_thm Global_Theory.unofficial2 name_pos th, Rule_Cases.save th' global))
-  | NONE => Generic_Target.thm_definition (name_pos, th) lthy);
-```
-
-`shift_consumes n` 给已有的 `consumes` 标签加 n，没有这个标签的不动。原样存的那一支交回的本地形式就是交来的 `th`，带上 stock 给本地形式的那种非正式名字（与探针一致）。
+就是第 3 节的六步。判定与导出在 `contrib/concept/concept_package.ML` 的 `redeclared` 与 `export`（这里不抄代码，免得抄的跟不上）：
+- `redeclared`：带着"只是重新登记"的标记来的定理，没有 hyps 的原样交出；hyps 只有块的假设（`whose` 给出的那一条命题）的，把它变回前提（`Thm.implies_intr`、`Rule_Cases.save`、`shift_consumes 1`）再交出；别的交 `NONE`，走 stock 的导出。
+- `export`：交出的定理在 `global_form_result` 下经 `Generic_Target.thm_definition` 存；规则标签照原定理抄回；交来的定理若有名字提示，存下的那一条带上同一个提示（重新声明的 fact 保留它的名字提示）。
+- `shift_consumes n` 给已有的 `consumes` 标签加 n，没有这个标签的不动。原样存的那一支交回的本地形式就是交来的 `th`，带上 stock 给本地形式的那种非正式名字（与探针一致）。
 
 两处细节，都是 light_locale 遇到过的：
 - `Attrib.partial_evaluation` 会把"没有名字、也没有剩下 attribute"的条目整个丢掉，而调用方期待每个交来的 fact 都有一个结果。所以算之前先给没名字的条目一个临时名字，算完换回去。
@@ -691,7 +669,8 @@ B 区认出、挪动 concept 前提的机制，连同它按位置数 `consumes` 
 ## 12. 测试
 
 改完第 5 节之后，探针里的各项改成用 Pure 的标记重跑一遍，并入 A 区的测试会话。每一项都配一个故意写错的实现，确认测试会失败。
-（重跑已做，2026-11-23，结果在第 9 节；并入 A 区的测试会话、逐个装上故意写错的实现还没有做。）
+（重跑已做，2026-11-23，结果在第 9 节。并入 A 区的测试会话已做，2026-12-06：`Command_Test` 的块各节、`Command_Test2`、`Side_Test`、`Command_Test3`；
+包里 18 个故意写错的版本都被抓到（命令的代码评审 `concept_command_code_review_2026-12-06`）。还没有做的只剩 Pure 源码里那三个故意写错的版本。）
 
 - `notes` 一律照 stock 导出：`lemmas bar = C.foo` 的测试失败。
 - `notes` 对没有 hyps 的定理一律原样存、不看标记：用 `Goal.prove` 证出、不带标记存的那条（探针里的 `three_unforked`）存成没有前提，测试失败。
