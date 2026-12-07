@@ -61,7 +61,7 @@
 - `import_concept` 的参数：concept C 体内，`import_concept x` 导入 `\<S>.x`，`import_concept y.z` 导入 `\<S>.y.z`；参数是从 `\<S>` 到某个 concept 字段的路径，指向在 C 下直接或间接定义的实例。全局，`import_concept x.D` 导入带参数的全局实例 `x.D`。都接受 `(in C)`。可连写 `import_concept a b c`，依次做。
   对已经是导入处的实例再写这条命令，什么都不做【已定，作者 2026-12-02】；视图写不出来。这条命令不能写在证明里。
   写在实例上下文里（`context group.sub begin … import_concept x … end`）时，`x` 是这个实例所声明的 concept 的体内实例，作用在实例项上；不是宿主的体内实例 `x`
-  【concept E 定，由 C 区文件第 1 节"打开一个实例就是在这个结构里面工作"推出；2026-12-02 已报作者】。
+  【concept E 定，由 C 区文件第 1 节"打开一个实例就是在这个结构里面工作"推出；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」】。
   它打开的导入处：在 `context group.sub` 里写 `import_concept opp`，打开 `group.opp (group.sub ?G ?H)`；在 `context int.group` 里写 `import_concept sub`，打开 `group.sub int.group ?H`。
   这一处与宿主的导入处（`int.group`）共用一张"取了哪些组"的记录（"保持最新"里"记什么"）：它要取的组若已经随宿主的行在宿主的导入处取过（group 的块里写过 `import_concept sub`），就不再取，这条命令什么都不做；
   反过来，先在实例上下文里打开、group 的块里后来才写 `import_concept sub` 时，补到 `int.group` 的那些行所在的组已经取过，同样跳过。两种先后都只有一份副本、一个名字。
@@ -96,7 +96,7 @@
       带条件而没有参数的全局实例（`context f`，`f: field … if …`）：上下文假设着 `concept f`，同样现做，得到不带前提的形式；声明过的那一条开头带着前提 `concept f`，要指到它写 `r[xOF f.of_concept]`。
   - xOF 与 `of_concept` 给出同一条定理：`r[of_concept "P"]` 的结果就是 `r[xOF th]`，`th` 是一条证出 `P` 的 fact。
     定义本身如此（上面 `r[of_concept "P"]` 那一条）；xOF 填完之后对 concept fact 做的改写与 case 分解也与 `of_concept` 相同【已定，作者 2026-11-22】。
-    xOF 也查登记表、取回存着的副本：由上一句推出，两者共用一个函数（"`of_concept` 的细节"第 2 步）【concept E 的读法，2026-12-02 已报作者】；A 区文件 2.6 已照它写。
+    xOF 也查登记表、取回存着的副本：由上一句推出，两者共用一个函数（"`of_concept` 的细节"第 2 步）【concept E 定；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」】；A 区文件 2.6 已照它写。
   - fact 名的写法归 xOF（`r[xOF int.group]`），`of_concept` 不收【已定，作者 2026-11-23】。
   - xOF 对 concept fact 也做 case 分解，与 `of_concept` 一致【已定，作者 2026-11-22；归 A 区实现】。所以 case 分解要做成能单独调用的一步，导入、`of_concept`、xOF 共用。
   - 结果消掉了开头的 concept 前提时，规则上非负的 `consumes` 相应减去，case 名不动（concept A1 与 concept B 的约定，不是作者的决定）。
@@ -163,7 +163,8 @@
   能安全做的是重用证明里做过的副本（同一个 concept fact，只差自由变量的名字）。
   作者 2026-12-06 11:09:57 UTC 赞同先做能确保安全的这一种，11:10:21 UTC 令先写专项计划、走方案评审、现在不开工。
   他 12:32:16 UTC 定：这个缓存先不做，方案留着、仍走评审；只做"只在需要时才拆 fact"（合条件的调用先不拆交来的 fact，有规则的改写要启动搜索时才拆）。
-  12:56:17 UTC 定这一项现在就做：concept E 的 compact 之后、专题文件的评审通过之后开工；缓存那一边什么时候做，以后再说。
+  12:56:17 UTC 定这一项现在就做：concept E 的 compact 之后、专题文件的评审通过之后开工。
+  缓存本轮开发不做【已定，作者 2026-12-07 07:49:37 UTC：「最近一个月都不会做的，本轮开发不做」】。
   13:37:33 UTC 定缓存只服务 `use_concept`，不服务 `r[of_concept "P"]` 与 xOF。
   两项的设计、理由、花费与没有定的问题都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`，本条不再展开。
 - 实现照 `interpret` 的做法：一个目标命令，证完之后执行导入。
@@ -213,7 +214,14 @@
     例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下（归档的规则在"保持最新"）。
     包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（B 区的 `CONCEPT_FACT_ENTRY_PLAN.md` 3.6）也是 C 的行，行上的声明是 `simp`：C 声明时由 `Concept_Package.Declared` 上的钩子记下，包已经声明过它（一般形式），这里不再声明。
     这种行带一个标记，由它做出的行都继承这个标记，视图处做出的与块里的 `import_concept` 做出的一样；标记只用在"判据"里对它的副本多做的那一次检查上【缺口等导入来补是作者 2026-12-03 定的；记成行是 concept B2 的设计，读这些定理的入口由 concept A1 加】。
-    那个读入口是 `Concept_Package.header_rules: theory -> string -> thm list`（一个 concept 得到了这条规则的各条定理；B 区入口计划 3.6 的终稿用的名字，concept A1 2026-12-05 定下，它来写，还没有写）。
+    那个读入口是 `Concept_Package.header_rules: theory -> string -> thm list`（一个 concept 得到了这条规则的各条定理；B 区入口计划 3.6 的终稿用的名字，concept A1 写的，已在 `contrib/concept` 里）。
+    关掉它：在 concept 的上下文里对那条 header 假设写 `[simp del]`（`declare (in C) a [simp del]`，或写在块里）。
+    在 concept 的上下文里删掉一条规则，simplifier 由它做出的规则里有包加的那一条时（这条假设本身，或重述它的 lemma），这次删除也记成 header 行的一次删除，到它在各导入处的副本；
+    这正是 simplifier 连一般形式一起删掉的情形（它按命题认规则）；
+    那一行带着这次的每一个删除，排在被删的那一行前面：`iff del` 也删掉一般形式（它也做 `simp del`），也就到副本；别的删除在副本上什么也删不到。
+    假设是等式、否定、合取这类 `mksimps` 另作处理的形状时不是同一条规则，`simp del` 连一般形式也删不掉，副本也不动（否定有测试；等式、合取照 `mksimps` 的做法推的）
+    【concept E 定，2026-12-07：B 区入口计划 3.6"关掉一条 header 规则"写的就是这个做法；concept B2 要的测试查出 `7328b05` 只删掉一般形式，`c20e5db` 补上（作者 07:40:51 UTC 批准提交）】。
+    theory 层写的 `declare C.a [simp del]` 只去掉一般形式，到不了副本（"保持最新"里"只有在 concept 的上下文里做的声明才算"）。
   - **theory 层写的 `[concept_intro]` 规则，形状合适的也是 concept 的行**【已定，作者 2026-12-05：「赞同要做这个」「赞同按窄的形状做」；起因是 concept B2 的检查报告 `concept_completion_unreached_check_2026-12-03/report.md` Case 2 的候选 4】。
     - 要解决的：`ring R ⟹ group (units (ring.monoid R))` 写在 theory 层时不在任何表里，导入不给它做副本；`int.ring` 上 `ring.monoid int.ring` 已化成 `int.monoid`，目标 `group (units int.monoid)` 对不上通用规则，证不出，用户也看不出原因（打印时藏掉了 `ring.monoid` 这一层）。写在 ring 的块里就没有这个问题。
     - 形状：第一条前提是关于一个变量的 concept fact `C ?x`；结论的结构项里有这个变量的"一部分"（作用在 `?x` 上的字段，包括 parent 那一层、selector、被映射的叶子），而且那一部分上面还套着别的东西，不就是整个结构项。
@@ -483,7 +491,7 @@
   这时它是 family 的一个成员，照"导入带来什么"导入整条查找链。
   例：`int.ring` 写了 `super = int_mult.monoid`，不导入 monoid 及其祖先的声明；它们的表里视图处做出的行也一并不导入。
   依据是 A 区文件 3.5"`where` 里的 `super` 两种用法"第 2 条："祖先 fact 经它得到，这些节点的声明不再导入"；它按节点说，这里按 concept 说，是同一件事。`t` 是任意结构项时哪些声明算"经它得到"，A 区没有写。
-  相反的做法（那几层也照常导入）不采用【concept E 定，2026-12-02 已报作者】：做出来的多是与 `t` 处相同的副本；它多给的只是新实例自己的 `rewrites` 等式用在那几层规则上的形式，和带新实例名字的有名字的副本。
+  相反的做法（那几层也照常导入）不采用【concept E 定，作者 2026-12-07 03:05:15 UTC 交它自决（上面"只在 `t` …"一条）】：做出来的多是与 `t` 处相同的副本；它多给的只是新实例自己的 `rewrites` 等式用在那几层规则上的形式，和带新实例名字的有名字的副本。
 - **每个 concept 有自己的类型之后**（取消 record extension 的设计，`CONCEPT_NO_EXTENSION_PLAN.md`，2026-12-02 由方案评审接受；以它的 2.3、2.8、2.12 为准）：
   - major parent 是一个视图常量（`group.monoid`），但不是导入处（"导入处与触发"）。祖先的行取在 major parent 的视图项上：导入 `D` 于结构项 `t` 时，查找链上 concept `A` 的行取在 `V t` 上，
     `V` 是从 `D` 到 `A` 的那一串 major parent 视图。例：group 的实例 `int.group` 上，monoid 的行取在 `group.monoid int.group` 上；selector Simpset 把它化成来源 `int.monoid` 或各字段的值。
@@ -550,7 +558,7 @@
     它正是上表某一行第三列的那条定理时（`r[xOF ring.add]`），结构项与那一处的相同，查登记表时查得到那一处存着的副本。
     它可以带几条前提：`of_concept` 证出的 `条件 ⟹ P`（B 区 `prove_proposition`，2026-11-24 起），或用户交给 xOF 的带前提的 fact。
     每次调用第 3 步把这些前提都假设，第 7 步它们依次成为副本开头的前提，与 `q` 一样（照 xOF 的做法推出）。
-    【concept E 定，由作者 2026-11-22 定的"`rewrites` 等式的条件由副本自身的前提去消"推出；2026-12-02 已报作者】其中是 concept fact 的也交给第 4 步的 assumption destruction，其余进第 5 步改写的前提表：`rewrites` 等式的条件由副本自身的前提去消（上面已定的一条），这些前提也是副本的前提。
+    【concept E 定，由作者 2026-11-22 定的"`rewrites` 等式的条件由副本自身的前提去消"推出；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」】其中是 concept fact 的也交给第 4 步的 assumption destruction，其余进第 5 步改写的前提表：`rewrites` 等式的条件由副本自身的前提去消（上面已定的一条），这些前提也是副本的前提。
     这些条件自己可以带参数与前提（如 `⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H`，B 区文件 7.1）；其中带前提的 concept fact 怎样拆，照 B 区"带前提的 fact 怎样拆"。
     几条前提时 xOF 怎样填、`consumes` 怎样算，归 A 区的 xOF。
 
@@ -596,7 +604,7 @@
   - 判据在 theory 自己的上下文里跑，用平常的 `mksimps`。
   - xOF 填的是 concept 前提、给的是 concept fact 时，调的就是这个函数，连同查登记表（"`of_concept` 的细节"）。
     xOF 填完 concept 前提之后的那一段不另写一份，交给做副本的函数（A 区文件 2.6）。
-    "连同查登记表"是 concept E 的读法，由"两者给出同一条定理"推出，2026-12-02 已报作者；A 区文件 2.6 已照它写。
+    "连同查登记表"是 concept E 定的，由"两者给出同一条定理"推出；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」；A 区文件 2.6 已照它写。
     函数由 E 区提供。它收的是原规则与用来填的那条 concept fact，不是填完之后的定理；每条规则第 1 步用的填前提那一步要能单独调用、不带改写。
     填前提的那一步放哪里【concept A1 与 concept E 2026-12-05 商定】：`rule_attributes.ML` 还没有进 `contrib/concept`，何时写没有日子，第一版不等它。
     这一步由 concept E 照 A 区文件 2.6 的约定先写，写在 A 区的 `concept_package.ML` 里（`by_steps` 旁边），以 diff 交 concept A1 过目、由它并进去：
@@ -758,7 +766,7 @@
   块里的 `import_concept` 做出的行在宿主的导入处上的副本，键里的结构项是这一行落在的那个项代入这一处之后的样子（`group.sub int.group ?H`），不是宿主的结构项（`int.group`）；
   否则它与 `int.group` 上直接做的副本撞键。
   `of_concept` 与 xOF 按后两项查；同一个结构项、同一条规则下存着不止一条时再看导入处（下一条）。
-- 几条都对得上时取哪一条【concept E 定，2026-12-02 已报作者】：
+- 几条都对得上时取哪一条【concept E 定；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」】：
   - 同一个结构项、同一条规则，两个导入处各存一条：不定义常量的成员与它所接的成员（`int.comm_monoid` 与 `int.monoid`）各存一条 `monoid.r_one` 的副本，`int.comm_monoid` 带 `rewrites` 时两条可以不同。
     按交来的 fact 的谓词挑导入处：`"comm_monoid int.monoid"` 与 `xOF int.comm_monoid` 取后一处的，`"monoid int.monoid"` 取前一处的。
   - 写出的结构项对得上几个存着的结构项（只发生在不带前提的原件上，第 2 步）：取最具体的那一个，即它的结构项是其余各个的实例；没有这样的一个时现做。
@@ -1107,7 +1115,7 @@ HOL-Algebra 全库测算结果（Opus agent 在本机已有的 HOL-Algebra heap 
 
 过滤通过率：`add_monoid` 类视图在设计建模下 24%（monoid 自有 fact 只有 20.5%、group 24.2% 在匹配位置提到 carrier）；`mult_of` 类 51%；`field ← euclidean_domain` 55%；恒等映射视图 56% 到 59%。结论：过滤本身把 ×31 压到 ×11；决定性的仍是恒等映射的 diamond 不做视图；两者加去重后全库 ×1.1。
 
-AFP 全库（静态分析，`REPORT_AFP.md`；精确的 AFP-ALL-4 heap 链需 27.6 GB 内存，未加载）。两种建模：按原定规则（P4）去重后 ×3.16，最坏 `dagger_monoidal_category` 自有 9 条、+7,086；按变体 H2（带 qualifier 的散参数 parent 当作独立子对象、不导入）去重后 ×2.04（attributed ×2.79），每路径 ×2.52，最坏 `cring_coord_rings`（Padic_Field）+2,121（自有 240）、`padic_fields` +2,063（自有 1,212）、范畴论 `is_cat_obj_prod_2` ×80；映射链最深 10；实例侧 3,446 个 interpretation 共装 183,928 条，最大 1,090 条。**H2 是否采纳，作者未定**（11.2）。误差：±7% 来自两个实测对照（HOL-Algebra 去重复制 +4.5%，JNF −6.7%），只针对去重后的复制数；之后第三个对照 Padic_Field 为 +3.7% 与 +8.1%，后者在 ±7% 之外；不去重的复制偏差 +12% 到 +27%；主导 AFP 数字的范畴论 entry 没有任何对照。这些最坏项多数是"对构造出来的结构（`UP Q⇩p`、`Fun⇘n⇙ R`、`ring_mat`）做 interpretation"，在本设计里属实例侧，但是否全部如此、以及据此重算 locale 侧倍率，作者未定（11.2）。Jordan_Normal_Form 实测 ×8.25（按 P4，不是 H2）中 `matrix_ring`（自有 0）占 967 / 1,458。
+AFP 全库（静态分析，`REPORT_AFP.md`；精确的 AFP-ALL-4 heap 链需 27.6 GB 内存，未加载）。两种建模：按原定规则（P4）去重后 ×3.16，最坏 `dagger_monoidal_category` 自有 9 条、+7,086；按变体 H2（带 qualifier 的散参数 parent 当作独立子对象、不导入）去重后 ×2.04（attributed ×2.79），每路径 ×2.52，最坏 `cring_coord_rings`（Padic_Field）+2,121（自有 240）、`padic_fields` +2,063（自有 1,212）、范畴论 `is_cat_obj_prod_2` ×80；映射链最深 10；实例侧 3,446 个 interpretation 共装 183,928 条，最大 1,090 条。**H2 是否采纳的问题已撤回**（11.2）。误差：±7% 来自两个实测对照（HOL-Algebra 去重复制 +4.5%，JNF −6.7%），只针对去重后的复制数；之后第三个对照 Padic_Field 为 +3.7% 与 +8.1%，后者在 ±7% 之外；不去重的复制偏差 +12% 到 +27%；主导 AFP 数字的范畴论 entry 没有任何对照。这些最坏项多数是"对构造出来的结构（`UP Q⇩p`、`Fun⇘n⇙ R`、`ring_mat`）做 interpretation"，在本设计里属实例侧；是否全部如此、要不要据此重算 locale 侧倍率的问题已撤回（11.2）。Jordan_Normal_Form 实测 ×8.25（按 P4，不是 H2）中 `matrix_ring`（自有 0）占 967 / 1,458。
 
 Padic_Field 在 cslh19 上 build（6 分 43 秒，峰值 28 GB）后实测（`REPORT_PADIC.md`）：`cring_coord_rings` 2,436 对静态 2,525（+3.7%），`padic_fields` 2,198 对 2,376（+8.1%）。口径：这两组是 heap 的合并世界（全部祖先 theory 合成一个），上面 AFP 全库的 +2,121、+2,063 按 import 关系限制了可见性，两种口径相差 1.15 到 1.19 倍。
 
@@ -1117,7 +1125,13 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 2043–2044 行 -->
 - diamond 的 `Theory.at_begin` 补齐（5.3）：已定，做【作者 2026-12-02】；写在 5.3"保持最新"的"合并时补齐"。
-- AFP 测算的 H2 建模变体是否采纳；"构造结构的 interpretation 算实例侧"是否成立、要不要据此重算（11.1）。
+- AFP 测算的 H2 建模变体是否采纳；"构造结构的 interpretation 算实例侧"是否成立、要不要据此重算（11.1）：
+  两问都撤回【已定，作者 2026-12-07 07:08:27 UTC「按你建议来」；撤回是 concept E 的建议】。
+  - 11.1 的测算量的是 2026-11-22 之前的设计（每条过了 F1、F2 的 lemma 都得到有名字的副本）；它要支持的决定作者 2026-11-22 已经做了，两问答不答都不改变现行设计。
+  - H2 说的情形（locale 把第二个结构写成散的参数，它其实是一个字段没有被映射的子对象）在现行设计下由判据回答：
+    改写不改变规则用来匹配的那一部分，就没有副本（5.3"判据"）。这一句是 concept E 照判据推的，没有专门的测试。
+  - 对构造出来的结构做的 interpretation 在现行设计里是带参数的实例，不自动导入，用户写 `import_concept` 才导入（5.3"导入处与触发"）。
+  - 11.1 的数字留作记录，不再作依据；现在的依据是 2026-12-02 的十份语料与 concept 真代码上的测量（"要做的测量"）。作者要 AFP 全库在现行设计下的数时，另做一份测算。
 
 ### 11.5 未讨论
 
@@ -1145,7 +1159,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - theory 层写的窄形状 `[concept_intro]` 规则成为行：用到 concept B1 的钩子（`9910f97`）与 concept A1 的 `Concept_Package.storing_target_facts`（`00ec74c`）。
   原型 2026-12-07 接上了：导入在钩子上登记一个函数（`intro_rule_changed`），别处不变。
   删除时用表里同一个命题（照 `rule_prop` 比）的那一行的规则做删除行（只在 concept 自己的行里找，不在导入处做出的行里找），副本的键才对得上；包存 target 的 fact 时原样交回。
-  `rule_prop` 现在是照抄 B 区的私有函数；移植进 `contrib/concept` 时请 concept B1/B2 把它导出，删掉这份抄本（2026-12-07 代码评审 BC6）。
+  `rule_prop` 是 B 区的函数；concept B1 2026-12-07 同意从 `Concept_Reasoner` 导出，放进 `contrib/concept` 的候选已改用它，原型 `import/` 里仍是照抄的一份（2026-12-07 代码评审 BC6）。
   测试 `concept_E_import/import/Intro_Rows_Test.thy` 16 项都过（运行 `rf7`；代码评审之后加了换变量名的删除、theory 层删块里的规则、钩子嵌在补齐里的情形）：形状合适的成为行、已有与以后的导入处有副本、`!` 的副本是 `Safe_By_User`、
   不合形状的两种不成为行、块里的规则只记一行、删除成为行并删掉各处的副本、删除之后声明的实例没有这条副本。
 - case 分解：等上面与 concept A1 一起定的那一条。在那之前以模式开头的字段值不展开：副本里这种字段原样留着（直积上的 `mult (prod ?G ?H) x y`），
@@ -1153,12 +1167,12 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - item rule 带来的变化：等 B 区的计划定稿（下面"等作者的"第二条）；第一版照常调 `add_system_entries`。
 - D 区的两处（`use_concept` 命题上的 notation 标记；块里对不带参数的体内实例写 `import_concept` 时把它的符号条目并进 notation table）：D 区还没有代码，这两处先空着、什么都不做，D 区有了代码再接上。
 - 判之前的预检、并行做副本：候选，原型上量过再定（下面"要做的测量"）。
-- 预先存带变量的副本：第一版不做，带变量存着、代入具体值的形式也不做；重用证明里做过的副本（缓存）作者 2026-12-06 定先不做、方案留着；
+- 预先存带变量的副本：第一版不做，带变量存着、代入具体值的形式也不做；重用证明里做过的副本（缓存）作者 2026-12-06 定先不做、方案留着，2026-12-07 定本轮开发不做；
   他定只做"只在需要时才拆 fact"，专题文件的评审通过之后开工（复审 2026-12-06 判照改后通过，改过的几处又经核对，判照改后通过，已照改）。两项都在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md`（5.3"证明里的导入"）。
-  只在需要时才拆 fact 已在原型里做好、测过（2026-12-06），测试与量出的数在专题文件第 4、7 节。
+  只在需要时才拆 fact 已在原型里做好、测过（2026-12-06），随 `7328b05` 进了 `contrib/concept`；测试与量出的数在专题文件第 4、7 节。
 - `of_concept` 查导入处存着的副本那一步（"`of_concept` 的细节"第 2 步）原型 2026-12-07 改快：先按结构项匹配筛掉对不上的导入处，再做别的判断（凡被选中的都必定对得上，所以不漏）。
   找到存着的副本 323.4 微秒变成 17.8 微秒，找不到而现做的一次（连 fact 的准备）126.5 微秒（两次运行，`cx6` 与 `of1`，`Measure.thy`）。
-- `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：原型 2026-12-07 写好（`provided_elsewhere`，导入处在 `process`、证明里在 `import_at`，都在 `by_one_way` 之前滤掉；被排除的行算放过的）。
+- `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：原型 2026-12-07 写好（`provided_elsewhere`，导入处在 `process`、证明里在 `import_at`，都在 `by_one_way` 之前滤掉；被排除的行算处理过的）。
   与声明时自动打开共用"隐藏字段为 `True` 的不带参数全局实例"那一步（`unconditional_instance`）。测试 `concept_E_import/import/Exclusion_Test.thy` 10 项都过（运行 `rf7`；代码评审之后加了 r8 的视图与体内实例、
   只由 c8 的块经过节点打开的 `rs2`（按旧的按项判会丢）、节点路径经过带 qualifier 的视图三例）：
   `t` 不带参数与条件时不导入、带参数或带条件时照常导入、以后的规则照同样的判断、`use_concept` 同样、视图处节点上的行不做。
@@ -1201,9 +1215,22 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 
 文件与加载【concept E 定；concept A1、concept C 2026-12-05 同意】：导入的代码放 E 区自己的文件 `concept_import.ML`（ML 的 structure `Concept_Import`），加载在 `concept_instance.ML` 之后；
 各触发处都经 `Hooks` 调到它：concept 声明经 `Concept_Package.Declared`，实例声明经 `Concept_Instance.Declared`，note 经 `Concept_Package.Noted`，xOF 经 `Concept.Instantiation_Rewrite`。
+【已定，作者 2026-12-07 06:29:34 UTC「同意，开始准备」：把原型放进 `contrib/concept`】
+导入的第一版已在 `contrib/concept` 里：提交 `7328b05`（2026-12-07，在 `b1d64f2` 之上，已推送 origin）；同日 `c20e5db` 补上 header 假设上的删除（5.3"导入带来什么"），连同四条测试。
+同日 `38c1763` 照代码评审改了代码、补了测试（评审与两次复审的结果在 `concept_E_probes/code_review_2026-12-07b/`、`code_review_2026-12-07c/`）；已推送 origin，连同它下面别的会话的 `245290c`（作者 2026-12-07 允许）。
+它加了 `concept_import.ML`、`Concept.thy` 里加载它的一行与两条命令的关键字、concept B1 导出 `rule_prop` 的一行，和 `tests/`。
+- 仓库里的 `concept_import.ML` 没有只给测试用的部分：对拍的三个开关、调用记录、比较函数。带对拍的版本留在原型的 `import/` 里，供以后回归。
+- `rule_prop`：concept B1 2026-12-07 同意导出（`CONCEPT_REASONER` 的 signature 加一行），导入用它认出一次删除指的是哪一行；这一行随 E 区的提交进去（concept B1 同意）。
+- 测试在 `contrib/concept/tests/`【已定，作者 2026-12-07 06:48:13 UTC「我认为应该放的」】：照 light_locale 的做法，`tests/ROOT` 里每区一个 session、各占一个目录，构建时多加 `-d contrib/concept/tests`；
+  各区都这样，测试跟代码一起提交；这些 session 不进用户的注册，开发者自己用 `isabelle components -u contrib/concept/tests` 登记【已定，作者 2026-12-07 07:47:07 UTC 在 concept 0 的会话里，原话核过；写在 `CONCEPT_AGENT_README.md` 第 7 节】；
+  E 区的是 `Concept_Import_Test`（`tests/Import/`，27 个 theory），每个测试把检查写进 theory 旁的 `NAME.out`，`tests/.gitignore` 不收它们。只读测试用部分或量时间的 `Lazy_Test`、`Lazy_Summary`、`Lazy_Measure`、`Measure` 留在原型里。
+- 作者批准【2026-12-07 06:48:13 UTC「批」「批准」，06:55:28 UTC 批准测试文件】：新文件 `concept_import.ML`、`tests/` 下的 29 个文件；提交并推送 origin。
+  每次提交之前，同一份文件在 cslh19 上 concept 的私有树里跑过 `Concept_Import_Test`（`7328b05` 时 221 条检查，`c20e5db` 时 239 条，`38c1763` 时 259 条）与 concept C 的实例测试；
+  `38c1763` 测时不带类型短名的两个文件（`f6ac124`）：它们要的 Pure 改动只在本机的私有树里，cslh19 上没有；
+  `7328b05` 之前 concept D 在本机的私有树里用它跑过 `Concept_D_Dev`（它的测试要用只在本机私有树里的 Pure 改动，cslh19 上编不了）。都通过。
+- concept E 的构建只在 cslh19 上 concept 的私有树里（那里有 concept D 打上、还没提交的 Pure 改动，比本机的旧）。
 
 **等作者的**（都还没有得到他的表态。哪一项什么时候向他报过，记在工作记录 `concept_plan_split_worklog_2026-11-19.md` 里，这里不重复）
-- `of_concept` 的几处细节读法与 `import_concept x` 在实例上下文里的读法，concept E 2026-12-02 定了并报过作者，写在 5.3 各处（标着"2026-12-02 已报作者"），他没有逐条表态；`import_concept x` 的那一条 concept C 已同意（`CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 4 节记着它归 E 区）。
 - 随 B 区的结果再看的：item rule 的计划（`CONCEPT_ITEM_RULES_PLAN.md`；方向是作者 2026-12-05 02:39:42 UTC 定的）定稿、量过之后，concept B2 告知它第 15 节留给 E 区的三件：
   副本登记时也少导出激活列表里被跳过的那几条；映射过的视图上的 item rule；后向时副本要不要带着声明时存的那个集合。其中有改变用户看得到的行为的，再报作者。
 
@@ -1218,6 +1245,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   复审裁定十一条都已了结、另列九处文字上的修正，也已写进，不需要再复审，第一版可以开工。
 - 包给 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True`（B 区，`CONCEPT_FACT_ENTRY_PLAN.md` 3.6）在字段被改写的实例上不触发，这个缺口等导入来补、B 区不做临时机制【已定，作者 2026-12-03 在 concept B2 的会话里：「等导入。马上就会做的！」】。
   它怎样成为 concept 的行、它的副本多受的那一条检查，写在 5.3"导入带来什么"与"判据"里（设计 `concept_header_rule_at_instances_design_2026-12-03/final.md`）。
+  这个缺口已补上：`7328b05`（行与副本）与 `c20e5db`（删除到副本，连同 concept B2 要的四条测试）；concept B2 2026-12-07 核过，把它计划的第 5 项标为关上。
 - `concept_import_simp` 的默认一批放哪些规则（5.3"做副本时多用的化简规则"）：先放一小批把集合的成员关系化开的 lemma，照实际遇到的情形补；还没有列。
   合并 `concept_import_simp` 与 selector Simpset 的花费、证明里 xOF 现做副本时每次合并的花费，原型上量过再定要不要缓存合并的结果。
 
@@ -1243,6 +1271,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - 预存对现做的时间【作者 2026-12-02：「一定要记得测量」】：原型上量过一次，但量的那种做法给出的规则比现做少，不算数（5.3"证明里的导入"）。
   要量的是重用证明里做过的副本对现做的时间，量法在专题文件 `CONCEPT_E_COPY_REUSE_PLAN.md` 第 7 节；作者 2026-12-06 11:09:57 UTC 要两个数都报（整条 `use_concept` 命令；只算做副本的一步）。
   十倍那条线他 12:32:16 UTC 定不再自动生效：两个数报给他，由他定缓存加不加进正式代码。两个数都对只开"只在需要时才拆 fact"的代码比（专题文件 5.8）。
+  这两个数要先有缓存的原型才量得出；缓存本轮开发不做（作者 2026-12-07，见 5.3"证明里的导入"），所以这一项本轮不量。
   替身上单看做副本一步差 12 至 22 倍，连同声明进证明上下文端到端只有 0.99 至 1.03 倍（一份语料）。
 - 每条副本声明进证明上下文的时间；一次 `use_concept` 的总时间对 stock 的 `interpret`。
 - 带参数的导入处上自动补的量（stock 里没有对应物，替身量不到）。
@@ -1267,10 +1296,14 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - A 区的 `CONCEPT_BLOCK_NOTES_PLAN.md` 6.1 末尾说 `notes` 的钩子"形状由两边另定"，要指到 5.3"保持最新"里"note 怎样到导入"（concept A1；它报过作者之后改）。
 - `CONCEPT_PLAN_INDEX.md` 第 9 节与 11.5 记的 `Concept.Instantiation_Rewrite` 的形状，要照 5.3"这套做法是一个函数"里"怎样调到"改（由动 Pure 的 `concept.ML` 的那个会话改，连同通知 Minilang Upgrading）。
 
-**一处缺口，做法已定、还没有实现**（做副本的函数"每次调用"的第 3、4 步补的就是这里；下面是缺口本身）
+**一处缺口，已照下面举的做法补上**（做副本的函数"每次调用"的第 3、4 步补的就是这里；下面是缺口本身，最后一条是现状）
 - 改写带参数的实例的副本时，等式的条件 `concept t` 消不掉（`design_teams_2026-11-22/Q14_challenge.md` 第 1 处；concept E 读了它引的源码，属实）。
   5.3"`rewrites` 子句"写的是"条件由副本自身的前提消去"。副本改写时带着 schematic 变量（`group (group.sub ?G ?H) ⟹ …`），而 simplifier 不收含 schematic 变量的前提（`raw_simplifier.ML:1318-1325` 的 `rules_of_prem`），generic mksimps 也就见不到它。
   后果：`monoid.Units (group.sub ?G ?H)` 这种不会被改写；带条件的 selector 等式（5.4 的整体等式、5.6 的截断等式）在这种副本上同样用不上。不带参数的全局实例不受影响，它的等式没有条件。
   先把变量固定、再用收前提的化简也不行：副本的每条前提都会变成改写规则，去改写它的结论。
   小组提的要求：改写副本时让 `concept t` 对 selector Simpset 里那个针对 `concept _` 的 simproc 可用，但不把副本的前提变成改写规则。
   它举的一种做法：固定 `t` 的参数，假设 `concept t` 并只登记进 intro table，用不收前提的化简改写，再用副本自己关于 `t` 的 concept 前提把这条假设消掉，重新一般化。与 case 分解的先后要另定。
+- 现状【concept E 2026-12-07 对照 `contrib/concept` 的 `7328b05` 读代码核过】：代码里就是这种做法。`concept_import.ML` 的 `prepare_parts` 把导入处那条定理的 schematic 变量固定、把它的前提假设，
+  再用 `Concept_Reasoner.destruct_assms` 把这条 concept fact 拆进 intro table，不把它变成改写规则；做完副本后导出，前提回到副本开头，变量放回 schematic。
+  测试里的一例：`Import_Test` 的 "monoid.sub: one_in"，带参数与条件的体内实例 `monoid.sub ?S ?H` 上得到 `concept (monoid.sub ?S ?H) ⟹ monoid.one ?S ∈ ?H`，`monoid.one (monoid.sub ?S ?H)` 被改写了。
+  与 case 分解的先后仍没有定：第一版没有 case 分解。
