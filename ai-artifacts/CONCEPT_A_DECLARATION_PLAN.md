@@ -589,8 +589,10 @@ concept ('a, 'b) C = "'a Base"
   concept A1 的读法（等作者纠正）：与 `interpretation` 那条、嵌套 context 一样，代码里不检查、不报错。
 - stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在 concept 的块里都按"两者都不是"；其中 `time_fun`（`HOL/Library/time_commands.ML`）在块里不能用，记作已知的限制。
 - 块里别的要自己开块的命令（`instantiation`、`class`、`locale`、嵌套的 `concept`、有名字的 `context D begin`）得到 stock 的 `Bad context for command`。
-- 块里 `typedef` 做得出类型，但它存下的 `type_definition_w` 照 stock 的导出带着块的假设当前提，所以接着要原样的 `type_definition` 的包用不了：`setup_lifting type_definition_w` 报 "Unsupported type of a theorem. Only Quotient or type_definition are supported"
-  【会话"Pure 加局部类型缩写" 2026-12-05 实测，在 concept A1 2026-12-03 的副本上；concept A1 没有重跑；还没有处理】。
+- 块里的 `typedef` 不被支持（2.5，作者 2026-11-23），下面是写了之后的又一个后果，不另作处理。
+  它存下的 `type_definition_w` 照 stock 的导出带着块的假设当前提，所以接着要原样的 `type_definition` 的包用不了：`setup_lifting type_definition_w` 报 "Unsupported type of a theorem. Only Quotient or type_definition are supported"
+  【会话"Pure 加局部类型缩写" 2026-12-05 实测；concept A1 2026-12-07 在已提交的代码上重测，探针 `concept_A_prototype/typedef_probe/`】。
+  对照 stock 的 locale（实测）：在 locale 里按名字拿到的是带 hyp 的定理，`setup_lifting`、`lift_definition` 在 locale 里能用；出了 locale，lifting 存下的 Quotient 定理带着 locale 的前提，theory 层的 `lift_definition` 报 `dest_Trueprop` 失败。
 - mixfix 写在块里的 `definition`、`abbreviation` 上：交给 notation 那一层；它没加载时不起作用。
 - header 里字段的 mixfix 读了就丢、不起作用，写在里面的 `\<index>`、`(structure)` 现在也不报：照作者 2026-11-11 的决定，字段的 mixfix 只进 D 区的表（D 区文件 6.2），
   集成 D 区时在类型层声明类型之前交给它（D 区文件 6.9 的 H1.7 (i)、H1.8 A-6）；它不经 `Declared`，也不进 `Concept_Type.Field`【2026-12-06 代码评审 R1-6，只补记】。

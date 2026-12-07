@@ -210,7 +210,7 @@ major parent 不再是"同一个 record 少看几个字段"，而是存在里面
 带 qualifier 的视图各自另认【作者 2026-12-06 13:31:46 UTC 对 concept C；规则在同一处"带 qualifier 的视图也从值上认来源"】：有 `super` 或 family 的来源时也认；
 `others` 补上了这个视图的叶子、没有来源盖住它（路径不空、是视图路径的前缀；整个结构的来源不算）、header 没把它的叶子写成定值、它的每个叶子存下的值都与在 `C.q t` 上同一路径读出的相同时，
 `C.q t` 是它的来源，与写了 `q = "C.q t"` 一样（`C` 声明这个视图；`t` 先由第 5 节第 1 样套上到 `C` 的类型的视图）。视图里面嵌套的视图不认。
-做法在 `define_instance` 的 `recognised_views`，与 major 链共用判断"全都相同"的 `all_agree`。已提交 `contrib/concept` `554a829`（2026-12-06，没推送；测试 `concept_A_prototype/viewsrc_test/`，concept C 的套件另有 `Core_Test_View_Source`）。
+做法在 `define_instance` 的 `recognised_views`，与 major 链共用判断"全都相同"的 `all_agree`。已提交 `contrib/concept` `554a829`（2026-12-06；2026-12-07 推送；测试 `concept_A_prototype/viewsrc_test/`，concept C 的套件另有 `Core_Test_View_Source`）。
 
 ### 6.4 视图等于来源
 

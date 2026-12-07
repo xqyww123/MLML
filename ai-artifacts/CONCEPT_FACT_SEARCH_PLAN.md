@@ -1190,7 +1190,7 @@ type goal = {dist: int (*目标的距离*), steps: int (*目标的规则数*), p
   文案（引号里的目标与两个数照实际印；行末不带句号；"up to distance" 后面是上限减 1，提示里的数是被剪掉的分支里最小的生效距离，也就是要留住那一支 `(distance: n)` 该取的数）：
   `concept_fact: the goal "comm_group (graded.comp T i)" has no solution up to distance 19. The nearest branch cut by this limit is at distance 21 (please try "concept_fact (distance: 21)")`
   做法（concept A1）：内核的失败 `No_Plan` 带上被 `max_leaps` 剪掉的分支里最小的生效距离（`No_Plan of int option`）；最外层的、带条件的搜索没有方案时在 trace 下印这一行。
-  不留条件的搜索（上限 1）碰不到这种剪法，不印。状态：已提交 `contrib/concept` `5c7f952`（2026-12-06，没推送；测试在 `concept_A_prototype/noext_tc_search/` 的 `Search_Test`）。
+  不留条件的搜索（上限 1）碰不到这种剪法，不印。状态：已提交 `contrib/concept` `5c7f952`（2026-12-06；2026-12-07 推送；测试在 `concept_A_prototype/noext_tc_search/` 的 `Search_Test`）。
 - 嵌套的搜索从触发它的那个目标的距离和规则数接着数。作者 11-20 07:41：「确认嵌套的搜索接着外层的数往下数」。
   【2026-11-29 加】它还在入口查这个上限（3.1；下面"几个细节"的最后一条）：光接着数，有一种链从不读到上限。
 - **入口的可选参数"最大生效距离"**【已定，作者 11-21 08:32「建议给 concept_fact tactic 一个参数"最大生效距离"，在不给时就走 configuration 中的默认。而这里在此 simproc 中直接给 0 你觉得如何？」，concept A1 答赞同；
