@@ -8,8 +8,8 @@
   第三版 2026-11-29 复审（`wf_75408938-1ee`）：设计成立，剩下的是局部的修改，裁定"改完之后可以进入实现，不必再做一次完整的评审，只需简短核对改过的段落"；第四版照复审改过并做了那次简短核对；
   第五版（2026-11-29）写进作者当天定的三条（重放也带缓存；在 simp 的入口改 Isabelle 源码；一张表、把 simpset 放进键里），也经过一次简短核对。
   各版与各次评审的明细在 `ai-artifacts/with_concept_cache_review/`（不提交）；评审的每条意见怎样了结见第 11 节。
-  2026-12-02 对着 `834a9db` 重核，找出两处漏洞：键的第 7 项那份清单还不足以定下条目（4.3，2026-12-07 做法全定了）；给 schematic 变量起的名字（4.14 末，**还没有了结**）。
-  2026-12-07 对着 `9ca7614` 重核（新的类型层与搜索），找出的几处大多在本文件里定了做法（11.4）；**还没有了结**的多一处，与 schematic 变量的名字同类：消条件里固定子目标的参数时取的名字（4.14 末）。
+  2026-12-02 对着 `834a9db` 重核，找出两处漏洞：键的第 7 项那份清单还不足以定下条目（4.3，2026-12-07 做法全定了）；给 schematic 变量起的名字（4.14 末，2026-12-07 做法定了）。
+  2026-12-07 对着 `9ca7614` 重核（新的类型层与搜索），找出的几处都在本文件里定了做法（11.4）；搜索里别处起的名字与 schematic 变量的名字合成一件（4.14 末），作者 2026-12-07 定了做法。
 - 所依据的代码：`contrib/concept` 的 `9ca7614`（搜索 `concept_search.ML`、类型层 `concept_type.ML`、`concept_reasoner.ML`、`concept_fact.ML`）。
   4.2 是对着 `c82988f` 逐项核的；其后的提交各核过它们改了什么并照改了：
   到 `834a9db` 的各次（规则留下的变量取值；现成的 solver 加强；拆前提有上限、认出循环；`concept_instance`），2026-12-02 由一个只读的 Opus agent 核，要紧的几处本会话自己读过，没有运行；
@@ -388,11 +388,14 @@
 例外：
 
 - **参数的名字**：今天的代码里是一处漏洞，不只是印出来的名字不同（4.14）。4.14 的修法做了之后，键相同、走的路相同的两次搜索给参数起的名字相同，这一条不是例外。
-- **规则留下的变量的编号**（第六版的简短核对指出）：一条规则匹配之后留下的 schematic 变量，编号取自全局的 `serial ()`（`match_rule` 里的 `fresh_index`）。
-  真的搜索每次给新的编号；命中交回的是记录里的编号，同一条记录命中两次，两处的结果共用同一批变量，而两次真的搜索各有各的。
-  今天的入口看不出差别：`prove_subgoal` 把结果的变量重新编号；selector Simpset 与消条件拿到的结果里没有留下的变量。
-  为变量取值的运行给出的解里，留下的与新带来的变量也取这样的编号（`solutions` 里的 `Intro.fresh_index`，`834a9db`），它们进到取的值、前提与消掉条件的定理里。
-  做法：命中时把交回的结果里这两处来的变量都换成新的编号（实现时定）。
+- **规则留下的变量的编号**（第六版的简短核对指出）：命中时换新的编号，所以这一条不是例外。
+  一条规则匹配之后留下的 schematic 变量，编号取自全局的 `serial ()`（`match_rule` 里的 `fresh_index`）；为变量取值的运行给出的解里，留下的与新带来的变量也取这样的编号（`solutions` 里的 `Intro.fresh_index`），它们进到取的值、前提与消掉条件的定理里。
+  真的搜索每次给新的编号；命中若交回记录里的编号，同一条记录命中两次，两处的结果共用同一批变量。今天的入口碰巧看不出（`prove_subgoal` 重新编号，selector Simpset 与消条件拿到的结果里没有这种变量），但这条性质要靠构造成立，不靠清点今天的入口：
+  concept A1 提过省掉换编号，作者 2026-12-07 13:06:30 UTC（会话 concept A1）问「这不就打破了缓存机制的不变量了吗？会导致缓存机制在并行下不稳定，对吗？有办法修复吗？」，A1 随即撤回（并行的任务共用一张表）。
+  做法（concept A1 2026-12-07 实现，整个 `Concept_Cache_Work` 通过，8.1 第 18 条、8.2 的变异照预期）：
+  - 记录多一项，惰性：搜索找到的东西里不属于目标的 schematic 变量与类型变量的编号，按先后。从手头的项读（目标、wrapper 的假设、条件、消掉条件的定理、顶层的 `closed`），不造惰性的值；第一次命中时才算，从没被取的记录不花这份力。
+  - 命中时这份清单是空的，结果原样交回；否则每个旧编号按先后换一个 `Intro.fresh_index` 给的新编号，用 `Intro.map_derivation` 映射结果：项直接换，定理用 `Thm.instantiate`；惰性的定理（一步的规则、selector Simpset 的等式）用 `Lazy.map`，命中时一个也不造（4.8），造出来时才带上同一张对照表给的新编号。
+  - 目标自己的变量不换（从 ML 调的搜索，顶层目标可以带变量）。
   "规则留下的变量取什么值"那一批不改变这一条（concept A1 2026-11-30）：得了值的变量从那一步里消失；仍留着的沿用 `match_rule` 给的编号，它也在那个子目标的形式里，
   所以带着这种变量的子目标每次运行各不相同，命中只会发生在它上面的那次搜索，换编号换的就是那条记录的结果里还留着的。
 - **simpset 里规则的先后**：键的第 5 项按列表比这次调用的 simpset 里的前提，但同一列前提可以分几批假设进去，由它们做出的规则在 simpset 里的先后可以不同（4.13）。先后不同时，一次消条件先试哪条规则可以不同。
@@ -401,6 +404,8 @@
   `Q1 ⟹ Q2 ⟹ R (f a)` 化成 `R (g a)`，`Q2 ⟹ (Q1 ⟶ R (f a))` 化成 `R (h a)`，两处在 `R` 那里的 `prems_of` 都是 `[Q1, Q2]`。
   在 `7718fa9` 的 heap 上，两处化出的照旧是 `R (g a)` 与 `R (h a)`，`prems_of` 分别是 `[Q2, Q1]` 与 `[Q1, Q2]`。
 - **auto_sledgehammer 的 fastforce 分支与 Minilang 的 agent 化简里"只用一次"的规则**（4.13 末；作者定为接受，第 3 节第 21 条）：一次消条件可以把这一次用掉；命中跳过那次消条件，这一次就留给了用户的 simp，于是结果可以不同。
+- **包外的工具自己起的名字**（4.14 末；作者 2026-12-07 接受为例外）：搜索里跑的包外代码（例如 `lin_arith` 的 `variant_fixes`）从 context 的名字表取名，随位置变，本包管不到；
+  只有这样的工具的结论依赖它自己起的名字时，键相同的两处才会不同。
 - **时间**。有缓存更快，原先超时的可能不再超时。连带的一处：auto_sledgehammer 把"搜索花了多久"存下来当以后重放的时限，见 6.2。
 
 ### 4.10 表、槽、范围 【形状出自第 3 节第 1 条；表套在哪里由第 3 节第 16–19 条得出；其余是实现】
@@ -655,20 +660,38 @@ val _ =
   concept A1 核过它不会重名：一次搜索的项里能出现的自由变量，要么是表打开时 context 里就有的，要么随目标或此后假设的前提进来，要么是这次搜索自己的参数；
   simplifier 给绑定变量的内部名字在结果离开 simplifier 之前就被重新抽象，此外只经目标到达搜索。它比定下的那一种多一份状态。
 - 修法的代码写进去之前，第 5 节的性质对"规则的前提带 `⋀` 的搜索"不成立。它与缓存的代码一起写（第 9 节）。
-- **同类的另一处，还没有了结：给 schematic 变量起的名字**（2026-12-02 对着 `834a9db` 重核时找出；早就有；读代码得出，没有运行）。
-  定形式、化简条件、消条件之前，本包把项里的 schematic 变量固定成自由变量（`Concept_Type.fix_schematics`、`fix_schematics_except`），名字取自 context 的名字表，随位置变。
-  simplifier 排项的次序读这些名字，所以用到可交换一类的规则时，键相同的两处可以化出不同的结果。只在目标或条件带 schematic 变量时碰得到。
-  上面的修法管不到它。提议照同样的办法起名：专用的内部名字，只对所固定的那些项取变体；改的是 `fix_schematics_except` 一处。concept A1 2026-12-07 认为对，实现缓存时照做。
-  simplifier 自己给绑定变量起的内部名字（`Name.bound`）在各处的排序相同，看来没有这个问题（推断）。
-- **同类的几处，还没有了结**（2026-12-07 重核时看到；推断，没有运行）：查事实的 solver 里的 `schematic_premises`（`Variable.focus_cterm`），消条件里 solver `concept_fact` 的 `subgoal_context`、`FOCUS_PREMS`，
-  把子目标的参数固定成自由变量时，名字也取自 context 的名字表，随位置变。它们在交回之前被重新抽象，但在那次运行里 simplifier 排项的次序读它们，所以与上一条一样，只在用到可交换一类的规则时碰得到。
-  做法与上一条一起，由 concept A1 实现缓存时定（`subgoal_context`、`FOCUS_PREMS` 在 concept B1 的 `concept_fact.ML`）。
+- **同类的另一件：搜索里别处起的名字**（做法 2026-12-07 定了，见本条末；2026-12-02 起陆续找出，早就有；concept A1 2026-12-07 让 Opus agent 通读、自己核过要点，报告 `ai-artifacts/concept_cache_names_study_2026-12-07/report.md`；读代码得出，没有运行）。
+  simplifier 排项的次序读自由变量的名字，所以下面这些名字随位置变时，用到可交换一类的规则，键相同的两处可以化出不同的结果。上面的修法管不到它们。
+  - 本包把项里的 schematic 变量固定成自由变量、名字取自 context 的名字表的地方（`Concept_Type.fix_schematics`、`fix_schematics_except`、`fixing`），都在 selector 的 simpset 或消条件的 simplifier 读这些名字时跑：
+    `run_solver`、`run_for_values`（规则留下的变量）；`selector_equation`（`concept_search.ML` 1063）；`Form.of_goal`（`concept_reasoner.ML` 249，由 `tell` 进来，只在目标带 schematic 变量时）；
+    `Form.of_thm`（`concept_reasoner.ML` 314，消条件的 simplifier 假设一条前提时经 handler 进来；`Variable.gen_all` 之后前提外层的参数都是 schematic 变量，所以不必有规则留下的变量）。
+  - 聚焦子目标的地方：`FOCUS_PREMS`（concept B1 的 `concept_fact.ML` 的 `unconditional_tac`；`concept_search.ML` 的 `rewriting_tac`）给子目标的参数起的是 context 的计数器给的名字（`Name.bound`，形如 `:NNN`），不取名字表；
+    取名字表的是整个证明状态的类型变量与前提里的 schematic 变量。`subgoal_context`（`concept_fact.ML`）直接调 `Variable.focus_cterm`：取名字表，除非它的 context 来自一次 FOCUS。
+    查事实的 solver 里的 `schematic_premises` 也取名字表，但那里的名字在同一个子目标上就被消掉，不进化简，不碍事。
+  - 计数器给的名字（simplifier 自己进绑定变量时起的就是这种）在两处只差一个整体的平移。`term_ord` 用 `string_ord` 比名字，在它之下这些名字彼此保持先后，并总排在别的名字（常量也在内）前面；
+    先比长度的几种排序（`fast_string_ord`、`Termtab`、`Thm.thm_ord`；`entries_for` 按 `thm_ord` 排，所以不只是表的内部）只在两处的计数器同在 1000 以下（或同在以上）时不变。
+    还要一处的计数器高于它读到的每个 `:` 开头的名字：这是 Pure 自己的规矩，本包里没有哪条路破坏它（concept 的 Opus 小组 2026-12-07 的裁定，见下）。
+  - 先前的提议"专用的内部名字，只对所固定的那些项取变体，只改 `fix_schematics_except`"不安全：`Form.of_goal` 固定的只是目标，selector 的 simpset 却带着 simplifier 的前提跑；
+    外面一次固定起的专用名字不在目标里时可以被再取一次，按名字解冻（`Thm.instantiate_frees`）随之失败，或把另一个变量变成 schematic（concept A1 2026-12-07）。
+  - **做法定了**（作者 2026-12-07 14:56:51 UTC，会话 concept A1：「按你建议来吧，交给你自决了」，答的是 A1 14:53:14 逐条带建议报的五点；
+    此前 14:53:53 作者问「你直接用 structure Variable.import 不行吗？非要自己造轮子吗？」，A1 答：今天的代码用的正是 `Variable.import_inst`，名字取自名字表，问题由此而来；项变量改用的 `Variable.focus_params` 也是 Pure 现成的，要自己写的只有类型变量的计数器与 `FOCUS_PREMS` 前的辅助函数）。
+    依据是作者让一个 Opus 小组（三个分析、各一个核对、一个裁判）复核的裁定，`ai-artifacts/concept_cache_names_design_2026-12-07/judge.md`。
+    - 项变量：`fix_schematics_except` 经 `Variable.focus_params` 在 `bound_focus` 下固定（`bound_fixes`），名字是计数器给的，带原名作印出来用的别名。Pure 的计数器不进键；性质靠上面计数器那一条的论证与它的两个前提。
+      记录里的形式带着起名那处的名字：嵌套搜索的目标含这种名字、两处的计数器不同时不命中；只少命中，不会错命中。
+      没有把计数器放进键：同一个事实在 `∀` 内外各要一次、嵌套在固定了不同个数变量的两处条件的求解里，这两种典型情形会不再共用记录。
+    - 类型变量：本包自己的计数器（`Concept_Type` 里的 `Fixed_Types`，`Proof_Data`，随 context 继承、从不清零），名字是 `'` 接 `Name.bound n`，像 `Variable.invent_types` 那样声明。Pure 没有给类型用的计数器；作者提的"自己的计数器"只用在这里。
+    - 固定的变量（`subgoal_context` 的参数也是）排在所有常量与名字前面（今天的 `y__` 排在大写开头的名字后面）：用户看得见的一处改变，作者接受。
+    - 不做"这次搜索不记"的标记，剩下的来源都去掉：`Concept_Type.FOCUS_PREMS` 先用 `fix_schematics_except` 固定 `gen_focus` 要导入的（状态的 schematic 类型变量、子目标前提里的 schematic 变量），把 maxidx 提回原状态的，调 `Subgoal.FOCUS_PREMS`，再解冻每个结果状态；没有可固定的就直接调 `Subgoal.FOCUS_PREMS`。
+      `rewriting_tac` 与 concept B1 的 `unconditional_tac` 改调它；concept B1 的 `subgoal_context` 在 `focus_cterm` 外面设 `bound_focus`；attribute 交回的定理里参数按原名绑定（`lift_to_subgoal` 里 `fold_rev Thm.forall_intr_name params`，否则印成 `:000`）。concept B1 2026-12-07 同意它文件里的这三处。
+    - 本包之外的代码在一次运行里从名字表取的名字（例如 `lin_arith` 的 `variant_fixes`）是 4.9 的一处例外。`schematic_premises` 取的名字不进化简，照旧。
+    - 代码在 concept A1 的两个工作副本里（`ai-artifacts/concept_A_prototype/names_work`，即 `contrib/concept` `38c1763` 加这次改动；缓存的副本 `cache_work`），还没有提交。测试见 8.1 第 22 条、8.2。
+    - 没有取的：当作例外接受；有名字取自名字表的搜索不记（只管得住今天的几处，还白丢记录）；一次搜索一张名字表（要经 context data 送到大约八处）；先前"专用的内部名字，只对所固定的那些项取变体"（不安全，见上）。
 
 ## 5. 稳定性
 
 **性质**：在 4.9 的含义下，有没有缓存，每次搜索的结果与花费都相同。
 它要靠 4.14 的修法：今天的代码没有管住参数的名字（4.2 第 10 项），下面的论证对规则的前提带 `⋀` 的搜索要在那处修法写进去之后才成立。
-键的第 7 项的清单（4.3）做法已定，写进代码之前下面说到第 4 项的地方不成立。还没有了结的是 4.14 末的名字（schematic 变量的；消条件里固定子目标的参数的），了结之前说到第 10 项的地方不成立。
+键的第 7 项的清单（4.3）做法已定，写进代码之前下面说到第 4 项的地方不成立。4.14 末的名字（搜索里固定 schematic 变量、聚焦子目标时起的）做法已定，写进代码之前说到第 10 项的地方不成立。
 
 **论证**：
 
@@ -770,10 +793,10 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 | --- | --- | --- |
 | `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`、simp 的入口、`put_solvers`（4.11） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
 | `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 做了：本会话，那棵树的 `7718fa9`（作者 2026-12-03 08:47:43 UTC 批了构建与提交）；Pure、HOL 构建通过，concept A1、concept B1 的各套测试在上面照旧通过 |
-| `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpset` 里放 solver 清单（4.11、4.13）；查表排在搜索计数器之后（4.1）；命中时设 `counted`（4.4、4.6）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
-| `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13） | concept A1 |
+| `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpset` 里放 solver 清单（4.11、4.13）；查表排在搜索计数器之后（4.1）；命中时设 `counted`（4.4、4.6）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9）；`rewriting_tac` 改调 `Concept_Type.FOCUS_PREMS`（4.14 末） | concept A1 |
+| `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13）；起名（4.14 末）：`fix_schematics_except` 经 `focus_params` 在 `bound_focus` 下固定，类型变量的计数器 `Fixed_Types`，`FOCUS_PREMS` | concept A1 |
 | `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，事实有前提时 `Form.of_thm` 的结论转换整段拿掉（4.11）；处理过的前提的清单：handler、`put_premise` 与 `merge_work` 里记，一个函数交出（4.3 第 7 项）；handler 的工作里起没起过搜索，用 `noting_searches`（4.3 第 7 项） | concept B1 |
-| `contrib/concept/concept_fact.ML` | `prove_subgoal` 与方法的 `concept_fact_tac` 在子目标有前提时拿掉表，共用一个小函数（4.11） | concept B1 |
+| `contrib/concept/concept_fact.ML` | `prove_subgoal` 与方法的 `concept_fact_tac` 在子目标有前提时拿掉表，共用一个小函数（4.11）；起名（4.14 末）：`unconditional_tac` 改调 `Concept_Type.FOCUS_PREMS`，`subgoal_context` 设 `bound_focus`，`lift_to_subgoal` 按原名绑定参数 | concept B1 同意，concept A1 写在工作副本里 |
 | concept A1 的测试与变异 | 第 8 节 | concept A1（本会话给清单） |
 | `contrib/auto_sledgehammer/library/concept_hooks.ML`（新）、`Auto_Sledgehammer.thy`、`library/sledgehammer_solver.ML` | 6.0、6.2 | 本会话 |
 | `contrib/Isa-Mini/library/proof.ML`、`Agent/agent.ML`（FactInTime） | 6.1、6.2 | 本会话 |
@@ -847,6 +870,8 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 14. 并行：几个任务同时问同一批目标，结果与读数每次相同（反复跑）。
 15. `concept_fact_trace` 开着：不查不记，印出的东西与今天相同；`concept_extraction_trace` 开着时同样。
 16. 缓存计划里钉着"一次调用之内的表"的用例（`calls`、`ticks` 的数，从表里取的子树）照新的行为重算。**其中结局变了的（证出与否、带的条件），重新钉住之前先报告作者。**
+    结局变了的只有 `Closing_Level_Test` 的两例，都在深度上限 2 处由"证出"变成"没有方案"（4.12 的后果）："倒过来的合取"，与备忘里"自己证出了新事实的那次关条件"。照新行为钉住【作者 2026-12-07「按你建议来」】。
+    其余的只差调用次数、`ticks`、最少的目标数上限或推导的样子；开、关缓存两边的结果与最少上限处处相同（concept A1 2026-12-07 对拍）。
 17. 参数的名字（4.14）：4.14 的那个例子，第二处不得取第一处的记录的错误结果，结果与没有缓存时相同；
     同一个键在两处问，一处 context 的名字表里 `x` 已被 simplifier 占了、一处没有：搜索给参数起的名字相同，命中；
     一次搜索之内参数互不同名：4.14 里 `gprod` 的那个例子（一个目标在顶层要一次、在一层带假设的 `⋀` 之下又要一次）证得出，定理建得成；
@@ -855,6 +880,9 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 19. 外面的步数计数器到了上限（4.5）：`closing` 没有步数上限，它的 solver 吞掉外面计数器抛的 `EXCEEDED`，搜索仍交回一个值：不记，之后余下足够步数时同样的键重新搜索。
 20. 处理前提的方式不同（4.3 第 7 项，修法定下之后）：同样两条前提，一处由 asm_full 一起处理，一处逐条处理，第二条要靠第一条给出的条目才拆得出某条 concept 事实：两处互不命中。
 21. 规则的先后（4.13）：4.9 的那个例子里的两处，`prems_of` 不再相同；把它放进搜索的条件里，两处互不命中，各得各的结果，与没有缓存时相同；同一个例子在同一种假设方式下再问一次：命中。
+22. 搜索里固定变量起的名字（4.14 末；concept A1 2026-12-07 写了，在工作副本里）：
+    项变量、类型变量各在名字表与计数器都不同的两个 context 里固定，次序相同；`FOCUS_PREMS` 在名字表不同的两个 context 里前提逐字相同、状态原样回来、tactic 留下的变量不与前提的变量相撞（`names_work/names_test/Names_Test.thy`）；
+    裁定里的例子：规则 `nR (b + a) ⟹ cgrp (nk G a)` 留下 `?b`（`concept_fact_instantiate_rule_variables = false`），simp 加交换律，同一个条件在顶层与 `∀b` 之下各要一次：带缓存与不带缓存结果相同，第二处命中（`cache_work/Fixed_Names_Test.thy`）。
 
 ### 8.2 变异（每个单独装上，测试必须失败）
 
@@ -871,6 +899,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - simp 的入口与 simpset 的槽：消条件用搜索所在处的 solver 清单；嵌在里面的化简改写了记下的 simpset；simp 入口有表开着仍新开一张；`put_selector_simpset` 不填槽。
 - 槽：`with_concept_cache` 退出时不放回；嵌套时沿用外面的表；`prove_subgoal` 或方法的 `concept_fact_tac` 只在它的搜索外面拿掉表（没有从拆前提起）；`with_premise` 不拿掉表；`hold_premises` 的那次转换不拿掉表。
 - trace 开着时照样取。
+- 起名（4.14 末）：固定变量换回名字表起名（`Variable.import_inst`）：8.1 第 22 条的三项各自失败，裁定里的例子带不带缓存结果不同；`Concept_Type.FOCUS_PREMS` 不把 maxidx 提回：第 22 条的最后一项失败。
 
 ### 8.3 调用方这一侧
 
@@ -901,7 +930,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
      只有一次搜索之内的键改成目标自己的命题。所以这两处不用改；代码写成后对着重写后的 `tell` 再核一次。
      那一步是内核的一步：写法与形式不同的目标多告诉一个目标、多走一步深度。记录的目标数与"探到多深"照实量，自然跟着变；缓存的测试写在重写之后的代码上，所以本方案没有已经钉住、因此要改的数。
   5. concept A1 在重写之后的代码上实现缓存（`concept_search.ML` 与测试），concept B1 改它的几处（第 7 节）。
-     2026-12-07 开始了：concept A1 在 `contrib/concept` 的 `7328b05` 上的工作副本里写。4.3 第 7 项与 4.12 已答（写进了这两节）；4.14 末的名字，它把要用的规则在进代码之前发给本会话。
+     2026-12-07 开始了：concept A1 在 `contrib/concept` 的 `7328b05` 上的工作副本里写。4.3 第 7 项与 4.12 已答（写进了这两节）；4.9 的换编号做了；4.14 末的名字作者定了做法，代码在它的工作副本里。
   6. 本会话做 auto_sledgehammer 与 Minilang，与第 5 步一起做。它在技术上只依赖第 1 步（没有登记表时包装是恒等），但提前做没有好处：
      看效果的测试（8.3）要等第 5 步；这两个仓库的源码别的会话随时在用，改了而又测不出效果是白担风险；
      Minilang 那边 concept B1 的一个 fork 正要加它自己调 `extract_concepts` 的那一步（6.1），等它改完再动同一批文件。
@@ -945,9 +974,9 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 两次被包装的调用之间不共用（第 3 节第 13 条）。
 - 普通的 Isar 方法没有包装：靠 simp 的入口，每次 simp 调用一张表；没有人包的 `auto`、`fastforce` 的多次 simp 调用之间不共用（4.10）。
 - 两种情形仍靠前提、缓存管不住：simpset 里自己带状态的 simproc；在一次 simp 运行里面带着另一套规则再调 simp 的工具（4.13）。
-- 时间上限、规则留下的变量的编号、auto_sledgehammer 与 Minilang 里"只用一次"的规则，不在性质之内（4.9）。
+- 时间上限、auto_sledgehammer 与 Minilang 里"只用一次"的规则，不在性质之内（4.9）。规则留下的变量的编号命中时换新的，不是例外。
 - **参数的名字**（4.14）：修法定了，还没有代码；它与缓存的代码一起写，写进去之前不得打开缓存。
-- **还没有了结的漏洞两处**：给 schematic 变量起的名字，消条件里固定子目标的参数时取的名字（都在 4.14 末；concept A1 写代码时定，进代码之前把规则发给本会话）。键的第 7 项的清单（4.3）做法已定。
+- **搜索里固定 schematic 变量、聚焦子目标时起的名字**（4.14 末）：做法定了，代码在 concept A1 的工作副本里，还没有提交；写进去之前不得打开缓存。键的第 7 项的清单（4.3）做法已定。
 
 ## 11. 各次评审与核对的意见怎样了结
 
@@ -1008,7 +1037,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   - 搜索的计数器（`5c7f952`）：查表排在它之后（4.1）。concept A1 也提醒了这一处。
   - `counted` 与结果里的 `way`（`cc6eb7e`）：一次命中不改 `counted` 的话，最外面那次被停下时说的"可能循环的规则"可以不同。记录记下最后写进去的路，命中时照设（4.2 第 12 项、4.4、4.6）。只影响那句话，不影响证明。
 - 键要照实、已改的：handler 的第三条路"并进来"（`merge_work`），键的第 7 项的方式从两种改成三种（4.2 第 4 项、4.3）；没能构造出因此出错的例子。
-- 还没有了结的：消条件里固定子目标的参数时取的名字（4.14 末），与 schematic 变量的名字同类。
+- 消条件里固定子目标的参数时取的名字，与 schematic 变量的名字合成 4.14 末的一件；作者 2026-12-07 定了做法。
 - 说明与文字：类型层不再起搜索，删了 4.2 末那条说明与 4.9 那处例外；这次调用的 simpset 只剩一份、由手上的事实做的规则没有了（4.2 第 2、5 项，4.3 末，4.11，4.13）；
   handler 也写 context 的 concept 事实（4.2 第 4 项）；匹配处由手上的事实关掉 concept 前提（4.2 第 13 项）；选项 `concept_fact_solver_in_simp`，`concept_extraction_limit_in_nested` 默认改成 50（4.2 第 11 项、4.3）；
   meter 只开在 `run` 里面（4.7）；登记过的工作经 `with_premise`，不用另拿掉表（4.11）。
@@ -1039,3 +1068,4 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 2026-12-01 15:15：在 cslh19 上又量了一次（连同 concept extraction 的时间），发现并更正了此前"搜索占 tactic 时间"的数（第 9 节）。
 - 2026-12-07 05:50：对着 `contrib/concept` 的 `9ca7614`（新的类型层与搜索）重核了 4.2，结果在 11.4；第 7 节 `uncounted` 那句改成现状（那棵树的 `5109447`）。
 - 2026-12-07：concept A1 开始写缓存（第 9 节第 5 步）；它对 4.3 第 7 项与 4.12 的答复写进了那两节；`b1d64f2`、`7328b05` 核过，4.2 不变。auto_sledgehammer 的 `7e9ad4c` 改了 4.13 末与 6.2 的几句。
+- 2026-12-07 下午：4.9 命中时换编号由 concept A1 实现（工作副本，`Concept_Cache_Work` 通过），做法写进 4.9。4.14 末照 concept A1 的通读改正；14:56 作者定了做法（计数器起名等五点），写进 4.14 末、4.9、8.1 第 22 条、8.2。
