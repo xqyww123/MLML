@@ -248,8 +248,10 @@ end
       用它作用在顶上的目标（`D X`，或带着 `A` 的 `A ⟹ D X`）上，再用一次不带条件的 `concept_fact`（`conditions = false`）证 `D s`，必须一次证完。
       `concept_fact` 的代码不改，经它现有的接口调用；`warn_goal_limit` 照作者 2026-11-24 的决定开着，不带条件的搜索不出 warning，到上限时这一步就当没试。
     - 证不出：照下面的做法构造，与没有这一步时完全一样；这一步从不留下子目标，也不打印任何东西。
-    - "有可用的规则"只算挂在 `s` 上的规则（`s` 自己的 fact 与规则、视图的规则等）。refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：intro table 不存关于任意结构的规则，
-      refinement 只经 `s` 自己身上更强的 concept 的 fact 才算（有 `acg s` 时 `comm_group s` 有可用的规则）。所以多数"把已有实例加强成更强的 concept"的声明不试这一步。
+    - "有可用的规则"就是搜索在 `D s` 上能用的规则，`has_applicable_rule` 读的那一份：挂在 `s` 上的规则（`s` 自己的 fact 与规则、视图的规则等），
+      加上用户登记的、关于任意结构的带条件的引理（`C ?S ⟹ … ⟹ D ?S`，记在 intro table 旁边的一份记录里），哪些算与下面"其他 `obj`"一样（`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3）。
+      refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：它既不在 intro table 里，也不在那份记录里；
+      refinement 只经 `s` 自己身上更强的 concept 的 fact 才算（有 `acg s` 时 `comm_group s` 有可用的规则）。所以没有用 `[concept_intro!]` 登记那种引理时，多数"把已有实例加强成更强的 concept"的声明不试这一步。
     - 结果（原型实测，2026-12-06，测试在 `Core_Test.thy`、`Core_Test2.thy`、`Core_Test_Reasoner.thy`）：
       什么都不留的：`zg3: group = zg`、`zm2: monoid = zg`、`copy: group = G if G: "'a group"`、`zcm: comm_monoid where super = m.monoid`、`zcm2: comm_monoid = m.monoid`、
       `cc: monoid = "capped 3"`（来源的规则的条件 `0 ≤ 3` 由化简器证掉）、`cm: monoid = "cond b"`（来源等式带前提 `concept (cond b)`）、体内的 `(in group) same': group = "\<S>"`。
@@ -273,6 +275,15 @@ end
   - 对每条 concept 子目标 `P obj`，看 `obj` 是什么：
     - `obj` 是本次实例 `X` 外面套着一串视图（major 链的视图在内）：改写之后仍是这个形式就再对它作用 `P` 的 construction rule；变成了别的结构项，照下一种处理。
     - 其他 `obj`：按搜索计划有可用的规则就留给阶段二，没有就构造（搜索的入口 `Concept_Search.has_applicable_rule`：照写出来的样子对得上，或化成 selector-normalized form 之后对得上，`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 9 节）。
+      intro table 旁边那份记录里的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3）只有用 `[concept_intro!]` 登记的才算可用的规则，
+      还要通过搜索对它的检查：那份计划 3.2 的那种，前提的 concept 在 `obj` 上到得了；3.3 的那种，各部分是手上的 fact
+      【作者 2026-12-06 13:34:09 UTC「都接受」（记录里的引理照"有规则可用就不拆"算）；2026-12-07 04:45:34 UTC「好的，赞同只考虑带 ! 的」（3.3 的那种只认带 `!` 的）；
+      04:47:28 UTC「按你建议来」（3.2 的那种也只认带 `!` 的）】。
+      理由：义务原样留下时，用户拿到的是引理的条件，不是定义的公理；`!` 是用户声明这条规则等价，它留下的条件对他的结构一定成立。
+      结论以常量开头的规则不受这一条影响，标没标 `!` 都照旧算。
+      例：`fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R` 不是等价的，不带 `!` 登记，另一个结构上的义务 `field u` 照旧拆开。
+      `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G` 带 `!` 登记时，`u` 上到得了 `group` 的义务 `comm_group u` 原样留给阶段二。
+      `declare cringI [concept_intro!]` 之后，两个部分是手上的 fact 的义务 `cring u` 原样留给阶段二，用户拿到 `cringI` 的那一条左分配律；`cringI` 不带 `!` 登记时照旧拆开。
       **规则的某条前提是阶段一此刻正在构造的目标时，这条规则不算可用**【concept C 定，2026-12-02，方案评审指出的缺陷；concept A1 同意并给入口：这一处的读法归它，作者 2026-11-20 17:16 UTC 的授权见下】。
       正在构造的目标指顶上的目标，以及从它到这条子目标一路上构造的各个目标。它是搜索里"规则的某条前提就是目标自己时不用这条规则"推到构造的路径上，只比项，不搜索。
       入口是 `has_applicable_rule: Proof.context -> term list -> term -> bool`，中间的参数是正在构造的目标的列表（形状 concept A1 定，随它重写搜索时加）；
