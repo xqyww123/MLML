@@ -9,13 +9,16 @@
   第五版（2026-11-29）写进作者当天定的三条（重放也带缓存；在 simp 的入口改 Isabelle 源码；一张表、把 simpset 放进键里），也经过一次简短核对。
   各版与各次评审的明细在 `ai-artifacts/with_concept_cache_review/`（不提交）；评审的每条意见怎样了结见第 11 节。
   **2026-12-02 对着 `834a9db` 重核，又找出两处还没有了结的漏洞**：键的第 7 项那份清单还不足以定下条目（4.3）；给 schematic 变量起的名字（4.14 末）。
-- 所依据的代码：`contrib/concept` 的 `834a9db`（搜索 `concept_search.ML`、类型层 `concept_type.ML`、`concept_reasoner.ML`、`concept_fact.ML`）。
+  2026-12-07 对着 `9ca7614` 重核（新的类型层与搜索），找出的几处大多在本文件里定了做法（11.4）；还没有了结的多一处，与 schematic 变量的名字同类：消条件里固定子目标的参数时取的名字（4.14 末）。
+- 所依据的代码：`contrib/concept` 的 `9ca7614`（搜索 `concept_search.ML`、类型层 `concept_type.ML`、`concept_reasoner.ML`、`concept_fact.ML`）。
   4.2 是对着 `c82988f` 逐项核的；其后的提交各核过它们改了什么并照改了：
   到 `834a9db` 的各次（规则留下的变量取值；现成的 solver 加强；拆前提有上限、认出循环；`concept_instance`），2026-12-02 由一个只读的 Opus agent 核，要紧的几处本会话自己读过，没有运行；
   `7230937`（没有步数上限的消条件数在哪里），
   `40f3dd0`（concept B1 的一批：结构 `Concept_Intro_Table` 改名 `Concept_Reasoner`、文件改名 `concept_reasoner.ML`；选项 `auto_concept_extraction` 默认关；simproc `concept_fact` 进了 theory 的 simpset；`hold_premises`）；
+  到 `9ca7614` 的各次（`68389cc` 去掉 `uncounted`；`c4596d2` 不扩展 record 的类型层，连同 reasoner 与搜索；其后搜索的 `cc6eb7e`、`7111672`、`fdc864b`、`5c7f952`，reasoner 的 `9ca7614` 等），2026-12-07 由一个只读的 Opus agent 核，要紧的几处本会话自己读过，没有运行；
   concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept` 的 `7718fa9`（`src/…` 的路径都在这棵树里）；`contrib/Isa-Mini` 的 `eb8d4ee`；`contrib/auto_sledgehammer` 的 `d840b9a`。
-  按函数名说位置，不按行号。- **缓存排在搜索那一侧另外两批改动之后才实现**（第 9 节）："规则留下的变量取什么值"，与取消 record extension 的重写。每一批提交之后本会话对着新代码重核 4.2；本版写的是 `c82988f` 的样子。
+  按函数名说位置，不按行号。
+- **缓存排在搜索那一侧另外两批改动之后才实现**（第 9 节）："规则留下的变量取什么值"，与取消 record extension 的重写。两批都已提交；每一批提交之后本会话对着新代码重核 4.2。
   `c82988f` 那一批（设计在 `CONCEPT_FACT_CACHE_PLAN.md` 第 9 节）带来的、本文件用到的：
   - 一个目标按它的形式连同它那里成立的假设来认；一个条件交给 solver 时是一个子目标，带着它周围的参数与成立的假设。
   - 调用的参数 `closing` 是 `{solver: Simplifier.solver, bound: int option}`；solver 有身份，用 `Simplifier.eq_solver` 比。
@@ -48,8 +51,8 @@
 - **simplifier 手里的前提**：`Simplifier.prems_of ctxt` 给出的那些定理，新假设的排在前面。化简到不同的位置、不同的子目标时各不相同。
   其中**假设了自己的**（`Simplifier.assumed_prems`：定理的假设里有它自己的命题）是化简时假设下来的；其余是别人用 `Simplifier.add_prems` 放进去的已证事实。
 - **成立的假设**（搜索那一侧的用语，英文 hypotheses in force）：一个目标或一个条件所在的位置上可以当作成立的命题。
-  一次搜索的顶层目标那里成立的假设叫它的**局部前提**（代码 `local_prems_of`）：槽 `Premises` 里的前提，接上 simplifier 手里假设了自己的前提，重复的只留第一次。
-- **这次调用的 simpset**：最外面的搜索进门时 context 里的 simpset；最外面的搜索是由 selector Simpset 的一次运行起的话，指第一次这样的运行换下来的那个（`Concept_Type.replaced_simpset`）。代码里这两种情形合成一个函数 `Concept_Type.contextual_simpset`。它就是用户的 `simp` 运行到那个位置时的 simpset。消条件用的 simpset 由它做成（`call_simpsets`）。
+  一次搜索的顶层目标那里成立的假设叫它的**局部前提**（代码 `local_prem_thms`）：槽 `Premises` 里的前提，接上 simplifier 手里假设了自己的前提，重复的只留第一次。
+- **这次调用的 simpset**：最外面的搜索进门时 context 里的 simpset；最外面的搜索是由 selector Simpset 的一次运行起的话，指第一次这样的运行换下来的那个（`Concept_Type.replaced_simpset`）。代码里这两种情形合成一个函数 `Concept_Type.contextual_simpset`。它就是用户的 `simp` 运行到那个位置时的 simpset。消条件用的 simpset 由它做成（`call_simpset`）。
 - **这次 simp 调用进来时的 simpset**：用户层面的一次 simp 调用开始的那一刻 context 里的 simpset，也就是调用方给的那一个值，还没有被这次运行加进任何前提（4.13）。
 - **这次调用怎样消条件**：最外面的搜索的参数 `closing`，即用哪个 solver、每次消条件的化简步数上限多少。由最外面的搜索定一次，整次调用共用；嵌套的搜索不用自己的。
 - **context 一层的东西**：theory 的数据（包括用户登记的 entailment，`CONCEPT_FACT_ENTRY_PLAN.md` 3.5）、context 的假设、intro table 里由 context 的事实得来的部分、concept B1 的查找表、各个选项，以及本包登记在 context 里的别的数据（selector Simpset、同余规则的登记等，只在声明时变）。用户登记的 simp 规则不在其内：它们由键管（4.3 第 6 项）。
@@ -106,7 +109,9 @@
 
 ### 4.1 单位：一整次搜索 【实现；由第 3 节第 2、5、6 条得出】
 
-- **进门时查**：`run` 一进来，定下键就查表，别的事都在这之后（最外面的搜索为了定键，要先填 simpset 的槽，4.3 第 6 项）。命中就交回记下的结果、付记下的花费，这次搜索不做了。
+- **进门时查**：`run` 照旧先做两件不搜索的事，然后定下键就查表，别的事都在这之后（最外面的搜索为了定键，要先填 simpset 的槽，4.3 第 6 项）。命中就交回记下的结果、付记下的花费，这次搜索不做了。
+  - 两件事：目标不是 concept 事实，交回 `Not_Concept_Goal`；context 里放着搜索的计数器（`Search_Counter`，`with_search_counter`，concept E 用来问"做一次形式要不要起搜索"），计数器加一、抛 `Search_Needed`。
+  - 查表必须在第二件之后（concept A1 2026-12-07 提醒）：在前面的话，一次命中会把"这里要起一次搜索"藏起来，计数器不加，concept E 就会以为不用搜索。排在后面，放着计数器的 context 里从不查表、也不记，命中不用为它做什么。
 - **出门时记**：`run` 正常交回结果时，把这次搜索记进表。
 - **搜索内部的子目标不进表，也不查表**。一次搜索之内，内核自己那张"已解出的目标"的表照旧。
 - 最外面的搜索与嵌套的搜索用同一张表、同一套规矩。
@@ -114,7 +119,7 @@
 为什么不能以子目标为单位：一次搜索是一个有头有尾的计算，它花了多少是定义清楚的。
 内部的一个子目标是和别的子目标按优先队列交错着解的，中途还共用内核的表；它没有一个清楚的"单独解它要花多少"，照付就付不准。
 
-### 4.2 一次搜索从它所在的位置读什么 【实现；对着 `c82988f` 逐项核过，第 9 项照 `7230937` 改过；`40f3dd0` 没有让搜索多读东西；到 `834a9db` 的改动 2026-12-02 核过并写进下面各项】
+### 4.2 一次搜索从它所在的位置读什么 【实现；对着 `c82988f` 逐项核过；其后到 `834a9db` 的改动 2026-12-02、到 `9ca7614` 的改动 2026-12-07 核过并写进下面各项】
 
 除了目标和 context 一层的东西，一次搜索还读下面这些。4.3–4.7 逐项管住它们。
 
@@ -122,12 +127,17 @@
 2. **这次调用怎样消条件**：最外面的搜索的参数 `closing`（用哪个 solver、每次消条件的化简步数上限）。它由最外面的搜索定一次、放在 `Around` 里；嵌套的搜索不读自己的 `closing`。
    同在 `Around` 里、同样由最外面的搜索定一次的还有三样：每次消条件的目标数上限（`closing_goals`，读自选项，第 11 项）；
    规则留下的变量要不要取值（`instantiate`，读自选项 `concept_fact_instantiate_rule_variables`，第 11 项）；
-   这次调用的两份 simpset（`call_simpsets`，第一次要用时才做）：消条件用的那一份，与再加上手上的 fact 的规则、solver 在里面跑的那一份。
+   这次调用的 simpset（`simpset`，由 `call_simpset` 做，第一次要用时才做）：这次调用的 simpset（第 5 项）的 closing simpset。只有这一份；由手上的事实做的改写规则 `c4596d2` 起没有了。
+   手上的事实（查找表）只经两处进到消条件：查事实的 solver；HOL 的 unsafe solver 在消条件里拿 `prems_of` 加上查找表作它的前提（`with_facts_in_hand`）。
+   每次消条件由那个 context 的 solver 清单重新组一次 solver（`with_final_solver`），subgoaler 换成 `asm_simp_tac`，这次调用的 simpset 自己的 subgoaler 不读。
+   `Around` 里另有全次调用共用的 `counted`（第 12 项）。
 3. **局部前提与 simplifier 手里的前提**。
-   - 局部前提（`local_prems_of`）是这次搜索的顶层目标那里成立的假设：消条件时作为子目标的前提交给 solver，现成的 solver 按次序读它们；证出的定理以它们为假设。
-     它由两处得来：槽 `Premises`，与 simplifier 手里假设了自己的前提（`Simplifier.assumed_prems`）。
+   - 局部前提（`local_prem_thms`）是这次搜索的顶层目标那里成立的假设：消条件时作为子目标的前提交给 solver，现成的 solver 按次序读它们；证出的定理以它们为假设。
+     它由两处得来：槽 `Premises`，与 simplifier 手里假设了自己的前提（`Simplifier.assumed_prems`），按命题去重。搜索结尾再消一次条件时（`close_literal`、`prems_in_form`，`7111672`）也读它们。
    - simplifier 手里全部的前提（`Simplifier.prems_of`），连同次序：selector Simpset 的每次运行带着它们（`put_selector_simpset` 把它们原样加给 selector Simpset）。
-4. **每条前提是怎样进 intro table 的**。一次化简假设一条前提时，concept B1 的 mksimps handler（`simp_handler`）在 `Concept_Type.making_form` 为假的地方把它完整地拆进 intro table（`destruct_assms`），在为真的地方只登记（`put_premise`）。
+4. **每条前提是怎样进 intro table 的**。一次化简假设一条前提时，concept B1 的 mksimps handler（`simp_handler`）在 `Concept_Type.making_form` 为真的地方只登记（`put_premise`）；
+   为假的地方，这条前提有登记过的工作（`registered_work`）就把那份工作并进来（`merge_work`，下面第三段），否则把它完整地拆进 intro table（`destruct_assms`，经 `with_premise`）。
+   handler 除了 intro table，还写这个 context 的 concept 事实（`Context_Facts`）；消条件里 `concept_fact` 那个 solver 给结论里的 schematic 变量找值时读它（`instantiations`）。写它的就是 handler 的这几条路，所以下面说 intro table 的话对它同样成立。
    `making_form` 在本包"给东西定形式"的地方为真：selector Simpset 的一次运行里，与 `closing_rewrite` 里。消条件不设它，沿用进来时的值。它只会由假变真，不会变回去（从 theory 新造的 context 除外）。
    所以用户的 simp 假设的前提被拆开，从 proof method、attribute、用户的 simp 起的搜索的消条件假设的前提也被拆开；selector Simpset 的运行里（连同它里面的消条件）假设的前提只登记。
    一条前提拆开过没有，是 intro table 自己的状态，由那以后派生出的每个 context 继承；simplifier 手里的前提的清单却会重造：
@@ -137,7 +147,11 @@
    `hold_premises`（`concept_reasoner.ML`）在把一条带前提的事实化成它的形式时，不论 `making_form` 是什么都只登记那些前提。
    两种待遇留下的条目不同（只登记：这条 concept 事实自己的条目；拆开：另加它的激活清单、实例项的条件、extraction rule 给出的东西），所以搜索的结果与花费都可以不同。
    一条前提的待遇在它的 context 活着的期间不会变（concept B1 核过）。处理的先后也留下痕迹：两条前提都给出同一个命题时，条目归先处理的那一条（4.3 第 7 项）。
-5. **这次调用的 simpset**（第 2 项的两份 simpset 由它做成）：它的规则、simproc、solver；它里面的前提，也就是用户的 simplifier 在最外面的搜索那个位置已经假设下来的，它们是消条件用的 simpset 里的改写规则。
+   **并进来**（`c4596d2` 起）：一条事实在选项 `auto_concept_extraction` 关着、没有计数器开着的地方进来时，留下一个登记（`Premise_Registrations`），它的值是 handler 对这条前提的工作，在事实进来的那个 context 里、第一次要用时做一次（`work_of_premise`）。
+   handler 只在这些条件都成立时并：没有 `Simp_Steps` 也没有 `Goal_Count` 的计数器开着（`outside_work`），simplifier 手里没有前提，选项与进来时相同。
+   并进来的工作是在进来的那个 context 里做的，此后的声明与这次运行的别的选项到不了它，所以留下的条目可以与在这里拆开的不同。于是待遇有三种：拆开、只登记、并进来（4.3 第 7 项）。
+   一次搜索里面总有目标数的计数器开着，所以搜索里面从不并；会并的是搜索外面、用户的 simp 假设前提的时候，那些前提正是最外面的搜索的键里的。
+5. **这次调用的 simpset**（第 2 项的那份 simpset 由它做成）：它的规则、simproc、solver；它里面的前提，也就是用户的 simplifier 在最外面的搜索那个位置已经假设下来的，它们是消条件用的 simpset 里的改写规则。
 6. **起点** `start_dist`、`start_steps`：嵌套的搜索从引起它的那个目标的距离与规则数接着数，规则数再加一；最外面的搜索从 `(0, 0)` 开始。起点在四处起作用：
    深度的判断 `steps + dist >= max_search_distance`（只对有子目标的一步）；带条件的一步的生效距离 `eff' = eff + dist + leap`，它决定排队的次序、哪个方案算第一个、结果的距离；`eff' >= max_leaps` 的判断；
    嵌套的搜索进门时的判断：起点已经到了 `max_search_distance`，就不调内核、直接以"没有方案"结束。
@@ -158,10 +172,10 @@
    - 有上限的：只数在它自己新开的那个计数器上，外面的计数器（连同 meter）都不数它（第 3 节第 10 条）。
    - 没有上限的：它不开计数器、也不拿掉任何计数器，它的步数数在它所在处开着的每个计数器上
      （`contrib/concept` `7230937`；concept B1 2026-11-30 的裁定 `ai-artifacts/concept_step_bound_discussion_2026-11-30/ruling.md`，作者 10:15:12 交它自决）。
-     此前（`c82988f`）它不数在任何计数器上。本包的调用处现在都给了上限；concept B1 给用户 simp 用的 simproc 将传没有上限的。
+     本包自己的调用处都给了上限；没有上限的是 simp 里的 solver `concept_fact` 起的搜索（`Concept_Search.simplifier NONE`，`concept_fact.ML`）。
    目标数的计数器不论哪种都留着。
-   现成的 solver 里"查手上的事实"的那一步（`concept_fact lookup`）不数化简步数，数在哪里都不数，`closing` 没有步数上限时也一样。
-   它自己的工作量由结论的大小与深度 2 管，每次用它都重新算起，不与别处共用。
+   现成的 solver 里"查手上的事实"的那一步（`concept_fact lookup`）把定理化成 HHF 的那次改写，在它自己新开的计数器上单独跑（`rewriting_alone`，`limited_alone`，上限是命题大小的平方，到不了），
+   不数在任何开着的计数器上，`closing` 没有步数上限时也一样。
    外面的步数计数器到没到上限，现在也会被读：给变量取值的运行每得一个解就看一次（`has_room`）。`closing` 没有步数上限时，这包括外面开着的计数器。管住它的规矩在 4.5（"不记"的第二条）。
 10. **context 的名字表**（`Variable.names_of`）。一次搜索打开规则前提里的 `⋀` 时，给每个绑定变量起一个新名字的自由变量（`open_premise`），取的是"context 的名字表，加上目标与局部前提里的名字"之外的第一个变体。
     这些自由变量出现在目标的形式里，而"是不是外面正在解的"是按形式逐字比的（第 7 项）。所以名字不只是印出来的样子：里外两次搜索给同一个绑定变量起了同一个名字，才认得出是同一个目标。
@@ -169,20 +183,23 @@
     **这一项今天的代码没有管住**；管住它的改法已定，随缓存一起实现，见 4.14：起名不再读 context 的名字表。（此前各版写的是"只影响推导里参数的名字"，是错的；第六版的简短核对找出的。）
 11. **选项**（context 一层）：`concept_fact_max_search_distance`、`concept_fact_max_solution_number`，每次搜索读；`concept_fact_goal_limit`、`concept_fact_condition_solver_goal_limit`，最外面的搜索读一次；
     `concept_fact_instantiate_rule_variables`，最外面的搜索读一次（第 2 项）；`concept_selector_simp_step_limit`，selector Simpset 的每次运行读；
-    `concept_extraction_limit_in_nested`，simp 假设前提时 handler 读；`concept_fact_trace`、`concept_extraction_trace`。
+    `concept_extraction_limit_in_nested`，simp 假设前提时 handler 读；`concept_fact_trace`、`concept_extraction_trace`；
+    `concept_fact_solver_in_simp`，消条件里 solver `concept_fact` 读。
     每次消条件的化简步数上限不在其内：本包的调用处从选项 `concept_fact_condition_solver_step_limit` 读出来填进 `closing`，它是参数，在键里（4.3 第 4 项）。
+    随位置而变的内部选项：`concept_making_form`（第 4 项、键的第 7 项）；`concept_pattern_values` 只由实例命令里的 `value_conv` 设，一张表不会跨过它（推断）。
+12. **这次调用最后数的是哪条路**（`Around` 的 `counted`，`cc6eb7e`）：全次调用共用的一个引用。告诉一个目标、带取值的一步、`made` 各把自己的路（`way`，一列条目，自己的在前、进门时的 `start_way` 在后）写进去。
+    最外面的搜索被目标数的上限停下时，把它交回（`run` 结果里的 `way`），`concept_fact` 的警告与失败的话里"可能循环的规则"由它得出（`may_loop`）；别的时候交回空的。
+    嵌套的搜索会改它，而且有一处数目标却不写它：为取值而跑的 solver 每给一个解数一个（`run_for_values`），这时它留着那次运行里面最后告诉的目标的路。
+    所以一次命中若不改它，最外面那次被停下时说的"可能循环的规则"可以与没有缓存时不同。管住它的做法在 4.4、4.6。
+13. **匹配处由手上的事实关掉的 concept 前提**（`discharging`，`fdc864b`）：匹配到的规则有一条不带变量的 concept 事实作前提、手上的事实沿 parent 边给得出它时，在匹配处关掉，不作为目标告诉。
+    它读这次搜索自己的 context 里不带前提的条目（`Intro.entries_without_premises`：theory 的部分，与按这里的 `assumed_prems` 算掩码的 context 部分）与 theory 的数据（`below_views` 等）。
+    这些由键的第 3、7 项与 context 一层定下；不读这次调用的 simpset。
 
 另有三件不是"读"，但要交代：
 
-- **类型层证等式时可能另起搜索**：selector 的 simproc 要的等式经类型层的缓存 `Concept_Type.cached` 取（selector Simpset 的每次运行里都可能；`concept_type.ML` 的 `stored_value`、`whole`）。
-  今天按截断转换去匹配一条规则时也经它（concept A1 2026-11-29 实测到的是这样起的搜索），那一支随取消 record extension 的重写删去（4.8）。
-  这一条说明照设计留着（`CONCEPT_NO_EXTENSION_PLAN.md` 2.11 (b)：`cached` 里证的等式可能碰到带条件的 `rewrites` 等式），等 C 区的代码有了再核。
-  **新的类型层里它多半没有了**（concept A1 2026-12-02，在它的工作副本里，还没有提交）：`cached` 并进了 `stored_value`，由 `value_equation` 填，不数化简步数、不起搜索。
-  那份代码提交之后，本会话核过再删这一条与 4.9 的那处例外。
-  `cached` 是冷的话，会在一个从 theory 新造的 context 里证这条等式，证的途中可以起搜索（selector Simpset 里带条件的等式留着，`CONCEPT_NO_EXTENSION_PLAN.md` 2.8）。
-  这些搜索是独立的最外面的搜索：看不到调用者的前提、层、表，用 theory 的选项，各开各的目标数计数器（调用者的计数器上不数它们的目标）；只继承调用者开着的步数计数器。
-  `cached` 热的时候不起搜索，改付存下的步数，是同一个数。所以外面那次搜索的结果、步数与目标数都不受"它冷还是热"影响。例外见 4.9。
-- **消条件的途中起的搜索**：消条件在它那次搜索的层里跑，交给 solver 的 context 带着 `Around`。途中起的搜索因此是普通的嵌套搜索，经 `run`：
+- **类型层给 selector 的值不起搜索**：selector 的 simproc 要的等式由 `Concept_Type.stored_value` 给，存在类型层的表里；没存的由 `value_equation` 在只有 theory 的 context 里做，只做内核推理，不走化简、不起搜索（`c4596d2` 起；2026-12-07 读代码核过）。
+  所以它存没存下，不影响外面那次搜索的结果、步数与目标数。selector Simpset 的运行里由 solver 起的搜索照旧有，它们是普通的搜索，经 `run`。
+- **消条件的途中起的搜索**：消条件在它那次搜索的层里跑，交给 solver 的 context 带着 `Around`。途中起的搜索（多半由这次调用的 simpset 里的 solver `concept_fact` 起）因此是普通的嵌套搜索，经 `run`：
   它们读外面各层，它们的目标数在外面各个开着的计数器上，它们碰到的东西照样记进外面各层的账（4.4），下面的规矩原样适用。
   那次消条件有步数上限时，它们的化简步数数在它自己的上限上，不数在外面的步数计数器上；没有上限时数在外面开着的计数器上（第 9 项、4.7）。
   solver 或用户的 simproc 把这种搜索抛出的 `STOP` 或 `GIVE_UP` 吞掉，不影响本方案：停没停是从计数器读的（第 8 项）；那次搜索碰过哪些形式，在它放弃之前已经记在外面各层的账上。
@@ -200,7 +217,7 @@
 4. 这次调用的 `closing`：solver 用 `Simplifier.eq_solver` 比，步数上限比数值；
 5. 这次调用的 simpset 里的前提，作为命题的列表比，要求相同；
 6. 这次 simp 调用进来时的 simpset，按是不是同一个值比（`pointer_eq`；4.13）；
-7. 这次搜索进门时的 `Concept_Type.making_form`，以及这个 context 一路上被 handler 处理过的前提的清单：每条的命题与处理的方式（拆开、只登记），照处理的先后，作为列表比。
+7. 这次搜索进门时的 `Concept_Type.making_form`，以及这个 context 一路上被 handler 处理过的前提的清单：每条的命题与处理的方式（拆开、只登记、并进来），照处理的先后，作为列表比。
 
 - 第 4、5 项由最外面的搜索进门时算一次，放在 `Around` 里，嵌套的搜索从那里读。
 - 第 6 项读 Pure 里的槽（`Concept.call_simpset`）。不在任何 simp 调用里起的最外面的搜索（proof method、attribute）进门时槽是空的：它先把槽填上（填的是 `Concept_Type.contextual_simpset` 给的），再定键、查表。
@@ -210,12 +227,13 @@
 - 第 5 项不论用哪个 solver 都比：这些前提是消条件用的 simpset 里的改写规则，而它们是这次 simp 调用进来之后才假设的，第 6 项管不到。
 - 第 6 项管住这次调用的 simpset 里其余的一切：用户登记的规则、simproc、同余规则、solver（4.13）。
 - 第 7 项管住 4.2 第 4 项：那份清单说已有的前提留下了哪些条目；`making_form` 说这次搜索自己的消条件将要假设的前提会得到哪种待遇。
-  清单由 concept B1 的文件给出（它 2026-11-30 答应的，实现缓存时写，函数的名字由它定）：handler 拆开一条定理时、`put_premise` 登记一条时，各把那条定理的假设连同方式记在表旁边，照先后排着。
-  - 为什么要分"拆开"与"只登记"：两种留下的条目不同（4.2 第 4 项）。
+  清单由 concept B1 的文件给出（它 2026-11-30 答应的，实现缓存时写，函数的名字由它定）：handler 拆开一条定理时、`put_premise` 登记一条时、`merge_work` 并进一份工作时，各把那条定理的假设连同方式记在表旁边，照先后排着。
+  - 为什么要分"拆开""只登记""并进来"：三种留下的条目可以不同（4.2 第 4 项）。
+    "并进来"是 2026-12-07 重核时加的（`c4596d2` 带来的第三条路）。没能构造出键相同、只差在这一处而结果不同的两次搜索（键的第 5 项多半先不同），但记下实际走的那条路不费事，键也就照实。
   - 为什么没处理过的前提不在清单里也要紧（第六版的简短核对指出）：有两处不经 handler 就把前提交给 simplifier，现成的 solver `rewriting_tac` 与 `Concept_Type.closing_rewrite`，都用 `Simplifier.add_prems`。
     这样的前提在表里没有条目，而"只登记"的有。清单里有没有它，正好分得出。
   - 为什么要照先后（concept B1 2026-11-30 核对代码后答的）：两条前提都能给出同一个命题 E 时，先处理的那一条占住 E，后处理的不再登记；
-    于是条目的命题相同，条目的定理所依赖的假设不同。某次拆开被 `concept_extraction_limit_in_nested`（默认 100）截断时，连条目本身都可以因先后而不同。
+    于是条目的命题相同，条目的定理所依赖的假设不同。某次拆开被 `concept_extraction_limit_in_nested`（默认 50）截断时，连条目本身都可以因先后而不同。
     原先据此说"带掩码的条目是这份清单（连同先后）与不带掩码的那部分表的函数，所以清单相同，条目连同掩码就相同"。**这不对，见下一条。**
   - **漏洞，还没有了结**（2026-12-02 对着 `834a9db` 重核时找出；早就有，不是新提交带来的；读代码得出，没有运行）：
     处理一条前提时，还读当时有哪些更早的前提是成立的：带掩码的条目只在那时可用，定形式时带着 simplifier 手里的前提。
@@ -230,19 +248,20 @@
     让它们作为最外面的搜索来跑不行：目标数的计数与"外面正在解"的判断正是让"消条件、simp、前提、形式、条件、消条件"这条链停下来的东西（concept B1）。
     做法：handler 拿到的 context 里有 `Around`（这次 simp 在某次消条件里），而且它的工作里真起过搜索时，这一项带上一个新的编号，于是它和别的项都不相等，只是不命中，不用为它另记账。
     用户自己的 simp 里，handler 起的搜索是最外面的，不带编号（concept B1 2026-12-02 同意，范围是它定的）。
-    怎样知道起过搜索，等 concept A1 移植搜索时答。新的类型层上要数一次：消条件里的 handler 调用有多少、其中起过搜索的有多少。
+    怎样知道起过搜索：concept A1 2026-12-07 给的方向是在搜索的计数器（`Search_Counter`）的同一个 `Proof_Data` 上加一个只数、不抛的样子，实现缓存时定。新的类型层上要数一次：消条件里的 handler 调用有多少、其中起过搜索的有多少。
     后者占得多，就改为记账（concept B1 举的可能多见的一种：条件自己是蕴含式、前提是 `subgroup K G` 这样的事实，激活时碰到有来源的实例项）。
   - **为什么不直接比"表是不是同一个值"**（`pointer_eq`，不用清单，也就没有上面这些漏洞）：命中可能少到三分之一。
     用 2026-12-01 的测量数据算：能答的 171 次里，此前那次之后没有 handler 动过、或手里没有前提，因而表多半还是同一个值的，是 55 次。这是粗略的下限，别的 116 次里还有多少是同一个值，数据看不出。
   - 比整份清单，不只比这次搜索的局部前提里的那些：简单，而且准；清单里有一条对这次搜索不成立的前提时，只是少命中。
-- **context 一层的东西不进键** 【已定，第 3 节第 3 条】：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项。手上的 fact 的规则（`fact_rules`，加进 solver 用的那份 simpset）出自查找表，也属于这一层。
+- **context 一层的东西不进键** 【已定，第 3 节第 3 条】：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项。
+  消条件里 HOL 的 unsafe solver 拿到的查找表（`with_facts_in_hand`）也属于这一层：查找表只由 `extract_concepts` 与 `hold_premises` 那次转换写（后者表已拿掉，4.11）。
 
 为什么前提要"相同"而不是"包含"：多一条前提，就多出条目与规则，搜索走的路和花费都可能不同。
 实测（`ai-artifacts/concept_cache_measure/`，2026-11-28）：45 次 tactic 运行里的 450 次搜索，"此前在更少的前提下证出过"的只有 6 次（1%）。
 
 ### 4.4 一条记录里有什么 【实现】
 
-- **结果**：`run` 交回的值，原样，连同它给测试看的两个数（`keys`、`goals`）。各种都记：不留条件证出、带条件、找不到方案；
+- **结果**：`run` 交回的值，原样，连同它给测试看的两个数（`keys`、`goals`）与 `way`（4.2 第 12 项；只有被停下的最外面的搜索不是空的）。各种都记：不留条件证出、带条件、找不到方案；
   最外面的搜索被目标数的上限停下时交回的也记（已有的方案连同"收集被打断"，或"被停下"的失败）。
   （实测里，与此前某次完全相同的搜索，那次失败的占 29%，那次证出的占 9%：失败必须记。这是 2026-11-28 用替身 simproc 量的；2026-12-01 用真的 simproc `concept_fact` 重量，次数相同，见第 9 节。）
 - **化简步数**，一个数：这次搜索期间在它进门时开着的步数计数器上数了多少。量法见 4.7。
@@ -254,6 +273,8 @@
 - **有没有碰过带条件的一步**：指有一步走到了 `eff' >= max_leaps` 的判断，不论判断让不让它走。因为搜索不要条件而被直接跳过的步不算。碰过的话再记起点的 `start_dist`。
 - **碰过的形式**：这次搜索里每个给了形式的目标的形式的命题，在看它是不是外面正在解的之前就记下，作为一个集合。
   记形式的命题，是因为今天的 `tell` 正是拿它去同外面各层正在解的目标相比；搜索改了比法，这里跟着改（第 9 节第 4 步）。
+- **最后写进 `counted` 的路**（4.2 第 12 项）：这次搜索连同它里面的搜索最后写进去的那条路，去掉末尾进门时的 `start_way` 那一段；这次搜索什么也没写的（进门处就结束的），记"没有"。
+  怎样记，由 concept A1 实现时定。一种做法：进门时记下 `counted` 原来的值、换上一个记号；不论怎样出门，它若还是那个记号就放回原来的值，正常交回时记"没有"；被换掉了，正常交回时记下那条路去掉 `start_way` 的部分。
 
 "探到多深"、"碰过带条件的一步"、"碰过的形式"这三样是**这次搜索连同它里面所有嵌套搜索**合起来的。做法是**边走边往外写**：
 
@@ -307,7 +328,8 @@
    取用处是最外面的搜索时不核对、也不付：它的目标数在它自己新开的计数器上，context 里已有的计数器它不用（`run` 让这次调用的计数器顶替它们）。
    键相同的记录若是最外面的搜索记的，两处的上限相同（选项属于 context 一层），重新搜索会数出同样的数、停在同样的地方；若是嵌套的搜索记的，它没有被拒过，目标数不到上限，从 0 数起更不会被拒。4. **付得起化简步数**：`Simp_Steps.room` 问取用处的 context，答的是 `NONE`，或不小于那条的步数。最外面的与嵌套的取用处都核对。
 
-都满足：嵌套的取用处用 `Goal_Count.charge` 付那条的目标数；`Simp_Steps.charge` 付那条的步数；把那条的账平移之后记一笔（4.4）；交回记下的结果，连同记下的 `keys` 与 `goals`。
+都满足：嵌套的取用处用 `Goal_Count.charge` 付那条的目标数；`Simp_Steps.charge` 付那条的步数；把那条的账平移之后记一笔（4.4）；
+嵌套的取用处，那条记了"最后写进 `counted` 的路"的，把 `counted` 设成那条路接上取用处的 `start_way`，记的是"没有"的不动它（最外面的取用处不搜索，也就没有这次调用的 `counted`）；交回记下的结果，连同记下的 `keys`、`goals` 与 `way`。
 
 **有一条不满足就不取，照没有这条记录那样真的搜索一遍。**
 
@@ -319,7 +341,9 @@
 化简步数：
 
 - 搜索进门时在自己的 context 上开一个 meter：`Simp_Steps.meter ctxt0` 交回一个带着新计数器的 context 和一个读数的函数。meter 没有上限，从不拒绝。
-- 这次搜索此后都在那个 context 上做。它起的 selector Simpset 的运行、里面的嵌套搜索、类型层证等式时另起的搜索，每一步都数在这个 meter 上，不论那次运行怎样结束。
+- 这次搜索此后都在那个 context 上做。它起的 selector Simpset 的运行、里面的嵌套搜索，每一步都数在这个 meter 上，不论那次运行怎样结束。
+- meter 只在 `run` 里面开，也就是目标数的计数器已经开着的地方（最外面的搜索开在 `counting_alone` 之内），不开在别的代码外面：
+  meter 也算一个开着的计数器，handler 见到开着的计数器就不并登记过的工作、改为拆开（4.2 第 4 项的 `outside_work`）。开在 `run` 里面不改变什么，因为那里本来就有目标数的计数器开着。
 - 有步数上限的消条件不数在上面（它在自己新开的计数器上单独跑，外面的计数器连同 meter 都不带进去）。这正对：这种消条件的步数别人读不到，命中时不用付。
   它途中起的嵌套搜索（4.2 末）在那次消条件的 context 里开它自己的 meter；那次搜索命中一条记录时，`room` 问的、`charge` 付的都是那次消条件自己的上限。
 - 没有步数上限的消条件数在它所在处开着的计数器上（4.2 第 9 项），所以也数在这次搜索的 meter 上：记录里的步数包括它们，命中时照付，与真的搜索数的相同。
@@ -372,9 +396,6 @@
   在 `7718fa9` 的 heap 上，两处化出的照旧是 `R (g a)` 与 `R (h a)`，`prems_of` 分别是 `[Q2, Q1]` 与 `[Q1, Q2]`。
 - **auto_sledgehammer 的 fastforce 分支与 Minilang 的 agent 化简里"只用一次"的规则**（4.13 末；作者定为接受，第 3 节第 21 条）：一次消条件可以把这一次用掉；命中跳过那次消条件，这一次就留给了用户的 simp，于是结果可以不同。
 - **时间**。有缓存更快，原先超时的可能不再超时。连带的一处：auto_sledgehammer 把"搜索花了多久"存下来当以后重放的时限，见 6.2。
-- **类型层缓存的一处已知例外**（concept A1 2026-11-29，写在 `Concept_Type.cached` 的注释里）：两条等式的证明互相需要对方时，先被问到的那条存下的步数偏大，
-  而且谁先被问、缓存有没有被垃圾回收清掉，会影响步数，甚至影响哪一条证得出。这时一次搜索的步数本身就随运行而变，本缓存记下的数可能不是别的运行会数到的。是定理的结果不受影响。
-  这是类型层原有的，不是本缓存引入的；concept A1 认为库里不会出现这种互相依赖。这一条照设计留着（`CONCEPT_NO_EXTENSION_PLAN.md` 2.11 (b)），等 C 区的代码有了再核；concept A1 2026-12-02 说新的类型层里没有它了（4.2 末的同一条说明），代码提交后核过再删。
 
 ### 4.10 表、槽、范围 【形状出自第 3 节第 1 条；表套在哪里由第 3 节第 16–19 条得出；其余是实现】
 
@@ -391,7 +412,7 @@ structure Cache = Proof_Data
 - 键里的目标作 `Termtab` 的键，其余六样在记录里比。
 - `Synchronized.var`：纯缓存不改变结果，所以所有任务共用一张表。两个任务同时没命中、各搜索一遍、各记一条，没有冲突。
 - 交给 selector Simpset 与 solver 的 context（`inside`）带着表，嵌套的搜索由此拿到同一张。
-- 这次搜索自己的 context 带不带表都一样：没有搜索从那里起（类型层证等式时另起的搜索在从 theory 新造的 context 里，4.2）。实现时不特意去掉。
+- 这次搜索自己的 context 带不带表都一样：没有搜索从那里起。实现时不特意去掉。
 
 **一张表可以套在哪里**：任何一段"context 的假设、事实、选项不变"的执行外面，不管里面换不换 simp 规则（规则由键的第 6 项管）。表在三种地方开：
 
@@ -466,7 +487,7 @@ val _ =
 搜索那一侧还要调 Pure 的两处（同样在实现缓存时做）：
 
 - 记下这次 simp 调用进来时的 simpset（`Concept.note_call_simpset`）：`put_selector_simpset` 在换上 selector Simpset 之前，与最外面的搜索进门时（4.13）。
-- `call_simpsets` 造这次调用的两份 simpset 时，用 `put_solvers` 把记下的那个 simpset 的两张 solver 清单放上去（4.13）。
+- `call_simpset` 造这次调用的 simpset 时，用 `put_solvers` 把记下的那个 simpset 的两张 solver 清单放上去（4.13）；每次消条件的 `with_final_solver` 再从这两张清单组 solver。
 
 **谁换了 context 的假设、事实或选项，谁新开一张表，或者把表拿掉。** 这是第 3 节第 3 条的前提落到调用方身上的规矩。simp 规则不在其内：换了规则，键的第 6 项自己就对不上。
 在一次 tactic 调用之内、表开着的时候，本包自己会在几处一边改 intro table 一边起搜索，这几处要把表拿掉：
@@ -492,7 +513,8 @@ val _ =
     Minilang 在选项关着时经它自己的钩子调这个函数（作者说由 concept B1 的一个 fork 去做）。它发生在一条事实进来的时候，在 6.1 包着的各次 tactic 调用之间，不在它们里面。
     以后若有地方在一张表开着的期间调它，适用上面那条规矩：新开一张表，或把表拿掉。
   搜索读的东西不因这些决定而变（还是那张 intro table 与查找表），变的只是事实什么时候进去；键不变。
-- 在从 theory 新造的 context 里做的（一个 concept 的激活清单、声明时的条目、`host_premise`、`Concept_Type.cached`）：那里槽本来就是 `NONE`，外面的表到不了那里；那里的 simp 调用与最外面的搜索各开各的。
+- 在从 theory 新造的 context 里做的（一个 concept 的激活清单、声明时的条目、`host_premise`）：那里槽本来就是 `NONE`，外面的表到不了那里；那里的 simp 调用与最外面的搜索各开各的。
+- 登记过的工作（`work_of_premise`，4.2 第 4 项）在事实进来的那个 context 里做，那个 context 的槽是事实进来时的样子。它做的是 handler 的拆开，经 `with_premise`，表在那里拿掉（上面的第一处），所以里面起的搜索不进外面的表，不用另管。
 
 给以后新加的地方的规矩（concept B1 的 simproc、消条件的新做法都适用）：一次 tactic 调用之内，交给搜索的 context 里的 intro table 若与"键加上 context 一层的东西"所定下的不一样，就把表拿掉，而且拿掉的动作放在改 context 的那个函数里面。
 
@@ -542,14 +564,14 @@ val _ =
   - **solver 的清单会变**，是 Pure 自己做的：解一条带条件的规则的条件、或一条同余规则的前提时，subgoaler 在 `set_solvers` 过的 context 上再起一次化简（`solve_all_tac`）。
     经 `simp_thm`、`simp_cterm` 进来的（`simplify`、`rewrite` 各种变体，Minilang 的 `full_rewrite`、`simp_conv`），里外两层的 unsafe solver 次序正好相反；
     而消条件用的 simpset 取自搜索所在处运行中的 simpset，连同它的 solver。所以在主化简里起的搜索与在 subgoaler 里起的搜索，消条件时试 solver 的次序可以不同，结果也就可以不同。
-    处理（concept A1 2026-11-29 12:40 定的，取代"把两张 solver 清单也放进键"）：消条件用的 simpset 的 solver 清单不取搜索所在处的，取记下的那个值的（`call_simpsets` 里用 `put_solvers`，4.11）。
+    处理（concept A1 2026-11-29 12:40 定的，取代"把两张 solver 清单也放进键"）：消条件用的 simpset 的 solver 清单不取搜索所在处的，取记下的那个值的（`call_simpset` 里用 `put_solvers`，4.11）。
     理由：一次消条件应当像用户自己对那个子目标写的一次化简；subgoaler 为它自己那一层换上的 solver 清单是那一层的手段，不该带进来。
   - 说"规则的集合"而不说"规则"，是因为同一列前提可以由不同的先后假设出来，规则在网里的先后会不同。
     原因在 `add_rrules`（`raw_simplifier.ML`，simp 把一批前提放进 simpset 的唯一一处）：规则照这一批的次序一条条插入，前提却整批放到 `prems` 的前面，批内次序不变。
     所以不同批之间新的在前，同一批之内照目标里的次序；列表说不出规则加入的先后，也分不出批。
     **改法**（第 3 节第 22 条）：`add_rrules` 放进 `prems` 时把这一批倒过来：`add_prems (rev (map_filter I asms))`。列表于是严格地新的在前，恰好是规则加入次序的反序。
     - 规则的先后不变，所以 simp 优先取哪条规则不变。变的是 `prems_of` 的次序：HOL 的 solver、`lin_arith`、几个 simproc 按它逐条试前提，现有的证明可能有的会断，也会与没有这个 patch 的 Isabelle 不同。
-    - 局部前提（`local_prems_of`）读 `assumed_prems`，次序跟着变：concept A1 的测试里带几条假设前提的期望要重新得出，它等 diff 有了再查代码里有没有依赖方向的地方。
+    - 局部前提（`local_prem_thms`）读 `assumed_prems`，次序跟着变：concept A1 的测试里带几条假设前提的期望要重新得出，它等 diff 有了再查代码里有没有依赖方向的地方。
       concept B1 2026-12-03 读代码答：它的代码不依赖 `prems_of` 的次序，只依赖 handler 被调的次序，而那个次序不变；这一行进了树，它把自己的测试全部跑一遍。
     - **做了**（concept 那棵树的 `7718fa9`，2026-12-03）：HOL 构建通过，一个证明也没断；concept A1 的搜索与类型层、concept B1 的九套测试照旧通过，期望一条没动。
       4.9 的例子在新的 heap 上：两处的 `prems_of` 不再相同（`[Q2, Q1]` 与 `[Q1, Q2]`），simp 的结果与改之前一样。别的库没有查。
@@ -622,8 +644,11 @@ val _ =
 - **同类的另一处，还没有了结：给 schematic 变量起的名字**（2026-12-02 对着 `834a9db` 重核时找出；早就有；读代码得出，没有运行）。
   定形式、化简条件、消条件之前，本包把项里的 schematic 变量固定成自由变量（`Concept_Type.fix_schematics`、`fix_schematics_except`），名字取自 context 的名字表，随位置变。
   simplifier 排项的次序读这些名字，所以用到可交换一类的规则时，键相同的两处可以化出不同的结果。只在目标或条件带 schematic 变量时碰得到。
-  上面的修法管不到它。提议照同样的办法起名：专用的内部名字，只对所固定的那些项取变体；改的是 `fix_schematics_except` 一处。已问 concept A1。
+  上面的修法管不到它。提议照同样的办法起名：专用的内部名字，只对所固定的那些项取变体；改的是 `fix_schematics_except` 一处。concept A1 2026-12-07 认为对，实现缓存时照做。
   simplifier 自己给绑定变量起的内部名字（`Name.bound`）在各处的排序相同，看来没有这个问题（推断）。
+- **同类的几处，还没有了结**（2026-12-07 重核时看到；推断，没有运行）：查事实的 solver 里的 `schematic_premises`（`Variable.focus_cterm`），消条件里 solver `concept_fact` 的 `subgoal_context`、`FOCUS_PREMS`，
+  把子目标的参数固定成自由变量时，名字也取自 context 的名字表，随位置变。它们在交回之前被重新抽象，但在那次运行里 simplifier 排项的次序读它们，所以与上一条一样，只在用到可交换一类的规则时碰得到。
+  做法与上一条一起，由 concept A1 实现缓存时定（`subgoal_context`、`FOCUS_PREMS` 在 concept B1 的 `concept_fact.ML`）。
 
 ## 5. 稳定性
 
@@ -726,17 +751,17 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 | --- | --- | --- |
 | `src/Pure/concept.ML`、`simplifier.ML`、`raw_simplifier.ML`（concept 的 patch 的树） | 钩子 `Cache_Slot`、`with_concept_cache`、`without_concept_cache`、simp 的入口、`put_solvers`（4.11） | 做了：本会话，那棵树的 `45e26d2`，随 concept A1 2026-11-30 的重建构建 |
 | `src/Pure/raw_simplifier.ML`（同一棵树） | `add_rrules` 把一批前提倒过来放进 `prems`（4.13） | 做了：本会话，那棵树的 `7718fa9`（作者 2026-12-03 08:47:43 UTC 批了构建与提交）；Pure、HOL 构建通过，concept A1、concept B1 的各套测试在上面照旧通过 |
-| `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpsets` 里放 solver 清单（4.11、4.13）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
+| `contrib/concept/concept_search.ML` | 键、记录、账、记与取、量步数与目标数、表（4.3–4.7、4.10）；挂钩子、最外面的搜索进门时填 simpset 的槽、`call_simpset` 里放 solver 清单（4.11、4.13）；查表排在搜索计数器之后（4.1）；命中时设 `counted`（4.4、4.6）；去掉旧表（4.12）；参数起名：名字表的起点与 `open_premise` 用的名字（4.14）；命中时给留下的变量换编号（4.9） | concept A1 |
 | `contrib/concept/concept_type.ML` | `put_selector_simpset` 填 simpset 的槽（4.13） | concept A1 |
-| `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler 与 `put_premise` 里记，一个函数交出（4.3 第 7 项）；去掉 `Outside` 之后 `Solution` 的 `entry` 的样子（4.12，与重写加的那一步一起定；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
+| `contrib/concept/concept_reasoner.ML` | `with_premise` 里拿掉表，`hold_premises` 连同那次转换外面也拿掉（4.11）；处理过的前提的清单：handler、`put_premise` 与 `merge_work` 里记，一个函数交出（4.3 第 7 项）；去掉 `Outside` 之后 `Solution` 的 `entry` 的样子（4.12，与重写加的那一步一起定；与 concept A1 去掉 `Outside` 同一次构建） | concept B1 |
 | `contrib/concept/concept_fact.ML` | `prove_subgoal` 里拿掉表（4.11） | concept B1 |
 | concept A1 的测试与变异 | 第 8 节 | concept A1（本会话给清单） |
 | `contrib/auto_sledgehammer/library/concept_hooks.ML`（新）、`Auto_Sledgehammer.thy`、`library/sledgehammer_solver.ML` | 6.0、6.2 | 本会话 |
 | `contrib/Isa-Mini/library/proof.ML`、`Agent/agent.ML`（FactInTime） | 6.1、6.2 | 本会话 |
 
 functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps` 与 `Goal_Count` 两个实例都有），`Simplifier.eq_solver`、`Simplifier.assumed_prems`，都已经在那棵树里。缓存只用这四个。
-下一次重建时 `Bounded_Count` 还要改（concept B1 的同一份裁定；concept A1 在 generic_mksimps 里做）：`uncounted` 从签名里去掉，换成两个"单独跑"的有界运行 `limited_alone`、`counting_alone`；`inherit` 只加不减。这些缓存都不用。
-  （`834a9db` 里现成的 solver 查事实那一步又用了 `uncounted`，只是换 context、不是单独跑一段。去掉 `uncounted` 时它要有替代；2026-12-02 重核时看到，归 concept A1。）
+`uncounted` 已经从 `Bounded_Count` 的签名里去掉（那棵树的 `5109447`，2026-12-03），换成两个"单独跑"的有界运行 `limited_alone`、`counting_alone`：交给函数的 context 里只有新开的那一个计数器，meter 也拿掉了。`inherit` 改成只加不减。缓存不用这些。
+  消条件的步数照旧不进外面的 meter（第 3 节第 10 条）：`Concept_Type.closing_rewrite` 与搜索里有上限的消条件现在都用 `limited_alone` 开自己的上限（`contrib/concept` 的 `68389cc` 起），效果与原先"先 `uncounted` 再 `limited`"相同；查事实的 solver 那一步也改用了它。
 
 ## 8. 测试与变异
 
@@ -846,7 +871,8 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   2. （做了，2026-11-30。）concept A1 提交了"一次调用的工作量上限"那一批（连同消条件在搜索的层里跑、成立的假设等）：`contrib/concept` 的 `c82988f`。
      本会话对着它重核了 4.2，把第五版的改动并进了正文，把函数名与它对齐（本版）。
   3. （做了：`contrib/concept` 的 `68505d2`，其后 `e9f068f` 加强了现成的 solver；本会话 2026-12-02 重核了 4.2。）concept A1 做"规则留下的变量取什么值"（作者 2026-11-30 08:16 交给它的 14 条决定）。它给搜索加的一个选项 `concept_fact_instantiate_rule_variables` 只有用户设，归第 3 节第 3 条的前提，键不变。
-  4. 取消 record extension 的重写（`CONCEPT_NO_EXTENSION_PLAN.md`，2026-12-02 经方案评审通过；先改计划，代码从类型层起，类型层谁来实现由作者定）。`match_rule` 里经 `truncate_eq` 的那一支在这一步删去（4.8）。
+  4. （做了：`contrib/concept` 的 `c4596d2` 起，其后搜索又有几次提交；本会话 2026-12-07 对着 `9ca7614` 重核了 4.2。）取消 record extension 的重写（`CONCEPT_NO_EXTENSION_PLAN.md`，2026-12-02 经方案评审通过）。`match_rule` 里经 `truncate_eq` 的那一支在这一步删去（4.8）。
+     搜索还要动一处读法：concept B2 的 `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.2、3.3 要搜索在 `steps`、`rule_steps`、`has_applicable_rule` 里读用户登记的 record 引理（concept A1 2026-12-07：等那份计划过第二轮评审再写，写完给 hash）。那时再核 4.2。
      这一步还会改搜索认目标的办法（作者 2026-12-01 12:50:20 UTC 在会话 concept 0 里：「采用目标也按它写出来的样子查表」）：
      一个目标照它写出来的样子定键、匹配；它的形式与写法不同时，多一步系统的规则，前提是"写成形式的那个目标"，那是另一个目标。
      对本方案：键的第 2 项本来就是照写法比的，不用改，一种写法失败只记在那一种写法名下。
@@ -855,6 +881,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
      只有一次搜索之内的键改成目标自己的命题。所以这两处不用改；代码写成后对着重写后的 `tell` 再核一次。
      那一步是内核的一步：写法与形式不同的目标多告诉一个目标、多走一步深度。记录的目标数与"探到多深"照实量，自然跟着变；缓存的测试写在重写之后的代码上，所以本方案没有已经钉住、因此要改的数。
   5. concept A1 在重写之后的代码上实现缓存（`concept_search.ML` 与测试），concept B1 改它的几处（第 7 节）。
+     concept A1 2026-12-07：手上改 `tidy` 走法的那一批（只改做定理的那一步，不改一次搜索读什么）提交之后开始，大约一两天后；4.3 第 7 项、4.14 末、4.5、4.9、4.12 留给它的几问在开头一并答。
   6. 本会话做 auto_sledgehammer 与 Minilang，与第 5 步一起做。它在技术上只依赖第 1 步（没有登记表时包装是恒等），但提前做没有好处：
      看效果的测试（8.3）要等第 5 步；这两个仓库的源码别的会话随时在用，改了而又测不出效果是白担风险；
      Minilang 那边 concept B1 的一个 fork 正要加它自己调 `extract_concepts` 的那一步（6.1），等它改完再动同一批文件。
@@ -898,9 +925,9 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 两次被包装的调用之间不共用（第 3 节第 13 条）。
 - 普通的 Isar 方法没有包装：靠 simp 的入口，每次 simp 调用一张表；没有人包的 `auto`、`fastforce` 的多次 simp 调用之间不共用（4.10）。
 - 两种情形仍靠前提、缓存管不住：simpset 里自己带状态的 simproc；在一次 simp 运行里面带着另一套规则再调 simp 的工具（4.13）。
-- 时间上限、规则留下的变量的编号、auto_sledgehammer 与 Minilang 里"只用一次"的规则、类型层缓存的那处例外，不在性质之内（4.9）。
+- 时间上限、规则留下的变量的编号、auto_sledgehammer 与 Minilang 里"只用一次"的规则，不在性质之内（4.9）。
 - **参数的名字**（4.14）：修法定了，还没有代码；它与缓存的代码一起写，写进去之前不得打开缓存。
-- **还没有了结的漏洞两处**：键的第 7 项的清单（4.3），给 schematic 变量起的名字（4.14 末）。缓存实现之前必须了结。
+- **还没有了结的漏洞三处**：键的第 7 项的清单（4.3），给 schematic 变量起的名字，消条件里固定子目标的参数时取的名字（都在 4.14 末）。缓存实现之前必须了结。
 
 ## 11. 各次评审与核对的意见怎样了结
 
@@ -954,6 +981,18 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   - 4.12 里 `Open` 的结论对、理由不对：理由照它的改了。
   - 文字：4.6 里一句属于历史的话删去；simpset 里规则的先后写进 4.9、第 10 节；"context 一层的东西"补上本包登记的别的数据（第 2 节）。
   - 它没有查的：`Subgoal.FOCUS_PREMS` 会不会在一次 tactic 里把前提登记成按命题索引的事实；extraction 的上限与处理先后的关系。
+
+### 11.4 对着 `9ca7614` 的重核（一个只读的 Opus agent，2026-12-07；要紧的几处本会话自己读过；没有运行）
+
+- 会破坏"结果一样"、已定了做法的：
+  - 搜索的计数器（`5c7f952`）：查表排在它之后（4.1）。concept A1 也提醒了这一处。
+  - `counted` 与结果里的 `way`（`cc6eb7e`）：一次命中不改 `counted` 的话，最外面那次被停下时说的"可能循环的规则"可以不同。记录记下最后写进去的路，命中时照设（4.2 第 12 项、4.4、4.6）。只影响那句话，不影响证明。
+- 键要照实、已改的：handler 的第三条路"并进来"（`merge_work`），键的第 7 项的方式从两种改成三种（4.2 第 4 项、4.3）；没能构造出因此出错的例子。
+- 还没有了结的：消条件里固定子目标的参数时取的名字（4.14 末），与 schematic 变量的名字同类。
+- 说明与文字：类型层不再起搜索，删了 4.2 末那条说明与 4.9 那处例外；这次调用的 simpset 只剩一份、由手上的事实做的规则没有了（4.2 第 2、5 项，4.3 末，4.11，4.13）；
+  handler 也写 context 的 concept 事实（4.2 第 4 项）；匹配处由手上的事实关掉 concept 前提（4.2 第 13 项）；选项 `concept_fact_solver_in_simp`，`concept_extraction_limit_in_nested` 默认改成 50（4.2 第 11 项、4.3）；
+  meter 只开在 `run` 里面（4.7）；登记过的工作经 `with_premise`，不用另拿掉表（4.11）。
+- 看过、没有问题的：搜索结尾再消一次条件（`7111672`）并不只在最外面的搜索做，嵌套的搜索都是不要条件的，没有条件可消；最外面与嵌套之间别的差别本文件都已管住，`proved` 那张表随 4.12 去掉。
 ## 12. 做到哪里
 
 - 2026-11-29 06:19：第三版写成；06:23 提交（MLML `aeceea74`）。
@@ -977,3 +1016,4 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - 2026-12-01 08:38：照 concept B1 的一批（`contrib/concept` `40f3dd0`）改了名字与几处描述（文件头、4.11、6.1、第 7、8 节）；simproc `concept_fact` 提交之后重新考虑了次序，暂时不变（第 9 节）。
 - 2026-12-01 13:59：用真的 simproc 重做了测量，结果写在第 9 节；次序不变。
 - 2026-12-01 15:15：在 cslh19 上又量了一次（连同 concept extraction 的时间），发现并更正了此前"搜索占 tactic 时间"的数（第 9 节）。
+- 2026-12-07 05:50：对着 `contrib/concept` 的 `9ca7614`（新的类型层与搜索）重核了 4.2，结果在 11.4；第 7 节 `uncounted` 那句改成现状（那棵树的 `5109447`）。
