@@ -595,9 +595,9 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
 
 ## 8. 没有定的与还没有设计的
 
-要作者定的（第 1 项 2026-12-02 由 concept B2 定了，属于下面"要作者确认的"，留在这里是为了不改各项的编号；第 2 项不再有对象）：
+要作者定的（都了结了：第 1 项 concept B2 2026-12-02 定、作者 2026-12-03 确认；第 2 项不再有对象；留在这里是为了不改各项的编号）：
 1. **`mon S` 被拆时，它与祖先的不带前提的 header 假设的结论不自动成为手上的 fact**
-   【concept B2 2026-12-02 定，照作者已有的两条；要作者确认，写在给他的汇报里】。
+   【concept B2 2026-12-02 定，照作者已有的两条；作者 2026-12-03 07:59:15 UTC 确认「好」（入口计划 3.5"concept B2 2026-12-02 定的"一条）】。
    问题是：`mon` 的一条不带前提的 header 假设（导出之后如 `mon ?S ⟹ one ?S ∈ carrier ?S`）要不要在每条 `mon G` 被拆时都代进去，
    让 `one G ∈ carrier G` 在手上，不看它标没标 `[simp]`。下面说的 3.5、3.6 都是 `CONCEPT_FACT_ENTRY_PLAN.md` 的节。
    - 不做的依据一：每条 concept fact 出现时把 concept 的每条 header 假设都代一遍，正是 locale 做的事，
@@ -654,7 +654,7 @@ concept A1 那一侧的在 `CONCEPT_FACT_CACHE_PLAN.md` 9.5 与 `CONCEPT_FACT_SE
      已提交，`contrib/concept` `c45fdec`；`CONCEPT_FACT_CACHE_PLAN.md` 10.8）】；
      Isar method `concept_fact` 默认实例化，写 `concept_fact (no_inst)` 时不【13:08:54、13:13:37 UTC：「concept_fact (no_inst) 可以的」】；
      `concept_condition` 实例化与否由 concept A1 定【13:14:11 UTC】。
-     设计在 `ai-artifacts/concept_goal_variables_design_2026-12-03_final.md`（不提交），归 concept A1 的搜索计划，没有实现。
+     设计在 `ai-artifacts/concept_goal_variables_design_2026-12-03_final.md`（不提交），归 concept A1 的搜索计划；实现已提交（`c4596d2`，本文件第 9 节）。
    - 一个选项 `concept_fact_instantiate_rule_variables`，布尔，默认开，由最外层的搜索读一次；关掉就是今天的做法。
    - 它改 4.2 第一步里"查"的方式，不改查的是什么：用 resolution 代替匹配，这样规则的没有固定的变量在查的时候得到值。
      每个变量都固定的子目标上，它消掉的应当正好是匹配消掉的。
@@ -708,7 +708,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      - schematic 类型变量不算：搜索从不实例化目标的类型变量（条目去匹配目标，不反过来），多态的实例常量上的目标因此照常证
        【concept B1 2026-12-03 用探针量过并钉了测试：若连类型变量也拦，`mon (pk :: ?'a mon)` 两个 solver 都不管，
        条件是 `mon pk` 的规则在带 schematic 类型的定理上不触发】。
-     - 目标的 schematic 项变量现在不实例化；作者 2026-12-03 定了要实例化（本节第 3 项末"目标自己的 schematic 变量"），归 concept A1，没有实现。
+     - 目标的 schematic 项变量：作者 2026-12-03 定了要实例化（本节第 3 项末"目标自己的 schematic 变量"），concept A1 做了，已提交（`c4596d2`）。
      - 一次化简最后剩下的子目标带着前提来；这些前提照 `simp` 与 `auto` 在改写结论之前假设子目标的前提的办法假设下来：
        每条先交给处理器（`Simplifier.mksimps_context`），全部交完再一起成为 simplifier 的前提（`Simplifier.add_prems`）；由前提做出的改写规则不留，消条件时从子目标再做。
        于是包的处理器 `concept` 像对待每次化简的前提那样对待它们，在一处决定：包自己的化简之内（标记 `making_form`）只让搜索知道它；
@@ -799,7 +799,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
 「但这是我不想支付的代价。我不想每次搜索时都去查，而最好是 O(1) 的」】。concept B1 15:14 UTC 答他：fact 进来时处理一次并存好；
 搜索时条件交给带步数上限的 simplifier 化简一次、再做一次索引查询，查表的开销与手上有多少 fact 无关。他没有再说；这一点算没有定。
 
-方案评审找到、当时修法还没有定的（2026-11-29 13:16 UTC 对作者说了；他没有答）【2026-12-05 考古核出：下面几项后来大多定了或没有了对象，各项里记着】：
+方案评审找到的两项（2026-11-29 13:16 UTC 对作者说了）：都了结了，第 7 项定了，第 8 项没有了对象，各项里记着。
 7. **用户 `using` 递进来的 fact 被它自己的规则抹掉：定了，fact 规则去掉，替代的做法在 4.2。**
    - 现象（fact 作规则时）：用户写 `using lt`（`lt: 1 < n`）想让算术用上它，条件 `0 < n` 仍然留着。
    - 原因：`lt` 是 `assume` 或 `have` 出来的，所以也是手上的 fact，消条件的 simpset 里有它的规则 `(1 < n) ≡ True`；
@@ -817,7 +817,7 @@ concept B1 定了、报给了作者、他没有答的（他可以推翻；小组
      concept A1 的 13 份 theory 与 concept B1 的八套测试都过。那一项的变异检查没有跑（作者 2026-12-03 08:13:07 UTC 的话）。
      小组另提的三件要改他已有决定的事（终稿第 5 节）现在都不提。
    - 入口计划 3.6"没有定的"第 8 项说的那种条件（规则留下的变量只能由手上的 fact 给值，如 `group_hom ?G H h`）：
-     `img` 与另两个实例化的例子量到消掉；那一项的文字随之要改。
+     `img` 与另两个实例化的例子量到消掉；那一项的文字已照改（"由替代 fact 规则的做法补上了"）。
    - AoA 的路径上 fact 怎样到 method 手里【一个 Opus agent 2026-12-02 读 Minilang 与 `auto_sledgehammer` 的代码，没有跑；
      `ai-artifacts/concept_minilang_fact_passing_2026-12-02/report.md`，不提交】：`Intro` 之后目标没有前提，前提成了上下文里的 fact；
      AoA 用 `HAMMER` 关目标，它不把全部本地 fact 插进目标。agent 点名的 fact，与 `fastforce` 那一步用 MePo 挑出的本地 fact，

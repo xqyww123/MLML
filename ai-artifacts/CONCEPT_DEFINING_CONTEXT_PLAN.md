@@ -361,10 +361,10 @@ concept B 2026-11-22 向作者报过两次（汇报十二个小问题的结果�
   分册第 2 节"机制""对象"的写法同样被取代。
   本文件与 B 区文件别处说的"`note_thmss` 的钩子"，一律读作那个钩子；"经过 `note_thmss`"读作"建了索引"。】
 - 【2026-11-22：下面这一条的顾虑变了。simp 的本地假设是内部调用，一次调用有它自己的集合，调用结束就丢（第 4A.5 节）；
-  所以"离开作用域之后误挡"只可能发生在同一次调用之内。同一次调用之内怎样顾及 mask，仍随分册第 2 节改写时定。】
-- 【实现，没有定细则】simp 的本地假设那一路的条目带 mask（分册第 2 节"去重"(b)）：记进这个集合的命题也要顾及 mask，
-  否则那条前提离开作用域之后会误挡后来的同一条命题。细则随分册第 2 节改写时定（第 8 节第 9 项）。
-  【2026-11-27：细则在定，还没有定完。查出的毛病、作者的话与现在的方向写在 `CONCEPT_FACT_ENTRY_PLAN.md` 第 4、5 节。】
+  所以"离开作用域之后误挡"只可能发生在同一次调用之内。同一次调用之内怎样顾及 mask，后来由 `CONCEPT_FACT_ENTRY_PLAN.md` 4.2 定了（下一条）。】
+- 【实现；细则定了，写在别处】simp 的本地假设那一路的条目带 mask（分册第 2 节"去重"(b)）：记进这个集合的命题也要顾及 mask，
+  否则那条前提离开作用域之后会误挡后来的同一条命题。
+  细则由 `CONCEPT_FACT_ENTRY_PLAN.md` 4.2 定了，那一节取代本条，已提交（`contrib/concept` `8086e4c`）；查出的毛病与作者的话也在那份文件第 4 节。
 - 【concept B 的说明，作者没有看到过】第 1 步里的"不作 notation 的来源"，对拆出来的 fact 没有可跳过的东西：
   拆定理走到的 fact 本来就不另作来源，来源由在项上拆读出（本节开头第三条、第 6.2 节），而在项上拆不查这个集合。
   例：先有 `g: "group K"`，再 `assume s: "sub group H K"`。`group K` 走过第一阶段了，没有 `s.B`（2026-11-23 起本来就没有 `s.B` 这种名字；这里要说的只是它不再被拆）；
@@ -396,13 +396,13 @@ concept B 建议 tag 只打在系统自己 note 的 fact 上，用户自己的 f
 
 ### 2.2 第二阶段：激活
 
-**在重看，方向定了，最终没有定**【作者 2026-12-01 16:21:29 UTC 对 concept B2，引着下面三件里的编号：「赞同 2 批准；1 和 3 方向上同意，但 1 等量出来的数字再最终定」。
+**定了：第 1 件（激活列表的条登记成倒着用的规则）一定做；怎样做在 `CONCEPT_ITEM_RULES_PLAN.md`（作者 2026-12-05 02:39:42 UTC，见下面"量过了，他定了"一句）**【此前：作者 2026-12-01 16:21:29 UTC 对 concept B2，引着下面三件里的编号：「赞同 2 批准；1 和 3 方向上同意，但 1 等量出来的数字再最终定」。
 第 1 件是：激活列表的每一条条目登记成一条倒着用的规则，激活时只存下被 selector Simpset 的化简改写了的，带上 concept B1 的修正
 （"会改写的常量"照 selector Simpset 本身判：往里加等式的那一个函数记下各条等式左边的常量；2026-12-01 16:13:16 UTC 讲给了他）；
-第 2 件是为此先量；第 3 件在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
-**最终由新的类型层上量到的时间定**【作者 2026-12-02 08:06:16 UTC 直接对 concept B1：「等新类型层出来用时间定」；原话与它答的那一问在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
+第 2 件是为此先量；第 3 件在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5；
+2026-12-02 08:06:16 UTC 他对 concept B1：「等新类型层出来用时间定」，原话与它答的那一问在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
 **量过了，他定了：第 1 件一定做，怎样做先研究、单独写成计划、走方案评审、再实现**【作者 2026-12-05 02:39:42 UTC；
-原话在 `CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 7 节"还没有定的"第 1 项，量到的数在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
+原话在 `CONCEPT_REASONER_NO_EXTENSION_PLAN.md` 第 7 节"六项的状态"第 1 项，量到的数在 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5】。
 新的计划是 `CONCEPT_ITEM_RULES_PLAN.md`（2026-12-05，方案评审过），现行的以它为准；下面的方向与迭代小组在它上面的结果是它的来历，早先量到的数出自有 record extension 的实现，不作依据。
 - 依据：他的原则"尽量少用 concept extraction"（那份文件 3.5）；做法出自 `ai-artifacts/concept_less_extraction_2026-12-01/report.md` 2.1（不提交）。
 - 方向：声明 concept 时，列表的每一条条目登记成 intro table 里一条倒着用的规则，登记一次；别的已登记的规则照字面够得着的条目、与作不了规则的条目除外
@@ -530,6 +530,7 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       - 登记与搜索调的是同一个函数，所以登记时的判断与搜索不会不一致。
         - 名字【concept B 起的，2026-11-23 04:2x UTC；实现名，没有问作者】：
           `Concept.concept_of_premise: Proof.context -> term -> string option` 与 `Concept.is_concept_premise`。同日 03:2x 起的名字 `concept_of_fact`、`is_concept_fact` 作废。
+          （2026-12-07：两个都不进 Pure；实际是 `Concept_Reasoner.is_concept_premise: theory -> term -> bool`，`concept_of_premise` 没有写）
         - 语义：`is_concept_prop ctxt P andalso not (exists (is_concept_prop ctxt) (Logic.strip_assums_hyp P))`。
         - 它不是 Pure 里现成的 `Concept.is_concept_prop`：那个只看剥掉 `⋀`、`⟹` 之后最里面的结论，不看外面的假设。proof method 那边仍用 `is_concept_prop`。
         - 它要认 base 谓词 `concept`（concept A1 说它已把这个谓词登记进谓词表，concept B 没有核）。
@@ -2932,7 +2933,7 @@ concept B 16:14 的读法，作者 16:24：「确认」（16:21 的那一版消�
      【2026-11-23 改：反过来，字段 `note` 整个去掉。assumption destruction 不起任何名字（第 2.1 节"不起名"），没有东西可开关。】
    - 调用处的表里"块打开时由 morphism 得到的 fact"一行去掉。
    - 第二阶段（激活）与 extraction rule 进接口。
-   - 2026-11-21 定的几处也要进接口与调用处的表：走过第一阶段的命题的集合（含带 mask 的调用处怎样记，第 2.1 节）；
+   - 2026-11-21 定的几处也要进接口与调用处的表：走过第一阶段的命题的集合（含带 mask 的调用处怎样记，第 2.1 节；已由入口计划 4.2 定）；
      给系统自己 note 的 fact 打 tag 的入口（第 2.1 节）；钩子那一行的 `notation` 按"假设"与"推出来的"分开（第 6.2 节）；
      拆定理与在项上拆共用的那个遍历（第 4 节）。
    - 【concept B 的说明，作者没有看到过】`note_thmss` 的钩子收不收证明上下文里一条没有 hyps 的定理
@@ -3118,8 +3119,8 @@ concept B 16:14 的读法，作者 16:24：「确认」（16:21 的那一版消�
     - 另一件也等他的小事：要不要有办法把一个 concept 的激活列表印出来（一条命令或 trace 里的一行），它能让"把要用的条目登记成有名字的规则"这种补救好用；连同它的名字与文案。
     - 还有一件：`CONCEPT_TAT_NOTES.md` 里要不要为这个行为加一项（那个文件收的是作者要的条目）。
 19. **带前提而结论是 concept fact 的 fact**（如 `⋀i. i ∈ I ⟹ X (G i)`）【2026-11-27 加】。
-    方向、讨论小组的结论与没有定的六处写在 `CONCEPT_FACT_ENTRY_PLAN.md` 第 3 节。
-    这几处定下之前，别处讲"运行时的节点不带前提"的句子（第 2.2 节"导出什么"、第 4A.5 节"不变式"）不改。
+    方向、讨论小组的结论写在 `CONCEPT_FACT_ENTRY_PLAN.md` 第 3 节；当时没有定的六处都定了（3.1 至 3.4；带前提的 fact 往下拆、激活已提交，`8086e4c`）。
+    别处讲"运行时的节点不带前提"的句子（第 2.2 节"导出什么"、第 4A.5 节"不变式"）据此要改写，还没有改；现行的以入口计划第 3 节为准。
 
 ## 9. 对别的文件的影响
 

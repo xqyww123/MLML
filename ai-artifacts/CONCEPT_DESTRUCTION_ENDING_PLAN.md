@@ -90,7 +90,7 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 【作者 2026-12-05 04:26:44 UTC：「赞同计数改成"1 加真正化成形式或存下的项数"，两个默认值不动」；
 它取代他 2026-11-30 16:11:48 UTC 直接对 concept B1 定的「定 每条 concept fact 数 1 加激活列表长度」（13:29:31 UTC 他提的）。
 改的理由：有了标记与闸，带标记的条大多被跳过、不做事，照列表长度数的是没有做的事；列表长的 concept（164 条的列表数 165 对 41）因此会撞上嵌套的上限 100；
-不带标记的条也要登记成规则（reasoner 计划第 7 节"还没有定的"第 1 项），那时一条 fact 在变量上一条都不处理】。
+不带标记的条也要登记成规则（reasoner 计划第 7 节"六项的状态"第 1 项），那时一条 fact 在变量上一条都不处理】。
 上限的意思仍近于"一条 fact 最多带进来多少东西"。两个默认值：`concept_extraction_limit` 100，`concept_extraction_limit_in_nested` 50
 （作者 2026-12-05 13:49:33 UTC 从 300 与 100 降下来，第 4 节）。
 新数法已提交：`contrib/concept` `9a279bc`（2026-12-05，作者 12:18:06 UTC 在会话 concept B1 里「批准提交与推送」；连同闸的修法，第 11 节）。
@@ -245,7 +245,8 @@ assumption destruction 把每条 extraction rule 在对得上的地方都用上�
 - warning 由带着命令的上下文的那一层印，不由遍历印。同一条封顶的 fact 在同样的上限下再交给包，不再印；在更高的上限下再交给包，重新拆，再被停下就再印一次。
 - 声明一条 extraction rule 时不拆它的前提、不找循环，不为会不会停给 warning 或诊断；会循环的规则在第一条碰到它的 fact 上报
   【concept B1 定；作者 2026-11-30 12:31:35 UTC，对"声明 extraction rule 时出不出 warning"：「交给你自决了」】。
-  声明处另有 `CONCEPT_FACT_ENTRY_PLAN.md` 3.6 的检查（2026-12-02 的设计，没有实现）：它读规则的形状，flex mode 报警、strict mode 报错。
+  声明处另有 `CONCEPT_FACT_ENTRY_PLAN.md` 3.6 的检查：它读规则的形状，flex mode 报警、strict mode 报错。
+  已启用（`c4596d2`）；第一个前提是 concept fact 的引理照旧拒绝，到向前用的规则做出来时换成两个模式（3.6"没有定的"第 2 项）。
 - notation 一侧没有在项上拆的那一遍：notation 只来自用户写的标记，读符号不看 concept fact、不做 destruction
   （`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节，作者 2026-11-27；会话 concept D 2026-12-02 确认）。所以这里没有它怎样停的问题。
 
@@ -465,7 +466,7 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 
 ## 6. 没有定的、在动的
 
-都在 concept B1 的会话里；定了之后改本文件的相应各句。下面是 2026-12-02 08:24 UTC 的状态。
+多数在 concept B1 的会话里；定了之后改本文件的相应各句。各项里记着到 2026-12-07 的进展。
 
 1. **上限数什么：定了（第 2 节）。** 进来的那条 fact 与它的各部分怎样数、五处细则，都是 concept B1 定的；
    各部分的数法与头三处细则他 2026-12-01 12:28:54 UTC 交给了它，第四处没有单独对他说，第五处 2026-12-02 concept B1 定、他没有回应（第 2 节）。
@@ -508,8 +509,10 @@ rule sequence／如果能有经济、完备、可靠的循环探测那是最好�
 4. **循环的提示的三种样子**【代价表附录 C】：声明 concept 时的样子与变大只在类型里时的样子，他 2026-12-02 02:34:53 UTC 批了（第 7 节 (c)、(d)）。
    一圈最后那条 fact 带 schematic 变量或带用户不会说的条件时，文档不另写一句：措辞由选项的文档里那一句定了
    （"To obtain the next round, prove the last fact of the round with the attribute extract_concepts"；concept B1 定，第 3 项）。
-   没有定的：这样一条 fact 重新陈述并标 `[extract_concepts]` 之后给不给出下一圈，没有测试钉住（现有的测试用的是不带变量的 fact）；concept B1 在补这个测试。
-5. warning 的文字算不算报错那一类（照报错文案的规矩写），他没有说过。
+   这样一条 fact 重新陈述并标 `[extract_concepts]` 之后给出下一圈，有测试钉住了（concept B1 的测试里 `Table_10` 那一节，不提交）。
+5. warning 的文字算不算报错那一类（照报错文案的规矩写）：照报错的规矩写【concept B2 的读法；他没有单独答过这一问】。
+   依据：作者 2026-12-05 05:24:06 UTC 照那些规矩批了四句（第 7 节）：句首 `Please`，批的那一行行末不带句号；
+   公共文件第 10 节 `Please` 一条的范围（concept D 的读法）也是报错与 warning。
 6. 提示里超过 100 个字符的命题截断（第 7 节的约定）：他问过为什么有 100 这个数，concept B1 答了，他没有再说（记录文件第 5 节）。
 7. 包不印"给用户讲它怎样工作"的那一段：concept B1 撤掉了它（它与选项的文档重复），告诉了他；他没有明说撤，可以反对（记录文件第 5 节）。
 8. TAT 一侧：这两种 warning 要不要让 AoA 知道，没有定，做 TAT 那一侧时问他；记在 `ai-artifacts/CONCEPT_TAT_NOTES.md` 第 21 条。
@@ -595,7 +598,7 @@ concept extraction stopped at its limit (concept_extraction_limit = ‹N›): so
 ```
 
 【分号改句号、句首加 `Please`：作者 2026-12-05 05:24:06 UTC 对 concept B2 列的四句「可以，四句照右边改」，出自他 05:18:55 UTC 在会话 concept D 里定的规则
-"叫用户去做什么的那句以 Please 开头"（公共文件第 10 节）。代码里还是旧的一句，没有改；本节下面重复这一行的地方照这里】
+"叫用户去做什么的那句以 Please 开头"（公共文件第 10 节）。代码里已照改（`concept_reasoner.ML` 约 2689 行）；本节下面重复这一行的地方照这里】
 
 - 行尾说的是 attribute 而不是 `have`：`auto_concept_extraction` 默认关（他 15:16:15 UTC 定的），
   关着时手写的 Isar 里普通的 `have` 的结果不进表（`CONCEPT_FACT_ENTRY_PLAN.md` 1.3）；attribute 在证明里与 theory 层的定理上都管用，不看选项。
@@ -801,7 +804,7 @@ T4、T5、T6 的第一行句末的句号去掉了；T6 多了一句，用在"节
   其后单独的一处改动也提交了（`834a9db`，只动 `concept_reasoner.ML`）：遍历收尾时比较两项被拦下的工作用的键，在造出那一项时算一次、存在记录里。
   此前每次比较都重算，收尾花的时间随条数的平方增长；结果不变【concept B1 2026-12-02；作者 10:02:54 UTC 在它的会话里：「验证过了就提交并推送」】。
   5.7 随向前用的规则一起做，没有声明这种规则时它什么都不做【concept B1 2026-12-01】。
-- **被上限拦下的工作接到 theory 层，第一阶段提交了**：`contrib/concept` `9ca7614`（2026-12-07，叠在 `6850662` 上，没有推送；只动 `concept_reasoner.ML`）
+- **被上限拦下的工作接到 theory 层，第一阶段提交了**：`contrib/concept` `9ca7614`（2026-12-07，叠在 `6850662` 上，已推送；只动 `concept_reasoner.ML`）
   【作者在会话 concept B1 里批的提交；它定的三样见第 4 节、5.4 与第 7 节末】。状态出自 concept B1 的提交说明与报告，本会话核了提交在、动的是哪个文件：
   - 测试（不在仓库里，在 `ai-artifacts/concept_B_prototype/port`）：23 个测试 theory 共 621 项检查通过，一个真的 Isar `have h [extract_concepts]` 通过，没有这项改动时它失败。
     十九个测试会话与钩子的测试通过；66 个输出文件里 54 个与改之前逐字节相同，2 个只差那三个句号，10 个只差测试拷贝的路径、新变量的编号与时间。

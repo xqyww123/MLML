@@ -29,7 +29,7 @@ concept A1 定为删除，代码在 `contrib/concept` `c82988f`】：这个选�
 - locale 里声明或删除规则的两句 warning（"… takes effect only where the locale is interpreted"）由四句 "cannot be added/deleted … local context" 取代
   （作者 2026-12-05 05:19:58 UTC；入口计划 3.6"local context 里的声明"）。
 - 选项 `concept_extraction_limit` 的说明：10.1（三）是 2026-12-02 的稿，由 2026-12-03 的简洁版取代，讲计数的一句 2026-12-05 又改（结束计划第 6 节第 3 项）。
-- 撞上限时不是"什么都不印"：撞上限的那一行他 2026-11-30 14:31:56、14:52:33 UTC 拟了、批了（结束计划第 7 节）；1446 行一带的"现在"指当时。
+- 撞上限时不是"什么都不印"：撞上限的那一行他 2026-11-30 14:31:56、14:52:33 UTC 拟了、批了（结束计划第 7 节）。
 - cslh19：作者在 zone B 的会话里为具名的任务多次准许用它（2026-11-27 至 12-05 至少十一次）；97 行"照旧不用 cslh19"只对没有准许的任务成立。
 
 - **节号沿用主计划的**，所以在一个文件里不连续。各处写的"见 5.3""2.3"指的仍是同一个节号；它现在在哪个文件，查 `CONCEPT_PLAN_INDEX.md` 开头的表。
@@ -203,7 +203,7 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    - **匹配函数的条件 (a)**【concept B 的读法】。`CONCEPT_FACT_SEARCH_PLAN.md` 3.2 的条件 (a)"`C` 有 truncate congruence rule"，对 `concept` 以外的 `C` 同样指判据函数交得出等式。
      匹配函数沿这条链用它：`C s' = C (O.truncate s')`（判据函数，反向用）；`O.truncate s' = O.truncate t`（`Concept_Type.truncate_eq`）；`C (O.truncate t) = C t`（判据函数）。
      两次判据函数都交得出等式，(a) 才成立。理由：已定的文字只许转换多出 `concept` 前提（3.2 (c)），带别的前提的规则用不了。
-     目标是 `concept t` 时不做转换（照现在按表读 (a) 的结果；要不要放开没有定）。
+     目标是 `concept t` 时不做转换（照现在按表读 (a) 的结果）。要不要放开这一问没有对象了：截断取消了，这种转换随之没有（本文件开头）。
    时刻：上面 (b) 说的"先化简、再递归"，在 `CONCEPT_FACT_SEARCH_PLAN.md` 里是目标被取出来处理时化简，不在生成时化简（`CONCEPT_FACT_SEARCH_PLAN.md` 4.3）。
    **在几条规则里取哪条、怎样往下搜索**：见 `CONCEPT_FACT_SEARCH_PLAN.md` 第 3 节与 4.2、4.3。这里留一条早先定下、与 `CONCEPT_FACT_SEARCH_PLAN.md` 一致的：
    - 规则的每条 concept 前提都递归去证，不论规则来自实例还是用户【已定，作者 2026-11-17「赞同规则不论来自实例还是用户，每条 concept 前提都递归」】：宿主前提 `group G`，以及 concept 形状的 `if` 条件（如实例 `quotient` 的 `if sub: "group (\<S>.sub H)"`）。非 concept 的前提（其余 `if` 条件）不展开，留作剩余条件。
@@ -486,7 +486,8 @@ B1 的五步照裁定重写了，写之前先照改后的步骤重做了探针�
    **拆完之后还有第二阶段"激活"**【已定，作者 2026-11-20 15:43 UTC 起；原话与细则在 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2 节】：对走到的每条 concept fact `C t`，把 `C` 的激活列表对 `t` 实例化、用 selector Simpset 化简、去重，结果放进 intro table。
    四个调用处都做（`note_thmss` 的钩子、simp 的本地假设、proof method 的子目标前提、trigger 的目标前提）；已经激活过的不再激活；激活出的 fact 不再往下拆。
    激活对每条 concept fact 都做，不只对结构项是固定变量的做【已定：作者 2026-11-20 16:21 UTC 问过后一种，2026-11-21 02:24 UTC 撤回，那份文件第 2.2 节第一条】。
-   没有定的一处：TAT 的 Lemma node 怎样跳过激活（那份文件第 8 节第 5 项）。本段其余的文字写在激活定下之前，与那份文件第 2 节不一致的地方以它为准。
+   TAT 的 Lemma node 怎样跳过激活定了：`auto_concept_extraction` 默认关，Minilang 经自己的钩子调 `extract_concepts`（`CONCEPT_FACT_ENTRY_PLAN.md` 1.3）。
+   本段其余的文字写在激活定下之前，与那份文件第 2 节不一致的地方以它为准。
    【2026-11-22，那份文件第 4A 节】这一段有三处随停机的设计变了：
    "激活出的 fact 不再往下拆"——化简改变了结构项的头、使它成了实例项的，下一轮接着拆；
    simp 的本地假设在 selector Simpset 自己化简时只放进表、不拆（上面处理器一条的注）；
@@ -994,8 +995,8 @@ end
       concept A1 的搜索文件用的是它提交的 `bb97e388…`。
     - 上层文件这些改动处的短复审 `wf_c4bd367f-dc7` 05:40 UTC 起跑（brief `ai-artifacts/concept_B_code_review4_brief_2026-11-26.md`）。
 - **还不存在、先留桩的**：
-  - Pure 的 `Concept.concept_of_premise`、`Concept.is_concept_premise`：谁写进 Pure 的树计划里没有定，第 5 稿读作 concept B；
-    concept A1 2026-11-24 03:35 UTC 的约定是先在下层文件开头留桩，搬 B 区的 Pure 改动时一并写进去。
+  - Pure 的 `Concept.concept_of_premise`、`Concept.is_concept_premise`：这一问没有对象了，两个都不进 Pure。
+    `is_concept_premise` 在包里（`concept_reasoner.ML` 160 行）；`concept_of_premise` 没有写，也没有地方要它（2026-12-07 核）。
   - 实例的 destruction lemma 与 `of_concept` 定理：concept C 的命令做。存在 `Concept_Package` 里，不放类型层的实例记录
     【concept A1 2026-11-24 05:14 UTC 定并转告，它说本轮末尾报作者；代码它还没有写】：
     `type instance_facts = {destructions: (string * thm) list, of_concept: thm}`；`Concept_Package.add_instance_facts: string -> instance_facts -> theory -> theory`；
@@ -1004,15 +1005,16 @@ end
   - 类型层的 `concept_fact_trace` 与到达步数上限的那一行（concept A1）。
   - 【2026-11-24 写下层文件时添的】类型层没有导出、下层文件要用的两样：认出截断 `P.truncate u` 的函数（类型层内部的 `dest_truncation`）；
     selector Simpset 在一个结构项里改不改得动的检查（上文"查表前先化简"说的读 simproc 分发的那张表）。下层文件里先留桩，请 concept A1 导出。
-- **留着没有定的**（第 5 稿第 11 节里的几项，那一节还有别的）：E 的副本的安全标记照给的还是照"声明时的判断"；实例的规则与它的激活谁先登记；
+- **留着没有定的**（第 5 稿第 11 节里的几项，那一节还有别的；现在都了结了，见下面三个注）：E 的副本的安全标记照给的还是照"声明时的判断"；实例的规则与它的激活谁先登记；
   钩子收不收不带 hyps 的 `have`；simp 那一路的集合怎样顾及 mask；
   Sledgehammer 求值候选时的上下文是不是看不见的（`prove_proposition` 靠 `Context_Position.is_visible` 判出不出 warning）；
   `[concept_intro]` 登记时读不读得到名字（name hint）；激活列表的钩子读不读得到 header 的假设；TAT 的 Lemma node 怎样跳过激活。
   【2026-11-27：其中三项定了，都写在 `CONCEPT_FACT_ENTRY_PLAN.md`：
   实例的规则与激活谁先（一次调用，第 2 节）；钩子收不带 hyps 的 `have`（第 1 节）；TAT 的做法（1.3）。
-  E 的副本的标记只定了接口（`safety option`），带哪个由 concept E 选，还没有选（2.3）。
   simp 那一路怎样顾及 mask：讨论小组回来了；作者 2026-11-27 01:49:17 UTC：「这是实现上的事情，你自己决定吧，最好跑 Opus agent team」，
-  04:06:49 UTC：「交给你自决了。准许写入计划」。】
+  04:06:49 UTC：「交给你自决了。准许写入计划」；做法在入口计划 4.2，已提交（`8086e4c`）。】
+  【2026-12-07：其余两项也了结。E 的副本的标记 concept E 选了：照原件的标记（入口计划 2.4；`7328b05`）。
+  激活列表读 header 的假设：激活列表在声明 concept 时由 `declare_activation` 在 `Concept_Type.header_context` 给的上下文里拆 concept 的各条陈述，这一问没有了。】
   【2026-11-25：其中两项没有了。Sledgehammer 不再对候选的文字求值；登记时不读 name hint（concept B 推出的后果；作者 2026-11-26 06:29:51 UTC 确认）。】
 
 下面是 2026-11-18 的那一版，留作经过。
@@ -1321,7 +1323,8 @@ val name_of: Proof.context -> derivation -> string option (* OF 链或后备 att
   第 7 项还列着"同一条规则先后以两种标记登记时怎么办"，其中留哪个标记已定：表里存的命题相同而标记不同时，留更强的那个
   （`Safe_By_System` 强于 `Safe_By_User` 强于 `Unsafe`），不管先后；所以同一条规则写 `!` 与不写各登记一次，留下的标记是 `Safe_By_User`
   （`CONCEPT_FACT_SEARCH_PLAN.md` 2.1"theory 合并"一段，那里标作实现；其中平时往表里放条目的那一句标作实现，concept A1 2026-11-21 定）。
-  没有定的只是存的命题与标记都相同时留哪一条的那条固定的规则（两条的 `user` 可能不同）；它归 B 区，
+  存的命题相同时留哪一条，固定的规则在代码里（`concept_reasoner.ML` 的 `join_entries_by`）：先留不带 mask 的，再留用户的，再留较小的定理；
+  这些都一样时留第一条，连同它的位置；标记取两条里更强的；两条都带 mask 时两条的定理都留，第一条的在前。
   `CONCEPT_FACT_SEARCH_PLAN.md` 6.2 第 13 项把"合并时留哪一条"分给 concept B。
   **`[concept_intro!]` 是 attribute `concept_intro` 带参数 `!`**，与 stock 的 `intro!` 一样由 `Args.bang` 解析（`context_rules.ML:201-206`；`!` 不能出现在名字里）。
   两种写法走同一条登记的路：先检查"结论的结构项去掉外面的截断后不得是变量"，报错文案相同（10.1）；
@@ -1467,7 +1470,8 @@ assumption destruction 拆出的 fact 到达总量上限时的 warning【已定�
 开头的词作者 06:21 UTC 定：「用 concept extraction」。机制在 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4 节"总量上限"】。
 【**2026-11-22：这两句 warning 作废，不再打，留作经过。**
 作者 2026-11-22 14:16 UTC 撤掉了两个总量上限（「都撤掉，只留 100 个的宽度限制」），15:19 UTC：「确认上限停下工作时完全不出 warning」。
-现在只有一个上限 `concept_extraction_limit`，它停下工作时什么都不印；要看发生了什么，开 trace（文案待拟，10.2）。
+现在只有一个上限 `concept_extraction_limit`；要看发生了什么，开 trace（2026-11-24 批的七种消息现在剩 T4 至 T7，见 10.1（四）后面的注；现行的在结束计划第 6、7、9 节）。
+"停下工作时什么都不印"已过时：撞上限的那一行作者 2026-11-30 批了（本文件开头；结束计划第 7 节）。
 机制在 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4A.3 节。上面 `concept_fact` 的 warning 那一条里讲这两句末尾的话，随之没有对象。】
 两个上限各一句，数字填当时的上限值与它的两倍，末尾的 `…` 处填轮到它而没有再往下拆的那条命题
 （印全、不截断是 concept B 的建议，2026-11-21 06:12 UTC 向作者说过，作者没有单独答）。
@@ -2081,6 +2085,7 @@ A 区文件 11.2 开头那一条（随 3.5 开头与 3.7 而来的待定事项�
   【2026-11-24 定了：`concept_extraction_trace`，布尔，默认关。作者 03:41 UTC：「需要一个 configuration option `concept_extraction_trace` 被打开时才 warn 否则正常情况下没有任何报警」。
   它印的七种消息已批，在 10.1"2026-11-24 批的四样"（四）；用 warning 通道印（2026-11-26 05:43:13 UTC 交 concept B 定，它定 warning）。向用户讲 `concept_extraction_limit` 的文档同日批了，在同一处（三）。】
 - 2026-11-23 Pure 里认 concept 前提的函数，登记与搜索共用：`Concept.concept_of_premise: Proof.context -> term -> string option` 与 `Concept.is_concept_premise`。
+  （2026-12-07：两个都不进 Pure；实际是 `Concept_Reasoner.is_concept_premise: theory -> term -> bool`，`concept_of_premise` 没有写）
   实现名，concept B 起的（concept A1 让 concept B 定），没有问作者；同日早些时候起的 `concept_of_fact`、`is_concept_fact` 作废。
   什么算 concept 前提是作者 2026-11-23 定的；定义、语义与原话在专题文件 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.2"'concept 条件'精确指什么"。
 - 2026-11-20 attribute `[concept_intro!]`：登记安全的规则，`[concept_intro]` 登记不安全的。名字是作者定的
