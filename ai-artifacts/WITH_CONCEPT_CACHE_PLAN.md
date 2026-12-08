@@ -121,6 +121,11 @@
 为什么不能以子目标为单位：一次搜索是一个有头有尾的计算，它花了多少是定义清楚的。
 内部的一个子目标是和别的子目标按优先队列交错着解的，中途还共用内核的表；它没有一个清楚的"单独解它要花多少"，照付就付不准。
 
+**一次消条件现在不进表**（concept B2 2026-12-08 定，作者 11:23:15 把这件交它裁定：「这个我交给你去自由裁定了」）。
+- 途中没起搜索的一次消条件也是有头有尾、花费清楚的计算，能做成第二种记录：键是"位置"（键里除 `max_leaps`、`unconditional` 外的各项）加上子目标与成立的假设的个数；只记没起过搜索的、外面的步数计数器没到上限的；没有步数上限的照付步数。
+- 不做的理由：量出来不同搜索之间重复的消条件，多半是同一个 `auto` 里不同 simp 调用重复做的一模一样的整次搜索，那是表的范围的事（4.10），不是这种记录的事；真实的材料上也省不出什么。
+- 重开的条件：在能开的最大范围下，数出"它的搜索没有从表里取到、消条件却能取到"的次数。真做时只在本来就要证条件的地方查（`close_subgoal` 真跑的那一半），不在匹配处查：在匹配处用别的搜索的结果丢掉一步做不成纯缓存。
+
 ### 4.2 一次搜索从它所在的位置读什么 【实现；对着 `c82988f` 逐项核过；其后到 `834a9db` 的改动 2026-12-02、到 `9ca7614` 的改动 2026-12-07、到 `6d8054d` 的改动 2026-12-08 核过并写进下面各项】
 
 除了目标和 context 一层的东西，一次搜索还读下面这些。4.3–4.7 逐项管住它们。
@@ -214,7 +219,7 @@
   那次消条件有步数上限时，它们的化简步数数在它自己的上限上，不数在外面的步数计数器上；没有上限时数在外面开着的计数器上（第 9 项、4.7）。
   solver 或用户的 simproc 把这种搜索抛出的 `STOP` 或 `GIVE_UP` 吞掉，不影响本方案：停没停是从计数器读的（第 8 项）；那次搜索碰过哪些形式，在它放弃之前已经记在外面各层的账上。
 - **消条件的结果的记录**（`simplified`，`datatype memo`）：每次搜索自己有一份，只活在这次搜索里，记的是这次搜索自己各次消条件的结果。它不是从位置读来的东西。
-  它的"没有给定理"的一种（`Open {at, bound}`）只在情形 `at`（距离、规则数、正在解的条目）相同处取用；原先还要求"一次调用之内的表"是同一张，那张表随 4.12 去掉了。
+  它的"没有给定理"的一种（`Open {at, bound}`）：途中没起过搜索的，在这次搜索里处处取用；起过的，只在情形（距离、规则数、正在解的条目）相同处取用（`41d86db`，4.12）。原先还要求"一次调用之内的表"是同一张，那张表随 4.12 去掉了。
 
 ### 4.3 键 【实现】
 
@@ -452,6 +457,9 @@ structure Cache = Proof_Data
 2. **simp 的入口**（4.13）：有表开着就用它；没有，就为这一次 simp 调用开一张。
    一次 simp tactic 的各轮（looper 之后的再化简、`simp_all` 的各个子目标）在同一张表里。入口交回的是 tactic 或定理，不交回 context，所以没有"放回槽"这一步。
 3. **最外面的搜索进门时**（`run`）：槽里有表就用；没有就新建一张，只活在这一次调用里。不在任何 simp 调用里起的搜索（proof method、attribute、ML 调用）靠这一条，范围与今天"一次调用之内"相同。
+   **定了、还没做：一次 `concept_fact` 方法调用一张表**（concept B2 2026-12-08 定，同上的交托；concept A1、concept B1 在 B1 的 item-rules 那次提交之后做）：
+   在 `concept_fact_tac` 与 `prove_subgoal` 今天拿掉表的那一处，一个函数两支：子目标有前提，照旧不带表（4.11）；没有，没有表才新开一张，不填 simpset 的槽（每次最外面的搜索照旧填自己的）。
+   于是一次方法调用里的几次最外面的搜索（主搜索，与它外面给目标定形式时起的）共用一张表。做了之后这里改成第四个开表处。
 
 由此：
 
@@ -459,6 +467,15 @@ structure Cache = Proof_Data
 - 没有人包的 `auto`、`fastforce`：它们每调一次 simp 就是一次入口，所以是一次 simp 调用一张表，多次 simp 调用之间不共用。要整体共用，外面得有一张表（`with_concept_cache`）。
   要让普通的 `auto`、`fastforce` 也整体共用，可以在 `src/Provers/clasimp.ML` 的几个入口同样"没有表才新开"；现在不做。
   `auto` 的每个 wrapper 每次应用都新造它的 simp tactic（`clasimp.ML` 47–53），所以失败的消条件按 `auto` 调 simp 的次数重复；要不要改这几个入口（改 Isabelle 的 Provers，要作者签），等量过 `auto` 下的花费再说（同一份 final_judge.md 2.3 第 7 项）。
+  **作者签了**（2026-12-08 14:18:17 UTC，在会话 concept B2 里：「我签，可以改」；原话本会话核过）。**改了，在 concept 的树里构建过、测过（8.3），等作者批准提交**：
+  Pure 的 `concept.ML` 加 `Concept.tactic_entry`（没有表才新开一张，不记 simpset；`simp_entry` 改由它做开表的那一半），`src/Provers/clasimp.ML` 的 `clarsimp_tac`、`mk_auto_tac`、`force_tac`、`fast_force_tac`、`slow_simp_tac`、`best_simp_tac` 进门调它。
+  于是没有人包的 `auto` 这类调用一次一张表，这是上面"表开在哪里"的第四处（与 simp 的入口同一类）。测试在 8.3 的 `Callers_Concept` 第 2 例。量的数与理由：
+  **量过了，两份材料的结论不同，concept B2 2026-12-08 带给作者定**：
+  - 真实的材料（`ai-artifacts/concept_B_prototype/port/b2nat/REPORT_cache_scope.md`；真的缓存 `6d8054d`，cslh19 两次构建各 8 轮）：移植的 HOL-Algebra 里，起 concept 搜索的没有人包的 `auto`/`fastforce`/`clarsimp` 调用 16 次、最外面的搜索 90 次；
+    一张表套整次调用比每次 simp 调用一张，多命中 0 次，时间 1827.2 对 1831.6 毫秒，在两次构建之间的波动以内，结果处处相同。那批材料里这类调用多半只调一次 simp，重复的问题前提各不相同。
+  - 构造的材料（`ai-artifacts/concept_B_prototype/port/b2lazy/REPORT_known_k5.md` 第 5、6 节；替身缓存、旧的基，按键比）：一个 `auto` 在不同 simp 调用里重复一模一样的搜索的几组，时间省 17% 到 28%（例如 135.4 → 112.3 毫秒）；别的组在 ±0.7% 以内。
+  - 理由（B2 的，本会话同意）：作者定的范围是一次 tactic 调用（第 3 节第 13 条），没有人包的 `auto` 却是每次 simp 调用一张表；入口"没有表才新开"让实现合上这个范围，与 `Concept.simp_entry` 对 simp 做的一样。改动是 `clasimp.ML` 几个入口各一行，加 Pure 里一个导出的函数，HOL 要重建。
+  - 只帮得上没有人包的调用（人写的 `by auto` 等及其重放）；Minilang 的四处与 auto_sledgehammer 都已整体包着（6.1、6.2）。
 - 本包拿掉表的那几段（4.11）里面：selector Simpset 的每次运行、每次消条件都是一次 simp 入口，每次最外面的搜索也各开一张，于是各自有一张只活在那一次里的表。
   这没有问题：那样一段之内 intro table 只经 handler 变，而那由键里的前提与第 7 项管着。
 - 一张表活着的期间 context 一层的东西变了（前提被违反）的后果，见第 5 节。
@@ -493,6 +510,7 @@ val simp_entry: Proof.context -> Proof.context
 - `with_concept_cache`（`New_Table`）、`without_concept_cache`（`No_Table`）：类型都是作者给的那一个，都把交回的 context 的槽放回进来之前的样子。
   进来之前没有表，放回就是删除；外面已经有表（嵌套），外面那张原样回来。纯函数式，没有"关闭"的动作；`f` 以异常结束时没有东西要收拾。
 - `simp_entry`：没有登记钩子时原样交回 context；否则记下 simpset（空着才记），再按 `Table_If_None` 过一遍钩子。
+- `tactic_entry: Proof.context -> Proof.context`（2026-12-08 加，作者签的 `clasimp.ML` 改动用它，4.10；在树里，还没有提交）：只按 `Table_If_None` 过一遍钩子，不记 simpset；`simp_entry` 开表的那一半就是它。
 - theory 没有 import `Concept` 时没有钩子，这些函数什么也不做。
 
 `src/Pure/simplifier.ML`：两个入口 `generic_simp_tac` 与局部的 `simp` 进门第一行 `val ctxt = Concept.simp_entry ctxt0`。
@@ -563,7 +581,12 @@ val _ =
 - 去掉：`Around` 里的 `proved`、类型 `proved`；`tell` 里查那张表的一段，与它的结果里的 `outside`；`key_term` 里"是不是从表里取的"那一位；规则 `Outside`；
   `solved` 里往那张表写的那一半；最外面的搜索登记的那个 `Concept_Type.restoring`（它放回的只有这张表）。`restoring`、`with_restoring` 没有别的用处，一起去掉（concept A1 2026-12-07）。
 - 消条件的结果的记录（`datatype memo`）里，`Open` 的字段 `proved` 与取用时比表的那一句（`pointer_eq`）：那张表没有了。
-  `Open` 只按情形（距离、规则数、正在解的条目）取用就够：那张表去掉之后，一次搜索之内一次消条件读的东西里，会变的只剩计数器还余多少，而这一点今天的记录也不看，有没有缓存都一样。
+  那张表去掉之后，一次搜索之内一次消条件读的东西里，会变的只剩计数器还余多少，而这一点今天的记录也不看，有没有缓存都一样。
+  **`Open` 怎样取用**（`contrib/concept` `41d86db`，concept A1 2026-12-08 提交；concept B2 定的，作者交它裁定）：`Open {at, bound}`，`at` 是情形（距离、规则数、正在解的条目）的 option。
+  途中没起过搜索的那次消条件记 `at = NONE`，在这次搜索里那个子目标再出现的地方都取用；起过搜索的照旧只在情形相同处取用。
+  "起没起过搜索"取自 `Concept_Type.searches_started`（handler 用的 `noting_searches` 是它在 context 上的一例）；它的记号在 `run` 进门时设，在搜索的计数器、查表与深度判断之前，所以从表里取到的搜索也算起过。
+  它对缓存仍是纯的：备忘每次搜索各有一份、从空的开始。它改的是一次搜索本身的结果：带状态的规则与时间上限下，一次"证不出"在这次搜索里一直算数（作者 11:55:55「接受」）。
+  读的那一半是 `memo_at`（`at_of` 给写与读算同一个情形）；"one search" 在匹配处读的就是它，只读这次搜索自己的备忘，不读缓存的表。
   （这个理由是第六版的简短核对给的；本会话原先写的理由"纯缓存不改变嵌套搜索的结果"说的不是同一件事。）concept A1 2026-12-07 读 `close_subgoal` 核过，照此定。
 - `Intro.Solution` 的 `entry: entry option`：缓存不读它，也不要求它必有。今天给 `NONE` 的只有 `Outside` 那一种解法（`served` 给目标的是已解出的那个键的编号，内核直接用那一条的解法，不造没有 `entry` 的规则；concept A1 2026-11-29 确认）。
   但取消 record extension 的重写要加一种没有条目的步：形式与写法不同的目标通到"形式那个目标"的那一步（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 4.4、4.8，concept A1 的草稿，还没有评审）。
@@ -735,18 +758,16 @@ val _ =
 
 Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledgehammer 里，Minilang 直接用。
 
-- 新文件 `contrib/auto_sledgehammer/library/concept_hooks.ML`：
+- `Auto_Sledgehammer.thy` 在装载 `sledgehammer_solver.ML` 之前，先用一段 ML 声明后备的结构（不新增文件）：
 
   ```ML
-  (*Concept.with_concept_cache where this Isabelle has it: Auto_Sledgehammer.thy declares this
-    structure again by a trial compile.  Else f as it is*)
   structure Auto_Sledgehammer_Concept_Hooks =
   struct
     fun with_concept_cache f = f;
   end;
   ```
 
-- `Auto_Sledgehammer.thy` 在装载 `sledgehammer_solver.ML` 之前装载它，然后试编译：
+- 再用另一段 ML 试编译（两段分开：同一段里先声明、再试编译，块尾才登记的那个声明可能盖掉试编译的）：
 
   ```ML
   ML ‹
@@ -763,11 +784,15 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 - 探针（2026-11-28，共享树上的 HOL，交互方式，`with_concept_cache_review/probe/Probe_Poly_Struct.thy`）：重新声明之后，后面的 ML 块用到的是新的那个，并且能在两个不同的类型上用；
   试编译失败时原来的结构原样留着，没有任何输出。批量构建里实现时再确认一次。
 - 没有 patch，或 `Concept` 结构里没有这个函数（light_locale 的 patch 也有一个 `src/Pure/concept.ML`）：试编译失败，行为与今天完全相同。
+- 调用处不直接用它，用 `Phi_Sledgehammer_Solver.with_concept_cache: (Proof.context -> 'a -> 'b) -> Proof.context -> 'a -> 'b`（`sledgehammer_solver.ML`，导出给 Minilang）：
+  被包的函数拿到带着表的 context；交回的 context 不要（每一处都不往外交 context），所以类型比作者给的那个简单。
+- **做了**（2026-12-08，auto_sledgehammer `ecc0b91`、Isa-Mini `4b7e655`，已推送；concept 的树上的测试见 8.3）：在共享树上（没有 concept 的 patch）用 isabelle-mcp 从源码装载 Minilang 与 `Minilang_AoA`：试编译失败、没有输出（交互方式；批量构建里还没看），包装恒等（断言 `with_concept_cache (fn _ => fn x => x + 1) ctxt 1 = 2`），`SIMP`、`fast_mepo` 照常证出。
 - AoA 现在跑的树 `contrib/Isabelle2026` 上没有 concept 的 patch；concept 进入那棵树之前，这层包装在 AoA 里不起作用。
 
 ### 6.1 Minilang 【已定，第 3 节第 1、11 条】
 
-都在 `library/proof.ML`。每一处是一次 tactic 调用、用一个 context，守着前提。
+都在 `library/proof.ML`，经 `Phi_Sledgehammer_Solver.with_concept_cache`（6.0）。每一处是一次 tactic 调用、用一个 context，守着前提。**四处都写了**（Isa-Mini `4b7e655`，2026-12-08）。
+其中第 3、4 处各只是一次 simp 调用，simp 的入口（4.10）本来就为它开一张表，包与不包一样；照第 3 节第 11 条照包。
 
 1. `SIMP'` 的两次尝试，各包一次：先 `Clasimp.auto_tac ctxt`；超时后退到 `Clasimp.clarsimp_tac (Smart_Split.add_smart_split ctxt) 1`。
    - 第二次换了规则（加了 split）：两次的 simpset 不是同一个值，键的第 6 项对不上，各包一次与合包一次没有差别；照旧各包一次。
@@ -788,6 +813,7 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
 在 `library/sledgehammer_solver.ML`。
 
 - **包在它的入口上，一次调用一张表**：`auto` 与 `all_auto`；`fast_mepo_tac`；Minilang agent 的 FactInTime（`Isa-Mini/Agent/agent.ML`）。
+  **写了**（auto_sledgehammer `ecc0b91`、FactInTime 在 Isa-Mini `4b7e655`，2026-12-08）：原来的三个函数改名 `auto_in`、`all_auto_in`、`fast_mepo_tac_in`，同名的新函数是包着它们的；FactInTime 把重放与搜索一起包在一张表里。
   一次调用里面的各个分支（它们由 `Par_List.get_some` 同时跑）、成功后的核对、命中证明存储时的重放，都在这张表里。
   `auto` 与 `all_auto` 交回的是一个 future（`options -> Proof.context -> thm -> (… * string) future * thm`）：干活的代码在 future 里，用的是包装交给它的那个带着表的 context，
   所以包住"造出 future"的那一下就够，表随那个 context 活到 future 做完。实现时确认 future 里面用的确实是那个 context。
@@ -806,6 +832,11 @@ Minilang 自己把事实拆进 intro table 的那一步（选项 `auto_concept_e
   会改 concept 数据的 attribute（`extract_concepts`、`concept_intro`）于是在表开着的时候改了 context，违反第 3 节第 3 条的前提。做法（例如带着这类 attribute 时不包，或这类 attribute 在 proof context 里把表拿掉）写调用方时定。
   改搜索读的选项的 attribute（如 `[[concept_fact_goal_limit = n]]`）同属此类（concept A1 2026-12-07 写缓存时指出）：最外面的取用处不核对目标数（4.6 第 3 条），靠的正是一张表里上限不变；别的选项（`concept_fact_max_search_distance`、`concept_fact_max_solution_number` 等）也一样。
   所以选项不进键（第 3 节第 3 条），由同一条调用方的做法一起管。
+  **做法**（本会话 2026-12-08 定，照 4.11 末给新加的地方的规矩）：
+  - 改 concept 数据的 attribute（`extract_concepts`、`concept_intro`）在它交回的 context 里把表拿掉（经 Pure 的钩子 `Concept.Cache_Slot` 的 `No_Table`，不放回）。拿掉之后，那个 context 里每次 simp 调用、每次最外面的搜索各开各的表（4.10），纯。
+    这样不论谁包（auto_sledgehammer、Minilang、用户自己的 `with_concept_cache`），带着这类 attribute 的文本都对；代码在 concept B1 的文件里，由它改。
+  - 改搜索读的选项的 attribute（`[[concept_fact_goal_limit = n]]` 等）是 Isabelle 自己的 config attribute，拿不掉表；归第 3 节第 3 条的前提：表开着的时候不改这些选项，改了由用户承担。在事实清单里写这种东西极少见。
+  - 只改规则的 attribute（`of`、`OF`、`THEN`、`symmetric` 等）不改 context，不用管；改 simpset 的（`simp`、`cong`）由键的第 6 项管。
 - AoA 的证明存储在别处的重放、普通的 Isar 证明：没有人包，靠 simp 的入口，每次 simp 调用一张表（4.10）。
 
 ## 7. 改动清单
@@ -949,6 +980,7 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   （第一轮没抓到它是测试的错：那一例实际问了两个不同的目标，表按目标查，两次搜索走不到比键那一步。）
 - 键的第 7 项的清单，每一项各少比一样：handler 处理它时 simplifier 手里的前提（第 20 条抓到）；它的假设；4.3 第 7 项为起过搜索的那一项带上的新编号（第 5 条最后一例抓到）。另有：`run` 进门不设"有没有起过搜索"的记号（`note_search`；同一例抓到）。
   这四个是评审补的。带新编号的那一项原有的测试从来造不出来（替身 simproc 不进消条件），所以加了第 5 条的最后一例。
+  同类的另一个："从表里取到的搜索不设那个记号"（记号设在查表之后）。`41d86db`（4.12）之前没有测试抓它；之后由 `Search_Cache_Nested_Test` 第 6 例、`Search_Cache_Depth_Test` 第 8 例抓到（concept A1 2026-12-08）。
   **只比假设的那一个没抓到，也造不出抓它的测试**：两项只差假设时，simplifier 手里的前提也跟着不同，键的第 3 项先把两处分开。同"并进来"一样记下，不算缺测试。
   （simpset "按内容相同而不是按同一个值比"不算变异：它没有现成的比法，而且只会多命中正确的记录。）
 - 记：不记失败的结果；记了以异常结束的搜索；记了外面的步数计数器已到上限时交回的结果；只看这次搜索自己放下的目标（不看它里面的搜索放下的）；只看这次搜索自己被深度拦下的一步；嵌套的搜索进门时的深度判断不记进账；
@@ -970,6 +1002,16 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   后者在 `Concept_Cache_Merge_Mut` 里没抓到：抓它的 `Names_Test` 在 `names_work`，不在这个 session；提交起名（`7f2ed29`）之前在那里抓到过。
 
 ### 8.3 调用方这一侧
+
+进度（2026-12-08）：第一条在共享树上做了（6.0 末）。其余写成 session `Concept_Cache_Callers_Test`（`ai-artifacts/concept_cache_callers_2026-12-08/`，不提交；Minilang 一系在那里从源码装载，concept 的树上没有它们的 heap），
+测试 concept 在测试 theory 里自己声明，不依赖 concept A1 的测试 session（装载它会往包里写 `.out` 文件）。计数写进 `callers_concept.out`。
+**在 concept 的树上通过了**（作者让本会话跑，2026-12-08 14:24 起；Pure、HOL 带 `clasimp.ML` 的改动重建，HOL 的证明全过；concept 包的五个测试 session 也全过）：
+- 没有 import `Concept`：包装恒等，`SIMP`、`fast_mepo` 照常证出，试编译在这棵树上成功。
+- 有 `Concept`：两次分开的 simp 调用，不包时 2 次搜索，包了 1 次；`Concept.tactic_entry` 之下也是 1 次（`clasimp.ML` 各入口做的正是这个）；
+  `auto`（证得出与证不出各一例）、`fastforce`、`fast_mepo` 包与不包、带与不带缓存交回的状态相同，搜索数相同或更少。
+- 一个写测试时才弄清的事实：simp 的入口在 `simp_tac ctxt` 求值的那一下（`generic_simp_tac` 与 `simp` 的 `let`）。所以 `ALLGOALS (asm_full_simp_tac ctxt)` 是一次入口、各子目标共用一张表；
+  `fastforce` 在 `fast_tac ctxt` 求值时就造好了它每一步的 tactic（连同 simp 的包装），整个调用也只入一次。`clasimp.ML` 改动之前就会每步各开一张表的，是 `auto` 的深度搜索（`nodup_depth_tac` 每一步重套包装）与 `clarsimp`、`force` 里分开的几次 simp；
+  测试从 `clasimp.ML` 外面够不着 `nodup_depth_tac`，所以改动前后的差别没有在这里量，量的是 concept B2 的那份（4.10）。
 
 - 没有 patch 的 Isabelle 上：`Auto_Sledgehammer` 与 Minilang 照常装载，适配就是恒等，现有的测试结果不变。
 - 有 patch 而没有 import `Concept` 时（从 8.1 第 12 条挪来，concept A1 的测试 session 都 import `Concept`）：`with_concept_cache` 与 `without_concept_cache` 是恒等，被包的调用结果不变。
@@ -1030,6 +1072,8 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   - 2026-12-02 concept B2 转来"尽量少用 concept extraction"小组的结果与作者的答复（16:21:29 UTC 2026-12-01：「赞同 2 批准；1 和 3 方向上同意，但 1 等量出来的数字再最终定」，原话核过）：
     其中第 3 条让搜索在目标处读用户登记的 entailment，于是更多的工作落在搜索上，缓存更有用。
     **次序仍不变**：重写已经开始（concept A1 的类型层已过代码评审），缓存必须写在重写之后的搜索上，提前无从写起。变的是重写一完就接着做，不再往后放；新的类型层与搜索上要重新量一次搜索占多少时间。
+  - 2026-12-08 在提交了的缓存上量过一次（concept B2，同上那份报告；移植的 HOL-Algebra，181 次方法调用，cslh19 两次构建各 8 轮）：最外面的搜索 522 次，缓存答 278 次；
+    181 次调用一共 3189.2 毫秒，不带缓存 3207.3 毫秒（×0.994）。这批材料上搜索小，缓存省下的时间也小。
   - Zone B 另外设计过的一个缓存（每个证明里把 simp 假设的前提只拆一次），concept B1 量过之后决定不做（2026-12-02）。它与本缓存无关，键的第 7 项的清单照旧。
   - 通用模块 `Generation_Cache`（`GENERAL_CACHE_MODULE_PLAN.md`）不适用：它按"键与依赖相同"取结果，管过期；本缓存的表只活一次 tactic 调用，取用还要核对深度、外面正在解的目标与余下的花费。那份文件第 7 节第 4 条也这样说。
 - 每一次 `isabelle build` 都要作者的命令或点名那棵树的授权。本会话没有长期的授权：迄今的几次（2026-11-28 11:14、2026-12-01 13:58、15:01 与 15:06）各只管当时那一次测量。
@@ -1154,4 +1198,6 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
   缓存代码的评审做完；照裁判列的计划文字改了 4.2 第 5 项、4.3（第 6 项的槽填什么、第 5 项的说明、第 7 项的计数还没数）、4.11（handler 的三支）、8.2（"少比 `unconditional`"没抓到是测试的错；补的四个变异）。
   concept A1 改完评审的各处；它验证时找到的一处变慢（并账时两张表的次序）写进 4.4 末。
   4.3 第 7 项的数数过了，不改为记账（两点保留写在那里）；变异 58 个抓到 56 个；简短复审说可以提交；8.1 第 9 条加了"经过一次命中"一例，8.1 开头写了测试提交后的位置。
+- 2026-12-08 下午（会话崩溃之后接着做）：调用方写了、测了、提交了（auto_sledgehammer `ecc0b91`、Isa-Mini `4b7e655`，6、8.3）；6.2 的 attribute 定了做法（concept B1 去做）；
+  B2 的三条定案写进 4.1、4.10、4.12；L1 提交（`41d86db`），改了 4.12 与 4.2 末；作者签了 `clasimp.ML` 的改动，改了、在 concept 的树上构建测过，等批准提交（4.10、4.11）。
 - 2026-12-08 11:40：缓存提交为 `contrib/concept` `6d8054d`（concept A1，作者批准，已推送）。对着它重核了 4.2 与 4.3–4.14 引代码的地方（11.5），过时的状态句与不准的几处已改。下一步：调用方（第 6 节、8.3）。
