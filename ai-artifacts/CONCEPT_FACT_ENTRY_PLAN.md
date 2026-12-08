@@ -394,8 +394,9 @@ concept C 同意它那两行跟着改，concept E 已告知；已提交，`contr
   包自己登记的不安全条目的带条件补全也保持不安全：09:28:05 UTC「可以，维持」，答的是 concept B2 对他 09:21:46 UTC「你赞同吗？」的赞同与理由；
   裁判建议不升，concept A1 同意】。
   一句话的规矩：不安全的条目，补全出来的都不安全，多带一个条件不会让它变安全（不带条件的补全本来就沿用原标记）。
-  带 `!` 的条目（`Safe_By_User`）带条件的补全仍由声明时的判断定，可以是 `Safe_By_System`，也可以是 `Unsafe`；
-  这一半要再请作者确认（09:22:48 UTC 报他时说成了"补全的标记不高于原条目"，对带 `!` 的条目不成立）。
+  带 `!` 的条目（`Safe_By_User`）带条件的补全仍由声明时的判断定，可以是 `Safe_By_System`（比原条目高），也可以是 `Unsafe`
+  【作者 2026-12-07 11:32:21 UTC「按你建议来」，答的是"带 `!` 的条目，它的带条件拷贝照声明时的判断给 mark，你接受吗？"；
+  升是包自己核过的，可靠；不取的是封顶到 `Safe_By_User`（要改那一行，功能上没有好处，只让这种补全多算 d′ 的距离）】。
   代价：包自己的不安全条目在某个实例上照判断其实安全的那种补全仍算不安全，用到它的那一步 leap 更大（搜索计划 5.4）：
   这一步留条件时生效距离更大；它的前提的距离也更大（`concept_search.ML` 的 `apply`），前提之下留条件的步跟着更大，
   前提也更早碰到 `concept_fact_max_search_distance`（下面"标记只在一处被读"一段）。
@@ -1758,36 +1759,77 @@ concept B2 改了三处：结论只有三种（下面"包不另存结论是关�
     `A concept_intro rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
     `A concept_extraction rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
     它们取代下面"写在还没有 interpretation 的 stock locale 里"那两句（与 `concept_extraction` 的两句）。
-  - **作者改了要求（2026-12-07，会话 concept B2），下面"印在哪里""做法"两条与"没有做"一条里的测试预期因此要重定，做法还没有**：
+  - **作者改了要求（2026-12-07，会话 concept B2）：不生效的注册不许不出声**。下面"机制""印在哪里""做法"三条照这个要求写：
     09:35:21 UTC「那我的意思是对任意在 local context 下的 concept_extraction 等注册都 warning，不区分是否是来自 bundle」；
     09:35:46 UTC「我说的 local context 还包括 proof context 例如 lemma 开启的」（他这里说的 local context 比上面"用词"一条宽，包括证明的上下文）。
-    起因是代码评审指出的 locale、class 里写 `unbundle b` 不出声（下面"bundle 被带进来"一条末尾），他 09:31:04 问「为什么不 warning？能 warning 一下不挺好的？」。
+    起因是代码评审指出的 locale、class 里写 `unbundle b` 不出声（下面"印在哪里"的 N8 一行），他 09:31:04 问「为什么不 warning？能 warning 一下不挺好的？」。
     09:39:07 UTC「我的意思是至少 warning, 但 error 也是可以的」：要求是"不生效的注册不许不出声"，报错也算出声；所以证明里用户自己写的照旧报错。
     **用哪一种定了**【09:42:45 UTC「可以的，按你建议来吧」，答的是"一律 error 有问题，建议除证明里直接写的那一处外都用 warning"；
     他先问过 09:39:25「我认为一律 error 也不错，但不确定会不会有问题，你觉得呢？」】：证明里用户自己直接写的报错（今天就是），其余各处 warning。
-    一律报错的三处问题：locale、class 里直接声明在 interpretation 处是生效的，报错等于禁止这种写法；bundle 那几处报错会让整个 bundle 在 local context 里
-    用不了（别的声明也带不进来）；包分不开 bundle 的作用与 locale 被重新打开、被 `interpret`，对不可见的作用报错会让带这种声明的 locale 用不了。
-    今天不出声、因此要改成 warning 的：`context includes b`、`lemma includes b` 与带 `opening` 的几种写法、locale 与 class 里的 `unbundle b`、证明里的 `include b` 与 `including b`。
-    难处照旧：bundle 的作用被 Pure 设成不可见（`Bundle.apply_bundle`），locale 被激活、被重新打开时里面的声明也不可见地再作用，包分不开这两种；
-    哪些地方出声、出几次、怎样不把 locale 被重新打开或被 `interpret` 当成注册、要不要动 Pure（动多少），由 concept B1 照这个要求算清楚后报他
-    （证明里 `interpret` 一个带这种声明的 locale 不能报错，否则这个 locale 在证明里用不了；它要不要 warning 也列给他）。
-  - **印在哪里：只在 locale 与 class 里**【作者 2026-12-07 在会话 concept B1 里：06:49:16 UTC「warning 而已，不值得 hack Isabelle」；
-    06:49:33 UTC「我的建议 warning 这里需要这么多细节吗？」；06:53:26 UTC「可以」，答的是 concept B1 的
-    「warning 照刚才那样简化，只在 locale 和 class 里印、用上面那四句文字，可以吗？」；本会话在它的转录里核过】：
-    - locale、class 里声明或删除这样的规则处，每次都印，不管有没有 interpretation；写在 locale 假设上的，印在 locale 声明处。
-    - bundle 被带进来、规则因此不生效的地方（`context includes`、`lemma includes`、`include`、`including`、带 `opening` 的几种写法）不印：
-      规则在那里不生效，也不出声。这改了他 2026-12-05 批的"bundle 那里也报"；Isabelle 的 `[simp]` 在 `includes` 处是生效的，用户在这里得不到提示。
-      写在 locale 或 class 里面的 `unbundle b`、`open_bundle b`（裁定表 2.2 的 N8，测试 s17）今天也不出声：那里的每次作用都不可见，要出声得改 Pure。
-      照作者改了的要求，这一处要出声（上面"作者改了要求"）【代码评审 `ai-artifacts/concept_B_item3_code_review_2026-12-07/ruling.md` 列为要作者确认的一点；
-      concept B1 照他 08:31:30 UTC 在它会话里的「不需要跟我讨论的请你自决」定为保持不出声，concept B2 2026-12-07 09:28:57 UTC 告诉了他，他 09:31:04 起改了要求】
+    一律报错的两处问题：locale、class 里直接声明在 interpretation 处是生效的，报错等于禁止这种写法；bundle 那几处报错会让整个 bundle 在 local context 里
+    用不了（别的声明也带不进来）。
+    （当时报给他的第三处"包分不开 bundle 的作用与 locale 被重新打开、被 `interpret`"不对，见"机制"一条；前两处已足以支持这个决定。）
+    那时不出声、照这个要求该出声的：`context includes b`、`lemma includes b` 与带 `opening` 的几种写法、locale 与 class 里的 `unbundle b`、证明里的 `include b` 与 `including b`。
+  - **机制**【concept B1 的三个只读小组，`ai-artifacts/concept_local_context_warnings_every_place_2026-12-07/` 的 `verdict.md`、`general_verdict.md`、`most_general_verdict.md`，不提交】：
+    - 包分得开的：Isabelle 的 `really` 标志在 locale 被激活、被 `interpret` 时是关的，所以这些重复与 bundle 的作用分得开。
+    - 包分不开的只有一种：bundle 由 `includes`、`opening` 带进 local theory 的那一次作用，与 local theory 在它存着的各层上下文上重复声明的作用。
+      两者的可见性、`really`、`redeclaring`、level、bottom locale 完全一样【跑过：`ai-artifacts/concept_B_prototype/port/lwarn_probe2/probe2.out` 第 27 行对第 10 行】。
+    - 不改 Pure 能出声的三组：locale、class 里的每条声明（今天就是）；locale、class 里面的 `unbundle b`、`open_bundle b`，恰一次（`redeclaring` 加 `really`）；
+      证明里 `include b`、`including b` 带进来的只在 theory 里生效的三种声明。
+    - 不改 Pure 出不了声的六处：`context includes b`、`lemma includes b`、`context L opening b`、`locale … opening b`、`class … opening b`、locale 里面的 `context includes b`。
+      要它们出声，`context begin … end` 与 locale 里普通的、生效的声明就会被误报。
+    - **不改 Pure 时这六处不出声，作者签了**【2026-12-07 13:08:51 UTC 在会话 concept B1 里「好的，我签字，下面六处不出声」；本会话在它的转录里核过】。
+      这是一处功能代价，偏离他 09:35:21 的「不区分是否是来自 bundle」。
+    - **改 Pure 的通用做法：作者认为是好主意，要写专项计划、走方案评审**【同一会话，都核过：
+      11:30:52「改 Pure 的话可以做成一个通用的机制吗？我不愿意为了一个特定的，只为这个特定的报警，而去改 Pure」；
+      13:09:23「有尽可能通用的改 Pure 的方法吗？例如假设类似功能会在未来被别人需要」；
+      14:01:06「我认为这是一个好主意，需要写专项计划文件，走方案评审」】。
+      形状（`most_general_verdict.md` 1.1）：Pure 在每次施加声明时说明两件事。
+      一是这次替谁施加：调用方自己、bundle 单独带进这个上下文、重新激活存着的声明、试算后丢弃，共四种（把没有导出的 `really` 扩成四种）。
+      二是这个上下文是不是 local theory 为各层存着的上下文之一。约 30 行、4 个 Pure 文件；有了它六处都出声。
+      专项计划写成了（`CONCEPT_LOCAL_CONTEXT_WARNING_PLAN.md`，concept B1 写、维护，不提交），评审过一次（`concept_local_context_warning_plan_review_2026-12-08/`）。
+      之后作者让一个 Fable agent 把他在这件事上的决定重查了一遍、由它定（2026-12-08，在会话 concept B1 里；裁定在那个评审目录的 `decision_recheck.md`），计划照它重写了：
+      Pure 只留第一件（这次替谁施加，四种），第二件与第三件都去掉；
+      他自己提过的几处都出声；一个 locale 存着的声明在某一层被激活的几处（局部的 interpretation、sublocale、subclass、import、重新打开）不出声，作为代价。
+      【以上据 concept B1 2026-12-08 的转述，concept B2 没有核它的转录。】重写后的计划还要过一次窄的复审。
+      它通过之后取代这一项的"机制"部分；通过之前这一项照这里写的，按"六处不出声"，concept B1 不实现、不提交。
+    - 不改 Pure 的做法有一处误报要修：import 在证明里重放（`use_concept`）一条删除时会报。
+      修法：`concept_reasoner.ML` 导出一个组合子，设包自己的一个标志、跑、复原；`concept_import.ML` 的 `apply_steps` 用它包住重放的 fold，`set_visible_generic false` 照留。
+      包见到这个标志就不出声。不用关掉 `really` 的修法：证明里 `interpret` 要印（下一条），关掉 `really` 的重放会被当成 `interpret` 而误报。
+      `concept_import.ML` 是 E 区的文件，concept E 同意了这个修法。
+    - **证明里 `interpret` 一个存着只在 theory 里生效的声明的 locale：印 warning，定了**。它不是用户直接写的，属于他 09:42:45 定的"其余各处 warning"
+      【他 2026-12-07 14:58:45 UTC 在会话 concept B1 里，对"建议不印"的回答：
+      「为啥不印呢？印 warning/error 有什么坏处吗？我之前不都已经决策过了吗？怎么又拿出来？」；本会话在它的转录里核过】。
+      不能报错：报错会让这个 locale 在证明里用不了。文字用上面四句，不新拟（他 09:35:46 说 local context 包括 proof context）。
+      `interpret` 的作用是 locale 激活，`really` 是关的。不改 Pure 时它能不能与 partial evaluation、method closure、import 的重放分开而不误报，concept B1 在核；
+      分不开就是一条新的功能代价，要报他。改 Pure 的通用形状里包的判据原来对"重新激活存着的声明"一律不出声，专项计划要照这一条改。
+    - **`[extract_concepts]`、`[concept_import_simp]` 也算这里说的注册，照同一条规则出声**（concept B1 对照他 09:35:21 的「concept_extraction 等注册」判断，concept E 同意）：
+      - `[extract_concepts]` 生效与不生效的地方同 `[concept_intro]`：theory 与证明里生效，level 上不生效（`concept_reasoner.ML` 4810 行一带）。
+        level 上印 `An extract_concepts fact⌂ cannot be added to a local context; it takes effect only in the theory and in proofs`。
+      - `[concept_import_simp]` 只在 theory 里生效（`concept_import.ML` 485-491 行一带），同三种只在 theory 里生效的声明：
+        证明里用户直接写的报错，句子同今天的 "Cannot declare/delete a … rule inside a proof context"；其余各处印 warning，句子用上面四句里 concept_extraction 两句的句式，名字换成 concept_import_simp。
+        判断复用 concept B1 的 `on_theory`，不另写。
+      - 这几句不另报批：句式他定过【2026-12-05 05:15:43 UTC「就说不能在 the local context 下添加就行了」与 05:19:58 批的四句；
+        他 2026-12-07 15:05:32 UTC 在会话 concept B1 里「不是，这些文案我之前都定过啊，你怎么又让我定？」；本会话在它的转录里核过】。
+  - **印在哪里**（不改 Pure 时；warning 都用上面四句文字）：
+    - locale、class 里声明或删除这样的规则处，每次都印，不管有没有 interpretation；写在 locale 假设上的，印在 locale 声明处
+      【作者 2026-12-07 06:53:26 UTC 在会话 concept B1 里「可以」，答的是「warning 照刚才那样简化，只在 locale 和 class 里印、用上面那四句文字，可以吗？」；
+      本会话在它的转录里核过。"只在 locale 和 class 里"后来被他 09:35 起改了的要求放宽，这一行没有变】。
+    - locale、class 里面的 `unbundle b`、`open_bundle b`（裁定表的 N8）：恰印一次。它是引出改要求的那一处。
+    - 证明里 `include b`、`including b` 带进来的只在 theory 里生效的三种声明：印。带进来的 `[concept_intro]` 在证明里登记，不印。
+    - 证明里用户自己直接写的只在 theory 里生效的声明：报错（今天就是）。
+    - 证明里 `interpret` 一个存着只在 theory 里生效的声明的 locale：印（定了，"机制"一条；不改 Pure 时做不做得到还在核，下面的判据还不包括它）。
+    - "机制"一条的六处：不印（作者签了）。Isabelle 的 `[simp]` 在 `includes` 处是生效的，用户在这六处得不到提示。
     - theory 里与 `context … begin … end` 块里普通的声明不印，照旧登记。
-  - 做法：一次作用是真正可见的、所在 level 最底下的 target 是 locale 或 class（`Named_Target.bottom_locale_of`）时印。
-    就是今天的 `warn_uninterpreted` 去掉"还没有 interpretation"那个条件、换上上面四句，包里约 12 行；
-    不要"theory 登记过哪些规则"的记录，不看假设、level、是不是陈述，没有每条声明上的代价要量。
+  - 做法（不改 Pure 时，`verdict.md` 第 2 节的 (A)，包里约 15 行，取代今天的 `warn_uninterpreted`）：一条判据，`really` 开着，并且照所在的地方再看一样。
+    在 level 上：最底下的 target 是 locale 或 class（`Named_Target.bottom_locale_of`），并且可见或带 `redeclaring`（N8 靠 `redeclaring` 恰印一次）。
+    不在 level 上：不可见（证明里的 `include`、`including`）。
+    `really` 单独读作 `Context_Position.is_really_visible (Context_Position.set_visible true ctxt)`（Pure 的签名没有导出 `is_really`）。
+    不要"theory 登记过哪些规则"的记录，不看假设、是不是陈述，没有每条声明上的代价要量。
   - 行为不变：locale 里声明的规则在 interpretation 处照样登记（文字里的"in the theory and in proofs"包括 theory 里的 interpretation 与证明里的 `interpret`）；
     `context fixes x assumes A [concept_extraction]` 维持今天的报错。
-  - concept B1 在它的拷贝里照"印在哪里"做了、过了代码评审（`ai-artifacts/concept_B_item3_code_review_2026-12-07/ruling.md`），没有提交；
-    照改了的要求还要再改，带进 bundle 的那几行要出声（新的测试取代 `Locale_Warn.thy`）。
+  - concept B1 的拷贝里做的是改要求之前的"只在 locale 与 class 里印"，过了代码评审（`ai-artifacts/concept_B_item3_code_review_2026-12-07/ruling.md`），没有提交；
+    上面的三个判据还没有实现（新的测试取代 `Locale_Warn.thy`），等专项计划定下来。
   - 不取的认法【一个只读的 Opus 小组的裁定 `ai-artifacts/concept_local_context_warnings_mechanism_2026-12-06/verdict.md`；
     concept B1 的探测 `ai-artifacts/concept_B_prototype/port/lwarn_probe/REPORT.md`，builds 1802、1810】：
     - 查一份"这个 theory 登记过哪些规则"的记录、定理带着假设时不查：有假设的 locale 里每条定理都带着假设，locale 的 warning 全没了；

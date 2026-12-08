@@ -114,6 +114,10 @@
     作者 2026-11-30 02:22:02「但如果要取消的话，要完全删除，而非设置了之后报错」。
 - "激活"有新旧两个意思：A 区 2.3 标题"打开 concept 时不激活"与公共文件第 9 节里的"激活"是旧的，指给 lemma 造本地副本。
   现在的"激活"是 assumption destruction 的第二阶段（公共文件 :198）。
+- 激活列表的元素叫"激活列表里的一条"，不叫"项"；"项"只指 term（如结构项）与编了号的要点。`C t` 里的 `t` 叫"结构项"，不单说"结构"。
+  作者 2026-12-05 14:38:46 UTC 在会话 concept B1 里「赞同。且如果你的同事有误用的话也要纠正」（公共文件术语表"激活列表里的一条"一行）。
+- selector Simpset 化简一个命题之后的命题叫 selector-normalized form；此前各计划写的"形式""化成形式"作者没有批过，改用这个词。
+  作者 2026-12-06 03:15:13 UTC 在会话 concept B2 里「建议把术语改为 "selector-normalized form"」；写法（每一节头一次写全称，之后可简作 form）在公共文件术语表同名的一行。
 - 一条 concept fact 的去处分开说，不用笼统的"登记"：进 intro table、挂 `[intro!]`（`CONCEPT_DEFINING_CONTEXT_PLAN.md` :122-124）。那里列的第三种"作 notation 的来源"已取消：concept fact 从不是 notation 的来源（`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节）。
 - Isabelle 的 higher-order pattern 指好的那一类（`pattern.ML:380`），不要拿它叫"以 schematic 函数变量为头的项"（公共文件 :241）。
 - "顶替"的英文写法是 displace，不叫 rebind（rebind 留给"改绑"）：concept D 2026-11-22 照作者当日的授权自决，作者本人没有单独批。
@@ -221,6 +225,17 @@
 - 不过度设计：
   - 一项只为在证明开始之前报错的检查，作者 2026-11-22 09:23「这纯粹是过度设计」；对"错误要到证明里才暴露"，「这一点问题都没有」（`CONCEPT_C_INSTANCE_PLAN.md` :909）。
   - 作者 2026-11-22 15:29「那我觉得不用做了，别过度设计」（`CONCEPT_C_INSTANCE_PLAN.md` :570）。
+- "少做"不是设计上的理由：推荐一个设计、或在几个设计之间取舍时，"改动少""少做一套机制""少动内核""现在先不做"本身都不算理由。
+  为省事选的折中不取（搜两遍、失败后重搜或重启、能做三层只做一层）。取舍最终看的是功能、性能与代码实现的优雅。
+  - 作者在会话 concept B2 里三次严厉批评：2026-12-01 15:01:05「这纯粹是偷懒！严厉谴责！」（那个会话把"多做一套机制"看得比"多做 extraction"重）；
+    2026-12-03 02:11:24「你真的是有在理性判断吗？还是每次都只是往偷懒的方向给自己找借口？」；
+    2026-12-07 15:21:04「纯粹是偷懒！严厉谴责！」（设计小组为了少动内核，把一次搜索分成两遍）。
+  - 2026-12-08：那个会话跟着"现有材料上看不到收益"，建议试 condition 的结果的复用只做一层；他 10:51:18 问「为什么只做第一层呢？」，
+    11:00:27「三层都做有什么困难吗？不是最自然吗？」。那份材料其实量不出这种收益。11:33:56「最终的目的要考虑性能与代码实现上的优雅性」。
+  - 怎样用：写推荐理由时逐条自问，把这条换成"这样省事"它还成立吗？成立就删掉，只留功能、性能、统一、可靠、优雅上的理由。
+    说"材料上量不出收益"之前，先问这份材料量不量得出；量不出不等于没有。给设计小组与评审写任务书时写明："改动少"不作为取舍的理由。
+  - 与上面"不过度设计"不矛盾：不为少见的情形加重机制仍然成立，但要拿出"少见"的证据，不能拿"省事"当理由。
+  - 出处：会话 concept B2 的转录；作者 2026-12-08 11:37:13 让写进本文件（「可以写入这一项目的 AGENT README.md」）。
 - 包内的证明不直接用系统的 simplifier：用固定规则的 rewrite（加 `rule`），或手动换掉规则集。
   作者「在书写 Isabelle/ML 的库的时候，直接使用系统库的 simlifier 是危险的！…」（`CONCEPT_OWN_TYPE_PLAN.md` 0.1 第 20 条 :284；公共文件 :277）。
 - 凡是走 simproc 的等式都必须有对应的 fact trigger：作者 2026-11-18 16:20「没错，任何走 simproc 的，都必须有 fact trigger 对应」。
@@ -250,7 +265,7 @@
   作者 2026-11-27 08:33 前在 concept D 的会话里「确认采纳"同一个 record 类型上，符号与短名必须一致"」；别的会话照例应向作者核实（公共文件 :471-477）。
 - 上限（Config 选项）的现行值与碰到时出不出声，以这几处为准：
   - `concept_extraction_limit` 默认 100，`concept_extraction_limit_in_nested` 默认 50（作者 2026-12-05 13:49:33 UTC 从 300 与 100 降下来；
-    `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节）。计数是"1 加真正化成形式或存下的项数"（同文件第 2 节；公共文件 :201 的"两遍都计数"已过时）。
+    `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节）。计数是 1 加这次激活真正化成 selector-normalized form 或存下的条数，被闸跳过的条不数（作者 2026-12-05 04:26:44 UTC；同文件第 2 节；公共文件 :201 的"两遍都计数"已过时）。
     到上限时默认给 warning（经命令进到证明里的每条 fact 一条，theory 里一个声明的每条陈述一条；simp 与 proof method 里不给，除非开着 `concept_extraction_trace`）；
     theory 层的四处也受它管。作者 2026-11-29 对 concept B1：06:21:29「按你建议来」、10:03:28「1-4 都同意」；
     它取代公共文件 :201 的"上限停下工作时不出 warning""theory 层不设上限"（`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 4 节 :1064-1077）。
@@ -266,7 +281,7 @@
   - `thm rewrites`、`using rewrites` 报 `Outer syntax error: name expected, but keyword rewrites was found`。
   - 写全名 `L.rewrites` 不用引号；只写短名要加引号，如 `thm "rewrites"`。
 - 两边相同的改写规则（`c = c`、`() = ()`、`f a = f a`）登记为 simp 后，`simp` 在含这个项的目标上不返回（3 秒超时）。
-  被点名交给 `simp only:`、`unfolding` 时也一样（`CONCEPT_E_IMPORT_PLAN.md` :140；`CONCEPT_NO_EXTENSION_PLAN.md` :541-543）。
+  被点名交给 `simp only:`、`unfolding` 时也一样（`CONCEPT_E_IMPORT_PLAN.md` :140；`CONCEPT_NO_EXTENSION_PLAN.md` 5.12）。
 - 前提与结论相同的规则：`x ∈ A ⟹ x ∈ A` 作 `intro!`、`Q x ⟹ Q x` 作 `dest!` 之后，`safe` 不返回（`CONCEPT_E_IMPORT_PLAN.md` :141）。
 - 带两条前提的 `[intro!]` 规则抢在不带前提的 `[intro]` 规则之前：`auto` 留下它拆出的子目标，`blast` 失败（`CONCEPT_C_INSTANCE_PLAN.md` :632）。
 - Main 本来就有 locale `semigroup`、`monoid`、`comm_monoid`、`group`（`Groups.thy:52-85`）。
@@ -307,6 +322,13 @@
 - 作者不在、而后台还有任务时，不要结束一轮：后台任务的完成通知只在一轮进行中才到得了，曾因此空转八小时（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :4320-4321）。
 - 源文件没变时加 `-o parallel_proofs=0` 不会重跑；改了 `.ML` 之后换设置重跑，要动一下 theory 文件（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :4345、:2197）。
 - 测试放在 `contrib/concept/tests/`，按区分 session（公共文件 :337）；每条检查失败就让构建失败（`CONCEPT_OWN_TYPE_PLAN.md` :1846）。
+  **各区的测试都放进 `contrib/concept/tests/`，每区一个 session，跟代码一起提交；这些 session 不进用户的注册，开发者自己用 `isabelle components -u` 登记**
+  【作者 2026-12-07 07:47:07 UTC 对 concept 0：「赞同各区的测试都放进 contrib/concept/tests/、每区一个 session、跟代码一起提交」「但这些 session 不进用户的注册中，只是开发者上手动 isabelle components -u」；
+  此前 06:48:13 UTC 他在会话 concept E 里答"测试放不放进 `contrib/concept`"：「我认为应该放的」】。
+  - 样子（`contrib/concept` `7328b05`，照 light_locale）：`tests/ROOT` 里每区一个 session，各在自己的目录里；`contrib/concept/ROOT` 不提它们，所以装了 concept 的用户看不到这些 session。
+  - 开发者登记一次：`isabelle components -u contrib/concept/tests`（有 ROOT 的目录就是合格的组件目录，`components.scala:251`），之后不用每次加 `-d contrib/concept/tests`。
+  - 测试把检查结果写进 theory 旁边的 `NAME.out`，`tests/.gitignore` 不收它们。
+  - 已提交的：E 区的 `tests/Import/`（session `Concept_Import_Test`，`7328b05`）、C 区的 `tests/Instance/`（session `Concept_Instance_Test`，`7ac9f9f`）、A 区的 `tests/Search/`（session `Concept_Search_Test`，`6d8054d`）与 `tests/Declaration/`（session `Concept_Declaration_Test`，`8f74f86`；A 区分两个 session，作者 2026-12-08 同意）；别的区的测试还在 `ai-artifacts`，由各区照这一条搬进来，新文件照旧逐个报作者批。
 - 负例的文案逐字比对（`CONCEPT_OWN_TYPE_PLAN.md` :1860）。
 - 两个 theory 的证明会并行跑，测试之间不要共用全局计数器（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :3960）。
 - 变异检查的计数：一个变异只有装得上（正常构建下包自己的证明仍通过）、而某条有名字的测试失败时，才算抓到。
@@ -315,7 +337,7 @@
   出处：`CONCEPT_FACT_ENTRY_PLAN.md` :8；`CONCEPT_NOTATION_SOURCE_SEQUENCE_PLAN.md` :20-21。
 - 讨论或设计小组的做法：几个提示词相同的 Opus agent 各自作答，再由一个裁判汇总或比较。
   出处：`CONCEPT_D_NOTATION_PLAN.md` :2053；`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :1082。
-- 不提交的：探针、测试 theory、评审与讨论的记录、决议文件、`*_LOG.md` 记录文件。
+- 不提交的：探针、`ai-artifacts` 下的测试 theory 与量到的数、评审与讨论的记录、决议文件、`*_LOG.md` 记录文件。`contrib/concept/tests/` 里的测试照上面"测试放在"一条。
   出处：`CONCEPT_A_DECLARATION_PLAN.md` :12；`CONCEPT_B_FACT_PLAN.md` :74；`CONCEPT_FACT_CONDITION_PLAN.md` :11-13；`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :3515。
 - 提交要作者下令（`CONCEPT_B_FACT_PLAN.md` :80；`CONCEPT_OWN_TYPE_PLAN.md` :1895）；新文件逐个批（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :3515）。
 - 只推 origin（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :4269）；推之前 fetch，`origin/main..HEAD` 里有别的会话未推的提交就不推，或先问作者（同文件 :2045、:2922）。
@@ -323,23 +345,23 @@
 
 ## 8. 取消 record extension 之后会变的规则
 
-- 状态：方向与 `CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节是作者定的；第 2 节的设计里，类型层、reasoner、搜索与 `concept_instance` 命令已实现、2026-12-04 合入 `contrib/concept`（该文件第 6 节第 1 条）。
+- 状态：方向与 `CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节是作者定的；第 2 节的设计里，类型层、reasoner、搜索与 `concept_instance` 命令已实现、2026-12-04 合入 `contrib/concept`，E 区的导入第一版 2026-12-07 合入（`7328b05`）；之后的提交与还没有合入的（D 区读取的那一步、不带标记的条登记成倒着用的规则）见该文件第 6 节第 1 条。
   那份文件 2026-12-02 经方案评审通过（六轮评审、两次只读的复核，见它的文件头）；它作为整体通不通过由方案评审定【作者 2026-12-01 13:34:31 UTC「不是我来批准而是方案评审」】。
-  作者 2026-11-29 16:59:53「我现在倾向于除了 concept 全部取消 extension」，17:06:18「确认方向与第三节」（:25）。
+  作者 2026-11-29 16:59:53「我现在倾向于除了 concept 全部取消 extension」，17:06:18「确认方向与第三节」（该文件 1.1）。
 - 它通过之后，各计划文件由它的维护会话照它的第 7 节改，改之前各自报作者；代码照第 7 节的次序改，类型层的重写由 concept A1 写（作者 2026-12-02 07:02:36 UTC 对 concept A1「类型层由谁你来写」；该文件的文件头与第 7 节）。
 - `CONCEPT_FACT_ENTRY_PLAN.md`、`CONCEPT_DEFINING_CONTEXT_PLAN.md` 里靠截断与 extension 层级的地方，在它们照那份文件改过之前不照它们施工。
   出处：`CONCEPT_FACT_ENTRY_PLAN.md` :25-29；`CONCEPT_DEFINING_CONTEXT_PLAN.md` :8-12。
-- 随之作废的（作者 17:06:18 确认，`CONCEPT_NO_EXTENSION_PLAN.md` :62-66）：
+- 随之作废的（作者 17:06:18 确认，`CONCEPT_NO_EXTENSION_PLAN.md` 1.2）：
   - 用户可见的 `C.truncate`、`C.more`、`C_scheme`、`C.extension`，attribute `truncate_cong`，统一规则 `C (P.truncate t) ⟷ C t`，`CONCEPT_TRUNCATE_CONG_PLAN.md` 整份。
   - 实例里的 `more = …`、`more = \<S>.more`，family 成员不许设 `more` 的规则与它的文案；视图的 row variable；通用关系 `sub C G G'`。
 - 由此会跟着变的现行规则：
   - 例句里的类型一律印全名 `C_scheme`（公共文件 :440）。
   - 已批的 `The parent type "('a, 'm) group_scheme" of concept ordered_group must be a concept type without "_scheme", such as "'a group"`（`CONCEPT_A_DECLARATION_PLAN.md` :1026）。
-  - `[concept_intro]` 规则的结论"去掉外面的截断之后不得是变量"里关于截断的那一半（`CONCEPT_NO_EXTENSION_PLAN.md` :564-565）。
+  - `[concept_intro]` 规则的结论"去掉外面的截断之后不得是变量"里关于截断的那一半（`CONCEPT_NO_EXTENSION_PLAN.md` 5.11）。
 - 已经定下的新规则（同文件第 1 节）：
-  - base 类型不留，每个存叶子的 concept 是 type class `concept` 的实例（:33-34）。
-  - `C.equality` 挂 `[intro?]`，取代 A 区计划 3.3 的"不挂 attribute"（:37-38）。
-  - 化完之后两边成了同一个项的 `rewrites` 等式：发 warning，然后忽略（作者 2026-11-30 10:44:45，:41-43）。
+  - base 类型不留，每个存叶子的 concept 是 type class `concept` 的实例（1.5）。
+  - `C.equality` 挂 `[intro?]`，取代 A 区计划 3.3 的"不挂 attribute"（1.8）。
+  - 化完之后两边成了同一个项的 `rewrites` 等式：发 warning，然后忽略（作者 2026-11-30 10:44:45，1.13）。
     文案逐字：`The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored`。
 - 另一处正在变的：notation 的来源改由用户显式标记，作者 2026-11-27「the assumption destruction 从此与 notation, syntax 毫无关系」。
   notation 的来源以 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 为准；D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 已于 2026-12-03 照它全文改写（节号不变；指向它的行号都变了，对不上时按引文到 `concept_D_notation_plan_before_rewrite_2026-12-03.md` 里搜）。
