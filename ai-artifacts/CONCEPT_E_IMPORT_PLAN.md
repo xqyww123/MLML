@@ -190,6 +190,7 @@
   - 声明照字面全挂，不因为副本会让工具报错或不停机而少挂【已定，作者 2026-11-22：挂这个标记是用户行为，用户需要知道自己在做什么】。
     例：带 `[dest]` 的 lemma `monoid \<S>` 在 `int.group` 上的副本没有前提，classical reasoner 报错，声明实例的命令失败；`Units G = carrier G` 带 `[simp]`，在把两边都改写成 `UNIV` 的实例上成了 `UNIV = UNIV`，`simp` 不停机。
     这两种后果作者都接受。合并 theory 时补齐（"保持最新"）碰到这种副本，报错出在那个 theory 的开头，同样由标这个标记的人负责。
+    这类报错下面接一行，说明当时在把哪条规则导入到哪一处（10.1）。
   - 有了处理函数之后怎样全挂【已定，作者 2026-12-05：「按你建议来」】：原件的每条声明照书写的先后，有处理函数的经它的 `declare`、不问它的 `needed`；没有处理函数的把 attribute 本身挂上（参数里的项换成导入处的写法，"导入的处理钩子"一段）。
     所以 `[concept_intro]` 仍经 `add_system_entries` 进表、作为系统做出的规则，扩展的 `cong` 仍经 `add_extended_cong` 登记、被拒收时静默；其余的照字面挂，报错照旧。
     理由：这两种的拒收往往是结构上必然的（如子群 `group.sub ?G ?H` 上带 `?H` 只在条件里的 cong 副本，extended cong 的第三条限制总会拒收），报错只会让 `import_concept` 用不了；B 区与 extended cong 已为导入的副本定了这条路。
@@ -648,6 +649,7 @@
   例：`carrier = "Pow A"` 的群实例上，闭包规则的副本是 `x ∈ Pow A ⟹ y ∈ Pow A ⟹ f x y ∈ Pow A`；用户写 `f a b ∈ Pow A`，simp 先用 `Pow_iff` 把它化成 `f a b ⊆ A`，副本用不上。
   又如 `carrier = "set [0, 1, 2]"`（simp 化成 `{0, 1, 2}`）、`carrier = "{0..5}"`（`x ∈ {0..5}` 被化成 `0 ≤ x ∧ x ≤ 5`）。stock 的 `interpretation` 有同样的性质，它的补救是 `rewrites`。
 - 做法：一个 attribute `[concept_import_simp]`，用户（或库）把普通的 lemma 标进去，如 `declare Pow_iff [concept_import_simp]`；`[concept_import_simp del]` 取消。写在 theory 层才对导入起作用。
+  写在 locale、class 的层上印 warning，用户直接写在证明里报错（`CONCEPT_LOCAL_CONTEXT_WARNING_PLAN.md` 5.3、5.5，经 `Concept_Reasoner.on_theory`；原来这两处都不出声）。
   做副本的函数改写那一步（"这套做法是一个函数"每条规则第 5 步）用的是 selector Simpset 与这些规则合起来的 simpset，只做一遍；判据看的就是这一遍的结果。
   导入、当场补与合并时补、`use_concept`、`of_concept` 与 xOF 现做的副本都经这个函数，所以都用它。
 - 这些规则不进 selector Simpset：selector Simpset 还用来算 intro table 的条目与目标的 selector-normalized form、化简实例的证明义务、给 `of_concept` 证命题等，并进去会让它们处处生效
@@ -1077,6 +1079,44 @@ of_concept⌂ can be used without a proposition only inside a concept or inside 
 The rule "?t = ?t" has no concept premise at all
 ```
 
+导入往副本上挂声明时出了错，在 Isabelle 原有的错误下面接一行，说明当时在把哪条规则导入到哪一处【已定，作者 2026-12-08：12:49:00 UTC「加这句容易实现吗？如果容易的话，我赞同」（concept E 核过容易，做法见下），12:49:15 UTC「这四句文案我批准」；
+合并 theory 开头也用同一句，是作者 12:49:29 UTC 交 concept E 自决（「交给你自决了」）、concept E 定的】。
+不加检查，也不加报错，仿 stock locale 激活出错时接的那一行 `The above error(s) occurred while activating facts of locale instance`（`locale.ML:455-458`）。
+凡是导入往副本上挂声明时出的错都接这一行：声明实例、`concept` 命令（视图）、concept 上下文里的 note、`import_concept`、带名字的 `use_concept`、合并 theory 开头的补齐。
+实际会出这种错的只有照字面挂的声明（标了 `[concept_export]` 的 lemma，5.3"导入带来什么"）；自动导入时处理函数不挂会出错的副本（如没有前提的 `[dest]` 副本）。
+
+导入处是实例：
+
+```
+The above error occurred while importing the rule "group.m_closed"⌂ into the instance "int.group"⌂
+```
+
+导入处是视图（用户看到的文字只说 component，A 区文件 10.1 `The component ord: "'a order" of concept "og" …`）：
+
+```
+The above error occurred while importing the rule "group.m_closed"⌂ into the component add: "'a group"⌂ of concept "ring"
+```
+
+导入处是证明里 `use_concept K: "group (G.sub H)"` 的那条 fact：
+
+```
+The above error occurred while importing the rule "group.m_closed"⌂ into the fact "group (G.sub H)"⌂
+```
+
+一次交给处理函数的声明里有几条规则时（`[concept_intro]` 的声明是攒在一起交的）用复数，名字之间用逗号：
+
+```
+The above error occurred while importing the rules "group.m_closed"⌂, "group.inv_closed"⌂ into the instance "int.group"⌂
+```
+
+- 规则印原件的全名；视图上做出的行也印原件的名字；没有名字的规则印它的陈述，照上面已批的 `The rule "?t = ?t" has no concept premise at all`。
+- `⌂`：规则名后面的指那条 lemma 的名字；实例后面的指它的 `concept_instance`；component 后面的指 `concept` 命令里的这个 component；fact 后面的指 `use_concept` 里写的命题。
+- `error` 用单数：每次只接住一个错误。
+- 合并 theory 开头的错误也是这一句，不另说在哪个 theory，也不说规则与导入处各来自哪个 theory：错误本来就报在那个 theory 的头上，两个 `⌂` 指得到规则与导入处各在哪里。
+  theory 开头报的错在 theory 头上、批量构建的日志里、PIDE 里显示不显示，还没有测（11.5"要做的测量"）。
+- 做法（代码里还没有）：`apply_steps` 拿到每一步时也拿到它的导入处，出错时照 stock 用 `cat_error` 接上这一行；
+  规则名取副本的 name hint（做副本时已从原件抄来）；位置从名字空间查（实例与视图都是常量，规则是 fact），证明里的位置由 `use_concept` 传进来。不存新的数据，处理函数的接口不动。
+
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1965–1968 行 -->
 ### 10.2 待提
 
@@ -1320,9 +1360,10 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   - 合并占整条 `use_concept`：没有规则时 1.3% 至 1.4%；29 条时 4.3% 至 5.1%（0.4 至 0.8 毫秒，命令 7.6 至 18.1 毫秒）；129 条时 6.6% 至 9.6%（1.2 至 2.4 毫秒，命令 12.5 至 35.9 毫秒）。
   - `of_concept` 现做一条副本合并一次：29 条时 13 微秒，占命令（0.45 至 0.64 毫秒）的 2.0% 至 2.9%；129 条时 34 至 35 微秒，占 4.5% 至 7.1%。xOF 现做副本经同一个函数，单价相同。
   - 规则多了，贵的是改写本身，不是合并：129 条时 `field (zmod 5)` 的改写从 6.7 毫秒涨到 25.5 毫秒，其中合并 2.4 毫秒。29 条把 `zmod 5` 处的副本改了样（`x ∈ {0..<5}` 化成 `0 ≤ x ∧ x < 5`），`use_concept` 加进证明上下文的 simp 规则从 63 条增到 78 条。
+- 合并 theory 开头（`Theory.at_begin` 里的补齐）报的错，在 theory 头上、批量构建的日志里、PIDE 里显示不显示（`Q9_synthesis.md` 的实验 X3）：从没测过。
+  10.1 那一行在合并时有没有用靠它；做那一行时在 cslh19 上 concept 的私有树里测。
 
 **小组列出、还没有定的**
-- 导入时往副本上挂声明出了错，错误下面加不加一行，说明是在把哪条规则导入到哪一处（`Q9_synthesis.md` B.6 有草稿）。
 - `Q9_synthesis.md` B.7 第二个清单第 9 项"事后的 `declare foo [concept_export]` 怎样找到 `foo` 的 binding"已由 5.3"副本的登记"里"note 的 binding 是空的时"一条回答：取定理的 name hint。
   同一清单第 1 项"note 里的声明怎样分出是哪几种、删除怎样认出"已由 5.3"导入的处理钩子"回答：按 attribute 的全名查处理函数，第一个参数是 `del` 的是删除。
 - `rewrites` 等式的左边能不能含实例的视图；视图的值经 family 继承或 `others = t` 给出时 selector simproc 给不给整块等式（`Q8_synthesis.md` 7.2 前两条）。
