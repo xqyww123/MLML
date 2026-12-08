@@ -140,7 +140,7 @@
   这张表用在形状对得上的结构项上：头是这个实例的常量，各参数实例化 `?S`、`?H`；不看任何 fact（D 区文件 6.3.5；实例的表作者 2026-11-15 已接受）。
   对形状用的是来源或下标所用的、复合之后的结构项（结构项按一个 concept 读时，套上到那个 concept 的类型的那串 major parent 视图，D 区文件 6.3.8）。
   所以把 `group.sub G H` 按 monoid 读的标记，与下标 `foo⇘monoid (group.sub G H)⇙`，够不着这张表里的名字；
-  `foo⇘group.sub G H⇙` 与实例上下文里裸写够得着（D 区文件 6.6 的 R1 第 3 步；标记计划 4.4 第 3 条）。
+  `foo⇘group.sub G H⇙` 与实例上下文里裸写够得着（D 区文件 6.6 的 R1 第 3 步；标记计划 4.4 第 4 条）。
   dot 写法：**没有**——dot_syntax 按类型选字段，`foo` 只属于 `sub`、不属于所有 group（已定，D 区文件 6.5）。
 
 **与 2.4 判据的关系**（主计划 2.4）：子群、正规子群、理想、商群都写成宿主体内的带参数实例，于是 HOL-Algebra 的 `(in subgroup)`、`(in normal)`、`(in ideal)` 全部对应 `context group.sub`、`context group.normal`、`context ring.ideal`。

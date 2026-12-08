@@ -56,14 +56,22 @@
 - 在哪里找到，都在 D 区文件 6.12 已有的两步里：
   - 登记 concept 模板时（6.12 的 (4) 第 2 步）：目标是逻辑常量的 indexed production（`\<^indexed>\<^const>c`）顶替，不拒绝；
   - 每个 theory 开头（6.12 的 (1)）：撤产生式的条件多一条"目标是逻辑常量的 indexed production，它的模板 key 有登记的模板"；撤的同时照下面登记表那一条记下。没有登记表数据的 parent 在每个 key 上都算不同（6.12 (1) 的提前返回挡不住 `theory U imports ConceptLib "HOL-Algebra.Group"`）。
-- 撤什么：目标是那个 `\<^indexed>\<^const>c` 的所有产生式，连同 indexed 的 section `(⊗\<index>)`（infix 生成的两条产生式目标相同，`mixfix.ML:232-240`）。
-- rule 随产生式一起撤，不改 Pure：indexed production 带来的正是一对 parse rule 与 print rule（`syntax_ext.ML:381-394, 465-468`），所以用 `Sign.translations_global false (map Syntax.Parse_Print_Rule (Syntax.parse_rules syn target))`（`syntax.ML:730-736`；`sign.ML:550-554`，stock 的 `no_translations` 那条路）一次撤掉，不另按 `c` 找 print rule。
-  不撤 print rule 的话，`mult G x y` 会印成 `\<^indexed>\<^const>Group.monoid.mult x ⇘G⇙ y`。
+- 撤什么：这个 key 的 indexed production 与它的 section `(⊗\<index>)`（infix 生成的两条，`mixfix.ML:232-240`），不论目标是哪个常量；同一个常量在别的 key 下的 indexed production 留着。
+  【concept D 2026-12-08 自决（作者「我交给你自决了」），Opus agent 核过，`concept_D_indexed_two_keys_check_2026-12-08/REPORT.md`，不提交】
+  理由：一个 key 的登记只该动它自己撞上的产生式（撞的定义见 D 区文件 6.12 的 (3)）。按目标撤时，登记 `⊗` 把同一个常量的 `⊙` 也撤掉：`⊙` 没有模板时，库的 `⊙` 记号悄悄没了，与 3.1 第一条相反；`⊙` 有模板时，常量记在哪个 key 下、哪个 key 取库的优先级，看登记的先后。
+- rule 随产生式走，不改 Pure：indexed production 带来一对 parse rule 与 print rule（`syntax_ext.ML:381-394, 465-468`），按常量存，完全相同的只存一份（`syntax.ML:499`），所以同一个常量的几条同形的产生式共用它们。
+  - 一条 rule 只在文法里剩下的产生式都不带来它时才撤：rule 由常量与"下标在第几个参数"定（`syntax_ext.ML:384-391`），剩下的产生式里有同一个常量、下标在同一处的，这条 rule 就留着。
+  - 撤用 `Sign.translations_global false (map Syntax.Parse_Print_Rule …)`（`syntax.ML:730-736`；`sign.ML:550-554`，stock 的 `no_translations` 那条路），rule 取自 `Syntax.parse_rules syn target`、去掉留着的产生式还要的。
+  - 只看"这个常量还有没有产生式"不够：`⊛\<index>` 撤了、同一个常量的 mixfix `‹⦃_ ⋆\<index> _⦄›` 还在时，section 的那条一个参数的 rule 没有产生式要了，留着就把 `c H` 印成内部名字（打印器只按参数个数挑格式，`printer.ML:268-286`）。
+  - 不撤 print rule 的话，`mult G x y` 会印成 `\<^indexed>\<^const>Group.monoid.mult x ⇘G⇙ y`。
+  - 由此的不变式：撤完之后，一个常量的产生式与 rule 正是 Isabelle 只由它留着的记号会造出的那些。
+  - stock 本来就有的一处：用户自己 `no_notation` 掉其中一个记号时，stock 按值撤 rule（`syntax.ML:638-664`），连带弄坏共用这些 rule 的另一个。D 区不另处理。
 - 每个 theory 开头撤 indexed production 时，比它与这个 key 生效的模板的优先级与结合方向；不同时在 `theory` 那一行打 D16（D 区文件 6.12 的 (2)）的一个变体：写出库的 theory 与 concept 模板的 theory，不带 "because … comes through an earlier import" 那半句（那半句在这里两种 import 次序下都不对）。文案见第 8 节。
   这挡的是悄悄读错：HOL-Algebra 的 `⊗` 是 `infixl 70`（`Group.thy:21`），concept 模板若是 `infixr`，`U` 里 `lemma (in Group.monoid) "a ⊗ b ⊗ c = a ⊗ (b ⊗ c)"` 就读成一条平凡的等式。
 - 每个 theory 开头只顶替 indexed production、不顶替撞了的普通 notation，理由：合并时库的模板成不了生效的模板（6.12 的 (2)"算作先登记的"只是登记时的规则），顶替就要按 concept 模板的优先级重读库的文本，只在 `theory` 那一行有信号；
   对 indexed notation 本方案接受这个代价，因为作者要的是与这些库兼容；对普通 notation，留 Isabelle 自己的歧义报告，它在用到的地方报出来。是否把两者合成一条规则，等 6.12 的 (1) 已定的原型测量之后再提。
 - 登记表为每个被顶替的 indexed 常量记下它的 key 与它第一个参数（结构）的类型，合并时取并集（6.12 的 (6)）。
+  记在撤掉它那条产生式的 key 下，当场记；一个常量在几个 key 下都有被顶替的记号时，记在每一个下，与登记的先后无关。
 - 登记时，被顶替的 indexed production 照 6.12 的 (2) 算作先登记的模板，与被顶替的 stock notation 一样。合并时没有登记表数据的 parent 不带模板，生效的总是登记表里的。
 - 手写的 `syntax` 里有 `index` 参数的（`_finprod`、`_finsum`）不另立规则：它们的目标是 syntax constant，登记模板撞上时照 6.12 的 (4) 第 3 步用已批的那句拒绝，合并时撞上的照 6.12 的 (1) 不处理的那些一样留给 Isabelle 的歧义。已知没有这样撞的：它们的 key 里有约束变量槽后跟 `∈`（`FiniteProduct.thy:306-308`）。
 - 词形的模板（HOL-Algebra 的 `inv`，`Group.thy:27-30`）与 concept 的名字类 key 不是同一种 key，不算撞，不顶替；它仍是关键字，挡住 concept 的名字 `inv`，这是 D 区文件已接受的限制；Isabelle 自己的开关是 `unbundle no m_inv_syntax`。
@@ -94,6 +102,7 @@
 
 - 用户写下的 Isabelle 写法都由 D 区文件 6.15 已有的钩子 `Syntax.New_Mixfix` 查（读文本时的 `Proof_Context.prep_var`，以及另外四处，D 区文件 6.15 列着）：
   - concept 类型上的 `(structure)` 写在标记计划 3.5 不支持的位置：报错（不变）。
+    locale 一族由 Pure 在读法的 context 上设的旗子认出（`Proof_Context.marks_refused`，标记计划 7.2）；引号里的命令名从 thread 的标签取【concept D 判断，告诉作者】。
   - 没写类型的 `(structure)`（`dummyT`）：报错，块里块外都是（3.2）。
   - 非 concept 类型上的 `(structure)`，新写的带 `\<index>` 的 mixfix，类型里有 `index` 的 `syntax`：块外 "obsolete usage" warning；块里报错。
     【作者 2026-12-05 10:40 UTC「当然，在 concept block 内部是禁止用 `\<index>` 的」「然后在外部也要报警“obsolete usage” 之类的」】
@@ -110,8 +119,9 @@
 - **块里**【作者 2026-12-05「只禁止在块里新写」】：
   - "块里"指有块的结构的 context（D 区文件 6.3.7 第 5 级）：concept 的块、实例的块，经 `concept … begin`（`contrib/concept/concept_package.ML:1148-1156`）、`context … begin` 或 `(in …)` 打开（后两者都走 `context_begin_named_cmd`，`target_context.ML:25-44`）；还有读 concept 的 header 的时候（D 区文件 6.9："读 X 的 header 时，它就像 X 的块"）。
   - 新写带 `\<index>` 的声明、写 Isabelle 的 `(structure)`：报错（上面）。所以块里没有默认结构。
-  - 作者 2026-11-11 定的"用户的模板里不许写 `\<index>` 或 `(structure)`"（D 区文件 6.1）由这条报错执行：块里的 `notation` 经 `Local_Theory.gen_notation`。
-    字段的 mixfix 不经那五处（今天的 `contrib/concept/concept_package.ML:171-181` 不把它交给任何声明），由 D 区登记模板、算模板 key 时（D 区文件 6.12 的 (3)）自己拒绝，用同一句报错。
+  - 作者 2026-11-11 定的"用户的模板里不许写 `\<index>` 或 `(structure)`"（D 区文件 6.1）由这条报错执行。
+    块里的 `notation` 与字段的 mixfix 都不经那五处：前者由 Pure 的钩子 `Local_Notation` 交给 D 区（D 区文件 6.15"块里的 `notation`"），后者今天的 `contrib/concept/concept_package.ML:171-181` 不交给任何声明；
+    两者都由 D 区登记模板、算模板 key 时（D 区文件 6.12 的 (3)）自己拒绝，用同一句报错。
   - 已导入的 indexed notation 写了下标就照常能用：`context group begin lemma fixes G :: "('a, 'b) monoid_scheme" shows "H #>⇘G⇙ a = r_coset G H a"` 读得出。
   - 不写下标的已导入 indexed notation（`H #> a`）报 Isabelle 自己的 "Illegal reference to implicit structure"（`syntax_trans.ML:248`）。
   - 块从 theory 层开始：`context … begin` 与 `concept … begin` 经 `Toplevel.begin_main_target`，只接 theory 层的状态（`toplevel.ML:529-530, 548`）；`(in …)` 写在 local theory 里时先退回 theory 层（`target_context.ML:38-44`）。所以块外的 Isabelle 结构不会带进块里。
@@ -139,7 +149,7 @@
 
 ## 5. D 区要做的（与改写之前的 6.15 比）
 
-- 6.12 的 (4)：目标是逻辑常量的 indexed production 顶替（连同 section 与 rule），不拒绝；登记表记下常量、key、结构类型。
+- 6.12 的 (4)：这个 key 的、目标是逻辑常量的 indexed production 顶替（连同 section，与只有它们带来的 rule，3.3），不拒绝；登记表记下常量、key、结构类型。
 - 6.12 的 (1)：撤产生式的条件多一条，用同一个撤的函数；撤的同时在登记表记下常量、key、结构类型（与 (4) 同一条记录）；优先级不同时打 D16 的变体（3.3）。
 - 新钩子的答案（是不是 concept 类型），用标记计划 3.1 的"写出来的类型名指哪个 concept"的函数。
 - `New_Mixfix` 检查的内容：concept 类型且位置不支持，报错；没写类型（`dummyT`），报错；非 concept 类型或新写的 `\<index>`，块外 warning（strict mode 下报错）、块里报错。
@@ -182,4 +192,5 @@
 
 ## 9. 未决
 
-- 没有了：Pure 的改动范围（第 4 节）、文案（第 8 节）、strict mode（3.5）作者 2026-12-06 都已定。
+- Pure 的改动范围（第 4 节）、文案（第 8 节）、strict mode（3.5）作者 2026-12-06 都已定。
+- （已定，见 3.3：一个常量在两个模板 key 下都有 indexed 记号时，各 key 只撤自己的产生式，常量记在每个撤了它产生式的 key 下，与登记的先后无关。作者 2026-12-08「我交给你自决了」。）

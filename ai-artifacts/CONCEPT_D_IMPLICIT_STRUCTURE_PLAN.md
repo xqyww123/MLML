@@ -92,10 +92,15 @@ term (structure "G" :: "'a group") "x * y"
   写错位置、写了两处：不另设报错，留下的 `( structure "…"` 由命令自己的 parser 拒绝（`Pure/Isar/parse.ML:336-353`）【自决，评审 `concept_D_overdesign_review_2026-12-05`】。
 - `lemma` 一族不接受它，用语句头上的标记：先扫的那一遍不处理关键字种类是 `thy_goal_stmt` 的命令，括号留给命令自己的 parser 拒绝，不另拟文案。
   【自决，小组 `wf_3373713c-431`：否则 `lemma obtains a where (structure …) …` 会管到整条 lemma；做法：评审 `concept_D_overdesign_review_2026-12-05`】
-- 命令自己开的证明里（`function`、`typedef`）括号仍然生效，证明结束后没有；`termination` 是另一条命令，要自己带。【自决，小组 `wf_e7b82bcf-181`】
+- 括号只在命令自己的函数运行期间存在。命令把证明交给用户时，括号里结构项的变量在证明的 context 里都已固定的标记，成为外层语句的标记：第 4 级、排在别的外层标记之前、照括号里的书写先后；
+  这正是 `lemma` 头上的标记在它的证明里的位置。结构项里有证明里没有固定的变量的标记不进证明（3.4"范围"），如 `fun`、`function` 每条等式各自封闭的 `G`、theory 层命令的自由变量；
+  那里要用的话在证明里写 `fix G :: "'a group" (structure)`。证明结束后什么都不留。
+  `termination` 是另一条命令：结构的变量在它的证明里固定时（在固定了 `G` 的 context 里）它自己带括号；每条等式各自的 `G` 在它的证明目标里是被绑住的，要在证明里写 `fix … (structure)`。
+  `notepad` 自己不读项，括号只在交出时检查一次；结构里有没有固定的变量时报错，与 `context … begin` 同一句（3.5 表）【作者 2026-12-08「好」，答"theory 层 `notepad` 上括号里的变量没有固定时，报错吗"】。
+  【交出的做法：作者 2026-12-08 把这一条交给一个 Fable agent 决定（`concept_D_bracket_handover_decision_2026-12-08/DECISION.md`，不提交）；原先"证明里括号仍然生效"是小组 `wf_e7b82bcf-181` 自决的】
 - 括号里的名字指括号所在处的那个变量；项里面的 binder 不截走它。【自决，小组 `wf_3373713c-431`】
   例：`term (structure "G" :: "_ group") "λG. 𝟭"` 里 `𝟭` 是外面那个 `G` 的。`fun` 的等式里的自由变量 `G` 与括号里的 `G` 是同一个，由那条等式一起封闭。
-- 级别【自决，评审 `concept_D_marks_positions_review_2026-12-06` S2】：括号的结构项里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住时，照 3.4"范围"它是第 1 级、范围是那条 clause，排在同一范围的标记之前；否则是第 3 级、排在最前（4.1）。
+- 级别【自决，评审 `concept_D_marks_positions_review_2026-12-06` S2】：括号的结构项里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住时，照 3.4"范围"它是第 1 级、范围是那条 clause，排在同一范围的标记之前；否则是第 3 级、排在最前（4.1）。这是命令自己读的项；在它开的证明里括号是第 4 级（上一条）。
   所以括号在每条命令里都胜过同一范围或更宽范围的标记，与 `lemma structure "G" :: "'a group" shows "group H ⟦structure⟧ ⟹ x * y = …"` 读 `G` 相同，不随用户看不见的封闭变。
 - 在全新的 theory context 里读项的命令（`axiomatization`、HOL 的 `specification`、`sublocale A ⊆ …`，以及 AFP 里同类的命令）通道够不着。
   **括号写在它们上面报错，不另用 theory data 支持。**
@@ -128,7 +133,10 @@ term (structure "G" :: "'a group") "x * y"
   要它管整条语句，就写 `comm_group (quotient⇘G⇙ N) ⟦structure⟧`。
   这样定的理由：每个标记的范围与先后在 −200 就定下，不随后来的类型推断变，加减一个类型标注不会改变远处一个符号的读法；不在任何 binder 之内的标记不受影响。
   `fun`、`inductive` 的等式里说到被那条等式的封闭绑住的变量的：那一条等式；别的管整条命令（D 区文件 6.3.7"多个 clause 的命令"）。`term "…"`：那一个项。
-  它到不了 `typedef`、`function` 自己开的证明（那些证明的目标是由检查过的项另造的）；那里用 3.3 的括号。
+- 一个标记的结构项里不能再写标记，写了报错（D 区文件 10.1）；结构项里可以写注解 `t ⟦structure: C K⟧`，读这个结构项时当场读。
+  【自决，裁定 `concept_D_marks_reading_team_2026-12-07/RULING.md` 1.11；文案作者 2026-12-07 16:03:37 UTC「可以」】
+  它到不了 `typedef`、`function` 自己开的证明（那些证明的目标是由检查过的项另造的）；结构的变量在证明里已固定时（在固定了 `G` 的 context 里的 `typedef`、`interpretation`）那里用 3.3 的括号；
+  没有固定时（`function` 每条等式自己的 `G`），在证明里写标记。
 - 证明里可以写：`fix M assume "group M ⟦structure⟧"` 给它后面的证明文本设表。【作者 2026-11-29「赞同 fix M assume "group M ⟦structure⟧"」】
   这是对作者 2026-11-22 "表由带语句的命令定下，证明里的命令不添来源"开的口子：写出来的标记可以添，别的照旧不添。
   别的证明命令【自决，小组 `wf_3373713c-431`】：`have`、`show` 的标记管这条语句与它自己的证明；`obtain K where "group K ⟦structure⟧"`、`define` 管它后面的证明文本；
@@ -162,8 +170,9 @@ term (structure "G" :: "'a group") "x * y"
 | 长格式的 `lemma`、`theorem`、`corollary`、`proposition` | 3.2 的三种、命题后面的 `(structure)`（`shows "C K" (structure)`）与 3.4 的都行 |
 | 短格式的 `lemma "…" if "…" for x :: T (structure)` | `for` 上的 `(structure)`、结论与 `if` 的命题后面的 `(structure)`、3.4 的都行 |
 | `context … begin` | 同长格式；标记里的变量要先 `fixes` |
+| `notepad` | 3.3 的括号；结构里的变量要已固定（在固定了它的 context 里），否则报错，与 `context … begin` 同一句 |
 | concept 的块、实例的块里的语句 | 同上，标记排在块的结构前面 |
-| Isar 证明里 | 命题后面的 `(structure)`（`assume "C K" (structure)`，标准写法）与 3.4 的两种都行；`fix`、`obtain`、`define` 的变量上的 `x :: T (structure)` 也行；证明里语句的 `for` 上的报错（见表下） |
+| Isar 证明里 | 命题后面的 `(structure)`（`assume "C K" (structure)`，标准写法）与 3.4 的两种都行；`fix`、`obtain`、`define` 的变量上的 `x :: T (structure)` 也行；证明里语句的 `for` 与 `consider` 的变量上的报错（见表下） |
 | `fun`、`definition`、`inductive`、`term` 等 | 3.3 的括号与 3.4 的都行 |
 | `concept_instance` | 3.3 的括号；`for` 变量上的 `(structure)`；`if` 子句后面的 `(structure)`；各处项里面 3.4 的两种，都不报错（见表下）：`if` 子句里的 `C K ⟦structure⟧` 管整条声明；注解 `t ⟦structure: C K⟧` 写在哪里都只管 `t` |
 | `locale`、`experiment`、`class`，`interpretation` 等的表达式 | 管整条语句的标记报错，不支持（见表下）；被 binder 限住的标记可用；非 concept 类型上的 `(structure)` 是 Isabelle 的结构（块外 warning，strict mode 下报错；`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.2） |
@@ -171,13 +180,18 @@ term (structure "G" :: "'a group") "x * y"
 | `obtains` 的变量、每条等式后面的 `for`、`interpretation … for` 上的 `(structure)` | concept 类型上的报错；非 concept 类型上的是 Isabelle 的结构（块外 warning、strict mode 下报错，块里报错）；没写类型的报错（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.2） |
 
 - `context fixes G structure "G" :: "_ group" begin …` 要能写。【作者 2026-11-27「要允许 `context fixes G  structure "group G" begin ...` 这种语法」】
+  同一天他把 structure 子句改成"项加类型"（3.2「建议改变 structure clause 为 `structure "G or some compound term" :: "'a group"`」），所以这里写成 `"G" :: "_ group"`；
+  不带类型的 `structure "group G"` 报 10.1 的 `The structure "…"⌂ must be annotated with a concept type`（7.2"没写类型由 −200 报错"）。
 - **证明里两种写法都收，意思相同；`assume "group G" (structure)` 是标准写法**，`assume "group G ⟦structure⟧"` 是它的同义写法。
   【作者 2026-12-04「为什么不两种都收，意思相同？」「`assume "group G" (structure)` 这才是标准写法呀」】
   - 范围【证明命令：自决，把他的话推到别的证明命令上；语句头与短格式：作者 2026-12-05「可以的」，3.2 表下】：凡 `Parse.propp` 读一条命题的地方，命题后面都可以接 `(structure)`，与 `"C K ⟦structure⟧"` 同义，管到哪里照 3.4。证明命令里是：
     `assume`、`presume`；`have`、`show` 的命题与它们的 `if` 部分；`obtain … where "C K" (structure)`。命题不是 `C K` 时报错，与 `assumes "…" (structure)` 相同。
     `fix G :: "'a group" (structure)` 与语句头上的 `fixes G :: "'a group" (structure)` 同义（必须带类型），管它后面的证明文本，同 `obtain`。
     `obtain G :: "'a group" (structure) where …`、`define G :: "'a group" (structure) where …` 同样：变量此后仍是固定的地方都收【自决，评审 `concept_D_marks_positions_review_2026-12-06` S9】。
+    变量上的 `(structure)` 在命令做完时才生效：它不管 `obtain` 自己的 `where` 子句，也不管 `define` 自己的等式（否则等式右边会借正被定义的这个变量来读）；
+    要管 `where` 子句，用命题后面的写法 `obtain G where "group G" (structure) and "x * y = y * x"`。【自决，评审 `concept_D_stored_vs_computed_audit_2026-12-08` 第 9 条；代码本来如此】
     证明里语句的 `for`（`have … for G :: "'a group" (structure)`、`assume … for …`）上 concept 类型的报错：那个变量之后不存在（3.4），用 D 区文件 10.1"写在不接受它的地方"那句，引号里是 `for`。
+    `consider` 的变量（`consider G :: "'a group" (structure) where … | …`）同样报错，引号里是 `consider`【作者 2026-12-06 12:12 UTC「可以」】。
   - 给 agent 与文档讲的是引号外的写法；引号里的 `⟦structure⟧` 用在没有语句头可写的地方（一行写完的 lemma、被绑定的变量底下）。
   - 实现：`fix` 的 parser 今天就收 mixfix（`Parse.vars`，`parse.ML:387`），只要 `Proof.fix_cmd` 用 7.2 的函数把 `(structure)` 取走、往槽里添一个标记。
     标记这样造：`T` 只 parse 不 read，写出来的类型名留着；固定 `x` 之后，用 `Syntax.check_terms_marks` 检查 `Pure.implicit_structure (x :: T)`，头上带 `Mixfix.Structure` 的位置（7.4），交回的标记经 7.1 的"添"进槽。
@@ -230,12 +244,17 @@ term (structure "G" :: "'a group") "x * y"
 1. 被 binder 限住范围、范围盖住这个符号的标记：范围靠里的在前，范围相同的按书写先后。注解 `t ⟦structure: C K⟧` 在这一级，范围是 `t`（3.4）。
 2. 当前证明块里已经写下的标记，按书写先后。
 3. 正在读的这条语句里管整条语句的标记，按书写先后；语句头上的与引号里的算同一层。
-   3.3 的括号算在这一层、排在最前；括号的结构项里的变量被 `fun`、`inductive` 的封闭绑住时，它在第 1 级（3.3"级别"）。
+   3.3 的括号在命令自己读的项里算在这一层、排在最前；括号的结构项里的变量被 `fun`、`inductive` 的封闭绑住时，它在第 1 级（3.3"级别"）。
 4. 外层的语句与块的标记，靠里的在前。
    进入一条语句的证明时，读这条语句时用的第 2 至 4 级原样成为证明里的第 4 级，先后不变（第 1 级不进证明，3.4）；所以语句与它自己的证明读得一样。
+   命令的括号照同一条：在命令开的证明里它是第 4 级的第一个（命令读项时它是第 3 级的第一个，theory 层命令没有第 2 级）。
 5. 所在块自己的结构（concept 的块、实例的块）。实例的块里先是实例项，再是它的宿主。
 - （不编号）块外有 Isabelle 的默认结构时：已有库里被顶替的 indexed 常量作用到它上（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.4）。它不是标记，是第 1 节的例外。
 6. 类型自带的常量。
+   例外（只对名字）：Isabelle 此处对这个短名的读法，若是在某个标记生效之后、在它管的范围里才有的（在标记管的 context 里 `definition inv`），它排在这个标记之前；两边类型都对得上时读刚定义的那个。
+   在标记生效之前就有的常量照旧排最后。只在类型挑不开时起作用。细则与判定的做法在 D 区文件 6.1"名字类 trigger"后果第 3 条。
+   打印照同一个先后：Isabelle 的读法排在前面的标记，不让这个常量印成长名（D 区文件 6.4"打印"第 4 步）。
+   【作者 2026-12-06 14:09:03 UTC 在会话"Pure 加局部类型缩写"里「赞同也改成读刚定义的那个」，答的是那个会话转来的问题"项一侧……在标记管的 context 里 definition inv，之后裸写 inv，两边类型都对得上时现在读 concept 的"；concept D 在那个会话的转录里核过（排队的消息）】
 
 来历：
 - 实例的块里宿主也是来源，排在实例项之后。【作者 2026-12-03 08:04 UTC「按你建议来」；concept D 的建议是"宿主也算，排在实例之后"】
@@ -293,8 +312,9 @@ term (structure "G" :: "'a group") "x * y"
 【不看 fact：作者 2026-11-29；细则：自决，小组 `wf_181986a4-d2d`】
 1. `r` 写成 `C K`：按 `C` 读 `K`。
 2. `r` 是上下文里的 implicit structure（按项比较）：用它的标记给的 concept 的表。
-3. 加上形状对得上的实例的表（比的是复合之后的结构项，D 区文件 6.6 的 R1 第 3 步）；实例的表只添 key（第 6 节）。
-4. 第 2、3 条都没有这个 key 名：按 `r` 的类型读（6.3）。第 1 条（写了 `C K`）没有这个 key 名时报错，不转去按类型读（D 区文件 6.4 第一步 (c) 第 1 条）。
+3. 第 2 条没有这个 key 名：按 `r` 的类型读（6.3）。
+4. 第 1 至 3 条都加上形状对得上的实例的表（比的是复合之后的结构项，D 区文件 6.6 的 R1 第 3 步）：添上，不排在前面，也不漏掉，两个不同的项是歧义（D 区文件 11.2 第 11 条）；实例的表只添 key（第 6 节），所以通常不会撞。
+   第 1 条（写了 `C K`）里 `C` 与这些实例的表都没有这个 key 名时报错，不转去按类型读（D 区文件 6.4 第一步 (c) 第 1 条）。
 读出两个意思时报歧义，报错里写出该写的 `k⇘C r⇙`（6.5）。
 报歧义之前不去查 intro table 里关于 `r` 的 fact【自决，小组 `wf_290322ef-a5f`，2026-12-03；与作者 2026-11-29「批准带下标的写法不再看 concept fact」一致。他同日问过「此外我们还可以查一下 concept_fact intro table 中 `concept_predicate M` 看有哪些 concept_predicates 注册了，来看看能否唯一确定。你觉得如何？但这样是否又会导致 parsing 时候需要 assumption destruction？」，concept D 当时答不建议，他随后定了报歧义的规则（6.5），没有再提查表】：
 - 语句自己的假设在读语句时还不在任何表里（它们与结论在同一批里检查，之后才激活）；要用就得恢复对未检查的项的扫描。
@@ -419,7 +439,8 @@ header 里的 qualifier；块里的 definition、abbreviation（含包生成的�
   互不导入的两个 theory 各写一条、合并之后才相遇的，没有命令同时看得见两条，用到时报歧义（6.3、6.5）。
 - 第 2、3 样是同一个检查，在这条绑定登记之后对相关的每个没有新叶子的 concept 跑一次。
 实例上下文里写下 key `k`【自决，评审 `concept_D_marks_positions_review_2026-12-06` S5】：用按类型读的那个函数（D 区文件 6.3.9）问，在类型是这个实例的结构类型的结构上 `k` 有没有候选；有，且新条目的项与它不同，就拒绝。
-- 只查这一边是有意的：实例的表排在按类型读之前（D 区文件 6.4 第一步 (c) 第 3、4 条），所以只有"类型先有 `k`、实例后声明"会改掉已有的读法；反过来的先后不改。
+- 只查这一边是有意的【作者 2026-12-08「可以」，D 区文件 11.2 第 11 条】：concept 是上游、实例是下游，concept 的作者管不着以后的实例，别的 theory 里的实例合并进来时也查不到。
+  反过来的先后（实例先有 `k`、concept 后声明）不拒绝：在那个实例上用到 `k` 时两个意思都是候选，报歧义，写长名（实例的表添上、不排在前面，D 区文件 6.4 第一步 (c)）。
 一个 concept 只是经它的 header 从别的类型拿到、自己没有声明的 `k`，不拿来与同一类型上不相干的 concept 的声明比；这种冲突用到时才报（6.5）。
 - 例：`cm` 是 `'a monoid` 上没有新叶子的 concept，声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"` 经 header 拿到它；`r2` 是 `'a group` 上另一个没有新叶子的 concept，与 `both` 不相干，也声明 `k`。
   `r2` 的声明被接受，不论它写在 `both` 之前还是之后。`both` 的块里 `k` 是 `cm` 的，`r2` 的块里是 `r2` 的；`k⇘G⇙`（`G :: 'a group`，按类型读）碰到两个意思，报歧义并提示写 `k⇘both G⇙` 或 `k⇘r2 G⇙`。没有哪个读法悄悄改变。
@@ -476,6 +497,8 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   类型短名还要第三部分"正在读的这条语句"（7.4；它什么时候设、什么时候清，见 `CONCEPT_TYPE_WORLD_NOTATION_PLAN.md` 8.5 第 1 条）。
   添标记的地方各一处调用：语句激活之后、`context` 块的读法、`assume` 与 `presume`、`fix`（变量上的 `(structure)`，3.5 表下）、`obtain`、`define`、`have` 与 `show`（`Proof.local_goal`）。
   每个证明开始处（`Proof.generic_goal`）与 `context` 块把前一部分并进后一部分。"添"加在当前证明块那一部分的末尾；"并"把那一部分原样放到外层那一部分的最前面（4.1 第 4 级）。
+  带括号、开证明的命令：命令的函数返回之后，`Toplevel.local_theory_to_proof'` 在证明状态的每一个 context 里把括号的标记（在那里检查过）放到外层那一部分的最前面，并清空括号（`Proof_Context.merge_bracket`）。
+  每一个 context 都要做：`notepad` 的 `next` 回到下面一层 context 重新开始。
   `{ … }`、`next`、`qed`、`subgoal` 不用另管：proof context 的数据本来就跟着证明块进出。
 
 ### 7.2 语句头
@@ -495,32 +518,39 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   - 输入标注第一次带上位置之外的意思；它只来自用户写的字，没有调用方设模式。ML 代码把命题字符串拆开重建时这个记号会丢（ML 用户可信，不设防）。
   - `locale` 一族里照旧报错（3.5）。
 - 不接受标记的读法（`locale`、`class`、`experiment`，`interpretation` 等的表达式）拿到管整条语句的标记时报错。
+  做法【concept D 判断，告诉作者】：Pure 在这些读法用的 context 上设一个旗子（`Proof_Context.refuse_marks`，读它用 `marks_refused`）；报错的是 D 区，它看到旗子就报 10.1 那句，引号里的命令名从 thread 的标签取。
+  设了旗子时，变量上的 `(structure)` 也不被 7.2 的函数取走，留给 `Syntax.New_Mixfix` 查（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.5）。
 - **没有导入 `Concept` 的 theory 里**【自决，评审 `concept_D_marks_positions_review_2026-12-06` S7】：Pure 里一个函数把写出来的标记造成标记常量，读这些写法的三处都调它：带 `(structure)` 记号的命题的读法、`parse_elem` 的 `Structures` 一支、通道读括号。
   "这个写出来的类型是不是 concept 类型"的 `Hooks` 实例为空时（没有加载 `Concept`），它报错，不让标记悄悄不起作用（3.5 表下"不能写的地方一律报错"）。
-  文案用 D 区文件 10.1 已批、在这时也成立的句子：命题后面的 `(structure)` 用"被标记的不是 concept fact"的第一句；structure 子句或括号写了类型的用 `… must have a concept type, but its type is …`；没写类型或写 `_` 的用 `… must be annotated with a concept type`。
+  文案用作者已批、在这时也成立的句子：命题后面的 `(structure)` 用 `The proposition "finite M" marked with "(structure)"⌂ must be a concept fact`（作者 2026-12-06 批；加载了 `Concept` 时 D 区分不出两种写法，改用 D 区文件 10.1 合成的那一句，这里 Pure 知道是哪一种，仍用这句）；structure 子句或括号写了类型的用 `… must have a concept type, but its type is …`；没写类型或写 `_` 的用 `… must be annotated with a concept type`。
   Pure 因此带着这三句文案，是"Pure 不认识 concept"的一处例外（公共文件第 9 节例外清单）。变量上的 `(structure)` 没有 `Concept` 时照 Isabelle 原样（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.2）。
 - 计划过的 `Augment_Statement`、`Proof_Context.augment_statement` 撤掉；D 区文件 6.15 的钩子留着（规则在 `CONCEPT_D_INDEXED_SYNTAX_PLAN.md`）。
 
 ### 7.3 没有语句头的命令
 
 - 通道【小组 `wf_e7b82bcf-181`，不变】：括号存在 transition 的一个字段上；`Toplevel` 的 `keep`、`local_theory'`、`local_theory_to_proof'` 把它放进交给命令的 context；这三个都不经过的命令报错。
-  它存在 Pure 的一个 Proof_Data 槽里，只写在命令拿到的辅助 context 上；命令结束、失败、`oops` 时由 Isabelle 自己的收尾步骤丢掉。
+  报这个错的是 Pure（`Outer_Syntax`），用 D 区文件 10.1 已批的 `The structure "G"⌂ is marked in "axiomatization", which is not allowed`。这句不提 concept，所以不在 7.2 那三句例外里。
+  它存在 Pure 的一个 Proof_Data 槽里，只写在命令拿到的辅助 context 上；命令结束、失败、`oops` 时由 Isabelle 自己的收尾步骤丢掉；命令开证明时，命令的函数一返回就清空（7.1）。
   `Local_Theory.begin_nested` 里一处调用把它带过包内部开的嵌套 target（探针 P4）。
   Pure 与 HOL 的 local-theory 命令与诊断命令都不用改；AFP 自己定义的 290 个命令里约 150 个也能带。
 - 位置：`Outer_Syntax.parse_span` 在命令自己的 parser 运行之前先扫一遍这条命令的 token。
   找括号深度为 0 的第一个 `where`，它后面紧跟 `(` `structure` 就把这一组切出来；没有括号深度为 0 的 `where` 时，接受紧跟命令名的那一组。约 30 行。
   `[where x = …]` 在方括号里，不会被当成；HOLCF 的 `fixrec … where (unchecked)` 不受影响。
   （文档标记不是先例：它们是注释类的 token，parser 本来就看不到；括号是普通 token，要专门切。）
-- 含义：括号的内容在命令的 context 里 parse 一次。此后 Pure 在 `Syntax_Phases.parse_term` 里给这条命令 parse 的每个项都套上 `Pure.implicit_structure_scope`（括号里第 1 条在最外），不看项的形状【自决，评审 `concept_D_marks_positions_review_2026-12-06` S8】。
+- 含义：括号的内容在命令的 context 里 parse 一次。此后（只在通道的括号槽不空时，即这条命令写了括号）Pure 在 `Syntax_Phases.parse_term` 里给这条命令 parse 的每个项都套上 `Pure.implicit_structure_scope`（括号里第 1 条在最外），不看项的形状【自决，评审 `concept_D_marks_positions_review_2026-12-06` S8】。
   所以 `T` 处处像 structure 子句那样约束结构项，−200 看得到每个括号；用不到 `G` 的 clause 留下的空 `⋀` 由出口那一步去掉（实现时用新的套法重跑探针 P10）。
-  括号里的标记算写在这个项之前，范围随它的结构项，不出这一次检查；命令与它开的证明由通道的槽带着。
+  括号里的标记算写在这个项之前，范围随它的结构项，不出这一次检查；命令由通道的槽带着，它开的证明由存标记的槽的外层那一部分带着。
 - `fun`、`inductive` 的每条等式在检查之前就被各自用 `⋀` 封闭，括号里的 `G` 与等式里的 `G` 按名字一起被绑住；`definition` 不封闭，`inductive … for G` 的 `G` 是固定的，更简单。
 - `T` 的作用：给出 concept；它里面的类型变量按名字就是等式的类型变量；每个 `_` 每次各是一个新的，等式之间不共用。
+  括号交进它开的证明时（3.3）只检查一次，`_` 在那时定下；要括号管证明的，写出类型，除非固定的变量已定下它。
 
 ### 7.4 对 Pure 的改动
 
 【作者 2026-12-06 批的是改动的量：「我可以接受这么多的修改量，但具体与实现相关的我不想负责，应该是你去负责」「我只批准这些量级的修改量是可以的。但具体怎么做，怎么改，这些全都交给你」。
 报给他的是下面的单子，按用途分五组，15 个文件，约 300 到 400 行（评审 `concept_D_overdesign_review_2026-12-05` 的估算）。单子里各处怎样做、怎样改由 concept D 定】
+【实际的量：标记部分加 701 行、删 128 行（不计空行加 616 行），评审 `concept_D_marks_pure_review_2026-12-06` 之后量的。作者 2026-12-07 02:22 UTC「接受」，答的是"能否接受这个量"；超出的原因（原估计偏低；估计之后加的要求约 190 行）一并报给了他】
+【已提交：Isabelle 私有树（分支 `Isabelle2026/concept`）的 `9d7ef58`，已推送。它连 notation 一侧的 Pure 改动（D 区文件 6.1"Pure 侧的改动"、indexed 计划第 3、4 节）与 local theory 的两个钩子一起，共 16 个文件，加 845 行、删 150 行。
+提交前的代码评审与复审在 `concept_D_pure_commit_review_2026-12-07/`（含 `recheck/`）】
 
 `pure_thy.ML`（三个常量）；
 `Syntax/syntax.ML`、`Syntax/syntax_phases.ML`（多一个字段、去常量的那一步、书写先后的遍历、`parse_term` 里一处调用）；
@@ -539,11 +569,27 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   - `⟦structure⟧` 与注解：定界符的位置，来自它们的 `\<^const>` 产生式（`syntax_phases.ML:223-226`）；
   - 命题后面的 `(structure)`：`Parse.propp` 在它已经设的输入标注里也记下 `(structure)` 的 token 的位置（7.2）；
   - 变量上的 `(structure)`（`fixes`、`fix`、`for`）：`Mixfix.Structure` 带着的位置范围（`mixfix.ML:15`），7.2 那个函数取走 `(structure)` 时拿着它；
-  - structure 子句：`K` 的位置；括号：括号的位置。
-- 管整条语句的标记的位置要活过这次检查：−200 把它们记在它交回的 context 里；`Syntax.check_terms_marks` 留下检查流程最后的 context（今天 `check` 丢掉它，`syntax_phases.ML:968`），把每个标记连同位置交回；槽存下位置，给 10.1 里 `⌂` 指向槽里的标记的那些句子。
+  - structure 子句与括号里的每个标记：它的 `K` 的位置【concept D 判断，告诉作者：一个括号里可以用 `and` 写几个标记，`K` 分得开它们；10.1 那几句的 `⌂` 也在 `K` 处】。
+    没有命令接住的括号（7.3）报错时，`⌂` 在括号处（10.1 已批）。
+- 管整条语句的标记的位置要活过这次检查，记位置的是 Pure【concept D 判断，告诉作者；评审 `concept_D_marks_pure_review_2026-12-06` 1.4】：
+  D 区读标记的 −200 经 Pure 的 `Syntax_Phases.marks_term_check` 登记（阶段号与名字由 D 区给）；Pure 每次检查只调它一次，在它交回的 context 里记下它交回的项里余下的每个标记的位置。
+  D 区只要让余下的每个标记的头上留着位置约束。位置只能在 −200 取：过了 −100 的 coercion 推断，位置约束都被剥掉了（`subtyping.ML` 末尾的 `Type_Infer.finish`）。
+  标记的个数与位置的个数对不上时位置留空、不报错：一个缩写把参数写两遍，在 stage 0 展开后标记就多一个，这是合法的输入。
+  位置按列表的下标配对：缩写或 `case` 的写法在 stage 0、1 把两个管整条语句的标记所在的参数换了次序时，个数不变、配对错开（位置对调，证明里两者的先后与语句读时相反）；少见，接受。
+  【自决，评审 `concept_D_stored_vs_computed_audit_2026-12-08` 第 10 条】
+  `Syntax.check_terms_marks` 留下检查流程最后的 context（今天 `check` 丢掉它，`syntax_phases.ML:968`），把每个标记连同位置交回；槽存下位置，给 10.1 里 `⌂` 指向槽里的标记的那些句子。
   这些在单子上的 `parse.ML`、`syntax_phases.ML` 与 session `Concept` 里，量小，算在作者批的量里【concept D 判断，告诉作者】。
 - 评审 `concept_D_marks_positions_review_2026-12-06` 之后多的两样也在单子上的文件里、量小，算在作者批的量里【concept D 判断，告诉作者】：
   证明里 `fix`、`obtain`、`define` 的变量上的 `(structure)`（3.5 表下，`proof.ML`、`obtain.ML`）；没有加载 `Concept` 时报错的那个造标记常量的函数与它的三句文案（7.2，`syntax.ML` 或 `syntax_phases.ML`）。
+- `Proof_Context.printable_const` 里一个通用钩子 `Proof_Context.Printable_Const`：登记的包可以否决常量的一个短名，约 8 行，没有登记时照原版
+  （D 区用它让 concept 机制接管的短名印限定名，打印时从 context 现算；D 区文件 6.4"打印"第 4 步）
+  【作者 2026-12-08 01:12:42 UTC「可以」，答的是"在 `printable_const` 里加这一个钩子，那两个已批的钩子暂不进 Pure"】。已提交：私有树的 `cfc7197`（与下面两条同一个提交），未推送。
+- 括号交进它开的证明（3.3、7.1）：`proof_context.ML` 加 `merge_bracket`（与 `merge_marks` 并列，约 15 行），`toplevel.ML` 的 `local_theory_to_proof'` 在命令的函数之后多一行
+  `Proof.map_contexts Proof_Context.merge_bracket`；没有括号时是恒等【作者 2026-12-08 交给 Fable agent 决定，`concept_D_bracket_handover_decision_2026-12-08/DECISION.md`】。已提交：`cfc7197`。
+- `(structure)` 是不是标记，在声明那个变量的 context 里问（第 9 节第 14 条）：`proof_context.ML` 导出逐个变量的 `take_structure_var`，`expression.ML` 删掉 `cut_elem`、`prep_elem` 逐个变量问；两个文件加删合计约 60 行。
+  【作者 2026-12-08「这个要修的。能接受改 Pure」】已提交：`cfc7197`（测试全过，两处先后各有一个故意改坏的对照被测试抓到）。
+- 原先为印限定名批的 `add_marks` 末尾的钩子（作者 2026-12-07 13:10:26 UTC）与 `read_bracket` 末尾的钩子（2026-12-08 00:29:06 UTC）不进 Pure。
+  它们的另一个用途"在标记生效处打印符号列表"仍要 Pure 的一个通知，做符号列表时定形状、报作者（D 区文件 11.2 第 9 条）。
 - `concept_instance` 在 Pure 之外调槽的"添"与"并"、调 7.2 从变量上取走 `(structure)` 的那个函数：这几个要在 signature 里导出（报作者时写明了）。它们所在的文件都已在上面的单子里，不多改别的。
 
 ### 7.5 已知的限制与后果
@@ -587,6 +633,15 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
     已有计划 `CONCEPT_TYPE_WORLD_NOTATION_PLAN.md`，由会话"Pure 加局部类型缩写"写并维护
     【作者 2026-12-03 08:41:35 UTC 在那个会话「可以」，答的是由它接着做、与 concept D 的分界照它草案的第 4、11 节；concept D 在它的转录里核过】。D 区要做的列在第 10 节。）
 12. （已定，见 4.1 末尾"类型定不下来时"：报错，不取最先的。作者 2026-11-09。）
+14. （已定，要修：作者 2026-12-08「这个要修的。能接受改 Pure」；做法经 Opus agent 核过，`concept_D_cut_elem_check_2026-12-08/REPORT.md`，不提交。）**`(structure)` 是不是标记，在声明那个变量的 context 里问**：
+    - 错在哪：`fixes G :: "nat monoid" (structure) and H :: q (structure)` 里，`expression.ML` 的 `cut_elem` 在整个 element 之前一次定下各变量是不是标记、标记的类型；声明却是逐段读的（`prep_piece`），读 `H` 时 `G` 的标记已经在了。
+      "Pure 加局部类型缩写"第二段开始读语句里的标记读类型短名之后，`H` 的标记会读不出 `q`，有全局的 `q` 时与 `H` 的声明悄悄读成两样；今天还不会出错。
+    - 只此一处：`fix`、`define`、`obtain`、`concept_instance` 取标记与声明用的是同一个 context（`obtain` 差一个 `thesis`，不影响类型）。
+    - 读两遍是设计（标记要写出的类型的名字，声明要检查过的类型），错只在两遍看到的 context 不同。
+    - 做法：`Proof_Context` 导出逐个变量的 `take_structure_var`，`take_structure_vars` 改成在它上面 map；`expression.ML` 删掉 `cut_elem`，`prep_elem` 逐个变量在当时的 context 里问，遇到标记就切一段。
+      不按"剩下的变量"一次取（那样后面的变量仍在旧 context 里读）。
+    - 不等第二段：今天看不出差别，进下一次 Pure 的提交即可，在第二段读语句的标记之前进 Pure。回归测试随第二段（今天测不出）。
+    - `concept_instance` 的 `for` 在同一个 context 里读所有变量的类型，`H` 看不到 `G` 的标记；该是哪种读法，归"Pure 加局部类型缩写"的计划 8.2 定（已告诉那个会话）。
 13. （已定，见 3.4 的 `t ⟦structure: C K⟧` 一条与 3.5 表下 `concept_instance` 一组：不报错；`t ⟦structure: C K⟧` 处处只管它注解的项，没有特例。作者 2026-12-03。）
 
 ## 10. 待办（concept D）
