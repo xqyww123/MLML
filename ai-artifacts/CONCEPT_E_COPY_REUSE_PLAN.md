@@ -156,7 +156,7 @@ trace 选项开不开都不影响合不合条件（第 1 节末）。
 2026-12-06 在原型里做好：`prepare` 拆成 `prepare_parts`，合不合条件由 `proof_parts` 判，3.4 的那一步是 `form_at`，`import_at` 用的记录由 `proof_copy` 拼。
 两半只是两个上下文：`prepare_parts` 交回不带上下文的导入处、没拆的上下文、拆过的上下文（事后才算），做副本的函数另收它在哪个上下文里做（2026-12-07 代码评审 A1）。
 对拍与测试都通过（7.2），量出的数在 4.3。
-代码在 `contrib/concept` 里（`7328b05` 起），不带对拍；对拍与读调用记录的 `Lazy_Test` 只在原型 `ai-artifacts/concept_E_import/import/` 里，它建在原型自己的一份包上（`base/`，`contrib/concept` 的 `b1d64f2`）。
+代码在 `contrib/concept` 里（`7328b05` 起），不带对拍；对拍与读调用记录的 `Lazy_Test` 只在原型 `ai-artifacts/concept_E_import/import/` 里，它建在原型自己的一份包上（`base/`，`contrib/concept` 的 `38c1763` 去掉导入与类型短名的两个文件；2026-12-07 换上后对拍通过）。
 仓库的 `Import_Test` 有 `Lazy_Test` 里要搜索的那几个场景，查的是副本改没改写、intro table 里有没有没改写的那一条（2026-12-07 评审 BD1）。
 它还有一个带前提的 fact，前提不是 concept fact：改写只在拆过的上下文里用得上这条前提，所以这一例查的是立刻拆 fact 的那一支（同日复审 RC1，`mkq`），是仓库里唯一看着这一支的检查。
 

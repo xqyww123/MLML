@@ -1226,9 +1226,10 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   E 区的是 `Concept_Import_Test`（`tests/Import/`，27 个 theory），每个测试把检查写进 theory 旁的 `NAME.out`，`tests/.gitignore` 不收它们。只读测试用部分或量时间的 `Lazy_Test`、`Lazy_Summary`、`Lazy_Measure`、`Measure` 留在原型里。
 - 作者批准【2026-12-07 06:48:13 UTC「批」「批准」，06:55:28 UTC 批准测试文件】：新文件 `concept_import.ML`、`tests/` 下的 29 个文件；提交并推送 origin。
   每次提交之前，同一份文件在 cslh19 上 concept 的私有树里跑过 `Concept_Import_Test`（`7328b05` 时 221 条检查，`c20e5db` 时 239 条，`38c1763` 时 259 条）与 concept C 的实例测试；
-  `38c1763` 测时不带类型短名的两个文件（`f6ac124`）：它们要的 Pure 改动只在本机的私有树里，cslh19 上没有；
+  `38c1763` 提交前测时不带类型短名的两个文件（`f6ac124`），因为它们要的 Pure 提交（`9d7ef58`、`08cd16b`）当时 cslh19 上没有；
+  这两个提交推送之后，`38c1763` 的完整内容在 cslh19 上补测过（2026-12-08）：`Concept_Import_Test` 259 条、`Concept_Instance_Test`、`Concept_Type_Notation_Test` 都通过；
   `7328b05` 之前 concept D 在本机的私有树里用它跑过 `Concept_D_Dev`（它的测试要用只在本机私有树里的 Pure 改动，cslh19 上编不了）。都通过。
-- concept E 的构建只在 cslh19 上 concept 的私有树里（那里有 concept D 打上、还没提交的 Pure 改动，比本机的旧）。
+- concept E 的构建只在 cslh19 上 concept 的私有树里（2026-12-08 起在 origin/Isabelle2026/concept 的 `08cd16b`）。
 
 **等作者的**（都还没有得到他的表态。哪一项什么时候向他报过，记在工作记录 `concept_plan_split_worklog_2026-11-19.md` 里，这里不重复）
 - 随 B 区的结果再看的：item rule 的计划（`CONCEPT_ITEM_RULES_PLAN.md`；方向是作者 2026-12-05 02:39:42 UTC 定的）定稿、量过之后，concept B2 告知它第 15 节留给 E 区的三件：
@@ -1273,8 +1274,18 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   十倍那条线他 12:32:16 UTC 定不再自动生效：两个数报给他，由他定缓存加不加进正式代码。两个数都对只开"只在需要时才拆 fact"的代码比（专题文件 5.8）。
   这两个数要先有缓存的原型才量得出；缓存本轮开发不做（作者 2026-12-07，见 5.3"证明里的导入"），所以这一项本轮不量。
   替身上单看做副本一步差 12 至 22 倍，连同声明进证明上下文端到端只有 0.99 至 1.03 倍（一份语料）。
-- 每条副本声明进证明上下文的时间；一次 `use_concept` 的总时间对 stock 的 `interpret`。
-- 带参数的导入处上自动补的量（stock 里没有对应物，替身量不到）。
+- 每条副本声明进证明上下文的时间、一次 `use_concept` 对 stock 的 `interpret`、带参数的导入处上自动补的量：在 concept 真代码（`38c1763`）上量过，量法与数如下。
+  【跑出来的：2026-12-07，cslh19 空闲，单线程构建；`concept_E_import/measure/`，输出 `concept_E_import/logs/measure_*_ms6.out`（常规规模）、`_ms7`（三倍规模）、`_ms8`（常规规模重复，与 `ms6` 相差 2% 以内）】
+  - 语料：HOL-Algebra 的 monoid、group、comm_group、ring（加法是 comm_group 视图）、cring、domain、field 的规则，带声明的 61 条、不带的 60 条；另一份把每块的 lemma 放大到三倍（变量改名），带声明的 169 条。证明都是 `sorry`。
+    对照是同样规则的 locale 链（参数式，ring 写成 `monoid + add: comm_group`），与 concept 链在同一个 theory 里；两种命令交替各跑 40 次，取中位数（毫秒，elapsed，单线程下与 CPU 时间几乎相同）。
+    `interpret` 在不加载 concept 包的 theory 里与加载时相差 −12% 至 +2%，没有一致的方向（两者分开跑）。
+  - 两边给的规则相同：`field (zmod 5)` 上 `use_concept` 加进 65 条 simp 规则，`interpret` 加 80 条；差的 15 条是副本里匹配的部分没有变样、判据留给原规则的。
+  - 声明进证明上下文每条 12 至 17 微秒，占 `use_concept` 的 4% 至 8%；其余几乎全是做副本，每行 148 至 231 微秒；证明那一步 0.4 至 1.1 毫秒。
+  - 常规规模，`use_concept` 对 `interpret`：`field (zmod 5)`（带参数与条件，85 行做副本）21.7 对 22.0（0.98 倍）；`cring (pset A)`（带参数）17.6 对 16.3（1.08 倍）；子群 `group.sub G H` 10.2 对 6.2（1.64 倍）。
+    三倍规模：36.7 对 24.2（1.52 倍）；46.2 对 29.1（1.59 倍）；25.2 对 11.6（2.17 倍）。`use_concept` 随要做副本的行数线性增长，`interpret` 增长很少（常规 22.0、三倍 24.2）。
+  - 结构项是变量时 `use_concept` 不导入，0.5 毫秒；stock 仍要 `interpret`，16.2（常规）、29.8（三倍）。
+  - 带参数的导入处，常规规模：打开 `zmod`（带参数与条件）存 64 条副本，约 25 毫秒；`pset`（带参数）35 条，24 毫秒；块里写 `import_concept (in group) sub`，27 条、25 毫秒，并给 group 多 15 行、ring 经视图多 15 行。三倍规模：160、77、57 条，各约 40 毫秒。
+    三处都打开之后，以后每条带声明的规则多花 1.6 至 3.7 毫秒（三倍规模 1.8 至 4.5），不带声明的规则不多花。stock 只有不带条件的 `pset` 有对应物（`interpretation pset: cring … for A`，40 毫秒，三倍规模 137）：它让以后每条规则多花 0.2 至 0.6 毫秒，带不带声明都一样。
 
 **小组列出、还没有定的**
 - 导入时往副本上挂声明出了错，错误下面加不加一行，说明是在把哪条规则导入到哪一处（`Q9_synthesis.md` B.6 有草稿）。
