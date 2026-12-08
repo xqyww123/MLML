@@ -60,6 +60,7 @@
   它自动与否随它所接的成员【concept E 定，作者 2026-12-02 交它自决】。
 - `import_concept` 的参数：concept C 体内，`import_concept x` 导入 `\<S>.x`，`import_concept y.z` 导入 `\<S>.y.z`；参数是从 `\<S>` 到某个 concept 字段的路径，指向在 C 下直接或间接定义的实例。全局，`import_concept x.D` 导入带参数的全局实例 `x.D`。都接受 `(in C)`。可连写 `import_concept a b c`，依次做。
   对已经是导入处的实例再写这条命令，什么都不做【已定，作者 2026-12-02】；视图写不出来。这条命令不能写在证明里。
+  块里紧跟在同一块声明的体内实例之后写也行：实例的登记、`of_concept` 与 `rewrites` 等式在声明时就进了块的背景 theory，导入从那里开始，做出的副本与块外声明再导入、块外声明而块里导入两种写法相同【原型上核过，2026-12-08】。
   写在实例上下文里（`context group.sub begin … import_concept x … end`）时，`x` 是这个实例所声明的 concept 的体内实例，作用在实例项上；不是宿主的体内实例 `x`
   【concept E 定，由 C 区文件第 1 节"打开一个实例就是在这个结构里面工作"推出；作者 2026-12-07 07:08:27 UTC 听过讲解「没有异议」】。
   它打开的导入处：在 `context group.sub` 里写 `import_concept opp`，打开 `group.opp (group.sub ?G ?H)`；在 `context int.group` 里写 `import_concept sub`，打开 `group.sub int.group ?H`。
@@ -299,6 +300,9 @@
   - 行照表的先后处理：查找链上从根到叶（"副本的登记"），同一张表里先记下的在前。
     各条声明（添加与删除）照这个先后逐条生效，与 stock 的 `Locale.activate_notes` 重放 notes 一样（`locale.ML` 517 行起）。
     副本仍然全部从调用开始时的 theory 做出、做完之后才声明（"这套做法是一个函数"），这里定的只是声明的先后。
+  - 几次调用之间是到达的先后【Fable agent 代作者定，2026-12-08，作者 02:40:26 UTC「四个边角 run a Fable agent 去决策」；决定 `concept_E_probes/merge_corners_2026-12-08/decision.md`】：
+    旧导入处照规则到来的先后声明各条副本，以后才建的导入处在一次调用里从根到叶声明，所以同一组规则在两处被试的先后可以不同（先写叶 concept 的 intro 规则、后写根的：旧处先试根的那条，新处先试叶的那条；stock 相同）。
+    不同的只是先后，一处最后有哪些声明不受影响。副本被试的先后不作保证，什么都不能依赖几次调用之间的先后。
   - 所以删除作用到的"存着的副本"包括这次调用里前面的行刚声明的那些。
     例：group 里先有 `foo [intro]`，后来写了 `declare foo [rule del]`；之后新建的 `int.group` 上先声明 foo 的副本、再把它删掉，结果与 group 里一致。
     各条副本若攒到调用末尾才声明，删除那一行处理时还一条都没有存着，foo 的副本就留在了 `int.group` 上。
@@ -658,7 +662,7 @@
   concept 的 Isabelle 树上（generic_mksimps）`mk_rews` 里由定理造 rewrite rule 的那些处理器也取两边的并。
   初值相同，第二张里除改写规则之外的东西第一张都有，所以合并只多出改写规则：花费只随 `concept_import_simp` 的大小，做副本那一遍的 solver 与别的设置仍是 selector Simpset 的。
   初值若取当前上下文的 `clear_simpset`（它留着上下文的 solver），theory 的 solver 会随合并进到做副本的那一遍里，所以不这样取。
-  合并的花费还没有量；第一版不缓存合并的结果，原型上量过（尤其证明里 xOF 现做副本的情形）再定要不要存。
+  不缓存合并的结果，每做一条副本合并一次【concept E 定，2026-12-08，原型上量过之后；数在 11.5"要做的测量"】。
 - 默认的一批：concept 的库预先标好一批常见的规则，如 `Pow_iff`、`atLeastAtMost_iff`、`mem_Collect_eq`、`insert_iff` 这类把集合的成员关系化开的 lemma；用户只在字段值用了不常见的写法、副本又没触发时自己加，
   加在声明那个实例之前：标记只作用于此后做的副本（下面"集合以后多了规则"一条）。具体放哪些，先放一小批，照实际遇到的情形补（11.5）。
 - `intro`、`elim`、`dest` 的副本只有改写后的一种形式，不另保留改写前的【作者 2026-12-05 定，即 concept E 建议的"不另保留改写前的形式"】，与 stock 的 `interpretation … rewrites` 相同；`simp`、`iff` 的副本本来就只有这一种。
@@ -875,6 +879,24 @@
   例：T1 给 monoid 加了 `foo [simp]`，T2 声明了 ring（加法视图 `add`）与它的实例 `M`，T3 导入两者。T3 开头 `foo` 在视图处 `ring.add ?S` 上做出 ring 的一行；这一行还要处理到 `M`，`M` 才有 `myadd` 上的那条副本。
   stock 的 locale 在这里不补（`locale.ML` 里没有合并时的动作）。
   实现时注意（`Pure/context.ML` 440-456）：一种 theory data 只在持有它的 parent 之间合并，只有一个 parent 持有时原样取用。
+- **合并 theory 时一个分支上的删除**【Fable agent 代作者定，2026-12-08，作者 02:40:26 UTC「四个边角 run a Fable agent 去决策」；`Q9_synthesis.md` B.7 第二个清单第 4、7 项；决定 `concept_E_probes/merge_corners_2026-12-08/decision.md`】：照现在的做法，不另设规矩。
+  一个导入处照行到达它的先后把每行处理一次；合并时补齐与别的调用是同一种调用，删除也在内。Isabelle 合并工具数据（simpset、classical 规则）时取并集还回来的声明，导入不读也不修。
+  所以一个分支删了声明（`declare (in m) foo [simp del]`）、另一个分支没删，合并之后：
+  - 原规则，与两个分支分开之前就有的导入处上的副本：又有这条声明（Isabelle 的并集）。
+  - 只在删了的分支里建的导入处，只在没删的分支里建的导入处（合并时补齐让它经过那条删除行；stock 合并时什么都不做，那里的 registration 仍有），合并之后才建的导入处（重放那条删除行）：都没有。
+  - 两个分支对同一原件一增一删时同此：合并后的表按 `imports` 的先后排，合并之后才建的导入处的结果随它；另一分支里建的导入处在两种先后下都没有这条声明。
+  - 在合并的 theory 里把删除或声明再写一遍，就对原规则与各处副本都成立。
+  - 以上在原型上都测过【`concept_E_import/probe_merge/`，输出 `logs/mp5/`；"再写一遍"测的是声明那一半】。
+  合并时不另加提示：只为告诉用户的提示，`Q9_synthesis.md` B.3 第 16 条已排除。
+  不采用的改法（理由在那份决定里）：
+  - 合并时补齐跳过删除行：一个分支先加后删的新 lemma，另一分支的导入处会留着声明，而两个 parent 与原规则都没有。
+  - 合并时补齐里的删除只撤这次补齐自己声明的：要在导入里加一个模式开关，以后建的导入处仍重放删除，给用户的那句话一字不变。
+  - 让表像工具数据一样按并集合并：要知道每条删除撤的是哪条添加，`iff` 与 `rule del` 难配，别的包的 attribute 无从知道。
+  - 合并时把一个分支的删除再施一遍：concept 的删除就比 Isabelle 自己的删除更经得起合并；比 Isabelle 好的做法应做成通用功能，不放在这个包里。
+- **按命题删**【同上，第 5 项】：一处有两条原件的副本是同一个命题时，为其中一条写的删除删掉这个命题的声明，导入不为另一条再声明。Isabelle 对任何两条同命题的定理都是这样；给用户不另写说明。
+- **给用户的说明**【同上】：写进用户文档的两句，英文原文：
+  - "A deletion written in the context of a concept, such as `declare (in m) foo [simp del]`, in one of two theories that do not import each other is not reliable in a theory that imports both: as with any deletion in Isabelle, the declaration comes back from the other theory, here on the rule and on some of its copies and not on others. Write the deletion again in the importing theory, or the declaration, whichever is wanted; it then holds for the rule and all its copies."
+  - "The order in which a tool tries the copies of the rules of a concept is not specified."
 - **每行在每个导入处只判一次，不重判**：判为不需要的以后不再判；selector Simpset 以后多了等式、`concept_import_simp` 以后多了规则，已有的副本都不重做。
   后果有两样：等式出现之后才变得需要的副本没有（写 `r[of_concept "P"]` 拿得到它现在的形式）；已经存着的副本停在早先的形式（`of_concept` 取回的是存着的那一条，"`of_concept` 的细节"）。
   它发生在两种写法上：一个实例的等式，左边写的是另一个不相干的实例；同一个 family 里后声明的成员的等式，左边写的是它与先声明的成员共用的那个节点（如 `rewrites "Units int.monoid = …"` 写在后声明的 `int.comm_monoid` 上，
@@ -1232,10 +1254,14 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - concept E 的构建只在 cslh19 上 concept 的私有树里（2026-12-08 起在 origin/Isabelle2026/concept 的 `08cd16b`）。
 
 **等作者的**（都还没有得到他的表态。哪一项什么时候向他报过，记在工作记录 `concept_plan_split_worklog_2026-11-19.md` 里，这里不重复）
-- 随 B 区的结果再看的：item rule 的计划（`CONCEPT_ITEM_RULES_PLAN.md`；方向是作者 2026-12-05 02:39:42 UTC 定的）定稿、量过之后，concept B2 告知它第 15 节留给 E 区的三件：
-  副本登记时也少导出激活列表里被跳过的那几条；映射过的视图上的 item rule；后向时副本要不要带着声明时存的那个集合。其中有改变用户看得到的行为的，再报作者。
+- 现在没有。
 
 **随别的设计要改、还没有写进本文件的**
+- item rule（`CONCEPT_ITEM_RULES_PLAN.md`；方向是作者 2026-12-05 02:39:42 UTC 定的）留给 E 区的三件（它的第 15 节）：副本登记时也少导出激活列表里被跳过的那几条；映射过的视图上的 item rule；后向时副本要不要带着声明时存的那个集合。
+  第三件已成要做的：作者 2026-12-08 09:05:42 UTC 在 concept B2 的会话里取了后向（「好的赞取后向」，那份计划第 6 节）。
+  后向时 concept `D` 的声明连同激活列表存下两样：从 `D` 的各条 item rule 的项能到的 concept 的集合，与每对 (`D`, `C`) 的项表；读上下文的 concept fact 时，`D t` 经它们展开。
+  要查的是导入做出的副本带不带这两样：不带的话，`comm_group ?G` 这种目标从导入来的 concept 的 fact 找不到值（那份计划所引小组 `verdict.md` 第 5 节，没有查过）。
+  B 区的第 3、4 步还没有提交；提交之后 concept B2 告知前两件，三件一起定。其中有改变用户看得到的行为的，再报作者。
 - 取消 record extension 的设计要本文件跟着改的几处已写在 5.3"副本怎样做"里"每个 concept 有自己的类型之后"一条；
   写在视图上的 `[concept_intro]` 规则要不要向前补全，是那份设计留给 concept B1 与 concept E 的没有定的方向（它的 2.11 第 8 项之后）。
 - 扩展的 cong 规则的导入已定（5.3"导入的处理钩子"）；还随 extended cong 的设计变的一处：副本里结构下标那条前提（`t = ?G'`）在改写之前怎样消掉，extended cong 计划第 8 节"做法一"／"做法二"还没有定，定了之后在做副本的函数第 1 步之后加一步（只对 cong 规则）。
@@ -1248,7 +1274,6 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   它怎样成为 concept 的行、它的副本多受的那一条检查，写在 5.3"导入带来什么"与"判据"里（设计 `concept_header_rule_at_instances_design_2026-12-03/final.md`）。
   这个缺口已补上：`7328b05`（行与副本）与 `c20e5db`（删除到副本，连同 concept B2 要的四条测试）；concept B2 2026-12-07 核过，把它计划的第 5 项标为关上。
 - `concept_import_simp` 的默认一批放哪些规则（5.3"做副本时多用的化简规则"）：先放一小批把集合的成员关系化开的 lemma，照实际遇到的情形补；还没有列。
-  合并 `concept_import_simp` 与 selector Simpset 的花费、证明里 xOF 现做副本时每次合并的花费，原型上量过再定要不要缓存合并的结果。
 
 **要做的测量**
 - **5.3 各段里引的时间与条数出自一份语料（Padic_Field 连同祖先）上的替身（stock locale），单看它们不能当决策的依据**【作者 2026-12-02：「你就测了一个探针有代表性吗？」「我要的不是 audit！是能可靠做决策的数据！」】。
@@ -1276,7 +1301,9 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   替身上单看做副本一步差 12 至 22 倍，连同声明进证明上下文端到端只有 0.99 至 1.03 倍（一份语料）。
 - 每条副本声明进证明上下文的时间、一次 `use_concept` 对 stock 的 `interpret`、带参数的导入处上自动补的量：在 concept 真代码（`38c1763`）上量过，量法与数如下。
   【跑出来的：2026-12-07，cslh19 空闲，单线程构建；`concept_E_import/measure/`，输出 `concept_E_import/logs/measure_*_ms6.out`（常规规模）、`_ms7`（三倍规模）、`_ms8`（常规规模重复，与 `ms6` 相差 2% 以内）】
-  - 语料：HOL-Algebra 的 monoid、group、comm_group、ring（加法是 comm_group 视图）、cring、domain、field 的规则，带声明的 61 条、不带的 60 条；另一份把每块的 lemma 放大到三倍（变量改名），带声明的 169 条。证明都是 `sorry`。
+  - 语料：照 HOL-Algebra 写的 monoid、group、comm_group、ring（加法是 comm_group 视图）、cring、domain、field 的规则，带声明的 61 条、不带的 60 条；另一份把每块的 lemma 放大到三倍（变量改名），带声明的 169 条。证明都是 `sorry`。
+    它不是 HOL-Algebra 的原样【concept B2 的只读核查，2026-12-08，`concept_lazy_conditions_measure_2026-12-08/natural_corpus_scout_report.md`】：107 条块里的 lemma 约 66 条在 HOL-Algebra 里有对应，41 条是照同样的写法添的；几条 `[simp]` 是 HOL-Algebra 没有标的（如 `integral_iff`）；`pow` 从左乘（HOL 从右乘），所以 `nat_pow_Suc` 照定义证不出。
+    两边是同一批陈述与声明，所以下面的对比不受影响；证明是 `sorry`，所以这份语料不能用来量证明里的搜索。
     对照是同样规则的 locale 链（参数式，ring 写成 `monoid + add: comm_group`），与 concept 链在同一个 theory 里；两种命令交替各跑 40 次，取中位数（毫秒，elapsed，单线程下与 CPU 时间几乎相同）。
     `interpret` 在不加载 concept 包的 theory 里与加载时相差 −12% 至 +2%，没有一致的方向（两者分开跑）。
   - 两边给的规则相同：`field (zmod 5)` 上 `use_concept` 加进 65 条 simp 规则，`interpret` 加 80 条；差的 15 条是副本里匹配的部分没有变样、判据留给原规则的。
@@ -1286,14 +1313,19 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   - 结构项是变量时 `use_concept` 不导入，0.5 毫秒；stock 仍要 `interpret`，16.2（常规）、29.8（三倍）。
   - 带参数的导入处，常规规模：打开 `zmod`（带参数与条件）存 64 条副本，约 25 毫秒；`pset`（带参数）35 条，24 毫秒；块里写 `import_concept (in group) sub`，27 条、25 毫秒，并给 group 多 15 行、ring 经视图多 15 行。三倍规模：160、77、57 条，各约 40 毫秒。
     三处都打开之后，以后每条带声明的规则多花 1.6 至 3.7 毫秒（三倍规模 1.8 至 4.5），不带声明的规则不多花。stock 只有不带条件的 `pset` 有对应物（`interpretation pset: cring … for A`，40 毫秒，三倍规模 137）：它让以后每条规则多花 0.2 至 0.6 毫秒，带不带声明都一样。
+- 做副本时把 `concept_import_simp` 并进 selector Simpset 的花费：在 `38c1763` 上量过，据此不缓存合并的结果（5.3"做副本时多用的化简规则"）。
+  【跑出来的：2026-12-08，cslh19 空闲，单线程构建；`concept_E_import/measure/Measure_Merge.thy`，输出 `concept_E_import/logs/measure_merge_mg3.out`】
+  - 量法：在类型层做合并的那一处直接计时；语料同上一条（常规规模）。`concept_import_simp` 取三种：初值（没有改写规则）；28 个把集合的成员关系化开的 fact（`Pow_iff`、`atLeastLessThan_iff`、`mem_Collect_eq` 等），成 29 条改写规则；这些再加 HOL simpset 里的 100 条，共 129 条。三种交替各跑 40 次，取中位数。
+  - 每做一条副本合并一次，一次 `use_concept` 合并 45 至 85 次。每次合并：没有规则时 2.2 微秒，29 条约 9 微秒，129 条约 27 微秒；单独量合并，100、300、1000 条依次 17、59、255 微秒，随条数线性增长。
+  - 合并占整条 `use_concept`：没有规则时 1.3% 至 1.4%；29 条时 4.3% 至 5.1%（0.4 至 0.8 毫秒，命令 7.6 至 18.1 毫秒）；129 条时 6.6% 至 9.6%（1.2 至 2.4 毫秒，命令 12.5 至 35.9 毫秒）。
+  - `of_concept` 现做一条副本合并一次：29 条时 13 微秒，占命令（0.45 至 0.64 毫秒）的 2.0% 至 2.9%；129 条时 34 至 35 微秒，占 4.5% 至 7.1%。xOF 现做副本经同一个函数，单价相同。
+  - 规则多了，贵的是改写本身，不是合并：129 条时 `field (zmod 5)` 的改写从 6.7 毫秒涨到 25.5 毫秒，其中合并 2.4 毫秒。29 条把 `zmod 5` 处的副本改了样（`x ∈ {0..<5}` 化成 `0 ≤ x ∧ x < 5`），`use_concept` 加进证明上下文的 simp 规则从 63 条增到 78 条。
 
 **小组列出、还没有定的**
 - 导入时往副本上挂声明出了错，错误下面加不加一行，说明是在把哪条规则导入到哪一处（`Q9_synthesis.md` B.6 有草稿）。
 - `Q9_synthesis.md` B.7 第二个清单第 9 项"事后的 `declare foo [concept_export]` 怎样找到 `foo` 的 binding"已由 5.3"副本的登记"里"note 的 binding 是空的时"一条回答：取定理的 name hint。
   同一清单第 1 项"note 里的声明怎样分出是哪几种、删除怎样认出"已由 5.3"导入的处理钩子"回答：按 attribute 的全名查处理函数，第一个参数是 `del` 的是删除。
-- 合并 theory 的几处边角（同一清单第 4 到 7 项）：一个分支删了声明，合并之后才建的导入处与其余导入处不一致；按命题撤回声明会撤掉所有同命题副本上的；跨调用的登记先后；合并后两个分支对同一原件增删的先后。
 - `rewrites` 等式的左边能不能含实例的视图；视图的值经 family 继承或 `others = t` 给出时 selector simproc 给不给整块等式（`Q8_synthesis.md` 7.2 前两条）。
-- 体内 `import_concept` 写在开着的块里时，块的背景 theory 里是否已有体内实例的记录、`of_concept` 与 `rewrites` 等式，没有核过（`Q10_synthesis.md` 第 7 节第二个清单第 8 项）。
 
 **归别的区的**
 - 各实例的 `rewrites` 等式放进 selector Simpset 之后，那一段的原则与终止论证怎样改，对 selector Simpset 别的用处有没有影响（concept A1、concept B；5.3"selector Simpset"最后一条）。
