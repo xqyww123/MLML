@@ -141,7 +141,9 @@ concept ('a, 'b) C = "'a Base"
   - 包只加这一条 simp 规则，不给 header 假设自动加 `[intro]`；要 intro 规则的人自己在假设上写 `[intro]`
     【已定，作者 2026-12-03 02:15:04 UTC 在同一个会话里：「同意」，答的是「不自动加 `[intro]`，同意吗？」；转录里核过】。
   - 实现在 `concept_package.ML` 的 `define` 里：对每条导出后只有 `C ?S` 一个前提、结论又不是 concept fact（`Concept.is_concept_prop`）的假设，把 `C ?S ⟹ 假设 ≡ True` 加进 theory 的 simpset。
-    规则经 Isabelle 给 theory 加 simp 规则的那条路进 simpset（`Simplifier.map_simpset`，它在 theory 上本来就不印"重复的规则"）。
+  - `Command_Test` 里"等式不拿去改写别的项"那条检查（`rp X ⟹ P (mult one one) ⟹ P one` simp 证不出）在去掉 `monoid.unit` 的 simpset 里测。
+    `monoid.unit` 自己就把 `mult one one` 改写成 `one`（simp 的 handler 给出 `monoid (rp.monoid X)` 之后）；证出它的是这条，不是那条等式（`concept_A_prototype/intro_dup/test/simp_rewrite.*.10.out`）。
+  - 规则经 Isabelle 给 theory 加 simp 规则的那条路进 simpset（`Simplifier.map_simpset`，它在 theory 上本来就不印"重复的规则"）。
     在副本 `noext_derived/` 里：代码评审没有接受第一版（下面 meta 层等式的那一条），照裁定改过，测试与九个变异都过（`Command_Test` 末节，`derived29.log`）；改过的部分送回去再看一次，看过才并入工作副本。
   - concept B1 列出而没有跑过的四种，跑的结果，都不要求改那两个条件：
     - 写的人自己又在同一条假设上标了 `[simp]`：两条规则相同，simplifier 本来要印 `Ignoring duplicate rewrite rule`；包的那一条加在不印警告的上下文上，用户看不到这句（去掉这一点的变异体印出这句，被测试抓到）。
@@ -205,6 +207,11 @@ concept ('a, 'b) C = "'a Base"
 
 【已定；作者 2026-11-10 定了"上下文里的 concept fact 一律 `[intro!]`"、11-11 去掉 `[simp]`；放哪些 fact 的清单 2026-11-19 至 11-20 改小】
 **打开 concept context（声明块与重开）时，上下文里只放本 concept 自己的 `C \<S>` 一条，它声明为 `[intro!]`。**
+- 【实现，concept A1 2026-12-07】登记成 safe introduction 的是 reasoner 的 `take_in`：块的 fact 总被拆开（块里强制打开拆开），拆的时候第一层不带前提的 concept fact 都登记，块的 fact 本身是根节点、不受上限影响。
+  块不再另给它挂 `Classical.safe_intro` 属性：两处都登记时每次进块都出 warning "Ignoring duplicate safe introduction (intro!)"（concept D 2026-12-07 报）。实例上下文本来就只靠 `take_in`。
+  代码评审 `wf_c5bca049-63e`：读代码在三种进块的方式下、不论 `auto_concept_extraction` 与 extraction 上限怎样设都对。
+  证据已补（探针 `concept_A_prototype/intro_dup/test/`）：六种进块的情形修复后都没有 warning、修复前都有；完整的块测试修复后全过，修复前停在查到这条 warning 的检查上。
+  已提交 `contrib/concept` `7405b98`（作者 2026-12-07 批准；与 tidy 注释同一个提交），同日推送（origin `c20e5db..7ac9f9f`，连同 concept C 的 `7ac9f9f`）。
 - 不再预先放、也不挂 `[intro!]` 的（此前都在清单里）：
   - major parent 及更远的祖先的 fact（在有序群的块里是 `group (ordered_group.group \<S>)`、`monoid (group.monoid (ordered_group.group \<S>))`、`concept \<S>`）；
   - 2.1 的 parent 边的 `assumes` 的 fact（`D \<S>`，或 `D` 说在 `\<S>` 的 major 链视图上）；
@@ -536,7 +543,7 @@ concept ('a, 'b) C = "'a Base"
   所以不必为了去掉它而重写 `define`；已定的性质"声明块与重开的块行为相同"成立。
   实测：`definition dbl …` 之后，同一个块里与重开的块里 `dbl` 都读成一个没有固定的自由变量，`pointed.dbl \<S>` 读得到；`abbreviation sq` 同样。
   同一条命令之内（如 `function` 交给用户证的目标里）新名字是本地变量，这与 stock 的每一种 target 相同，各个包也只在这种形状下被用过。
-- 钩子 `Concept_Package.Defined`：块里每定义或缩写一个没有 concealed 的常量调一次，给出 concept 的名字、用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
+- 钩子 `Concept_Package.Defined`：块里每定义或缩写一个没有 concealed 的常量调一次，给出是谁的块（`whose`：concept 的块，或实例上下文）、用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
   登记块里的短名与 dot 访问的一方（notation 那一层、dot_syntax）挂在它上面；本文件 2.2、公共文件第 9 节说的"登记什么"由它们照做。
   - 是不是 concealed 按常量在名字空间里的登记判：函数包是用 context 的命名把内部常量设成 concealed 的，binding 上看不出来（读源码，`function_core.ML`）。
   - 实测交来的：`definition dbl`、`definition two`（带着 mixfix）、`abbreviation sq`；`fun pw` 交来 `pw_sumC`、`pw_dom`、`pw`（`pw_graph`、`pw_rel` 是 concealed 的，不交）；`inductive ev` 交来 `ev`。
@@ -627,7 +634,9 @@ concept ('a, 'b) C = "'a Base"
   另导出 `parent_chain`（沿 parent 边到达的 concept，每个排在它所有祖先之前，见上面"查找链上有哪些 concept"）与 `recorded_prefixes`（记在某个 concept 或实例名下的前缀），实例上下文的前缀链要用；
   以及唯一的写入处 `record_prefix`（在本 theory 的 naming 下按名字记一段路径的前缀）：concept 声明、块的 notes 都经它记，`concept_instance` 存实例的 fact 时也经它记（concept C 2026-12-05 查出原先实例声明时存的 fact 不记前缀，后来的 theory 里 `context group.sub` 的 `closed` 会解析成 `monoid.closed`）。
   测试：`Command_Errors_Test` 末两节钉 concept 块里两句报错与块打印出来的样子（在改之前的字节上也得同样几行）。
-  只有 concept 的块（`whose` 是 `Concept_Block`）查 fact 名与常量名、调 `Defined`（`registered`）：实例上下文分册第 1 节"实例上下文不写 concept 的登记表"由构造保证。
+  只有 concept 的块（`whose` 是 `Concept_Block`）查 fact 名与常量名（`registered`）。两种块都调 `Defined`，带着 `whose`；听的一方按它分开，实例上下文的常量记进 D 区的实例表。
+  所以实例上下文分册第 1 节"实例上下文不写 concept 的登记表"由听的一方保证【concept C 2026-12-05 定钩子带上"是谁的块"；作者 2026-12-07「等我自己那个小测试过了，可以提交」】。
+  已提交 `contrib/concept` `080217e`（只有 `concept_package.ML`），已在 origin 上。小测试 `concept_A_prototype/defined_whose/test/Defined_Whose_Test.thy` 没有提交。
   实例上下文那一份 record 由 concept C 在 `concept_instance.ML` 里做；它的关键字、名字与报错提示是用户可见文案，由 concept C 提、作者批。已提交：`7a615fe`（record 与 target），实例一侧 concept C 的 `e755358`。
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 252–350 行 -->
 

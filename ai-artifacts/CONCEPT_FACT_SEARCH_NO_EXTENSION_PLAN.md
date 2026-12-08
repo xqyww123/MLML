@@ -421,7 +421,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
     `concept_fact: the goal "‹目标写出来的样子›" is also tried in its simplified form "‹selector-normalized form›"`
   - 一个目标因为 form 与本分支上正在解的目标相同而只经 form 试（4.5）时，**不印**
     【作者 2026-12-05 对 concept A1（措辞先前两次被他说看不懂）：「这时我感觉不报警都行。要注意性能。这些计算、检查必须只在 concept_fact_trace 打开时做」；concept A1 定删去这一行】。
-    "只经 form 试"的判断是搜索自己的行为（4.5），trace 开不开都做；印字只在 `concept_fact_trace` 开着时做（`trace_goal` 先查开关）。
+    "只经 form 试"的判断是搜索自己的行为（4.5），trace 开不开都做；印字只在 `concept_fact_trace` 开着时做。
+  - 这一行只在最外面、带条件的搜索里印（`concept_fact` 的方法、attribute、`concept_instance` 的证明），嵌套的搜索与 `simp`、`auto` 里不印；
+    开关在一次搜索开头查一次，传给 `trace_goal`【作者 2026-12-07 07:27:27 UTC「可以」，在会话 concept B2 里，与 `match_rule` 的"规则对不上"那一行和第 11 节的新句同此范围】。
   - 印的那一行在告诉目标时、定下它怎样试之后印，每个目标至多一行。测试读它（`S.forms`）：照字面的一步先解出目标时，推导里看不出 form 算出来没有，trace 里看得出。
     规则留下的变量在这两行里带着搜索给的下标（如 `?y5204824`），与 trace 别的行一样；留给代码评审看要不要改。
 - 测试里推导的打印（不是用户可见的）：通到 form 那个目标的那一步印成一个没有条目的步，写测试时定。
@@ -438,8 +440,8 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
      「所以我要批的是这个大方向本身是吗？若是，我批准」，concept A1 答是。落地之后并入第 4 节。
    - 事后证出的"每个 `C` 都是 `D`"记成一条用户登记的 entailment，放在另一份 theory 数据里，只在匹配时"`N` 是否 entails `C`"那一处读；距离的函数归 concept A1。
      最终定下之后并入第 2、3、5 节。
-2. **调用的缓存**（`WITH_CONCEPT_CACHE_PLAN.md`）：它去掉一次调用里证出的事实的表（它的 4.12），那时 4.3 里查那张表的两次查找随之没有，
-   4.6、4.8 与第 9 节里说到从表里取用的目标的句子也一样。
+2. **调用的缓存**（`WITH_CONCEPT_CACHE_PLAN.md`；已提交 `contrib/concept` `6d8054d`）：它去掉了一次调用里证出的事实的表（它的 4.12），4.3 里查那张表的两次查找随之没有了，
+   4.6、4.8 与第 9 节里说到从表里取用的目标的句子也一样（这些句子还没有改写，并入时一起改）。
    推导里一步的形状由本文件 4.8 定（那份计划 4.12 原有一句要把 `entry` 改回必有，concept fact cache 2026-12-02 已撤回）。
    参数名字的起点（它的 4.14）照 concept A1 2026-12-01 采纳的改法，与本文件无关。
 3. **xOF 与 `of_concept` 的 concept 部分**：沿 parent 边填，用同一个函数（设计 2.3）；代码还没有，归 concept A1，写在 A 区计划里。
@@ -521,7 +523,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ## 10. 测试
 
-写了的（都在 `noext_search/`，构建通过，2026-12-02）：
+现在都在 `contrib/concept/tests/Search`（session `Concept_Search_Test`，随缓存提交 `6d8054d`，27 个理论与 `search_vectors.txt`）；下面是当初写的时候的记录。
+
+写了的（当时都在 `noext_search/`，构建通过，2026-12-02）：
 - `Search_Smoke.thy`：方法 `concept_fact` 沿 major 链视图往上、在带 qualifier 的视图上、同一个结构上的一步、视图下面的假设、谓词 `concept`；经 simp 的 simproc；`[simp]` 假设的条件 `monoid ?S` 在 simp 里被搜索消掉；不成立的目标证不出；
   4.9 的例子（只登记 `abelian G ⟹ comm_monoid (group.monoid G)` 时证 `abelian G ⟹ concept (group.monoid G)`），它在只按 selector-normalized form 匹配的那一版文件上证不出（跑过）。
 - 内核的测试（`Search_Kernel_Test.thy`）与整理条件的测试（`Search_Tidy_Test.thy`）：照旧，不依赖 concept 怎样存。
@@ -552,7 +556,8 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
 
 ## 11. 没有定的
 
-**要作者确认的**：没有。4.5 的做法"只经它的 selector-normalized form 试"他已确认（4.5 里有原话）。
+**要作者确认的**：没有。trace 里"找不到方案"的那几行在带代入的调用里什么时候印，他 2026-12-07 交 concept A1 自决（下面"归 concept A1、还没有做的"第 8 项末）。
+4.5 的做法"只经它的 selector-normalized form 试"他已确认（4.5 里有原话）。
 
 **作者交给 concept A1 定、还没有定的**：
 1. concept 距离更根本的数法（5.2 末）：数"`N` 给得出、而 `t` 没有预设、`C` 也给不出的 concept"的个数，不数最短的一路。
@@ -594,17 +599,28 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
      - 注释要把这三条规矩讲清楚：每条做什么、为什么做出的定理仍然对、还剩哪些没界住（作者原话见上）。
      - 完备性（今天的走法证得出的，新的也证得出）是手推的论证，不是证明，靠整理条件的三条事实：上下文里的"或"只整个地拿来去掉另一个"或"；只有有几个解法的目标留下"或"；整理后条件里的"或"没有哪个 literal 是各支都有的。
      - 裁判推算的走的次数（实现后用探针实测）：上面那例 4、8、12 层 17、33、49 次（两种前提次序相同）；本来证不出的解法那三例 18、18、26；没有参数的那例 11；探针七例与单链不变。
-     - 仍没界住的（只受搜索距离限制）：一个目标同时要 e 个带着的"或"（各 b 支）时至多 b^e + 1 次；证不出的那种前提不进表、会重走，d 层约 3·2^d 次（今天约 2^(d+1)）。
+     - 仍没界住的（只受搜索距离限制）：一个目标同时要 e 个带着的"或"（各 b 支）时至多 b^e + 1 次；证不出的那种前提不进表、会重走，每层在第一支下就证不出时 d 层约 2.5·2^d 次（实测 d = 2 到 8：11 到 641；旧走法 2^(d+2)：16 到 1024）。
        比今天慢但仍是多项式的：凡是有几个解法、一个也证不出的目标，只要它上面某个打开处有会添东西的带着的"或"，就连同它的子树多走一遍，合起来至多是推导的大小乘深度
        （裁判写的"约 m² 对今天约 2m"是其中一例；短评审查出触发它不必有另一种形状的 wrapper，也不必有查"或"的条件；另一例 3d + 3 对今天 2d + 3）。
      - 第二次评审的裁定要过一道筛选"只拆目标要用到的'或'"，这里不要【concept A1 定，那份裁定准维护者定】：只在有几个解法的目标处拆，已挡住那道筛选要防的情形；有第 2 条，多拆一个用不到的不多走一遍；完备性也就不靠一个要与整理条件保持一致的函数。
      - 实测（探针 `concept_A_prototype/deferred_work/Walk_Probe.thy`，同一探针在已提交的代码与新代码上；`concept_deferred_or_design_2026-12-07/code/walk_probe_before.out`、`walk_probe_after.out`）：
-       上面那例 4、8、12 层 161、13121、1063089（28 秒）→ 17、33、49；另一种前提次序 89、1529 → 17、33；本来证不出的解法三例 140、50、53 → 18、18、26；没有参数的那例 57 → 11；
+       上面那例 4、8、12 层 161、13125、1063051（cpu 22.5 秒）→ 17、33、49；另一种前提次序 89、1529 → 17、33；本来证不出的解法三例 140、50、53 → 18、18、26；没有参数的那例 57 → 11；
        反驳者造的三种变体 123、9843 → 15、27，11、19 → 15、27，15、27 → 23、43；带进另一种形状的 m 层 8、12、20 → 18、48、156；探针七例与单链不变。都与裁判的推算一致，每例的定理都核过。
      - 测试：搜索的整套测试在已提交的源码上、在测试原来那套源码上（只换 `concept_search.ML`）都通过；新加 `deferred_work/Deferred_Tidy_Test.thy`：五个查定理的例子、五个限时 10 秒的大例子。
        六个故意写错的版本都被抓到（`deferred_mut1` 到 `deferred_mut6`）：拆"或"不提早停、表不用、表不查假设、只有一个解法的目标也重走、带着的"或"不往下带、带着的"或"永不拆。
      - 短评审（一个 Opus agent，`concept_deferred_or_design_2026-12-07/code/short_review.md`）：没有正确性的问题；注释四处要改（拆"或"在哪里、"kept"两义、闭合的条件留下的假设、规则 2 的理由写开），连同几处小的都已改。
-     - 状态：已提交 `contrib/concept` `b1d64f2`（作者 2026-12-07 批准；只有 `concept_search.ML`），没推送。
+     - 状态：已提交 `contrib/concept` `b1d64f2`（作者 2026-12-07 批准；只有 `concept_search.ML`），同日推送。
+       代码评审（作者 2026-12-07 要求已写的代码立即评审；两个评审者、各配一个辩护者、一个裁判，`wf_c5bca049-63e`，报告在 `concept_deferred_or_design_2026-12-07/code_review/`）：代码没有问题；
+       tidy 上面的注释要改（花费一段前后矛盾，几处措辞），改法交 concept A1 自决（作者 2026-12-07 08:00:21 UTC），已改，与 `intro!` 那一行修复同在 `7405b98`（作者批准，同日推送）；b1d64f2 说明里"改前"的两个数在那个提交的说明里更正了。
+     - 余下的第 2 种情形有一个变体：每层的目标在带着的"或"的第一支下成立、第二支下不成立时，新走法约 3^d 次，旧走法 2^(d+2) 次。
+       实测 d = 2 到 8：新走法 14、38、110、326、974、2918、8750（8 层 77 ms），旧走法 16、32、…、1024（8 层 7 ms）。
+       它要：别处留下站在 wrapper 下的"或"；d 层与它同形状的 wrapper 嵌套；每层的目标有两个解法，一个往下走，一个恰好留下那个"或"的一支，且往下走的是第一个解法。
+       探针里那条链站在一个被清理掉的选项里，这样的推导搜索做不出来（验证的 agent 读代码得出）。
+       搜索做得出的形状是清理不掉的链：往下走的排第一时，新旧走法都约 3^d 次，新的更少，8 层新 2740 次（351 ms）、旧 3833 次（325 ms）；往下走的排第二时新旧都是线性的，8 层 18 次。
+       所以新走法比旧走法多走的那种输入，搜索给不出来。
+       验证（一个 Opus agent，2026-12-07）：没找到自然的例子，只能用专门造的规则做出来。字面相同的那一支，最自然的来源是带集合守卫的上下文假设，如 `⋀i. i ∈ J ⟹ grp (F i)`；它只是一步，总排在往下走的链前面。
+       按 agent 的推算，默认 `concept_fact_max_solution_number = 10` 让这种链至多 8 层。
+       作者 2026-12-07 08:05:26 UTC：「不合理的就不管了」。只挡这一例的便宜补丁（先试只要条件的选项）也不做：作者 08:13:25 UTC「好的，这个先留下」。实测在 `concept_A_prototype/residual_work/residual_probe.out`、`residual_base/residual_probe.out`。
    - 内核改三处，搜索本身不动：`reading` 里的 `same_wrapper` 换成 `at_wrapper`；一个目标什么也没留下、或它的各个解法都什么也没留下时不问它的 wrapper（于是不留条件的搜索不读任何假设）；
      整理时"这个 literal 换不换成整理后的样子"改成按写法逐个比。原来按集合比：一个"或"里同一支出现两次、去重之后还剩两支以上时被当成没有变化，重复的一支留着。这是此前就有的毛病，随机推导的测试添了检查之后查出。
      解法个数的上限数的本来就是整理后的条件，所以现在数的就是用户看到的，不用另改。
@@ -688,8 +704,38 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
    `run` 在"目标是 concept 目标"的检查之后、起搜索之前，上下文里有计数器时加一并抛 `Search_Needed`，不搜索；没有计数器时 `run` 与今天完全相同。
    依据：每一次搜索都从 `run` 进入（内核的搜索只在 `searched` 里调，`searched` 只由 `run` 调；concept A1 2026-12-06 照代码答 concept E）。
    状态：形状由 concept E 在它的方案复审后确认；已提交 `contrib/concept` `5c7f952`（与 trace 那一句同一个提交；2026-12-07 作者批准后推送）。测试在 `noext_tc_search/Search_Smoke.thy` 末尾。
-8. 搜索的 trace：规则对上了、它的前提作为目标提出、那个目标证不出时，统一印一句，由内核在搜索失败时交出，内核收一个参数决定是否记【作者 2026-12-07 05:32–06:29 UTC 在会话 concept B2 里定；由 concept A1 与 concept B2 设计、带文案报作者】。
-   设计在 `ai-artifacts/concept_trace_unproved_premise_design_2026-12-07.md`（2026-12-07 交 concept B2 安排评审）；作者批之前不写代码。
+8. 搜索的 trace：规则对上了、它的前提作为目标提出、那个目标没证出时，统一印一句；内核收一个开关，开着才记，失败时把清单随结果交出，由 `searched` 印【作者 2026-12-07 05:32–07:30 UTC 在会话 concept B2 里定，文案 07:15:52 批】。
+   设计在 `ai-artifacts/concept_trace_unproved_premise_design_2026-12-07.md`：评审过，照裁定与作者的四条决定改过，复查通过，定稿（2026-12-07 concept B2）。
+   实现归 concept A1：`match_rule` 的签名经 concept B1 同意、与调用方同一个提交；提交之前做代码评审（concept B2 安排）。
+   现状：已提交 `contrib/concept` `245290c`（`concept_search.ML` 与 `concept_reasoner.ML`；作者 2026-12-07 批准提交），已在 origin（concept E 推 `38c1763` 时带上去的）。
+   代码评审 2026-12-07 做完（`ai-artifacts/concept_trace_unproved_code_review_2026-12-07/`，裁定在 `judge.md`）；作者把改法交 concept A1 自决（「不需要跟我讨论的话我交给你自决」），各条已照改。
+   一个条目底下各条提出的先后，由 concept B2 在作者交它的范围内定为"按提出的先后"，设计第 3 节已照改。
+   测试里随之改的：只有最外层的搜索印"也按化简后的形式试"那一行，嵌套搜索的目标改用目标数来测（`Search_Written_Test`、`Search_Nested_Test`）。
+   `concept_reasoner.ML` 里 `match_rule` 那几行提交前给 concept B1 看过，它不反对。
+   测试（`Trace_Unproved_Test.thy` 与上面改过的几处）在 `contrib/concept/tests/Search`（随缓存提交 `6d8054d`）。
+   **要改的一处**（concept B1 2026-12-07 的回归查出，concept A1 对着代码核过；改法作者 2026-12-07 16:02:36 UTC 交 concept A1 自决「1. 交给你自决」，定为下面与 concept B1 商定的这一种）：`concept_fact` 带代入时，concept B1 的 `general_tac` 先照原样搜（目标的 schematic 变量固定着），
+   这次搜索找不到方案就印 "has no solution" 与没证出的前提那几行，随后代入把目标证出来；用户先读到"没有解"，再读到"证出来了"。那几行对这一次搜索是真的，当作对整个调用的话就是错的。
+   "nearest branch cut" 那一行在 `245290c` 之前就有同样的毛病。目标在那一行里印成 `grp (F a)`，用户写的是 `grp (?F a)`。
+   与 concept B1 商定的改法（文案不变，变的是谁印、什么时候印）：
+   - `search_with_way` 不印这几行，把一个印它们的函数随结果与 way 交给调用方；函数的参数是印之前作用到项上的映射。别的入口照今天当场印。`search_unconditional` 从不 trace，不用改。
+   - concept B1 的调用方传 `subgoal_context` 的 thaw（目标照 `?F` 印），在整个调用失败时才印：没有代入可试时当场印；有代入可试时，代入的序列是空的才印；attribute 没有代入，当场印。
+   - 搜索一侧归 concept A1，调用方与它的两个 trace 测试归 concept B1。
+   - 已提交 `contrib/concept` `26f978c`（作者 2026-12-07 23:48:24 UTC「1. 批准 2. 批准」：提交与推送），同时推送到 origin（连同 `7f2ed29`）。
+   - 工作副本 `concept_A_prototype/trace_fix`（`7f2ed29` 加两侧的改动）：`search_with_way` 交回的第三项就是那个函数；
+     concept B1 的一侧它直接写进了这个副本的 `concept_fact.ML`（`proved_in` 交回 report；`general_tac` 在没有代入证出子目标时才说；attribute 失败时当场说）。
+     这个副本上 `Concept`、`contrib/concept/tests` 的三个 session、`Names_Test` 通过。A 区的测试在 `concept_A_prototype/trace_fix_tests`，21 个理论通过，`Trace_Unproved_Test` 加了三项：
+     `search_with_way` 不印而交回的函数印出与 `search` 相同的行；项照调用方给的映射印（`J` 印成 `?J`）；attribute 在 `grp (?F a)` 上失败时那一行是 `the goal "grp (?F a)" has no solution`。
+     两个变异各被抓到：`search_with_way` 仍当场印；concept B1 的调用方不传 thaw。concept B1 在这个副本上的整套回归通过（20 个 session；它那两项 trace 的检查又通过，只剩代入那一行；输出与 `7f2ed29` 只差变量编号与时间）。这些测试现在在 `contrib/concept/tests/Search`（`6d8054d`）。
+9. 搜索里固定变量时起的名字【作者 2026-12-07 14:56:51 UTC 定，五点全按 concept A1 的建议；设计与决定写在 `WITH_CONCEPT_CACHE_PLAN.md` 4.14 末与 4.9】。
+   已提交 `contrib/concept` `7f2ed29`（作者 2026-12-07 16:02:36 UTC 批准「2. 可以」；三个文件），23:48 UTC 后与 `26f978c` 一起推送到 origin。提交的那棵树上 `Concept`、`Names_Test` 与 `contrib/concept/tests` 的三个 session 通过。
+   工作副本：`concept_A_prototype/names_work`（`contrib/concept` `38c1763` 加这次改动）；缓存的副本 `cache_work` 里有同样的改动。
+   - `concept_type.ML`：类型变量的计数器 `Fixed_Types`；`fix_schematics_except` 的项变量经 `Variable.focus_params`（`bound_focus` 下）固定；`Concept_Type.FOCUS_PREMS` 先固定聚焦要导入的变量再聚焦。
+   - `concept_search.ML`：`rewriting_tac` 改调 `Concept_Type.FOCUS_PREMS`。
+   - concept B1 的 `concept_fact.ML` 三处，它都同意：`unconditional_tac` 改调 `Concept_Type.FOCUS_PREMS`；`subgoal_context` 设 `bound_focus`；`lift_to_subgoal` 按 binder 的原名绑定（`Thm.forall_intr_name`）。
+     第三处是它的回归查出的：attribute 交回的定理里 binder 取自自由变量的名字，计数器起名后显示成 `:000`；今天的代码在证明里也有同类毛病（交回 `⋀Ha__. …`），这一行一并修好。
+   - 测试，各有变异：`Fixed_Names_Test` 在 `contrib/concept/tests/Search`（`6d8054d`）；`Names_Test`（`concept_A_prototype/cache_merge/names_test/`）还在 `ai-artifacts`，要搬进同一个目录。
+   - 回归：缓存的整个 session、`contrib/concept/tests` 的三个 session 通过，import 测试写出的文件与改动前相同。
+     concept B1 在最后一版上的整套回归通过：只有 `Concept_Inst_Fork` 失败，与 `38c1763` 上一样，是第 8 项末那处 trace 的毛病；输出与 `38c1763` 只差变量编号与时间；binder 在各例里都是用户写的名字。
 
 **评审过的**：第 4 节整节（设计 2.3 的要求）、5.2 的算法读法、5.5，2026-12-02 评审，照裁定改过，改过的文字复看过一次。
 其中 4.5 评审定的是"照常展开"，作者同日改定为按形式认（4.5）；4.5 现在的文字是照他的决定写的，没有再经评审。
