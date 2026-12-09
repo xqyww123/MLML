@@ -107,8 +107,8 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
   对它 major 链上从 `X` 起两个及以上视图的每一串，声明 `X.Q` 时同时登记一个 abbreviation，名字是那一串最外层视图 `Y.P` 的名字（`X.P`），右边是那一串视图，一共 d(X) − 1 个。
   例：`group.semigroup G` 读成 `monoid.semigroup (group.monoid G)`。几个祖先共用一个视图时只有这个视图的名字（不拥有类型的 refinement 不另得名字）。
   一条链上两个视图的名字相同的情形（如另一个 theory 里的 `concept monoid`，major 链上还有 HOL-Algebra 的 `monoid`），有了 A 区声明计划 2.6 的 R4（concept 不能与它 major 链上的 concept 同名）不再出现；
-  `composite_chains` 里为它滤掉重名的那一步随之可以去掉（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 9 节第 1 条；此前 concept D 2026-12-05 定的是"那个名字不登记合成名"）。
-  哪些链有合成名只在 `composite_chains` 一处算，登记、保留名、字段检查都调它。
+  为它滤掉重名的那一步随之去掉（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 9 节第 1 条；此前 concept D 2026-12-05 定的是"那个名字不登记合成名"），原来做这一步的 `composite_chains` 也就不再单设。
+  合成名就是 `up_major_chain` 上从第二个视图起每一串的名字：登记与保留名都调 `up_major_chain`；字段检查查的是 major 链上所有 concept 的名字（R5，见下）。
   登记用 `Sign.add_abbrev Print_Mode.internal`：读入时在任何 mode 下都展开，打印时 Isabelle 从不折回，定理里没有它；名字与 `X.Q` 一样在必选的 qualifier `X.` 之下。
   一串一串往上走用 `major_step`（`up_major_chain`）。每个合成名在常量种类的表里记成 `Composite_Name`，`is_composite_name: theory -> string -> bool` 读它（concept D 要的，D 区读入时展开、打印时认作自己的输出）。
   `X` 保留的名字是 major parent 的视图与各合成名的名字（`reserved_view_names: theory -> string -> string list`，包的块里定义常量时查）；

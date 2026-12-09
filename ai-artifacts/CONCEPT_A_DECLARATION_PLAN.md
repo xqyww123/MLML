@@ -203,12 +203,13 @@ concept ('a, 'b) C = "'a Base"
   ```
 
   ```
-  Defined no new constant: comm_monoid has no components beyond those of monoid, so the existing int.monoid is used.
+  Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used.
   Proved the concept fact
     int.comm_monoid: comm_monoid int.monoid
   ```
 
   第三种只在 family 里出现：已有一个类型相同的祖先实例时不定义新常量（2.4），fact 名 `int.comm_monoid` 按 family 的命名（作者「int.comm_monoid 可以的」）。只写 "Proved the concept fact"，不写 "registered"（作者「`Proved the concept fact` 就够了」）。这些输出将来经化简或重写后交给 TAT（`CONCEPT_TAT_NOTES.md` 第 3 条）。
+  第三种的理由从 "has no components beyond those of monoid" 改成 "shares the type of monoid"：有了 `(no_type_reuse)`，没有新字段的 concept 也可能拥有自己的类型【作者 2026-12-09 16:47:34 UTC 在 concept C 的会话里：「好的，赞同」】。
 
 ### 2.3 打开 concept 时不激活 【已定】
 
