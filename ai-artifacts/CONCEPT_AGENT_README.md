@@ -208,7 +208,7 @@
   - Isabelle 源码的改动要作者点头（concept A1 记的规矩，`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :2197；例：公共文件 :315）。
 - Minilang 依赖的东西：
   - Pure 的结构名 `Concept` 不能动（公共文件 :312）。
-  - `Concept.concept_positions`、`Rule_Cases.concept_get`、`Concept.rewrite_instantiated`、`Induct.cases_candidates`、`Induct.induct_candidates` 的名字与类型保持稳定；
+  - `Concept.concept_positions`、`Rule_Cases.concept_get`、xOF 用的三个钩子（`Concept.Fill_Premise`、`Concept.Copy_Rule`、`Concept.Iff_Premise_Count`，2026-12-09 取代 `Concept.rewrite_instantiated`）、`Induct.cases_candidates`、`Induct.induct_candidates` 的名字与类型保持稳定；
     要改先通知 "Minilang Upgrading" 会话（公共文件 :514-530）。
   - xOF 有两份（`rule_attributes.ML` 与 Minilang 的 `library/aux.ML`），逐字节相同、同时更新；改 Minilang 的代码要作者下令并通知 "Minilang Upgrading"（公共文件 :406-408）。
   - 改 `contrib/Isa-Mini/library/aux.ML` 之前先告诉 "Minilang Upgrading"，那个文件上有它未提交的改动（公共文件 :525）。

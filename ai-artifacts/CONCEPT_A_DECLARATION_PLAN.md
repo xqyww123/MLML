@@ -118,6 +118,10 @@ concept ('a, 'b) C = "'a Base"
   是 parent 边的 `assumes`（2.1）种类是 `Edge`，带着它那串 major 链视图的常量（先作用的在前）：直接说 `\<S>` 的是空的一串，套着视图的不是空的；别的假设是 `Plain`。
   代码里：`kind = Major of string | View of string * string | Edge of string * string list | Plain`【concept A1 定，2026-12-02；已告 concept B1、concept C】。
   - **名字**：和 destruction lemma（4.1）、`assumes` 的全局形式同一种取法，"所有者加分量名"。视图的 parent 规则叫 `C.q`，`q` 是视图的 qualifier：`ordered_group.ord : ordered_group ?S ⟹ order (ordered_group.ord ?S)`【作者「赞同视图用 qualifier（ordered_group.ord）」】；它和视图的常量同名，fact 与常量是两个名字空间；取名的方式和 4.1 的糖 `if G : "'a group"` 得到 `sub.group.G` 相同。没有名字的 parent 叫 `C.⟨parent 的 concept 名⟩`：`ordered_group.group`、`cring.ring`【作者「赞同没有名字的 parent 的 parent 规则用 parent 的 concept 名」】，读法同 `int.group`（"有序群是群"）；这条规则与 major parent 的视图常量同名，fact 与常量是两个名字空间。没有 major parent 的 concept 没有这条规则：它的定义式里的 `concept S` 对应 `concept_entailment` 里到谓词 `concept` 的那一行，不起名，没有 `monoid.concept`（作者 2026-11-17，4.1）。2.1 改用 `assumes` 写"本结构还满足另一个 concept"之后，没有名字的 parent 只剩 major parent；parent 边的 `assumes` 给出的 parent 规则就叫那条 `assumes` 的名字（`cring.cm`）。保留名 `ambient` 不借来用：它指子结构所在的另一个结构，而 major parent 的结论说的是同一个结构；一条 `ordered_group (G.sub H)` 可以按实例和按谓词两个方向拆，前一个方向已占 `ambient`。这些名字和体内 lemma、`assumes`、体内实例的裸名 fact 同在 `C.` 名字空间里，重名在声明处报错（10.1）。
+  - **系统登记进 intro table 的规则都有名字**【索引"系统生成的 concept intro rule 的名字：2026-12-09"一行；作者 2026-12-09 在 concept C 的会话里定，取名由 Fable agent 受托定】：
+    除上一条的几种，每个带 qualifier 的视图的 `concept (C.q ?S)` 叫 `C.q.concept`（`ring.add.concept`，块里 `add.concept`），一个视图一条定理；
+    item rule 与某条 header 假设存下的 fact `C.a` 陈述相同的仍叫 `C.a`，其余照激活列表的次序合成一个 fact `C.item_rules`，没有就不绑（由 B 区在 `register_item_rules` 之后绑）。
+    A 区导出一个入口，在一个已声明的 concept 的名字下存一个 fact（与 `equality` 一样地绑，不经 notes、不挂 attribute），`C.q.concept` 与 `C.item_rules` 都经它；`item_rules` 是保留名（10.1）。还没有写。
   - **不绑 `C.axioms`**：同一条定理不绑两个名字；而且 stock 只在 locale 有 import 时才绑它（`expression.ML:762-779`；探针 `ai-artifacts/concept_unary_partition_A_probes/Axioms_Probe.thy` 实测：parent 写成 `assumes` 的 locale 没有 `.axioms`，写成 import 的有）。
   - **只在全局有名字**：concept fact 进入上下文时，assumption destruction 不把祖先的 fact 逐条拆出来；祖先的 fact 由 `concept_fact` 按需推（7.3）：同一个类型里沿 `concept_entailment`，跨类型沿视图的规则，每过一个视图一步（设计 2.3）。assumption destruction 按结构项的头常量找规则、结构项是变量就停，parent 规则不进它。这一条说的只是 assumption destruction；concept 的块打开时把祖先与视图的 fact 声明为 `[intro!]`、但不起名，是另一件事，见 2.3。
   - **生成**【2026-11-17 随 A1 定下】：concept 命令定义谓词之后，按定义式的合取分量拆出每条 parent 规则，和 `ordered_group.mono` 这类 `assumes` 的全局形式同一种做法（stock 的 `def_pred` 拆分量的那一段可作参照，`expression.ML` 的 `def_pred`；探针 `Defining_Facts_Probe.thy`、`Ordered_Group_Mock.thy` 实测了对应的形状）。
@@ -494,9 +498,10 @@ concept ('a, 'b) C = "'a Base"
 - 不做（2026-11-22 定，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 11 节）："待存的定理第一条前提正好是块的假设时，先把它消掉再导出"。
   它管的只是两种少见的写法（用户自己把 `C \<S>` 写进陈述；`[OF …]` 里用全局形式），这两种各有不用它的写法；重开的块里的 `termination` 已定为不支持。
 
-**填 concept 前提的那一步**（xOF、`of_concept`、导入共用；`rule_attributes.ML` 还没有写进 `contrib/concept`）。concept A1 与 concept B、concept E 对过的约定：
+**填 concept 前提的那一步**（xOF、`of_concept`、导入共用；`rule_attributes.ML` 还没有写进 `contrib/concept`，整个文件归 concept A1，concept B1 2026-12-09 确认它那边不调用它）。concept A1 与 concept B、concept E 对过的约定：
   - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式，再做 case 分解）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
-  - 那个函数由 E 区提供，收的是原规则与用来填的那条 concept fact，不是填完之后的定理；xOF 要留得出这两样。
+  - 那个函数由 E 区提供，收的是规则与用来填的那条 concept fact，不是填完之后的定理：它自己填、再改写。
+    xOF 交给它的规则是其余位置都已填好的那一条（用户只给这一条 concept fact 时就是原规则），所以改写只在最后做一次（公共文件第 9 节"几条 fact 一起给时怎样填"，2026-12-09）。
   - 那个函数先查登记表，有存着的副本时可能交回存着的那条，别的情形现做；什么时候交回存着的，归 E 区定，在 E 区文件 5.3"`of_concept` 的细节"第 2 步
     【concept E 定；作者 2026-12-02 11:00:22 UTC 对它的建议：「你的想法不错，交给你自决」】。
   - 填前提那一步是匹配并沿 parent 边换谓词（规则的第一条 concept 前提可以是 `concept (group.sub ?G ?H)`），不是只代入一个结构变量。
@@ -505,20 +510,24 @@ concept ('a, 'b) C = "'a Base"
     前提的参数是变量（`concept ?S`）时去到变量的类型为止：是 sort `concept` 的类型变量时全部去掉（`?S := t`），是某个 concept 的类型时，填进去的是结构外面套上从它的类型到那个类型的那串视图（设计 2.3）。
   - 函数放在谁的文件里、加载的先后：与 concept E 商定（2026-12-05，E 区计划方案评审的 C7；作者 2026-12-05 准写进本计划）。
     做副本的函数在 E 区的 `concept_import.ML`（ML 的 structure `Concept_Import`），加载在 `concept_instance.ML` 之后，各触发处经 Pure `Hooks` 调它。
-    xOF 经 Pure 的 `Concept.Instantiation_Rewrite` 调到它：这条钩子的 arg 除 context 外要带原规则与用来填的那条 concept fact，state 仍是实例化后的定理，没有登记时照旧是恒等；
-    改它的类型之前，由改 Pure `concept.ML` 的 concept A1 通知 Minilang Upgrading（给 Minilang 的稳定名字 `Concept.rewrite_instantiated: Proof.context -> thm -> thm` 的类型随之变），
-    并同时改 `CONCEPT_PLAN_INDEX.md` 第 9 节与 11.5 记的形状。
-    Minilang 的那份 xOF 看不到 session `Concept`，所以填每条 concept 前提那一步也要经 Pure `concept.ML` 的一个入口，与上面的新参数一起改、一起通知
+    xOF 经 Pure 的钩子 `Concept.Copy_Rule` 调到它（arg 与下面 `Fill_Premise` 的相同，state 是规则；没有登记、或交不出东西时照 `OF` 原样填）；
+    登记在这个钩子上的函数调 E 区导出的 `Concept_Import.copy_at: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> thm option`
+    （上下文、文案用哪种说法、fact 写在哪里、前提的序号、规则、fact；有存着的副本就取回，没有就现做，填不上时调 `refuse_fill` 再交 `NONE`），
+    登记的几行由 concept A1 写在 `concept_import.ML` 末尾、以 diff 交 concept E 过目，随 xOF 一起提交【concept A1 与 concept E 2026-12-09 商定，取代 12-05 的 `Instantiation_Rewrite` 加参数；作者 2026-12-09 02:43 UTC 听过之后「按你建议来」】。
+    存着的副本只在 `i` 是规则的第一条 concept 前提时取（登记表按规则的命题存，存的副本填的都是第一条 concept 前提）；这个判断与 `copy_at` 的其余改动由 concept E 做。
+    钩子的形状变了，由 concept A1 通知 Minilang Upgrading，并同时改了 `CONCEPT_PLAN_INDEX.md` 第 9 节与 11.5 记的形状。
+    Minilang 的那份 xOF 看不到 session `Concept`，所以填其余每条 concept 前提那一步也要经 Pure `concept.ML` 的一个入口
     （concept A1 与 concept E 商定；作者 2026-12-05：实现上的事两边自决）：另一个 Pure `Hooks` 实例 `Concept.Fill_Premise`，
-    arg 是 `{context, rule, fact, i, pos}`（i 是要填的那条 concept 前提的序号，pos 是用户写那条 fact 的地方，给报错的 `⌂`），state 是定理；xOF 以规则本身为初始 state，用 `invoke_until_success` 调它，
-    fallback 照 `OF` 原样填（没有登记、或登记的函数交回原样时走它，报错也照它的）。session `Concept` 在它上面登记的函数调 `Concept_Package.fill_concept_premise`，填得出就 `raise Success`。
+    arg 是 `{context, fact, i, pos}`（i 是要填的那条 concept 前提的序号，pos 是用户写那条 fact 的地方，给报错的 `⌂`），state 是定理；规则只作 state 传（2026-12-09 代码评审后去掉了 arg 里的 `rule`），xOF 以规则本身为初始 state，用 `invoke_until_success` 调它，
+    fallback 是 xOF 自己的填法，与 `OF` 一样填（没有登记、或登记的函数交回原样时走它）；它填不上时的报错由 xOF 的报错参数给（公共文件第 9 节"移植时处理的四样依赖"；session `Concept` 的两句文案在 10.1，作者 2026-12-09 批）。
+    session `Concept` 在它上面登记的函数调 `Concept_Package.fill_concept_premise`，填得出就 `raise Success`；登记的几行在 `concept_package.ML`，紧挨 `fill_concept_premise` 与 `refuse_fill`。
     填不上时谁报错（concept A1 与 concept E 商定，2026-12-05）：前提与 fact 都是谓词为常量的 concept fact、而 fact 的 concept 既不是前提的 concept 也不是它的后代时，
-    登记的函数报 A 区的那一句（文案在 10.1）；其余情形照 `OF`。
+    登记的函数报 A 区的那一句（文案在 10.1）；其余情形交给 fallback。`Copy_Rule` 上登记的函数照同样的条件报同一句（经 `copy_at`）。
     这里的后代只沿 major parent 往下数，隔几代都算，细化也算；带名字的 parent（`ordered_group` 里的 `ord: "'a order"`）不算，`ordered_group G` 填不进 `order ?S`（填的那一步只沿 major parent 的视图走，`Concept_Type.under_views_to`）。
     带名字的 parent 那种情形照样报这一句【作者 2026-12-06「同意」】：按这里后代的意思它是对的，且比 `OF` 的报错多说出前提要什么样的 fact。
     `r[of_concept "P"]` 填它的第一条 concept 前提，只在上面同一个条件下报同一句（前提的说法换成 the rule's first concept premise）；
     其余填不上的情形与 xOF 一样交给 `OF`。只看 `NONE` 不够：concept 有关系而结构项对不上、证出来的 fact 带条件，这两种时候 `fill_concept_premise` 也交 `NONE`，那一句给的原因就是假的。
-    `r` 根本没有 concept 前提时只有 `of_concept` 碰得到（xOF 那时照 `OF`），报 10.1 的另一句。
+    `r` 根本没有 concept 前提时只有 `of_concept` 碰得到（xOF 那时只用它自己的填法），报 10.1 的另一句。
     两句都由包里导出的函数报，钩子上的函数与 `of_concept` 都调它，文案只有一处：
     `Concept_Package.refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`（上下文、是不是 `of_concept` 的说法、fact 写在哪里、前提的序号、规则、fact），
     该报时报错，不该报时什么都不做，调用方在填的那一步交回 `NONE` 之后调它；`Concept_Package.no_concept_premise: Proof.context -> thm -> 'a` 报没有 concept 前提的那一句。
@@ -526,7 +535,7 @@ concept ('a, 'b) C = "'a Base"
     到得了而仍填不上的是结构项对不上，那一句的原因对它是假的；带名字的 parent 不是 parent 边，所以照上面报。
     `⌂` 要的位置是用户写那条 fact 或那个参数的地方：xOF 的由钩子的 `pos` 给（concept E 2026-12-06 同意）；`of_concept` 的位置由 E 区从 attribute 的参数取。
     状态：包里的三个函数已提交，`contrib/concept` `00ec74c`（2026-12-06，作者批准；测试 `concept_A_prototype/e_iface/Interface_Test.thy`，代码评审 `concept_e_iface_and_texts_code_review_2026-12-06/`）。
-    Pure 的两个钩子（`Concept.Fill_Premise`，与 `Concept.Instantiation_Rewrite` 的新 arg）已商定、还没有做：concept A1 做，做时通知 Minilang Upgrading。
+    Pure 的三个钩子（`Concept.Fill_Premise`、`Concept.Copy_Rule`、`Concept.Iff_Premise_Count`，公共文件第 9 节）已商定、还没有做：concept A1 做，随 `rule_attributes.ML` 一起；做好时通知 Minilang Upgrading（2026-12-09 它不在运行）。
   - 填 concept 前提那一步（导入填第一条，xOF 填它填的每一条）归 concept A1：
     `Concept_Package.fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`（上下文、前提的序号、规则、fact），放在 `concept_package.ML` 的 `by_steps` 旁边。
     同一个类型里沿 parent 边换谓词用 `steps_in_search`（item rules 第 2 步加的，`contrib/concept` `fdc864b`）加 `by_steps`，不另写一条走法；
@@ -826,7 +835,7 @@ major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由
 - `concept` 在每个类型上的定义式封掉（作者 2026-11-17「赞同把 concept_def 封掉」；那时只有一条，现在每个类型一条，同样封，类型层计划 2.3）。
 - `concept` 不作 dot 字段，不进 static notation table 的名字类 key，从一个 concept 到它的那条蕴含不起名（作者 2026-11-17 逐条赞同；这条蕴含现在是 `concept_entailment` 里每个 concept 到谓词 `concept` 的那一条 entailment）；`concept \<S>` 经后备 attribute `[[concept_fact "concept \<S>"]]` 交给 Sledgehammer（7.1 `name_of` 一条；作者 2026-11-18 在 B 区会话里批准，并令转给本会话改）。
 - 不能以 `concept` 为目标定义实例：`concept` 不再是一个有类型的 concept，`concept_instance x: concept` 取消（设计 2.1、5.1；此前允许，作者 2026-11-17「虽然毫无意义但是也无坏处呀」）。
-- `concept t` 的等式（全局实例与视图 `= True`，带参数实例 `= ⟨if 合取⟩`）只在定义该实例或视图时由命令自己的证明用（义务里由它在上下文里记下 `concept X`，5.1、5.6；iff 与 destruction lemma；视图的 intro rule；视图那条另得出 intro table 里不带前提的 fact `concept (C.q ?c)`，7.3，复审 R3），不放进任何 simpset、不起名，保存在每个实例的内部 ML 记录里以备将来使用（作者 2026-11-17「建议还是把 `concept instance = ...` 的化简式留在内部的对每个 concept instance 的 ML 记录里，万一未来要用」）。不给用户绑结论为 `concept X` 的 lemma，要时由 `concept_fact` 推出（作者「赞同维持现状」）。
+- `concept t` 的等式（全局实例与视图 `= True`，带参数实例 `= ⟨if 合取⟩`）只在定义该实例或视图时由命令自己的证明用（义务里由它在上下文里记下 `concept X`，5.1、5.6；iff 与 destruction lemma；视图的 intro rule；视图那条另得出 intro table 里不带前提的 fact `concept (C.q ?c)`（2026-12-09 起这条 fact 叫 `C.q.concept`，2.2），7.3，复审 R3），不放进任何 simpset、不起名，保存在每个实例的内部 ML 记录里以备将来使用（作者 2026-11-17「建议还是把 `concept instance = ...` 的化简式留在内部的对每个 concept instance 的 ML 记录里，万一未来要用」）。不给用户绑结论为 `concept X` 的 lemma，要时由 `concept_fact` 推出（作者「赞同维持现状」）。
   major 链的视图上的那一条 `concept (C.P t) = concept t` 不属于这一类：它不读存着的值，在 selector Simpset 里，朝右改写（类型层计划第 4、8 节）。
 
 这个字段里填什么（即 `concept t` 等于什么）：
@@ -882,7 +891,8 @@ major parent 的视图 `C.P` 就是第一个分量的 accessor；隐藏字段由
     这偏离 2026-11-16 确认的形状里"宿主前提"那一项，作者 2026-11-23 11:56 UTC：「1. 接受」；xOF 少一个位置：「3. 接受」。
     保留的：声明的先后、`∀`/`⟶` 的写法、"也就是本节 `_constraint` 存的内容"、不挂 attribute、绑在裸名上。
     同一段声明在内容不同的 theory 里可以判出不同的结果（判断用的是声明那一刻 theory 里登记着的规则），两种都正确；是哪一种看 `thm C.x`。
-    xOF 的位置照存下的这张表：用户写的某条条件本身是合取时，不能按 `∧` 拆 iff（那样位置比表里的条数多），实现在 A 区的 `rule_attributes.ML`，还没有改。】
+    xOF 的位置照存下的这张表：用户写的某条条件本身是合取时，不能按 `∧` 拆 iff（那样位置比表里的条数多）。
+    `rule_attributes.ML` 看不到 session `Concept`，条数经 Pure 的钩子 `Concept.Iff_Premise_Count` 取（公共文件第 9 节，2026-12-09 定）；还没有写。】
   - 只有带前提的实例有（体内实例、全局带 `if` 的实例）；没有前提的实例裸名上仍是原子 fact。
   - **不挂任何 attribute**（作者「不挂 [simp]，iff 不挂任何 attribute」）：挂 `[simp]` 会把假设里的 `group (G.sub H)` 改写成合取，而 assumption destruction 与 intro table 都靠这个形状
     （此前这里还列着 notation 的来源；现在 concept fact 不是 notation 的来源，`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1 节）。
@@ -1161,6 +1171,17 @@ You cannot name a component as "group"⌂ as it is reserved for the base of the 
 You cannot name a component as "equality"⌂ as it is reserved for a fact of the concept "bigroup"
 ```
 
+`item_rules` 在每个 concept 里都是保留名，不论这个 fact 有没有绑（2.2）【第二个 Fable agent 受作者 2026-12-09 02:54:45 UTC 的委托定，「之后不用知会我」；都是已批的句子填上这个名字，只有末句的 "a theorem" 是新填的】：
+
+```
+The name "item_rules" is reserved and cannot be used as the name of an assumption
+You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"
+The name "item_rules" is reserved and cannot be used as the name of a theorem
+```
+
+- 第一句给 header 假设；第二句给类型是 concept 的分量（与 `equality` 同一处检查，但不论 concept 有没有自己的类型）；类型是普通类型的分量叫 `item_rules` 照收，常量与 fact 是两个名字空间。
+- 第三句给块里的 lemma 与在 concept 里声明的实例（`check_fact_name`）。第一句与第三句由包里导出的一个函数出，C 区的 `check_reserved` 也调它。
+
 字段或 qualifier 用了一个合成名时（2.6"名字相撞时怎么办"、`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1）：
 
 ```
@@ -1297,6 +1318,28 @@ The rule "?t = ?t" has no concept premise at all
 - 印规则在 of_concept 作用时的陈述，不印规则名：`ring.foo[xOF r, of_concept "ring S"]` 里原来的 `ring.foo` 有 concept 前提，是 `xOF r` 把它用掉了。
 - 照作者的原句，这一句没有 `⌂`。
 
+xOF 自己的两句（session `Concept` 的 attribute 交给 `rule_attributes.ML` 的报错参数，公共文件第 9 节"移植时处理的四样依赖"；Minilang 那份照旧用它自己的文案）【作者 2026-12-09 对 concept A1：第一句「可以」；第二句先嫌"有点重复"（草稿里规则与前提各印一次），改成下面只印前提的写法后「可以」】：
+
+给的 fact 比规则能填的位置多（例：`TrueI[xOF TrueI]`；`r[xOF a b c]`，`r` 至多填 2 个）：
+
+```
+xOF is given 1 fact, but the rule "True" takes none
+xOF is given 3 facts, but the rule "A ⟹ B ⟹ C" takes at most 2
+```
+
+- 位置包括结论里能读成前提的 `∀`、`⟶`，所以说 "takes at most"，不说 premises（`∀x. P x ⟶ Q x` 没有 `⟹` 前提，却填得了一个）。fact 的个数按单复数算；位置是 0 时说 none。
+- 印用户写的那条规则（iff 也照原样印），不印名字。没有 `⌂`。
+
+一条 fact 填不进它的位置（例：`monoid.r_one'[xOF gz h3']`，`h3' : 3 ∈ UNIV`，规则那一处写的是 `carrier`）：
+
+```
+"3 ∈ UNIV"⌂ cannot fill premise 2, which is "?x ∈ monoid.carrier ?S"
+```
+
+- 动词与上面已批的那句一样用 cannot fill；印 fact 的陈述，`⌂` 指向用户写它的地方。
+- 不印整条规则：用户写 `r[xOF …]` 时手上只有这一条，要比的是那个位置要什么。前提照 xOF 读成的规则印（iff 已变成规则的样子），位置照它数，`_` 也算一个位置。
+- concept fact 对上 concept 前提而 concept 对不上时，报的是上面已批的那句，不是这一句。
+
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 1961–1964 行 -->
 作废、不再需要文案的（2026-11-16）：裸类型 parent 带新字段（A1，裸类型写法已取消，类型检查自然报错）；`super` 用在不允许的地方（A8，`super` 不是项）；`super` 消不掉（A9，同上）；`global_form` 下结果带 hyps（`global_form` 的计划定了不检查，由内核报错）；header `assumes` 写成 `order \<S>` 这类类型不对的，用 stock 的 "Type unification failed"。
 
@@ -1367,7 +1410,7 @@ A 区现在没有待批的文案。
 - 2026-11-17 裁定 A 区评审时我向作者答应、留给后面做的事：
   - （这一条下面关于 `concept_fact` 的核对清单与测试在 B 区文件 11.2。）
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 2064–2065 行 -->
-  - 实现 `Concept.rewrite_instantiated` 时通知 "Minilang Upgrading" 会话（第 9 节、11.5；concept A1 2026-11-17 已向它预告过这个名字，实现后仍要通知）。我在对话里向作者说的是"稳定名字从三个变成四个"，那是按 `Concept.is_concept_fact` 还在清单里算的；它已被该会话 2026-11-16 夜的更正去掉，所以正文写的是四个加这一个（11.5）。
+  - 实现 xOF 用的三个 Pure 钩子（`Concept.Fill_Premise`、`Concept.Copy_Rule`、`Concept.Iff_Premise_Count`；2026-12-09 取代 concept A1 2026-11-17 向它预告过的 `Concept.rewrite_instantiated`）时通知 "Minilang Upgrading" 会话（第 9 节、11.5）。
   - 原型里要验证或测的：`concept` 作命令关键字、作 class 的名字与作项里的名字不冲突（4.1；class 那一半探针试过）；每个 concept 一次 `typedef` 加一次 `instantiation` 的耗时，与代码生成（类型层计划 2.1、2.3、第 14 节）；selector simproc 缓存的命中率与合成耗时、`concept_selector` 经 `Attrib.multi_thm` 的路（5.2）；stock 的 theory target 确实把 fact 导出成全局形式（第 9 节）。
 <!-- 冻结主计划 CONCEPT_UNARY_PLAN.md 第 2193–2195 行 -->
 - 作者 [3916] 的 equality iff 备选形式、[3206] 的"希望某种模板"判据，原话待从 transcript 誊入（2.4、4.2、5.2）。
