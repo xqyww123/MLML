@@ -285,8 +285,9 @@ end
       例：`fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R` 不是等价的，不带 `!` 登记，另一个结构上的义务 `field u` 照旧拆开。
       `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G` 带 `!` 登记时，另一个结构上的每条义务 `comm_group u` 都原样留给阶段二。
       `declare cringI [concept_intro!]` 之后，义务 `cring u` 原样留给阶段二：阶段二在生效距离 0 上证得出它的两个部分时，用户拿到 `cringI` 的那一条左分配律，证不出时 `cring u` 原样留下；
-      结论给出的较弱的 concept 上的义务也算有规则，如 `ring u` 也原样留给阶段二，用 `cringI` 证它要隔一层 concept，留条件的话生效距离不是 0，于是原样留下（照代码推的，没有实测）。
+      结论给出的较弱的 concept 上的义务也算有规则，如 `ring u` 也原样留给阶段二，用 `cringI` 证它要隔一层 concept，留条件的话生效距离不是 0，于是原样留下（照设计推的）。
       `cringI` 不带 `!` 登记时照旧拆开。
+      这一条等那份记录实现之后才测得到：今天结论讲任意结构的规则登记不进去，`[concept_intro]` 报 `A concept_intro rule cannot have a conclusion about an arbitrary "cring" structure`（2026-12-09 实测）。
       **规则的某条前提是阶段一此刻正在构造的目标时，这条规则不算可用**【concept C 定，2026-12-02，方案评审指出的缺陷；concept A1 同意并给入口：这一处的读法归它，作者 2026-11-20 17:16 UTC 的授权见下】。
       正在构造的目标指顶上的目标，以及从它到这条子目标一路上构造的各个目标。它是搜索里"规则的某条前提就是目标自己时不用这条规则"推到构造的路径上，只比项，不搜索。
       入口是 `has_applicable_rule: Proof.context -> term list -> term -> bool`，中间的参数是正在构造的目标的列表（形状 concept A1 定，随它重写搜索时加）；
@@ -689,11 +690,14 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       - 一次填充是一个受限的单元；到达步数上限或失败的填充什么都不存，下一次访问重做（B 区文件 7.1；细节归类型层）。
     - 测试：两个兄弟 theory、两个处在不同阶段的并行证明，各自对同一实例 `simp` 同一 selector，都成功。
   - **用户没法点名用这些等式，只能写 `simp`**【作者 2026-11-17「接受用户没法点名用这些等式，只能写 simp」】。
-    - Sledgehammer 由一个 fact trigger 得到它们，名字表达式是 attribute `concept_selector`：`int.group[concept_selector group.inv]` 打印并重放出 `group.inv int.group = uminus`
+    - Sledgehammer 由一个 fact trigger 得到它们，名字表达式是 attribute `concept_selector`
       【作者 2026-11-17「赞同 `int.group[concept_selector monoid.mult]`」；他批的时候 `monoid.mult` 直接作用在群上，现在 selector 与 fact 的结构项差着 major 链的视图时怎样补，归 concept A1（A 区文件 3.5）】。
-      这条路依据的是 Sledgehammer 用 `Attrib.multi_thm` 解析名字表达式，是读源码的结论，没有实测。
+      trigger 现在印写项的形式：`[[concept_selector "group.inv int.group"]]`，读回的是 `group.inv int.group = uminus`
+      （concept A1 2026-11-21 16:25:51 UTC 报过；作者没有就它与 11-17 那种挂在 fact 上的写法的不同表态，concept A1 待报）。
+      实测（2026-12-09，`tests/Instance/Core_Test.thy`）：MePo 从 trigger 拿到的正是这个名字，`metis` 用它重放得出，不用它重放不出。
     - `concept_selector f` 作用在任何一条 concept fact `C t` 上：结构项 `t` 从它所作用的那条 fact 里读，带前提的实例的 iff 也算（它的左边是 `C t`）。
-      视图项不需要新语法，用视图的 concept fact，即已有名字的字段的规则 `C.q`：`ordered_group.ord[OF int.og, concept_selector order.le]`、`group_hom.G[OF h, concept_selector monoid.carrier]`。这些拼出的表达式能否原样重放，原型里验证。
+      视图项不需要新语法，用视图的 concept fact，即已有名字的字段的规则 `C.q`：`ordered_group.ord[OF int.og, concept_selector order.le]`、`group_hom.G[OF h, concept_selector monoid.carrier]`。
+      这样拼出的表达式能原样重放：`metis group.monoid[OF zg, concept_selector monoid.carrier]` 证得出 `monoid.carrier (group.monoid zg) = UNIV`（2026-12-09，同一测试文件）。
     - **第二种写法 `[[concept_selector "<项>"]]`：把项直接写进去**【已定，作者 2026-11-21 03:27 UTC 对 concept A1：「赞同新增"把项写进去"这种写法」；细节在 A 区文件 3.5，由 concept A1 维护】。
       它返回 selector Simpset 的 simproc 在这个项上给出的那条等式，连同它的 `concept _` 前提；simproc 什么都不给时报错。写法与 `[[concept_fact "P"]]` 同一种。
       它管没有现成 fact 可挂的等式：隔着视图读字段 `[[concept_selector "monoid.mult (group.monoid int.group)"]]`，实例的视图等于来源 `[[concept_selector "group.monoid int.group"]]`。
@@ -804,7 +808,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
         `名字: "t"` 带的条件推得出宿主（`(in group) part: group where subgroup: "group.sub \<S> H" if extra: "H ≠ {}"`：iff 的右边没有 `group G`，`group.part.ambient` 照旧在）；
         用户自己写了宿主的 fact（`(in group) own … if g: "group \<S>"`：表只有 `g`，`ambient` 与 `g` 两条 destruction lemma 都在）；条件都不是 concept fact 时表里有宿主（`group.sub`）；
         判为推得出时照样交宿主的那条蕴含（`at_sub: "'a pointed" where super = "\<S>" … if s: "group (group.sub \<S> H)"`）。块内与 `(in C)` 两种写法都测了。
-        还没有测的：声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`（实例上下文还没有做）。
+        声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`：2026-12-09 实测（`Core_Test_Reasoner.thy` 里带条件的 `(in monoid) mwp`），`rewrites` 补全的条目的前提正好是 `concept (monoid.mwp ?S)` 与那条规则的前提，没有宿主。
+        item rule 落地之后，这类实例的激活本身不往表里存条目（探针里带条件的 `(in group) gs` 在表里只有它自己的规则），看得到的只剩补全的条目。
   - 用户要引入 `D (C.x S a)` 时有三种写法：`proof concept_fact`；`C.x[xOF …]`（第 9 节）；`unfolding C.x`。
     `proof concept_fact` 用实例的 intro rule：规则里的 concept 前提全部由它闭合，不是 concept fact 的条件留成子目标。
     concept 前提指宿主前提（它在规则里时），以及用户写的条件里本身是 concept fact 的，如 `subgroup: "sub N"` 带的 `group (group.sub G N)`。
@@ -925,13 +930,14 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     `super` 排在别的直接给的值前面、纯 `super` 路径取最短的这两点是 concept A1 提的，它说已就此问作者；concept C 赞同并照此写，作者另有说法时照他的。
   - "相同"的含义：两个值都取类型检查之后的、在实例最终类型上的形式；只用 selector Simpset 化简，不用 theory 的 simpset，不用任何证明方法；
     上下文是类型层定义这个常量时的上下文，参数（含宿主）固定，什么都不假设。先比 aconv；不同就把两边各自化简、做 beta-eta 之后再比 aconv，类型也算在内。
-    值是带模式匹配的 λ 的字段（5.2），隔着两个结构读出来也要比成相同：selector simproc 平时不给这种字段原来的等式，这次比较里要用上（类型层的要求，要 concept A1 核对，没有实测）。
+    值是带模式匹配的 λ 的字段（5.2），隔着两个结构读出来也要比成相同：selector simproc 平时不给这种字段原来的等式，这次比较里要用上（类型层的要求）。
+    2026-12-09 实测成立：`super = pgc` 带来的 `mult` 与再写一次的同一个 λ 比成相同；写得不同时报值不一致（`tests/Instance/Core_Test_View_Source.thy` 末节）。
   - 相同：接受。计划许诺的等式这时都要证得出：本节的整体等式、5.6 与 3.6 的"视图等于来源"的等式；只靠展开定义证不到时，类型层用比较得到的那条定理。
   - 不同：报错。不把相等变成证明义务，也不警告了事。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 对 `{x. True}`，10.1 的例句就是这一对）。
     用户的出路：把值写成印出来的那个样子，或删掉多余的那条子句。
   - 时机：5.6"判断的先后"第 4 步里类型检查之后；family 之外同样跑这一步，只是没有沿用来的值。
   - 同一个比较函数另有两处用：family 里不定义常量的成员"写了的字段要与 `a.P` 的一致"；WHERE 计划第 3 节认来源时（`others` 至少补上一个字段时才认，见那里）。
-  - 例（都是照计划推的，没有实测）：
+  - 例（2026-12-09 实测，都照下面写的；测试在 `tests/Instance/Core_Test_View_Source.thy` 末节，`int`、`int.order` 等换了名字，`ring` 是 major parent 为乘法幺半群的 `ringm`）：
     - `int: ordered_group where carrier = "UNIV" … ord = int.order`：`carrier` 直接得到 `UNIV`，经 `ord` 的映射得到 `order.carrier int.order`，后者化简成 `UNIV`，接受。存下的是 `UNIV`。
     - `carrier = "UNIV" … ord.carrier = "UNIV"`：两条都直接给叶子 `carrier`，值相同，接受。写成 `ord.carrier = "{x. True}"` 就报值不一致。
     - `ord = int.order  ord.le = "(≤)"`：`le` 是 `ord` 自己存的叶子，两条都直接给它；`order.le int.order` 化简成 `(≤)`，接受。
@@ -1208,7 +1214,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     先绑自己的、后绑 `E` 必写的副本：`A.x.foo` 是自己的那条；副本叫 `A.x.E.foo`。
     先绑 `E` 可省的副本、后绑自己的：`A.x.foo` 是自己的那条（印出来带 theory 名，读回去仍是它）；副本印成 `A.x.E.foo`。
     名字有好几节的副本 `N.G.sub.G2.ic`：`N` 必写、其余各节可省时，`N.ic` 读得出；各节全可省（用 `Binding.qualified_name` 从全名重新拼）时只有 `ic` 读得出，`N.ic` 读不出。所以不能从全名重新拼。
-    两个互不导入的 theory 合并的那种情形没有测。
+    两个互不导入的 theory 合并（2026-12-09 实测，探针 `concept_C_core/probe_unmeasured_2026-12-09/` 的 `Probe_M*`，不提交）：一个绑副本 `zgm.foo`、一个在 `context zgm` 里证同名的 lemma，
+    合并的 theory 里 `zgm.foo` 指 imports 里写在后面的那个 theory 的那条；两条都还叫得出：副本是 `zgm.group.foo` 或带 theory 名的 `Probe_M1.zgm.foo`，lemma 是 `Probe_M2.zgm.foo`。
 - 体内其余声明照旧以 concept 名作前缀（作者原案 `A.name`）：体内 definition `monoid.double`。
 - 实例上的派生结构不生成常量：`int.ring.add` 是项 `ring.add int.ring`，`int.group.sub H` 是 dot 形式、解析成 `group.sub int.group H`。
 - 作者知道并接受的小不对称：体内 D 自己的 fact 叫 `C.x`，祖先节点上的由 `concept_fact` 推、不绑名。

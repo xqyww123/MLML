@@ -9,7 +9,8 @@
 - 本文件只写现行的规则；怎样走到这里的经过在讨论记录 `ai-artifacts/concept_unary_C_probes/ancestor_constants_discussion_2026-11-21.md`，
   2026-12-02 照类型设计重写之前的全文在同一目录的 `CONCEPT_INSTANCE_WHERE_PLAN_before_no_extension_2026-12-02.md`（都不提交）。
 - 这里的写法都实现了：`super = t`、`others = t`、`= t`、`名字: "t"` 都有测试（`contrib/concept/tests/Instance/`）。
-  第 2 节第 8、9 项（`others` 写在路径里、`others` 作字段名）还没有测试。
+  第 2 节第 8、9 项的测试在 `Core_Test2.thy` 的 complaints 一节（2026-12-09）：路径里的 `others`（`part.others = zint`）与 header 里的 `others` 报类型层那一句
+  `The component part: "int monoid" of concept "holder" has no component named "others"⌂`；`others` 作字段名报 `Illegal component name "others" in concept "fo": this name is reserved`。
 
 ## 1. 起因
 
