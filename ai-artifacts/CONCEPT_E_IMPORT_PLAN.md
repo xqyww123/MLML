@@ -1226,8 +1226,8 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   方向【concept A1 2026-12-05 提的；细节等 E 区第一版之后两边再定】：一个入口 `Concept_Type.with_pattern_values: string list -> Proof.context -> Proof.context`，参数是要标记的 case 算子（每个类型实例一个）；
   它在导入那一遍的上下文上同时打开这种值、放下标记，selector simproc 改写开始时读标记。两样只能一起设，用户的 simp 不经这个入口。
 - xOF 在 Pure 里的两个钩子 `Concept.Fill_Premise` 与 `Concept.Copy_Rule`，形状 2026-12-09 定（5.3"这套做法是一个函数"里"xOF 怎样分两步填"）。
-  concept A1 已写在 concept 的私有树里，没有提交；它通知 Minilang Upgrading、改公共文件。E 区第一版不等这一条（`r[of_concept "P"]` 不经 xOF）。
-  E 区的部分（导出 `copy_at`、查登记表的那道判断、hyps 与 `consumes` 两处）已提交，`contrib/concept` `80b0a47`（测试在 `Import_Test.thy` 的 "copy_at" 一节；原型上去掉任一处，对应的检查就失败）；concept A1 的 xOF 提交排在它之后。
+  已提交（2026-12-09）：Pure 的钩子在 isabelle-patched `857088e`，xOF 与 `Copy_Rule` 的登记（`concept_import.ML` 末尾，concept E 过目）在 `contrib/concept` `eec2535`，都是 concept A1 的；它通知 Minilang Upgrading、改公共文件。
+  E 区的部分（导出 `copy_at`、查登记表的那道判断、hyps 与 `consumes` 两处）在 `contrib/concept` `80b0a47`（测试在 `Import_Test.thy` 的 "copy_at" 一节；原型上去掉任一处，对应的检查就失败）。
 - 讨论小组的材料在 `concept_E_probes/design_teams_2026-11-22/`（`Q1` 至 `Q10`）与 `concept_E_probes/import_at_extraction_2026-12-02/`。
 
 **第一版不做的，与它要等的**【concept E 定，2026-12-05 方案评审的修正】
