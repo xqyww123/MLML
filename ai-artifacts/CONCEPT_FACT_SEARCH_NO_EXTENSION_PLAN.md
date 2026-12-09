@@ -733,9 +733,30 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
    - `concept_search.ML`：`rewriting_tac` 改调 `Concept_Type.FOCUS_PREMS`。
    - concept B1 的 `concept_fact.ML` 三处，它都同意：`unconditional_tac` 改调 `Concept_Type.FOCUS_PREMS`；`subgoal_context` 设 `bound_focus`；`lift_to_subgoal` 按 binder 的原名绑定（`Thm.forall_intr_name`）。
      第三处是它的回归查出的：attribute 交回的定理里 binder 取自自由变量的名字，计数器起名后显示成 `:000`；今天的代码在证明里也有同类毛病（交回 `⋀Ha__. …`），这一行一并修好。
-   - 测试，各有变异：`Fixed_Names_Test` 在 `contrib/concept/tests/Search`（`6d8054d`）；`Names_Test`（`concept_A_prototype/cache_merge/names_test/`）还在 `ai-artifacts`，要搬进同一个目录。
+   - 测试，各有变异：`Fixed_Names_Test` 在 `contrib/concept/tests/Search`（`6d8054d`）；`Names_Test` 也在那里（随 `41d86db`）。
    - 回归：缓存的整个 session、`contrib/concept/tests` 的三个 session 通过，import 测试写出的文件与改动前相同。
      concept B1 在最后一版上的整套回归通过：只有 `Concept_Inst_Fork` 失败，与 `38c1763` 上一样，是第 8 项末那处 trace 的毛病；输出与 `38c1763` 只差变量编号与时间；binder 在各例里都是用户写的名字。
+10. 消条件没给定理的结果，在一次搜索之内换了情形也再用（L1）。
+   - 规则：一次运行没给定理，而它里面没有起搜索的，它的结果在这次搜索里这个子目标再出现的地方都取用；起了搜索的，照旧只在同一个情形下取用。
+     理由：一次消条件只经里层搜索的入口读它的情形（`Around`）；不起搜索就不读情形，也不数目标。
+     `Reached Steps` 只出在带自己步数上限的消条件里，它只在自己的计数器上数，所以同样处处成立。
+   - 定的：作者 2026-12-08 11:23:15 UTC 把"试条件的结果怎样再用"交 concept B2 裁定，B2 同日定"做，在今天的代码上单独一次提交，归 concept A1"
+     （`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 开头"试条件的结果怎样再用，定了"）。
+     作者签的：带状态的规则（"只用一次"的 simproc）与求解器的时限之下，没给定理的结果在一次搜索里一直沿用，结果可以与今天不同；写明，不改代码（11:55:55「接受」）。
+   - 做法：`Concept_Type.searches_started` 跑一个函数，交回它的结果与"里面有没有起搜索"；`noting_searches` 是它在上下文上的那一种，handler 照旧调。
+     `memo` 的 `Open` 记 `at: … option`：起了搜索的记情形，没起的记 `NONE`。
+     `close_subgoal` 分成只读的一半 `memo_at`（这个子目标的记录在这个情形成立时交回它）与真去跑的一半；"只搜一次"里匹配时查备忘，用的就是 `memo_at`。
+     情形到 `at` 的换算只有 `at_of` 一处，写记录的与读记录的共用。
+   - 工作副本 `concept_A_prototype/l1_work`（`8f74f86` 加这次改动）：五个测试 session 都过；`Closing_Test` 与 `Wrapper_Gate_Test` 的运行次数随之改少。
+     探针（`wg_probe_head`/`wg_probe_l1`）记下每次运行的子目标：少掉的正是一个子目标在搜索里的第二次运行（在那一步跑过，给用户读条件时又跑）；别的输出都没变。
+   - 三个故意改坏的版本都被有名字的测试抓到：一律沿用（`Closing_Level_Test` 的 D-d）；进门就被深度上限挡回的搜索不记（`Closing_Level_Test` 的备忘一例）；
+     缓存给出的搜索不记（`Search_Cache_Nested_Test` 第 6 例、`Search_Cache_Depth_Test` 第 8 例；同一改法放在没有 L1 的代码上什么也抓不到，所以抓的是 L1）。
+   - 短评审（两个 Opus 读者，`ai-artifacts/concept_l1_review_2026-12-08/`，不提交）：没有错，论证对照代码成立；意见都是措辞与写法，照改了（作者交 concept A1 自决）。
+     其中一条：`Goal_Bound_Test` 里"读条件时消条件再跑一次、碰到用完的计数器再抛 STOP"那一例，现在沿用那一步的结果，不再跑；结果照旧是截断（从计数器读）。
+     于是没有测试再走"吞掉的 STOP 之后，一次消条件的运行又抛 STOP"这条路；这条路还在，接受不另加测试。
+   - 已提交 `contrib/concept` `41d86db`（作者 2026-12-08「批准，提交吧」；连同搬进 `tests/Search` 的 `Names_Test`），同日推送到 origin。
+     提交的那棵树上五个测试 session 都过（`l1_commit_verify.log`）。
+     缓存计划 4.12 与 4.2 末、条件计划第 2 节记录规则那一条，要随之改；事实与文字已交缓存会话与 concept B2。
 
 **评审过的**：第 4 节整节（设计 2.3 的要求）、5.2 的算法读法、5.5，2026-12-02 评审，照裁定改过，改过的文字复看过一次。
 其中 4.5 评审定的是"照常展开"，作者同日改定为按形式认（4.5）；4.5 现在的文字是照他的决定写的，没有再经评审。
