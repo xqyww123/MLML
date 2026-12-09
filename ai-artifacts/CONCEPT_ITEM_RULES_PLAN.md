@@ -73,9 +73,11 @@
 - **陈述**：列表导出的那一条的定理，如 `twin ?S ⟹ comm_group (twin.a ?S)`。
 - **名字**：系统生成的 concept intro rule 都要有名字【作者 2026-12-09 02:20:41 UTC 在会话 concept C 里：「所有系统生成的 concept intro rules 必须有 name binding」；
   它取代 2026-12-02 03:30:19 UTC 的「不需要」；怎样取名他 02:54:45 UTC 交给 Fable agent 定（「这个交给 a Fable agent 去决策，之后不用知会我」）；concept B2 核过那个会话的转录】。
-  定下的【`ai-artifacts/concept_C_core/naming_system_rules_2026-12-09/item_rules_decision.md`，不提交】：
+  作者自己另定的两件【会话 concept C 的转录，concept B2 核过】：条目不存名字（2026-11-26 定，2026-12-09 02:24:18 UTC 答"派生的条目是否要记住来源的名字"：「不必要」）；
+  补强出来的不起名字（02:22:13 UTC「好」）。
+  Fable agent 定下的【`ai-artifacts/concept_C_core/naming_system_rules_2026-12-09/item_rules_decision.md`，不提交】：
   - 与 header 假设存下的 fact `C.a`（或 `C.a(i)`，照它的 attribute 之后）陈述相同的 item rule（`rule_prop` 相等，aconv）用那个名字。
-  - 其余的合成一条 fact `C.item_rules`，照激活列表的次序（`C.item_rules(1)`、…）；没有其余的就不绑。不带 attribute，登记不变，条目不存名字，补强出来的不起名字；
+  - 其余的合成一条 fact `C.item_rules`，照激活列表的次序（`C.item_rules(1)`、…）；没有其余的就不绑。不带 attribute，登记不变；
     不经 block 的 notes 绑，导入的钩子不复制它。`context C` 里 `item_rules` 读作 `C.item_rules`。
   - 例：`twin` 的 header 假设是 `ta`、`tb` 时什么都不绑；是 `ab: "comm_group a ∧ comm_group b"` 时 `twin.item_rules(1)` 是 `twin ?S ⟹ comm_group (twin.a ?S)`、`(2)` 是 `b` 的那一条。
   - 每个 concept 里 `item_rules` 都是保留的名字，不论这条 fact 在不在（文案在第 11 节）。
@@ -332,7 +334,8 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
 
 ## 11. 用户看得到的变化
 
-文字：只有保留名字 `item_rules` 的三句，都是已批的句子填进这个名字（第 3 节"名字"一条；出处同那一条）：
+文字：只有保留名字 `item_rules` 的三句（第 3 节"名字"一条）。前两句是已批的句子填进这个名字；第三句另把名词换成 "a theorem"，是新填的，
+Fable agent 受作者 2026-12-09 02:54:45 UTC 的委托定（与 `CONCEPT_A_DECLARATION_PLAN.md` 那一处的说法相同）：
 - header 假设：`The name "item_rules" is reserved and cannot be used as the name of an assumption`
 - 类型是 concept 的 component：`You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
 - concept 里的 block lemma 或实例：`The name "item_rules" is reserved and cannot be used as the name of a theorem`
@@ -557,7 +560,7 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
      不留条件的目标生效距离仍是 0，多 1 至 3 个目标。量过的材料显不出下面任何一条。真的差别五处：
      - `concept_instance` 第一阶段：关于实例项的义务原样留下而不拆。item rule 挂在实例常量的键上，`ufield ?S ⟹ comm_group (units (ring.monoid ?S))`
        对每个环 `R` 的 `units (ring.monoid R)` 都对得上，前提 `ufield R` 多半不成立；第二阶段证不出，用户拿到原样的 concept 目标而不是公理。
-       字面上在第 7 项他批的范围里，但比他批的时候看的例子（`comm_group (twin.a w)`）宽得多；要报他（第 7 项）。
+       字面上在第 7 项他批的范围里，但比他批的时候看的例子（`comm_group (twin.a w)`）宽得多；第 7 项照原来的设计定了（作者 2026-12-09 02:16:55 UTC）。
      - 给目标的 schematic variables 找值：测量的拷贝里丢了（两种做法都没做进去）；第 6 节的两种做法都补得上，base 事实除外（第 6 节已写）。
        第 13 节测试第 6 条加一例提实例常量的条（`assumes "ufield R" shows "group (units ?M)"`）。
        这一例跑过了【concept B1 2026-12-07，`port/items_probes`】：没有 item rule 时找到 `?M := ring.monoid R`；拷贝 N（两种做法都没做）找不到；
