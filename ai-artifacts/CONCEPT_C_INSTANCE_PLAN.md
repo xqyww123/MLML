@@ -275,15 +275,17 @@ end
   - 对每条 concept 子目标 `P obj`，看 `obj` 是什么：
     - `obj` 是本次实例 `X` 外面套着一串视图（major 链的视图在内）：改写之后仍是这个形式就再对它作用 `P` 的 construction rule；变成了别的结构项，照下一种处理。
     - 其他 `obj`：按搜索计划有可用的规则就留给阶段二，没有就构造（搜索的入口 `Concept_Search.has_applicable_rule`：照写出来的样子对得上，或化成 selector-normalized form 之后对得上，`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 9 节）。
-      intro table 旁边那份记录里的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3）只有用 `[concept_intro!]` 登记的才算可用的规则，
-      还要通过搜索对它的检查：那份计划 3.2 的那种，前提的 concept 在 `obj` 上到得了；3.3 的那种，各部分是手上的 fact
-      【作者 2026-12-06 13:34:09 UTC「都接受」（记录里的引理照"有规则可用就不拆"算）；2026-12-07 04:45:34 UTC「好的，赞同只考虑带 ! 的」（3.3 的那种只认带 `!` 的）；
-      04:47:28 UTC「按你建议来」（3.2 的那种也只认带 `!` 的）】。
+      intro table 旁边那份记录里的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3，两种一样）只有用 `[concept_intro!]` 登记的才算可用的规则：
+      `match_rule` 对得上、它的 concept 前提没有一条是正在构造的目标（下面一条），不做别的检查
+      【作者 2026-12-06 13:34:09 UTC「都接受」（记录里的引理照"有规则可用就不拆"算）；2026-12-07 04:45:34 UTC「好的，赞同只考虑带 ! 的」、04:47:28 UTC「按你建议来」（两种都只认带 `!` 的）；
+      别的检查不做，是 Fable agent 受托定的（那份计划 3.2、第 7 节第 22 项；作者 2026-12-09 02:44:10 UTC 交托：「这些问题全部交给一个或多个 Fable agent 去决策。不需要再知会我」）】。
       理由：义务原样留下时，用户拿到的是引理的条件，不是定义的公理；`!` 是用户声明这条规则等价，它留下的条件对他的结构一定成立。
       结论以常量开头的规则不受这一条影响，标没标 `!` 都照旧算。
       例：`fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R` 不是等价的，不带 `!` 登记，另一个结构上的义务 `field u` 照旧拆开。
-      `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G` 带 `!` 登记时，`u` 上到得了 `group` 的义务 `comm_group u` 原样留给阶段二。
-      `declare cringI [concept_intro!]` 之后，两个部分是手上的 fact 的义务 `cring u` 原样留给阶段二，用户拿到 `cringI` 的那一条左分配律；`cringI` 不带 `!` 登记时照旧拆开。
+      `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G` 带 `!` 登记时，另一个结构上的每条义务 `comm_group u` 都原样留给阶段二。
+      `declare cringI [concept_intro!]` 之后，义务 `cring u` 原样留给阶段二：阶段二在生效距离 0 上证得出它的两个部分时，用户拿到 `cringI` 的那一条左分配律，证不出时 `cring u` 原样留下；
+      结论给出的较弱的 concept 上的义务也算有规则，如 `ring u` 也原样留给阶段二，用 `cringI` 证它要隔一层 concept，留条件的话生效距离不是 0，于是原样留下（照代码推的，没有实测）。
+      `cringI` 不带 `!` 登记时照旧拆开。
       **规则的某条前提是阶段一此刻正在构造的目标时，这条规则不算可用**【concept C 定，2026-12-02，方案评审指出的缺陷；concept A1 同意并给入口：这一处的读法归它，作者 2026-11-20 17:16 UTC 的授权见下】。
       正在构造的目标指顶上的目标，以及从它到这条子目标一路上构造的各个目标。它是搜索里"规则的某条前提就是目标自己时不用这条规则"推到构造的路径上，只比项，不搜索。
       入口是 `has_applicable_rule: Proof.context -> term list -> term -> bool`，中间的参数是正在构造的目标的列表（形状 concept A1 定，随它重写搜索时加）；
@@ -299,10 +301,13 @@ end
       它对得上 `cring ?S ⟹ comm_monoid (ring.monoid ?S)`，而这条规则的前提正是顶上的目标，不算；没有别的规则，构造，用户拿到交换律。不加这一条的话它被留给阶段二、失败，用户拿到的是这条 concept 目标。
       它只挡这一种：前提不在构造的路径上而证不出的规则照样算可用，子目标照旧留给阶段二、失败、原样留给用户（第 5 步，作者 2026-11-20 03:53 UTC 定的行为）。
       例：`ring` 的另一个 refinement 也假设了 `comm_monoid \<S>` 时，intro table 里另有一条对得上的规则；同类型来源上的 `D s` 有对得上的规则而证不出时也是这样。
-      要一条都不漏，判据得是"搜索证得出"，那是下面"否决的"里的"先试 `concept_fact` 再构造"。
+      这是作者定的设计，不另加机制：有可用的规则就交 `concept_fact`，它证不出就把子目标留给用户
+      【作者 2026-11-13 01:09:28 UTC「…而一旦有至少一个 intro rule 了，就会去作用 concept_fact. The concept_fact 又会在有多个不可比较的 intro rules 放弃，留给 the goal 给用户。」；
+      00:43:07 UTC「若有失败的，则把 the subgoal 留在那里」；2026-12-09 作者重申，不再讨论：「这个是我们最初定下来的东西，你为什么又要拿出来讨论？」】。
       "有可用的规则"的读法是 concept A1 定的【作者 2026-11-20 17:16 UTC 对它：「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
       例：义务里出现 `comm_group int_add.group`，family 里有 `int_add.ocg`；`int_add.ocg` 声明时的激活存下了 `comm_group int_add.group`（类型设计 5.13），判为有规则，留给阶段二证掉，不对 `int_add.group` 重新构造。
-      这个例子靠的是"激活时存下 selector-normalized form 被挪到来源上的 fact"；激活列表里不带标记的条改为 item rule（11.2"5.1 第 7 步"一条）落地之后，这个例子随之核对。
+      item rule 落地之后（contrib/concept 2131ab4）照旧成立（2026-12-09 探针，`concept_C_core/probe_dist0/`，不提交）：`comm_group int_add.group` 有可用的规则，生效距离 0 的 `concept_fact` 证得出，
+      `zadd: comm_group where super = int_add.group` 什么都不留。
     - 这样递归到根，根上剩下的是关于 `concept` 的一项。
   - **取自来源的那一部分，怎样不必重证公理**【concept C 定；作者 2026-11-22 10:43 UTC：「这里我交给你去自主设计了」】。
     新实例的某个节点整个取自一个已有的项时，这个项叫那个节点的来源（类型设计第 0 节）；哪些写法给出来源、给出的是哪个项，见 WHERE 计划第 3 节第 2 项"来源"。
@@ -369,8 +374,12 @@ end
     `rs2` 是 family `sub` 那一种（成员带参数与条件，定义自己的常量，来源是所接的成员）；`csub` 的项是体内实例 `rgm.opp \<S>`，它带一条只有 `r` 给得出的条件。
     挡住规则的正在构造的目标：`ic`、`rs`、`csub` 是顶上的目标，`rs2` 是来源上的那句 `D s`（它没有规则）；`ic`、`rs`、`rs2` 先断言那条规则在、只被这个目标挡住。它们放在 `cgrp2` 之前，因为另一个 concept 也假设了同一件事时那条规则算可用，义务原样留下（上面 `zcg2` 那一条）。
 - **第 5 步：阶段二，对每个剩下的 concept 子目标分别调 `concept_fact`**【作者 2026-11-20 03:53 UTC 在 concept A1 的会话里：「阶段二对每个残余的 concept subgoal 分别调用 concept_fact，如果某个 subgoal 失败，就把它留在那里不动。」】。
+  - **搜索只取生效距离 0 的方案**【作者 2026-12-09 02:23:11 UTC：「然后 concept_instance 这里，首先作用 construction rule，然后对于 concept subgoals 去作用 the concept fact engine with 生效距离 0，就是我们给用户的自动展开，只作用安全的推理规则」】。
+    生效距离只数留下条件的那几步，所以留下的条件只来自 leap 为 0 的规则：系统标安全的，与 `[concept_intro!]` 登记的、concept 距离为 0 的；不安全的规则只在它不留条件时用得上。
+    只有生效距离大于 0 的方案的子目标原样留下。例（`Core_Test_Reasoner.thy` 的 `zcd`、`zcd2`）：部分上只有一条不安全、带条件 `dcu` 的规则时，`comm_monoid (group.monoid zd)` 原样留下；
+    规则带 `!` 时留下它的条件 `dcs`。阶段一问"有没有可用的规则"不看安全与距离，所以前一种子目标交到阶段二、原样留下（第 4 步"其他 `obj`"）。
   - `concept_fact` 要么把这个子目标的 concept 前提全部闭合，要么失败，没有部分进展；失败的子目标原样留下。
-  - 成功时留下的是所用规则的条件里 `concept_fact` 自己消不掉的那些。
+  - 成功时留下的是所用规则的条件里 `concept_fact` 自己消不掉的那些（只来自 leap 为 0 的规则，见上一条）。
     `concept_fact` 走一步时先试着用用户的 simplifier 把这一步的条件证掉，手上的 fact 在那一刻当作已知事实；证掉的不再算条件
     （B 区的设计，`CONCEPT_FACT_CONDITION_PLAN.md` 第 1 节与第 5 节；阶段二用的就是 proof method 的那个调用点，步数上限是配置项，默认 400）。
     所以用户拿到哪几条条件，随这一处的 simpset 与上下文里的 fact 而定。
@@ -386,7 +395,8 @@ end
     选项、默认值与文案在 `CONCEPT_FACT_CACHE_PLAN.md` 9.8，以那里为准】。
     做法：B 区的 tactic 函数带一个参数管这件事，命令调它时始终开着（传 `warn_goal_limit = true`）。它的类型是
     `Concept_Fact.concept_fact_tac : {instantiate: bool, conditions: bool, max_distance: int option, warn_goal_limit: bool} -> Proof.context -> int -> tactic`（`max_distance = NONE` 是不限最大生效距离）；用户的 `by concept_fact` 也始终开着，simp 里的调用与 trigger 关着。
-    阶段二传 `instantiate = false`（义务的子目标里没有 schematic 变量）、`conditions = true`（证不掉的条件留作子目标，即上面"成功时留下的"）【concept C 作为调用方定；两个字段是 concept B1 2026-12-03 照作者对"实例化目标里的 schematic 变量"的设计加的】。
+    阶段二传 `instantiate = false`（义务的子目标里没有 schematic 变量）、`conditions = true`（证不掉的条件留作子目标，即上面"成功时留下的"）【concept C 作为调用方定；两个字段是 concept B1 2026-12-03 照作者对"实例化目标里的 schematic 变量"的设计加的】、
+    `max_distance = SOME 0`（上面"只取生效距离 0 的方案"）。
     出的是那里已批的两句（`gave up after searching ‹n› goals (increase it by …)` 与 `stopped collecting alternative solutions after searching ‹n› goals, so the proof obligations it outputs may not be the weakest …`），由 B 区的函数出，命令不另拟文案。
     selector Simpset 的一次调用到达步数上限（第 4 步）照旧不出声；拆假设撞上 `concept_extraction_limit` 时的那一行见第 3 步。
 - **第 6 步：把剩下的子目标作为一个目标交给用户。**
@@ -1770,11 +1780,9 @@ instance group.sub
 - 5.1 第 7 步"激活"一条里存什么、导出什么：作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定了，激活列表里不带标记的条在声明 concept 时登记成倒着用的规则（item rule），不在每次激活时存下；
   做法在 concept B2 的 `CONCEPT_ITEM_RULES_PLAN.md`，代码归 concept B1。命令照旧只调 `add_instance_entries`，命令的代码不变。
   item rule 用得上的义务在第一阶段原样留给第二阶段（那份计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
-  它落地之后要重核的两处都在 5.1 第 4 步：`comm_group int_add.group` 由 `int_add.ocg` 的激活存下的那个例子；
-  同类型来源上的 `D s` 有规则，而视图等式把跨视图的子目标化到了比 `s` 更深的来源上，这时只有激活存下的条目关得掉它。
-  后一处的两个例子（`zadd` 而 family 里 `int_add.monoid` 与 `int_add.comm_group` 都有；别名的别名 `zadd2: comm_group where super = zadd`）里，`D s` 已经证得出
-  （`comm_group int_add.group` 是成员的 fact，`comm_group zadd` 是 `zadd` 的 fact），顶上的目标由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不再靠激活存下的条目（照代码推的，没有实测）。
-  `D s` 证不出而子目标化到更深的来源上的情形，激活不再存这种条目的话，要考虑把一路上每个同类型来源的那句 `D` 都放进正在构造的目标的列表，让这条子目标被构造，而不是原样留成一条 concept 目标。
+  item rule 已落地（contrib/concept 2131ab4）。5.1 第 4 步里要重核的几个例子 2026-12-09 用探针核过（`concept_C_core/probe_dist0/`，不提交），都照那里写的：
+  `int_add.ocg` 之后 `comm_group int_add.group` 有可用的规则、由 `concept_fact` 证出；family 里有 `int_b.monoid` 与 `int_b.comm_group` 时 `zb: comm_group where super = int_b.group` 与别名的别名 `zb2: comm_group where super = zb` 什么都不留。
+  `D s` 证不出而子目标化到更深的来源上的情形不另加机制：子目标有可用的规则就交阶段二，证不出原样留下（5.1 第 4 步"其他 `obj`"，作者 2026-12-09 重申）。
 - 10.1"不再列的一个变体"是 concept C 定的，拿掉的是作者批过的一句，2026-12-02 已报他；他另有说法时照他的。
 
 ### 11.5 已了结、留一句备查的
