@@ -259,7 +259,7 @@
   - `locale.ML`、`expression.ML` 一行不改（:279、:283）。
   - Pure 里的钩子用通用的 `Hooks` functor（`src/Pure/hooks.ML`）：作者 2026-11-16「如果你要在 Pure 里做 Hook 你就要做得通用」（:409-413）。
   - 不改任何 `.thy` 文件，Pure 与 HOL 的 stock theory 都算；Pure 的新代码作为新文件从 `ROOT.ML` 加载。目的是不改语义库的 theory key（:423-426）。
-- 原型与测试里不启用 dot syntax：结构与字段写成普通常量，如 `group.sub G H`、`carrier.carrier K`、`more = "group.more \<S>"`。
+- 原型与测试里不启用 dot syntax：结构与字段写成普通常量，如 `group.sub G H`、`carrier_struct.carrier K`、`more = "group.more \<S>"`。
   块里说块自己的结构照常裸写（`carrier`、`sub H`）。作者 2026-11-22 07:50「确认不启用」（公共文件 :87-89）。
 - 跨区登记：同一个 record 类型上，一个符号或短名只能指一个项，声明时看得见的冲突报错；影响 A、C、D 区。
   作者 2026-11-27 08:33 前在 concept D 的会话里「确认采纳"同一个 record 类型上，符号与短名必须一致"」；别的会话照例应向作者核实（公共文件 :471-477）。
@@ -328,7 +328,10 @@
   - 样子（`contrib/concept` `7328b05`，照 light_locale）：`tests/ROOT` 里每区一个 session，各在自己的目录里；`contrib/concept/ROOT` 不提它们，所以装了 concept 的用户看不到这些 session。
   - 开发者登记一次：`isabelle components -u contrib/concept/tests`（有 ROOT 的目录就是合格的组件目录，`components.scala:251`），之后不用每次加 `-d contrib/concept/tests`。
   - 测试把检查结果写进 theory 旁边的 `NAME.out`，`tests/.gitignore` 不收它们。
-  - 已提交的：E 区的 `tests/Import/`（session `Concept_Import_Test`，`7328b05`）、C 区的 `tests/Instance/`（session `Concept_Instance_Test`，`7ac9f9f`）、A 区的 `tests/Search/`（session `Concept_Search_Test`，`6d8054d`）与 `tests/Declaration/`（session `Concept_Declaration_Test`，`8f74f86`；A 区分两个 session，作者 2026-12-08 同意）；别的区的测试还在 `ai-artifacts`，由各区照这一条搬进来，新文件照旧逐个报作者批。
+  - 已提交的：E 区的 `tests/Import/`（session `Concept_Import_Test`，`7328b05`）、C 区的 `tests/Instance/`（session `Concept_Instance_Test`，`7ac9f9f`）、A 区的 `tests/Search/`（session `Concept_Search_Test`，`6d8054d`）与 `tests/Declaration/`（session `Concept_Declaration_Test`，`8f74f86`；A 区分两个 session，作者 2026-12-08 同意）、
+    A 区 xOF 的 `tests/Rule_Attributes/`（session `Concept_Rule_Attributes_Test`，`eec2535`）、
+    B 区的 `tests/Reasoner/`（session `Concept_Reasoner_Test`，`0853c4d`）、`tests/Item_Rules/` 与 `tests/Item_Values/`（sessions `Concept_Item_Rules_Test`、`Concept_Item_Values_Test`，`753664f`）、
+    块里声明的类型的短名的 `tests/Type_Notation/`（session `Concept_Type_Notation_Test`，`f6ac124`）；到 2026-12-09 共九个 session。别的区的测试还在 `ai-artifacts`，由各区照这一条搬进来，新文件照旧逐个报作者批。
 - 负例的文案逐字比对（`CONCEPT_OWN_TYPE_PLAN.md` :1860）。
 - 两个 theory 的证明会并行跑，测试之间不要共用全局计数器（`CONCEPT_A_IMPLEMENTATION_KICKOFF.md` :3960）。
 - 变异检查的计数：一个变异只有装得上（正常构建下包自己的证明仍通过）、而某条有名字的测试失败时，才算抓到。
@@ -345,7 +348,9 @@
 
 ## 8. 取消 record extension 之后会变的规则
 
-- 状态：方向与 `CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节是作者定的；第 2 节的设计里，类型层、reasoner、搜索与 `concept_instance` 命令已实现、2026-12-04 合入 `contrib/concept`，E 区的导入第一版 2026-12-07 合入（`7328b05`）；之后的提交与还没有合入的（D 区读取的那一步、不带标记的条登记成倒着用的规则）见该文件第 6 节第 1 条。
+- 状态：方向与 `CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节是作者定的；第 2 节的设计里，类型层、reasoner、搜索与 `concept_instance` 命令已实现、2026-12-04 合入 `contrib/concept`，E 区的导入第一版 2026-12-07 合入（`7328b05`），item rule 2026-12-09 合入（`2131ab4`、`69a99c5`）；
+  D 区读取的那一步在原型文件 `concept_notation.ML` 里提交了（`e73dc90`），还没有被 session `Concept` 加载；之后的提交见该文件第 6 节第 1 条。
+  2026-12-09 起 `where` 左边用 major 链上 concept 的名字、`super` 取消，另有命名规则 R1 至 R5 与 `concept (no_type_reuse)`（该文件 1.22；专题计划 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`，concept E 维护）；代码还没有照它改。
   那份文件 2026-12-02 经方案评审通过（六轮评审、两次只读的复核，见它的文件头）；它作为整体通不通过由方案评审定【作者 2026-12-01 13:34:31 UTC「不是我来批准而是方案评审」】。
   作者 2026-11-29 16:59:53「我现在倾向于除了 concept 全部取消 extension」，17:06:18「确认方向与第三节」（该文件 1.1）。
 - 它通过之后，各计划文件由它的维护会话照它的第 7 节改，改之前各自报作者；代码照第 7 节的次序改，类型层的重写由 concept A1 写（作者 2026-12-02 07:02:36 UTC 对 concept A1「类型层由谁你来写」；该文件的文件头与第 7 节）。

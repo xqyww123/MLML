@@ -13,8 +13,8 @@
     例外是 Isabelle 的默认结构：已有库里被顶替的 indexed 常量作用在它上面作候选，排在 concept 的来源之后（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 第 1 节、3.4）。
   - **同一个类型上，一个符号或短名只有一个意思**【作者 2026-11-27「确认采纳"同一个 record 类型上，符号与短名必须一致"」；标记计划第 6 节】。
   - **没有 record extension**（设计 `CONCEPT_NO_EXTENSION_PLAN.md`，下文叫**类型设计**；2026-12-02 经方案评审通过）：
-    每个存字段的 concept 有自己的 type constructor，没有 `_scheme`、没有 more 槽、没有截断；
-    major parent 是一个视图，常量用 parent 的名字（`group.monoid :: 'a group ⇒ 'a monoid`）；不加字段的 refinement 与它的 major parent 共用类型。
+    每个拥有类型的 concept 有自己的 type constructor，没有 `_scheme`、没有 more 槽、没有截断；
+    major parent 是一个视图，常量用 parent 的名字（`group.monoid :: 'a group ⇒ 'a monoid`）；refinement 与它的 major parent 共用类型（6.2"用词"）。
 - 2026-12-03 全文改写。改写之前的全文留在 `concept_D_notation_plan_before_rewrite_2026-12-03.md`（不提交），讨论的经过、被否的做法、评审的过程都在那里与各小组的报告里，本文件不记。
   改写时节号与规则的编号（R1、E2、P1.1、H1.2、(9) 等）不变，因为别的文件引着它们；作废的节与规则留一行指路，编号不复用。
 - 每一条后面的方括号说明它的来历：
@@ -272,10 +272,11 @@ concept_instance (in group) sub: group … for H :: "'a set"            （group
 体内的 `notation` 可以给一个复合的项符号【作者 2026-11-15，`CONCEPT_A_DECLARATION_PLAN.md` 里"`notation t`"一条】；点号的设计里那一行写 `notation add.mult (infixl "+" 65)`。
 群的乘法是 `monoid.mult (group.monoid G)`；`monoid.mult G`（`G :: 'a group`）是类型错误，读入时由自动插入视图的那一步补上（标记计划 12.1）。
 
-用词（都是各计划已有的说法，照类型设计重述）：
-- **一个 concept 的类型**：它存字段时是它自己的 type constructor；否则是它的 major parent 的类型，它的类型名是那个类型的缩写。
-- **拥有一个类型的 concept**：存字段、有那个 type constructor 的 concept。**这个类型上的 concept**：它的拥有者，加上以它为类型的、没有新叶子的 concept（`natm = "nat monoid" + assumes …` 在 `nat monoid` 上，那是 `'a monoid` 的实例）。
-- **没有新叶子的 concept**（类型设计叫 refinement）：不存新叶子、与它的 major parent 共用类型的 concept。
+用词（都是各计划已有的说法，照类型设计重述；拥有类型与否照 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 5 节）：
+- **一个 concept 的类型**：它拥有类型时是它自己的 type constructor；否则是它的 major parent 的类型，它的类型名是那个类型的缩写。
+- **拥有一个类型的 concept**：有那个 type constructor 的 concept，即存新叶子的、没有 major parent 的，以及有 major parent、不存新叶子而写了 `(no_type_reuse)` 的。
+  **这个类型上的 concept**：它的拥有者，加上以它为类型的 refinement（`natm = "nat monoid" + assumes …` 在 `nat monoid` 上，那是 `'a monoid` 的实例）。
+- **refinement**（设计 `CONCEPT_NO_EXTENSION_PLAN.md` 第 0 节的词）：不拥有类型、与它的 major parent 共用类型的 concept。不写 `(no_type_reuse)` 时，不存新叶子的 concept 就是 refinement。
   有三种：只加假设的（comm_group）；以代入了类型的 concept 作 major parent 而不加叶子的（`natm = "nat monoid" + assumes …`）；视图的叶子全由 `where` 给出的（6.3.9 的例子里的 div_monoid）。
 - **上面的类型**：拥有者的 major 链上别的 concept 的类型（对群来说是 `'a monoid`）。
 - 下文写 `V u` 表示 `u` 外面套着零层或几层 major parent 的视图（`group.monoid \<S>`）。
@@ -334,7 +335,7 @@ key 名只有两种：符号（用它的模板的 syntax constant 的名字，�
 #### 6.3.2 构造：一个 concept 的表里有什么
 
 concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**，符号与名字都带；第 3、4、5 类只带符号。
-1. **major parent P。** C 有自己的类型时，是 P 的表复合上 `C.P \<S>`（group 的 `*` 是 `monoid.mult (group.monoid \<S>)`）；C 没有新叶子时，是 P 的表本身，取 header 写的类型参数（`natm = "nat monoid" + …` 取 monoid 的条目在 `'a := nat` 处）。
+1. **major parent P。** C 有自己的类型时，是 P 的表复合上 `C.P \<S>`（group 的 `*` 是 `monoid.mult (group.monoid \<S>)`）；C 是 refinement 时，是 P 的表本身，取 header 写的类型参数（`natm = "nat monoid" + …` 取 monoid 的条目在 `'a := nat` 处）。
    P 的整张表都算这一类，不管各条在 P 里属于哪一类【作者 2026-11-20 16:24 在会话 concept B 确认"后代并 X 的表时整张都算 major parent 那一种来源"，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 6.1；类型设计 2.10】。
 2. **说 `\<S>` 的 header 假设**（它们之间、它们与第 1 类之间不排先后，6.3.3 第 2 条）：整条就是 `D (V \<S>)` 的假设（`D` 是 concept 谓词；视图是 A 区检查时由自动插入视图的那一步补上的），把 D 的表复合上 `V \<S>`。
    【作者 2026-11-21 05:37 UTC「赞同你的建议」（符号和名字都并）；2026-11-30「我感觉规则太复杂了，要不就 concept header 中的所有 assumes 都默认直接给吧，无论有无 `(structure)`」，标记计划 4.6、第 12 节】
@@ -353,23 +354,23 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
 #### 6.3.3 合并：一个 key 得到哪个条目
 
 1. **自己的声明按 key 顶替。** 拥有类型的 concept 自己的条目，顶替它本来会拿到的同一个 key 的条目（名字相同；符号还要 pattern 相同），只对它自己的类型生效。
-   没有新叶子的 concept 只能新增 key：把它拿到的 key 绑到别的项，或给一个符号声明一个等于、或是拿到的 pattern 的实例的 pattern 而项不同，这条声明被拒绝（6.16）。
+   refinement 只能新增 key：把它拿到的 key 绑到别的项，或给一个符号声明一个等于、或是拿到的 pattern 的实例的 pattern 而项不同，这条声明被拒绝（6.16）。
    【作者 2026-11-20 16:24 在会话 concept B 确认"X 自己的字段、definition、notation 仍然按 key 覆盖全部"；标记计划 6.1】
    例：`concept 'a M = "'a group" + act :: "nat ⇒ 'a ⇒ 'a" (infixl "*" 70)`：M 的表里有群的 `*` 和 `act` 两个 key；`x * y`（`x :: 'a`）是群的运算，`n * y`（`n :: nat`，`y :: 'a`）是 `act`。
-2. **说 `\<S>` 的来源之间不排先后。** 设 T0 是 major parent 的结构项的类型（没有新叶子的 concept 就是它自己的类型），O 是拥有 T0 的 concept。
+2. **说 `\<S>` 的来源之间不排先后。** 设 T0 是 major parent 的结构项的类型（C 是 refinement 时就是它自己的类型），O 是拥有 T0 的 concept。
    - O 建好的表里有 key 名 `k`（任何 pattern）时：C 只从 T0 上的第 1、2 类来源拿 `k`；从上面的类型来的 `k` 的条目都被挡住，不论 pattern。
    - 否则：每个有 `k` 的第 1、2 类来源都贡献。
    - 贡献之间不排先后：项相同的算一条；同一个 key 有不同的项时都留着，经这张表读到这个 key 的每一处都在那里报歧义（6.16）。
    【标记计划 6.3、6.5，作者 2026-11-29「两个 concept 带进同一个符号时：接受声明，用到时报歧义并提示写 ⊑⇘div_monoid M⇙。是这样」；小组 `wf_181986a4-d2d` 报告第 4 节】
    例（作者的）：`definition (in comm_monoid) finprod` 与 `definition (in group) finprod` 都有。comm_group 的 O 是 group，group 有 `finprod`，所以 comm_group 的 `finprod` 是 `group.finprod \<S>`，`cm` 带来的 `comm_monoid.finprod (group.monoid \<S>)` 被挡住；两条 definition 谁先谁后都一样。group 没有 `finprod` 时，comm_group 的表里是 `cm` 带来的那条。
-   例（不排先后）：`concept 'a C = "'a group" + assumes a: "comm_monoid \<S>" and b: "R2 \<S>"`（R2 是 `'a group` 上没有新叶子的 concept），comm_monoid 与 R2 把 `k` 绑到不同的项，group 没有 `k`：C 的表里两条都在，C 的块里裸写 `k` 报歧义。
+   例（不排先后）：`concept 'a C = "'a group" + assumes a: "comm_monoid \<S>" and b: "R2 \<S>"`（R2 是 `'a group` 上的 refinement），comm_monoid 与 R2 把 `k` 绑到不同的项，group 没有 `k`：C 的表里两条都在，C 的块里裸写 `k` 报歧义。
 3. **第 3、4、5 类只补还没有的 key，它们之间先并的赢。** 先后是第 3 类、第 4 类、第 5 类，各自按自己的次序（从左到右、书写先后、build position）。不打 warning。
    【作者 A[7021]；A[3827]「赞同来自 nonmajor parent 的只在 key 尚不存在时登记」；2026-11-20 16:11 在会话 concept B 定的次序「最优先的是 the major parent 然后是 assumptions 中直接描述 \<S> 的，然后是视图，然后是其余的 assumptions」】
    两类的分别【自决，小组 `wf_3307468d-b55`】：说 `\<S>` 的两个来源意见不同，是**同一个结构**的同一个 key 有两个意思，是冲突，用到时报；
    说不同结构的两条假设（两个商群）带来同一个 key，是在两个结构之间取哪个作不写下标时的读法，与两个标记之间一样，先写的胜（标记计划 4.1）。
    例：ring 的 major parent 给出 `*` ↦ `monoid.mult (ring.monoid \<S>)`；视图 `add` 在同一个 key 上会给 `monoid.mult (group.monoid (ring.add \<S>))`。这个 key 已经有了，所以 ring 的表里 `*` 是乘法；加法写 `x *⇘add⇙ y`，或在体内用 `notation` 另给符号。贯穿的例子里 ring 就这样给了加法 `+`（6.2）。
    例：`concept 'a X = "'a group" + N M :: "'a set" + assumes q1: "group (quotient N)" and q2: "group (quotient M)"`：`'a set` 上的 `A * B` 读成 q1 的陪集乘法。
-4. **重复**（同一个 key、同一个项）只留一条。例：`cring2 = "'a ring" + cm: "'a comm_monoid" where super = \<S>`（类型层把它读成 `super = ring.monoid \<S>`，类型设计 2.6）：`cm` 的 `*` 复合、规范化之后就是 major parent 的那条。
+4. **重复**（同一个 key、同一个项）只留一条。例：`cring2 = "'a ring" + cm: "'a comm_monoid" where monoid = \<S>`（类型层把它读成 `monoid = ring.monoid \<S>`，类型设计 2.6；`where` 左边的写法照 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 3 节）：`cm` 的 `*` 复合、规范化之后就是 major parent 的那条。
 5. **任何合并都不打 warning**；取而代之，交互模式下在有标记生效的命令处打印生效的符号列表（6.4"打印符号列表"）。
    【作者 2026-11-21 05:49 UTC「我建议这里的 warning 全都不打；而是在交互模式下，把此 concept/instance context 下生效的 notations 及其类型都打印出来」，10:41「赞同这个范围」（模板冲突的 warning 不在此列，保留，6.12）】
 6. **第 4 类带来的一个后果**【作者 2026-11-21 05:40 UTC 接受：「赞同 (a)」，(a) 是"接受这个后果，规则不变"】：
@@ -391,7 +392,7 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
 - 它用在形状对得上的结构项上：头是这个实例的常量，各参数实例化 `?S`、`?H`。比的是来源或下标所用的、复合之后的结构项（6.3.8），所以把 `group.sub G H` 按 monoid 读的标记够不着它。不看任何 fact。【标记计划 4.4 第 4 条】
 - **实例的表只添 key**：实例的上下文里不能把结构的类型上已有意思的 key 绑到别的项，否则那条命令被拒绝（6.16）。在它对得上的结构上，实例的表与这个结构的 concept 的表合起来算一个来源。【标记计划 6.1 第 3 条】
   只在实例声明时查；concept 后来声明同名 key 时不查，撞了在用到时报歧义（11.2 第 11 条，作者 2026-12-08「可以」）。
-  限制（待原型，11.2 第 11 条）：结构类型要推断的来源（读它自己那条语句时，实例项上的标记就是这种）现在不查实例的表，实例的表里的名字在那里找不到，在语句的证明里找得到。
+  限制（这一版设计的；11.2 第 11 条的原型去掉它，只留只经 major parent 的视图或 Isabelle 的 coercion 才有类型的结构，采用与否待作者定）：结构类型要推断的来源（读它自己那条语句时，实例项上的标记就是这种）不查实例的表，实例的表里的名字在那里找不到，在语句的证明里找得到。
   例：`context group.sub begin definition inv … end` 被拒绝；`definition index …` 可以；`notation foo (infixl "⊚" 70)` 在 `⊚` 于 `'a group` 上没有意思时可以。
 - **挂在同一个常量上的几张实例的表**（family 里不定义常量的成员，如 `int.comm_monoid` 用 `int.monoid`）：按实例上下文的查找链的先后试，第一张有这个 key 的表胜出，不比较任何项。
   查找链就是 fact 的那一条（`default_fact_qualifiers`；`CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 1 节）：`context int.comm_monoid` 是 `[int.comm_monoid, int.monoid]`，自己的在前。
@@ -455,7 +456,7 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
 2. 按列表的先后，对每条来源的结构项 `K` 与它的每个 concept `C`：取 C 的表里 key 名是 `k` 的条目，把 `\<S>` 换成 `K'`，pattern 按 `K'` 的类型实例化；再加 `K'` 对得上的每张实例的表里 `k` 的条目（挂在同一个常量上的几张之间照 6.3.5 取）。
    `K'` 的定法：`K` 的类型（由自动插入视图的那一步的"类型推断之前看得出"的判断给出，标记计划 12.1）严格在 C 的类型之下时，`K'` 是 `K` 套上从 `K` 的类型到 **C 的类型**的那串 major parent 视图；否则就是 `K`。
    【标记计划第 12 节："把从 group 到 monoid 的那串视图复合到 `G` 上"；复合到 C 的类型（它的拥有者）为止而不是到 C 本身：自决，小组 `wf_3307468d-b55`，否则 C 是上面某个类型的 refinement 时没有可复合的】
-   一条来源有几个 concept 时，它在 `k` 上的条目照 6.6 的 R1 并起来：拥有者的挡住没有新叶子的；没有新叶子的之间不排先后；一个 key 仍有两个项时，用到处报歧义。
+   一条来源有几个 concept 时，它在 `k` 上的条目照 6.6 的 R1 并起来：拥有者的挡住 refinement 的；refinement 之间不排先后；一个 key 仍有两个项时，用到处报歧义。
    不同来源的条目，key 名相同、实例化之后的 type pattern 也相同的，只留靠前的来源的那条；名字与符号一样，pattern 不同的都留着，由类型挑（6.6 的 R4）。
    例：`fixes G :: "'a group"`，`structure "G" :: "_ monoid"`：`K'` 是 `group.monoid G`，`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`：标记说了算。`structure "G" :: "_ comm_monoid"`：`K'` 也是 `group.monoid G`（comm_monoid 的类型是 `'a monoid`）。
    例：`lemma structure "G" :: "'a group" and "H" :: "'a group" shows "x * y ∈ carrier"`：`G` 的与 `H` 的 `*` 实例化之后是同一个 key，留 `G` 的；候选是 `monoid.mult (group.monoid G)` 与 `times`。
@@ -473,19 +474,19 @@ concept C 的表由下面六类算出。第 1、2 类叫**说 `\<S>` 的来源**
 `r` 的类型不是 concept 类型时（HOL-Algebra 的 `('a, 'b) monoid_scheme`），候选是登记表里 key 为 `k`、结构类型对得上的被顶替的 indexed 常量作用到 `r` 上（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.4）；没有时照 10.1 的 "no concept with the type" 报错。
 `r` 的类型是 concept 类型时，设它的拥有者是 O：
 - O 建好的表里有 key 名 `k`：候选就是这些条目（各个 pattern）作用到 `r` 上；
-  这个类型上没有新叶子的 concept 自己声明的 `k`（结构类型重叠处）给出不同的项时，它们也是候选，于是报歧义（10.1"带下标、按类型读出两个意思"）。
+  这个类型上的 refinement 自己声明的 `k`（结构类型重叠处）给出不同的项时，它们也是候选，于是报歧义（10.1"带下标、按类型读出两个意思"）。
   这只在 theory 合并之后发生，声明处的检查挡住了别的情形；不查的话，合并之后 `center⇘G⇙` 会悄悄从 comm_group 的换成 O 的【作者 2026-12-05「赞同」】。
-- 否则：这个类型上每个没有新叶子的 concept（含建在它的实例上的，如 `natm`）的表里 `k` 的条目，不排先后，带类型的项相同的给出同一个读法（6.7 的 E2）。
+- 否则：这个类型上每个 refinement（含建在它的实例上的，如 `natm`）的表里 `k` 的条目，不排先后，带类型的项相同的给出同一个读法（6.7 的 E2）。
 - 只有 `r` 自己的类型上的 concept 是候选；上面的类型上的 concept 要写出来才够得着：`order_of⇘fin_monoid G⇙`。
 - "有 `k`"说的是建好的表：从来源拿到的条目也算。所以 `'a group` 上一个经 `cm: "comm_monoid \<S>"` 拿到 `finprod` 的 refinement 算有 `finprod`；group 自己没有 `finprod` 时，普通的群上 `finprod⇘G⇙` 读到它的那条。
-- 符号在这里按 key 名：O 有某个 pattern 的 `k` 时，没有新叶子的 concept 在另一个 pattern 上新增的 `k` 按类型读不到（用标记或 `k⇘C r⇙`）。名字：同一个名字有不同的项就是冲突，不论 pattern。
+- 符号在这里按 key 名：O 有某个 pattern 的 `k` 时，refinement 在另一个 pattern 上新增的 `k` 按类型读不到（用标记或 `k⇘C r⇙`）。名字：同一个名字有不同的项就是冲突，不论 pattern。
 - 这就是 6.3.3 第 2 条的那条先后，所以一个 concept 的表与按类型的读法不会给出两个不同的项；按类型读只可能在表读得出的地方报错。【标记计划 6.3】
 - `r` 的类型在类型推断之前还不知道时，候选是每个 concept 类型上 `k` 的意思，由引擎来定（6.6 的 R2）。
 - 例：`finprod⇘G⇙`，`G :: 'a group` 或 `'a comm_group`：没有标记，或 `G` 上的标记点名 monoid、group、comm_group 时，是 `group.finprod G`
   （6.3.3 第 2 条作者的例子：comm_monoid 与 group 各声明 `finprod`，monoid 没有。标记点名 monoid 时它的表里没有 `finprod`，转来按类型读；group 的标记直接给出它；comm_group 的表里 `finprod` 就是 group 的那条）；
   标记点名 comm_monoid 时是 `comm_monoid.finprod (group.monoid G)`（6.4 第一步 (c) 第 2 条）。
   `x ⊑⇘M⇙ y`，`M :: 'a monoid`，div_monoid 与 suffix_monoid 各经一个全由 `where` 给出的视图带来 `⊑`：报歧义，提示写 `⊑⇘div_monoid M⇙` 或 `⊑⇘suffix_monoid M⇙`【作者 2026-11-29】。
-  `G_act` 是 `'a group` 上没有新叶子的 concept，新增 `*` 于 `'b ⇒ 'a ⇒ 'a`：普通的群上 `x *⇘G⇙ y` 读成群的 `*`。
+  `G_act` 是 `'a group` 上的 refinement，新增 `*` 于 `'b ⇒ 'a ⇒ 'a`：普通的群上 `x *⇘G⇙ y` 读成群的 `*`。
 - 代价（接受）：想要 refinement 的条目的人拿到的是拥有者的，要写标记或 `k⇘C r⇙`；拥有者后来声明了 `k` 时，读法悄悄移到它那里（拥有者接手）；把 `r` 的类型写成 `'a comm_group` 不改变按类型的读法，点名 comm_group 的标记才改变。
 
 #### 6.3.10 不再有 priority
@@ -537,7 +538,7 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
    3. `r` 不是这里来源的结构项，或那几条来源都没有 key 名 `k`：按 `r` 的类型读（6.3.9；6.6 的 R2），加 `r` 对得上的实例的表里的条目。
       例：`context group.sub begin definition idx … end` 之后，`idx⇘group.sub G H⇙` 读成 `group.sub.idx G H`（按类型读，group 的表里没有这个 key）。
    - 第 1 至 3 条里实例的表是同一条规则【Fable agent 定，作者交给它决定，2026-12-08；11.2 第 11 条】：实例的条目添到结构原有的条目上（第 1 条是 `C` 的，第 2 条是来源的，第 3 条是按类型的），不排在前面，也不漏掉；两个不同的项是歧义。
-     "实例的表只添 key"成立时，实例的条目在那个结构上碰不到同一个 key 下的另一个项，不会因它出歧义。写成一个函数，读入、打印、`check_instance_binding` 都调它；代码现在还不是这样（11.2 第 11 条）。
+     "实例的表只添 key"成立时，实例的条目在那个结构上碰不到同一个 key 下的另一个项，不会因它出歧义。写成一个函数，读入与打印都调它（11.2 第 11 条）。
    - 类型分不开的两个意思，最后检查时报错，报错的候选行印成该写的 `k⇘C r⇙`（10.1"带下标、按类型读出两个意思"）。
 
 (d) **结果**：没有候选，当场报错（10.1"没有写结构、没有任何候选"）。一个候选，或几个候选的带类型的项都相同：把触发形状换成"候选作用到 `a1 … am`"，β 化简，结构项怎样放进去见 R6。否则换成占位（下文）。
@@ -658,7 +659,8 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
 - 打印处的来源，是标记计划 4.1 的列表里打印的 context 带着的那些，先后照旧：当前证明块的标记；命令的括号（标记计划 3.3、7.3；命令自己印时算第 3 级；在它开的证明里，括号的标记是外层标记的第一个）；
   外层语句与块的标记；所在块自己的结构（实例的块里先实例项、再宿主）；块外有 Isabelle 的默认结构时是它（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.4）；最后是类型自带的那一条。
   被 binder 限住的标记、正在读的那条语句里写的标记只在一次检查之内存在；检查当中印的项见 6.8 的 P1.7。
-  命令的括号由通道的槽带过命令自己的函数，所以在那里是打印处的来源；它的结构项的类型照读入的办法取（变量取被印的项或 context 给它们的类型，括号写的类型里的 `_` 与被印的运算的类型合一）。
+  命令的括号由通道的槽带过命令自己的函数，所以在那里是打印处的来源。它们照读入取：对存下的括号调读入读标记的那一遍（`read_marks`），读的时候它们自己还不是来源、也不报标记信息；读不通时它们不是来源（命令自己读时报这个错），打印不因此失败【Fable agent 定，2026-12-08，`concept_D_print_exception_decision_2026-12-08/DECISION.md` 1.4】；
+  结构项里类型在读入时未知的部分，变量取被印的项或 context 给它们的类型（括号写的类型里的 `_` 与被印的运算的类型合一）。
   在命令开的证明里，括号的标记是外层那一部分里检查过的标记，与别的外层标记一样是打印处的来源；没有进证明的标记在那里不是来源（标记计划 3.3）。
   例：`term (structure "G" :: "nat group") "Groups.times (m::nat) n"` 不印成 `m * n`（那读回来是 `G` 的乘法），印成 `times m n`。
 - **被印的项自己的前提与假设从来不是来源**，不管 context 里有什么。
@@ -810,7 +812,7 @@ D 区的动作里先读标记，按书写先后：每个标记的结构项用来
   经视图的 `add.double`、带参数实例上的 `(sub H).double` 不受影响：点号前面那一段本身已经是 parent 类型的项。
   启用时要比的另一种摆法：dot_syntax 留一个查询钩子（"类型为 T 的对象上叫 x 的字段"），concept 用 D 区按类型读的函数现答（去掉符号与实例上下文里的常量），
   不往登记表里抄一份；继承与再声明都随表自动对。登记表的做法是作者批过的（2026-11-10、11-15、11-17），所以那时报作者。【评审 `concept_D_stored_vs_computed_audit_2026-12-08` 第 12 条】
-- **同名的登记**：一个 concept 与共用它的类型的 refinement 不会把同一个名字登记成不同的常量（标记计划第 6 节，没有新叶子的 concept 不改绑它拿到的 key）；
+- **同名的登记**：一个 concept 与共用它的类型的 refinement 不会把同一个名字登记成不同的常量（标记计划第 6 节，refinement 不改绑它拿到的 key）；
   同一个 concept 在后来的 theory 里再声明一次时，登记要跟着换成新的。其余的不同处与点号写法的整体提案在 6.10 的 (8)。
 - **`ord.le`**【作者 2026-11-14】：不是表里的 key。`ord` 由名字类 trigger 读成视图项 `ordered_group.ord \<S>`，`.le` 由 dot_syntax 按视图的类型选出 `order.le`；视图的字段一律如此。没有 abbreviation 要解析（6.2）。
 
@@ -828,7 +830,7 @@ R7.1、R7.2、R7.3、R7.7 随"来源取自语句的假设"一起作废，编号�
   例：`fixes G :: "'a group"` 与标记 `structure "G" :: "_ monoid"`：`pow` 的条目是 `monoid.pow (group.monoid G)`。标记说了算，不是类型说了算。
 - **一个结构只占一个位置。** 写在同一个结构项上的几个标记，它们的 concept 的类型有同一个拥有者时，是一条来源，位置是其中最靠前的那个（照标记计划 4.1 的先后）。块自己的结构，项与拥有者都相同时也并进去。
   比较结构项：没检查过的项用 `aconv_untyped`（先 `Type.strip_constraints`），检查过的用 `aconv`。
-  这样一条来源的条目，是它的各个 concept 的条目照 6.3.9 的规则并起来：拥有者的表里有的 key 名，用拥有者的，挡住没有新叶子的 concept 的；没有新叶子的 concept 之间不排先后；一个 key 仍有两个项时，读到它的地方报错，写出该写的 `k⇘C K⇙`。
+  这样一条来源的条目，是它的各个 concept 的条目照 6.3.9 的规则并起来：拥有者的表里有的 key 名，用拥有者的，挡住 refinement 的；refinement 之间不排先后；一个 key 仍有两个项时，读到它的地方报错，写出该写的 `k⇘C K⇙`。
 - **写在同一个结构项上、concept 的类型的拥有者不同的标记，是不同的来源**，各自在套了自己那串视图的项上读，先后照标记计划 4.1。
   【自决，小组 `wf_3307468d-b55`：都并成一条、让最靠后代的拥有者挡住其余的话，块里或后代标记之下再写一个祖先的标记就什么都不起作用，与"标记排在块的结构前面"（作者 2026-11-27 对第 1 问答「(a)」）相抵】
 - **带下标的 `k⇘r⇙`，`r` 是 implicit structure 时**，读法就是不写结构时只留下写在 `r` 上的那些来源（6.4 第一步 (c) 第 2 条）。
@@ -836,14 +838,14 @@ R7.1、R7.2、R7.3、R7.7 随"来源取自语句的假设"一起作废，编号�
 - **不算一个结构项的 concept 的**：上下文里的 fact、全局的 fact、语句里没有标记的假设、带 schematic 变量的 fact、头常量声明的结果 concept。`concept_entailment` 不参与。
 - 例：
   - `fixes G :: "'a group" (structure)` 与 `structure "G" :: "'a comm_group"`：一条来源 `G`，concept 是 group 与 comm_group；`*` 读 group 的条目，`⊙`（comm_group 的块里定义的 `cmult` 的记号）读成 `comm_group.cmult G`。
-  - `structure "M" :: "'a div_monoid" and "M" :: "'a suffix_monoid"`，两者都是 `'a monoid` 上没有新叶子的 concept，各带一个项不同的 `⊑`（标记计划 6.5 的例子）：一条来源；裸写的 `x ⊑ y` 报错，写出 `⊑⇘div_monoid M⇙` 与 `⊑⇘suffix_monoid M⇙`。
+  - `structure "M" :: "'a div_monoid" and "M" :: "'a suffix_monoid"`，两者都是 `'a monoid` 上的 refinement，各带一个项不同的 `⊑`（标记计划 6.5 的例子）：一条来源；裸写的 `x ⊑ y` 报错，写出 `⊑⇘div_monoid M⇙` 与 `⊑⇘suffix_monoid M⇙`。
   - group 的块里，`lemma structure "\<S>" :: "_ monoid" shows "pow x (n::nat) = 𝟭"`（monoid 与 group 各有自己的 `pow`，指数分别是 `nat` 与 `int`）：两条来源，标记的（`group.monoid \<S>`，monoid）在前，块的（`\<S>`，group）在后；读成 `monoid.pow (group.monoid \<S>) x n`。写 `n :: int` 时读成 `group.pow \<S>`。
 
 **R2 按类型读 `k⇘r⇙`**（6.4 第一步 (c) 第 3 条；规则在 6.3.9）
 - **R2.1 `r` 的类型的拥有者从哪里知道。** stage −200 时，由自动插入视图的那一步的判断给出（规格 3.3）：声明的或写出来的类型的拥有者；
   没有声明类型的变量，取这一批文本里直接要它的那些位置所要的 concept 里最靠后代的一个（它们在同一条 major 链上时）；复合的 `r`，对它单独做一次普通类型推断（标记计划 12.1"给的项是复合的式子"）。
   到了引擎里（R5、R2.3），是 `r` 那时已推出的类型的 type constructor 的拥有者。
-- **R2.2 拥有者 O 已知**：照 6.3.9。O 的表里有 `k`，候选就是 O 的条目作用到 `r` 上（一个符号可以有几个 pattern，表内照 R4 挑）；否则是这个类型上每个没有新叶子的 concept 的条目，不排先后，带类型的项相同的给出同一个读法（6.7 的 E2）；都没有、`r` 对得上的实例的表也没有时，报"这个类型上没有 concept 提供 `k`"。
+- **R2.2 拥有者 O 已知**：照 6.3.9。O 的表里有 `k`，候选就是 O 的条目作用到 `r` 上（一个符号可以有几个 pattern，表内照 R4 挑）；否则是这个类型上每个 refinement 的条目，不排先后，带类型的项相同的给出同一个读法（6.7 的 E2）；都没有、`r` 对得上的实例的表也没有时，报"这个类型上没有 concept 提供 `k`"。
   别的拥有者的表里的条目不是候选：两个拥有者的 type constructor 不同。不再有"结构类型更具体的在前"。
   `r` 的类型已知、不是 concept 类型时没有拥有者：候选照 6.3.9 是被顶替的 indexed 常量作用到 `r` 上（`𝟭⇘H⇙`，`H :: "('a, 'b) monoid_scheme"`，读成 `one H`；`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.4）。
   例：`fixes G :: "'a group"`：`x *⇘G⇙ y` 读成 `monoid.mult (group.monoid G) x y`。`fixes M :: "'a monoid"`：`pow⇘M⇙ x n` 读成 `monoid.pow M x n`。
@@ -905,10 +907,19 @@ R7.1、R7.2、R7.3、R7.7 随"来源取自语句的假设"一起作废，编号�
   标记自己写的类型约束不抄进拷贝。拷贝在 stage 0 的 `prepare` 之前就在项里，所以按名字和这一批连在一起，由正式的推断定类型，coercion 也在内；同一个结构项的各份拷贝共用同一个推断参数（标记计划 4.3）。
   例：`fixes O :: "'a ordered_group"`，`structure "O" :: "_ group"`：`(x::'a) * y` 读成 `monoid.mult (group.monoid (ordered_group.group O)) x y`。
 - **R6.3 不变式**：占位旁表里的候选不含用户的 pre-term，除了 R6.1 那两种形状。旁表记着每个前导拷贝复制的是哪条来源，以及（R5）哪个参数是 `r`。同 key 的合并：pattern 在 −200 已知的在 −200 做，其余的由宿主用 R4 的同一条规则做。
-- **R6.4** 一个标记的结构的类型不会单独挡住匹配，所以没有单独的报错【自决；推出来的，原型里要有一例测它】：
-  一个标记总写明 concept（`"K" :: "T"` 的类型名，或 `C K` 的谓词），推断时 `K` 的类型因此定到 `C` 的类型的 type constructor，只可能留着类型参数。
-  候选的 type pattern 与结构的类型共用这些参数；操作数的类型定了，共用的参数就定了；不共用的参数（模的标量的类型）在匹配时当作固定，不挡匹配。
-  按类型读、结构的类型未定是另一回事，用 10.1"带下标、结构的类型未定"那句。
+- **R6.4 标记的结构里拷贝的类型可能定不下来，最后检查时报歧义**
+  【规则：Fable agent 决定，作者 2026-12-09 02:25 UTC「这个交给一个 Fable agent 去决策」；`concept_D_copy_type_message_decision_2026-12-09/DECISION.md`。
+  仍然报错、文案只说歧义：作者 2026-12-09 10:37:08 UTC「批准」，答的是 `OPTIONS.md` 的建议】：
+  - 定不下来的是什么：一个标记总写明 concept（`"K" :: "T"` 的类型名，或 `C K` 的谓词），结构的类型的 type constructor 因此已知；拷贝的类型里可能留着推断参数。
+  - 什么时候定不下来：占位的类型是候选的 type pattern 的 anti-unifier（E2），只有每个剩下的候选都在同一处把拷贝的类型里的推断参数连到出现处的类型时，它才连上。
+    有一个候选不用这个结构（另一个来源的候选，或类型自带的那一条），它就什么也不连；推断定不了这个参数，匹配时 τ 的参数又当作固定，结构上的候选不论操作数取什么类型都匹配不上。
+  - 不挡匹配的：候选自己不与出现处的类型共用的参数（模的标量的类型），pattern 照原样收下。
+  - 报错：E2"最后检查"里出现处的类型已经全定的那一种，文案在 10.1"标记的结构里拷贝的类型未定"。
+    这时几个项都对得上出现处的类型，文本没说要哪个：报的是歧义，候选行写出各自要拷贝取什么类型，末行叫用户写出其中一个项。
+    不叫用户去标拷贝的类型：拷贝的类型标定之后，哪个候选胜出由候选的先后定，报错里看不出（作者 12-09 的追问：「你不是说类型已经定了，甚至都一样吗？」）。
+  - 不改成"不报错、取第一个"：那是作者 2026-11-09 排除的按先后兜底（`OPTIONS.md` 第 4 节：`smon S ⟦structure⟧ ⟹ (m::nat) * n = k` 会悄悄读成 `S` 的乘法；结果会取决于先看哪个出现处）。
+  - 例（原型上实测）：`group (group.sub G K) ⟦structure⟧ ⟹ twice (x::'a) = y`，`G`、`K` 没有声明，`twice` 也是 Isabelle 的常量：报歧义；标 `G :: 'a group`、`K :: 'a set` 或 `(group.sub G K :: 'a group)` 都读成 `group.sub.twice G K x`。
+    `grp G ⟦structure⟧ ⟹ grp H ⟦structure⟧ ⟹ (x::'a) ⊗ y = z`：报歧义；标 `G :: 'a grp` 读 `G` 的乘法，标 `G :: 'b grp` 读 `H` 的。
 - **R6.5 D 区与自动插入视图的那一步，各定什么**
   - 那一步定"一个结构项在类型推断之前属于哪个 concept"，D 区只从它那里得知。D 区用它做两件事：把那串视图套到放进条目的结构上（R1）；带下标按类型读时点出拥有者（R2.1）。
   - D 区定"一处 notation 读哪个条目"。按哪个 concept 读一个结构，总是写出来的（标记、`C K`、块），或是那一步给出的拥有者。D 区不给结构定类型，也不插视图，除了把一串视图套到它自己放进去的结构项上。
@@ -932,6 +943,7 @@ R7.1、R7.2、R7.3、R7.7 随"来源取自语句的假设"一起作废，编号�
 - 没有标记的假设不给 notation：`lemma assumes "group G" shows "x * y = y * x"` 的 `*` 读成 `times`（不出声，由 TAT 提示）；写了 `(x::'a) * y` 时是 Isabelle 自己的类型错误；`𝟭`、`⊗` 这类没有原常量的报"无候选"。
 - 带下标的写法不看 fact：`fixes M :: "'a group"`，`assumes "monoid M"`，monoid 与 group 各有自己的 `pow`：`pow⇘M⇙` 读成 `group.pow M`（按类型）；要 monoid 的写 `pow⇘monoid M⇙`。
 - 带下标而结构没写类型：有位置要它时读得出（`group G ⟹ x ∈ carrier⇘G⇙`；`lemma assumes "monoid G" shows "pow⇘G⇙ x n = x"` 读成 `monoid.pow G x n`）；什么都不给它定类型时报"类型未定"（R2.3 的 `hom` 的例子）。
+- 标记在没有声明的结构上、另有候选不用这个结构（第二个这样的标记，或 Isabelle 自己对这个名字的读法）时，除了操作数的类型，还要写出结构的类型，或直接写出要的那个项（R6.4）。
 - 上面的类型上的 refinement 的 key 按类型读不到：comm_monoid 有 `finprod`、group 没有，`G :: 'a group`，`finprod⇘G⇙` 只在 `'a group` 上有某个 concept 经 header 假设拿到它时才读得出；否则写 `finprod⇘comm_monoid G⇙`。
 与改写之前的设计的对照在 `concept_D_notation_rewrite_team_2026-12-03/READING_CHANGES.md`。
 
@@ -1020,7 +1032,7 @@ D 区的原型在那之前用 E1 (a)。等两件都成立再问：D 区原型的
   (i) 其余每个剩下的候选的项都是 `g` 的项的类型实例；
   (ii) `g` 匹配 τ，并且其余每个剩下的候选 `h`：要么排在 `g` 之后；要么它的项是 `g` 的项的类型实例；要么它赢不了，即在 τ 与 `P(h)` 合一得到的类型上（其中的参数当作固定），有一个排在 `h` 之前、项是 `g` 的项的类型实例的候选匹配。
   定下时把 τ 与 `P(g)` 的一个新实例合一。否则，τ 还不是剩下的候选的 anti-unifier 的实例时，与它合一（细化）。再否则，等。"只剩一个就定"是 (i) 的特例；类型确定时的规则是 (ii) 的特例。
-  (ii) 最后一种情形的例：`'a monoid` 上（monoid 没有 `⊗`），没有新叶子的 concept `A` 把 `⊗` 绑到 `A.op`（`'a ⇒ 'a ⇒ 'a`）；`B1`、`B2` 经 header 里的 `A \<S>` 拿到它；
+  (ii) 最后一种情形的例：`'a monoid` 上（monoid 没有 `⊗`），refinement `A` 把 `⊗` 绑到 `A.op`（`'a ⇒ 'a ⇒ 'a`）；`B1`、`B2` 经 header 里的 `A \<S>` 拿到它；
   `B1` 另有 `notation h1 (infixl "⊗" 70)`，`h1 :: 'a ⇒ 'b ⇒ 'a`；`B2` 另有 `notation h2 (infixl "⊗" 70)`，`h2 :: 'b ⇒ 'a ⇒ 'a`（都是另一个 key，允许）。
   `x ⊗⇘M⇙ y`，`M :: "'a monoid"`，`x y :: 'a`：每个 concept 都读成 `A.op`。不论取哪一份 `A.op` 作 `g`，`h1`、`h2` 里总有一个出自别的 concept 的表、不排在 `g` 之后、项也不是 `A.op` 的实例；
   它挡不住 `g` 靠的是最后一种情形：与它同表的那一份 `A.op` 排在它前面，在那个类型上匹配。所以定成 `A.op`。
@@ -1036,7 +1048,12 @@ D 区的原型在那之前用 E1 (a)。等两件都成立再问：D 区原型的
     出自同一张表、声明的 pattern 相同时（一个 key 留着两个项：6.3.3 第 2 条、6.12 的 (6)、6.16），用 10.1"没有写结构、同一个结构的几个 concept……"那句；
     同一个 concept 在互不导入的两支 theory 里各绑一次、合并后两条都算数的那种，用 10.1"同一个 concept 在两支 theory 里各绑了一次"那句；
     挂在同一个常量上的几张实例的表在实例上下文之外各给一个项的（6.3.5），用 10.1"带下标、按类型读出两个意思"那种。
-  - 否则是类型未定：操作数的类型未定（10.1 的"类型未定"，编号 B7，与它的变体）；按类型读时"`r` 的类型未定"（10.1"带下标、结构的类型未定"）。
+  - 否则是类型未定【第 3 条：Fable agent 决定，见 R6.4】：
+    1. 按类型读、`r` 的类型没有 type constructor（R2.3）："`r` 的类型未定"（10.1"带下标、结构的类型未定"）。
+    2. 出现处的类型（τ 去掉前导拷贝的参数类型）还有没定的部分：操作数的类型未定（10.1 的"类型未定"，编号 B7，与它的变体）。
+    3. 出现处的类型已经全定，剩下的候选里有不匹配 τ 的：读法取决于标记的结构里拷贝的类型，而它定不下来（R6.4）。报歧义，不点名哪份拷贝（10.1"标记的结构里拷贝的类型未定"）。
+       每个不匹配 τ 的候选，候选行写出它要的拷贝类型：把 τ 与它的 pattern 合一；合一实例化了 τ 的一些参数（换成不是参数的类型、与 τ 的另一个参数等同、或 sort 变窄）；前导拷贝里第一个类型含这种参数的那份，取合一给它的类型。
+    第 3 条里不匹配的候选总有这样一份拷贝：剩下的候选若都匹配 τ，这个占位要么已经定下，要么是上一条里的歧义；剩下却不匹配的候选要实例化 τ 的参数，这些参数只能在拷贝的类型里。
   - R5 的占位，它等的占位里有没定的时，只报里面的。
 - **结果与查看的先后无关**（论证在 E 包的报告 E2 (e)，没有测试过；候选的记法改动后要重核）：查看是占位与 τ 的纯函数；每次定下或细化只添在每种有读法的补全里都成立的约束。
 - 引擎不搜索：两个占位各等对方先定时都定不下来，一并报错，即使只有一种组合能通过类型检查。
@@ -1063,7 +1080,7 @@ major parent 的视图则用自动插入视图的那一步的判断与插入（�
 - **紧挨在结构项 `K` 上面的 major parent 视图**：从 `K` 在运算里的位置往上走，遇到的 major parent 视图常量的应用，直到第一个不是这种应用的子项为止。带下标 `K` 的写法不把它们印出来时，叫省掉它们（或因匹配到的行的条目里含着它们，或因 `K` 是从一串视图上剥下来的）。
   **这样的写法只在印出来的文本自己定得下 `K` 的 concept 时才许印；否则不印，改试别的写法或那串视图上再往上的一个结构项。`show_concepts` 打开时一律不印。** 定得下有两种情形：
   （一）隐藏视图的那一步在"把候选的视图都去掉"的文本上，判断出 `K` 属于拥有 `K` 的类型的那个 concept；
-  （二）写法是 `k⇘C K⇙` 而 `C` 的类型就是 `K` 的类型（`C` 是这个类型的拥有者，或这个类型上没有新叶子的 concept），那时读它 `K` 被约束到 `C` 的类型，视图出自 `C` 的条目。
+  （二）写法是 `k⇘C K⇙` 而 `C` 的类型就是 `K` 的类型（`C` 是这个类型的拥有者，或这个类型上的 refinement），那时读它 `K` 被约束到 `C` 的类型，视图出自 `C` 的条目。
   【自决，小组 `wf_3307468d-b55`：使下标里省掉的视图与隐藏的那一步藏掉的一样可靠（读回来不需要类型标注）；第二种是评审 `wf_f045b628-a6e` 之后加的，它使 `Units⇘group ?G⇙` 可以印，不必露出视图常量】
   - 缘由：读 `k⇘K⇙`、或 `C` 在 `K` 的类型之上的 `k⇘C K⇙` 时，那些视图是照 `K` 的 concept 补回来的；`K` 的 concept 看不出时，`K` 原样放进去。所以印出来的文本自己要定得下 `K` 的 concept。
   - 条目里面不紧挨着 `K` 的视图属于声明这个 key 时的条目，随 notation 一起印：ring 的 `a +⇘R⇙ b` 代表 `monoid.mult (group.monoid (ring.add R)) a b`。带 qualifier 的视图不算省掉：`order.le (ordered_group.ord K) x y` 印成 `x ⊑⇘K⇙ y`。
@@ -1332,7 +1349,7 @@ A 区在 parse 之后用 `⋀` 封闭每条假设里没 fix 的自由变量，�
 【"必须接受覆盖"：作者 2026-11-22 09:11 至 09:14 UTC；它在共用一个类型的 concept 之间由"一个类型上只有一个意思"取代：作者 2026-11-27、11-30，标记计划第 6 节；
 怎样做：自决，concept C 的讨论小组 `wf_69f6f583-b0a`、检查 `wf_4bf893a4-cfb`，照现行设计重述：小组 `wf_3307468d-b55`】
 
-**一句话**：一个 concept 类型上，一个 key 只有一个意思。它是这个类型的拥有者的条目（它的表里有这个 key 名时）；否则是这个类型上没有新叶子的各个 concept 一致同意的那一条。
+**一句话**：一个 concept 类型上，一个 key 只有一个意思。它是这个类型的拥有者的条目（它的表里有这个 key 名时）；否则是这个类型上各个 refinement 一致同意的那一条。
 拥有类型的 concept 可以把上面的类型来的 key 绑到别的项，只对它自己的类型生效；只有声明一个条目的那个 concept 自己可以取代它；不按 `concept_entailment` 排任何先后。
 
 作者 2026-11-22 的话（在会话 concept C 里，concept D 核过）：「我认为常量覆盖是必须被接受的」「先 definition (in comm_monoid) finprod，后 definition (in group) finprod 这是太正常了，必须被接受」
@@ -1353,7 +1370,7 @@ A 区在 parse 之后用 `⋀` 封闭每条假设里没 fix 的自由变量，�
 **(3) 表跟着当前 theory 里看得见的声明走**
 - 祖先后来才加的声明进入每个已有后代的表，除非 6.3.3 第 1、2 条在那里把它挡住。
   例：ordered_group 已经有了；后来 `definition (in group) normal`：ordered_group 的块里 `normal` 读成 `group.normal (ordered_group.group \<S>)`；ordered_group（拥有类型）自己有 `normal` 时是它自己的，先后无关。
-- 同一个类型上一个没有新叶子的 concept 已经把这个 key 绑到别的项时：同一条 theory 线上，下游的声明在处理它的 theory 时报错；互不相干的两个 theory 里，合并后的表两条都在，用到时报（6.16）。
+- 同一个类型上一个 refinement 已经把这个 key 绑到别的项时：同一条 theory 线上，下游的声明在处理它的 theory 时报错；互不相干的两个 theory 里，合并后的表两条都在，用到时报（6.16）。
 - 实现：theory 数据存每个 concept 的各个部分：自己的条目（带身份、build position、被它取代的条目的集合）；第 2 类与第 4 类来源连同检查过的结构项；视图；体内的 import 与它们的 build position。
   表由建表函数算出、缓存（读过的 theory 数据的值是否 `pointer_eq`）；合并是各部分取并集。
   作者 2026-11-20 说的「每个 concept 的 annotation table 还是提前计算好的」的用意（查表时不现算）由缓存满足。
@@ -1387,8 +1404,8 @@ A 区在 parse 之后用 `⋀` 封闭每条假设里没 fix 的自由变量，�
 - "`G.x` 与 `x⇘G⇙` 读得完全一样"这个提案，留到启用点号写法时请作者定。
 
 **(9) 按类型读**：6.3.9。
-- 原则与规则 (a)（没有新叶子的 concept 的条目，在拥有它的类型的那个 concept 的表里有这个 key 名时，不作候选）照旧。
-- 规则 (b)（按结构类型的具体程度给候选排先后）不再有：一个类型上没有新叶子的 concept 之间不排先后，而不同 type constructor 上的候选不会同时对得上一个已知的类型。
+- 原则与规则 (a)（refinement 的条目，在拥有它的类型的那个 concept 的表里有这个 key 名时，不作候选）照旧。
+- 规则 (b)（按结构类型的具体程度给候选排先后）不再有：一个类型上的 refinement 之间不排先后，而不同 type constructor 上的候选不会同时对得上一个已知的类型。
 - 规则 (c)（结构的类型成了排在前面的候选的结构类型的实例时退出）只剩同一个 type constructor 之内的合一，由 6.7 的排除做。
 - 拥有者的表里没有这个 key 名时，用的是作者 2026-11-15 的规则：「同类型的几个 concept 之间不排序，绑的项相同就合并成一个，不同就报错」。
 - 没有采纳的第二条放宽（给互不相干的 concept 按类型排先后）照旧不采纳。
@@ -1507,7 +1524,7 @@ header 里整条是一个结构项、照本节读出来是 `C K` 的假设，与
   - 与被顶替的 stock 模板不同时同样：字段写 `le (infixl "≤" 55)`，`le` 得到 `≤`，按 stock 的 `[51, 51] 50` 读，打 warning。
   - theory 合并时的 warning 也只在优先级或结合方向不同时打；只是排版不同时悄悄留第一个 import 的。
   - 理由：处处一条规则（声明处与合并处的结果相同）；没有运算会丢掉它的符号；条目不必记自己声明时的标注。
-  - 这条规则只管标注。一个运算能不能把已有的符号绑到自己身上，是另一条规则：不加字段的 refinement 不能把它拿到的符号改绑到别的运算（标记计划 6.1）。
+  - 这条规则只管标注。一个运算能不能把已有的符号绑到自己身上，是另一条规则：refinement 不能把它拿到的符号改绑到别的运算（标记计划 6.1）。
 - 随之：concept 命令并 parent 时不比模板（两个 parent 带来不同的模板只可能发生在 theory 合并之后，那时已由合并定下生效的模板），并 parent 时的模板冲突 warning 不再用。
 
 **(3) 符号的 key 名只由模板 key 定**
@@ -1748,8 +1765,8 @@ locale target 里带 `\<index>` 的 datatype 构造子（不经那五处）。
 
 - **重叠**：两个条目的结构类型在把类型变量改名错开之后能合一（`natm` 的 `nat monoid` 与 `intm` 的 `int monoid` 不重叠；`natm` 的与 monoid 的重叠）。
 - **不变式**，对建好的表说，继承来的条目都算：
-  1. 没有新叶子的 concept 不把它拿到的 key 绑到别的项；对符号，也不能声明一个等于、或是拿到的 pattern 的实例的 pattern 而项不同。
-     `'a group` 上没有新叶子的 concept 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；标量作用 `'b ⇒ 'a ⇒ 'a` 是另一个 key，允许。
+  1. refinement 不把它拿到的 key 绑到别的项；对符号，也不能声明一个等于、或是拿到的 pattern 的实例的 pattern 而项不同。
+     `'a group` 上的 refinement 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；标量作用 `'b ⇒ 'a ⇒ 'a` 是另一个 key，允许。
   2. 同一个类型上的两个 concept，在条目重叠处，不把一个 key 绑到不同的项。`(in natm) half` 与 `(in intm) half` 并存；`(in natm) units` 对 `(in monoid) units`，拒绝。
   3. 实例的表只添 key。挂在同一个常量上的几张实例的表不要求一致，按查找链的先后取（6.3.5"挂在同一个常量上的几张实例的表"）。
   - 拥有类型的 concept 可以把上面的类型来的 key 绑到别的项，只对它自己的类型生效。
@@ -1757,7 +1774,7 @@ locale target 里带 `\<index>` 的 datatype 构造子（不经那五处）。
 - **声明处的检查**：D 区提供一个函数，凡是命令自己写下一条绑定的地方都调它
   （header 里的 qualifier；块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；体内的实例名；实例上下文里的同类声明），
   这条绑定破坏上面三条之一时，拒绝这条命令。调用方是 A 区、C 区的命令。
-  拿它比的是：同一个类型上别的 concept 自己声明的条目；这个 concept（没有新叶子时）从来源拿到的条目；别的没有新叶子的 concept 已经声明过这个 key、又会因这条声明多拿到一条的情形（标记计划 6.4"拿这条绑定与什么比"）；
+  拿它比的是：同一个类型上别的 concept 自己声明的条目；这个 concept（是 refinement 时）从来源拿到的条目；别的 refinement 已经声明过这个 key、又会因这条声明多拿到一条的情形（标记计划 6.4"拿这条绑定与什么比"）；
   实例上下文里写下的 key，与按类型读（6.3.9）在这个实例的结构类型上给出的候选比（同处；例：comm_group 经 header 拿到 `finprod` 之后，`context group.sub begin definition finprod … end` 被拒绝）。
   不算冲突的：同一个 concept 在后来的 theory 里把一个 key 再绑一次；拥有类型的 concept 覆盖上面的类型来的 key；
   同一个类型上不相干的另一个 concept 只是经 header 从别的类型拿到、自己没有声明的条目（那种冲突用到时才报，下一条）。
@@ -1801,7 +1818,9 @@ locale target 里带 `\<index>` 的 datatype 构造子（不经那五处）。
 - 靠类型区分的候选，行末的括号说这个候选从哪里来：来源是标记时引这个标记的意思 `C K`，`⌂` 在标记处（`fixes R :: "'a ring" (structure)` 也引成 `(from "ring R"⌂)`）；
   块的来源不带 `⌂`：`(from "ring \<S>")`、`(from "group int.group")`；header 的来源引它的那条假设；按类型读的候选写它在 `G` 是什么类型时算数（`(if G :: nat monoid)`）【自决，小组 `wf_3307468d-b55`；后一种的写法是作者 2026-12-05 给的】。
   来自 Isabelle 的默认结构的候选（被顶替的 indexed 常量作用到它上，`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.4）写 `(from the structure "G")`，不带 `⌂`【作者 2026-12-06「可以」】。
-  类型自带的那一条：符号的原常量写 `(the original "+")`；名字的（Isabelle 在此处对这个短名的读法，候选行印成限定名）写 `(the original "inv")`【名字的：作者 2026-12-07 05:02 UTC「可以」】。例（"类型未定"那句）：
+  类型自带的那一条（符号的原常量；名字的是 Isabelle 在此处对这个短名的读法，候选行印成限定名）写 `(without a structure)`。
+  【名字也有这一行：作者 2026-12-07 05:02 UTC「可以」。说法：作者 2026-12-09 11:55 UTC「我们不要说 "original"」，13:37 UTC 赞同 concept D 的建议，用 D 区对用户已在用的 "without a structure"；
+  已批各句随之改，作者交 concept D 自决（「这个交给你自决，酌情而定吧」），为的是同一个候选在各句里只有一种说法】。例（"类型未定"那句）：
 
   ```
   Ambiguous notation "𝟭"⌂
@@ -1819,7 +1838,7 @@ locale target 里带 `\<index>` 的 datatype 构造子（不经那五处）。
 Notation "'_" is reserved and cannot be used for user constants
 ```
 
-**类型未定**（操作数的类型定不下来，几个候选都还可能；6.7 的 E2）【作者 2026-11-09 批，变体 2026-11-22 批（编号 B7），末行 2026-12-05「批准这样改」；
+**类型未定**（出现处的类型还有没定的部分，通常是操作数的类型，几个候选都还可能；6.7 的 E2"最后检查"的第 2 种。已全定时报"标记的结构里拷贝的类型未定"）【作者 2026-11-09 批，变体 2026-11-22 批（编号 B7），末行 2026-12-05「批准这样改」；
 首行不写原因、名字的末行：作者 2026-12-07 04:22 UTC 问「“the type "?'c" of its argument is not determined” 这个有点奇怪，你想说什么？」，04:28 UTC 建议首行只写 `Ambiguous name "inv"⌂`、末行 `Please annotate the operator with its type`；
 concept D 建议名字的末行直接引名字、符号的末行保留给操作数标类型（给中缀符号标类型要改写成 `((+) :: …) a b`），作者 05:02 UTC「可以」】。
 首行只说有歧义，原因由下面的候选列表说明（印 `?'a` 对用户没有信息）：
@@ -1828,7 +1847,7 @@ concept D 建议名字的末行直接引名字、符号的末行保留给操作�
 Ambiguous notation "+"⌂
 Candidates:
   monoid.mult (ring.add R)  : 'a ⇒ 'a ⇒ 'a           (from "ring R"⌂)
-  plus                      : ?'a::plus ⇒ ?'a ⇒ ?'a  (the original "+")
+  plus                      : ?'a::plus ⇒ ?'a ⇒ ?'a  (without a structure)
 Please annotate an operand with its type
 ```
 
@@ -1839,7 +1858,7 @@ Please annotate an operand with its type
 Ambiguous name "inv"⌂
 Candidates:
   group.inv G         : 'a ⇒ 'a                  (from "group G"⌂)
-  Hilbert_Choice.inv  : (?'a ⇒ ?'b) ⇒ ?'b ⇒ ?'a  (the original "inv")
+  Hilbert_Choice.inv  : (?'a ⇒ ?'b) ⇒ ?'b ⇒ ?'a  (without a structure)
 Please annotate "inv" with its type
 ```
 
@@ -1855,7 +1874,7 @@ Candidates:
 ```
 
 名字的首行是 `The name "inv"⌂ cannot be resolved: no candidate fits its type "int ⇒ ?'c"`，末行加 `If "inv" is meant as a variable, please fix it first`。
-列表列出这个占位的全部候选，按候选的先后；类型是报错那一刻出现处的类型。
+列表列出这个占位的全部候选，按候选的次序；类型是报错那一刻出现处的类型。
 带下标按类型读、`G` 的类型没定的占位（6.6 的 R2.3）：首行引用户写的形式；候选行末尾写这一行在 `G` 是什么类型时算数；末行请用户给 `G` 标类型
 （这种情形正是因为不知道 `G` 的类型，标了之后要么读得出，要么换成指出真正问题的报错）【作者 2026-12-05「好」；括号的写法是他给的】：
 
@@ -1947,6 +1966,35 @@ Please annotate "G" with its type
 
 用于名字时首行是 `Ambiguous name "carrier⇘G⇙"⌂: the type of "G" is not determined`。
 
+**标记的结构里拷贝的类型未定**（出现处的类型已经全定；一个标记的结构里有一份拷贝的类型推断定不下来；有剩下的候选不用这个结构；6.6 的 R6.4，6.7 的 E2"最后检查"的第 3 种）
+【规则：Fable agent 决定，作者 2026-12-09「这个交给一个 Fable agent 去决策」。
+候选行：作者看了 B7 式的候选行问「你不是说类型已经定了，甚至都一样吗？」，交 concept D 自决、与 Fable agent 讨论（「这里你自己自决吧，最好跟 Fable agent 讨论一下」），照它的建议定（`concept_D_copy_type_message_decision_2026-12-09/LINES.md`）。
+首行与末行：作者问「这里的根因是 G 的类型不确定吗？那万一 G 就是关于 'a 的呢？」「但这个报错信息难道不奇怪吗？不误导吗？」「那后面的 "Please annotate "G" with its type" 不是就更加奇怪了吗？？」；
+concept D 与 Fable agent 改成下面的写法（同目录 `OPTIONS.md`），作者 2026-12-09 10:37:08 UTC「批准」】：
+
+```
+Ambiguous notation "⊗"⌂
+Candidates:
+  mon.mult (grp.mon G)  : 'a ⇒ 'a ⇒ 'a    (from "grp G"⌂, if G :: 'a grp)
+  mon.mult (grp.mon H)  : 'a ⇒ 'a ⇒ 'a    (from "grp H"⌂, if H :: 'a grp)
+Please write one of the above terms
+```
+
+```
+Ambiguous name "twice"⌂
+Candidates:
+  group.sub.twice G K  : 'a ⇒ 'a    (from "Instance_Test.group (group.sub G K)"⌂, if G :: 'a group)
+  Instance_Test.twice  : 'a ⇒ 'a    (without a structure)
+Please write one of the above terms
+```
+
+- 首行是 B7 的首行，不说原因；末行是"带下标、按类型读出两个意思"那一句。不叫用户去标拷贝的类型：标了之后哪个候选胜出由候选的先后定，报错里看不出（R6.4）。
+- 候选行的类型都是出现处的类型（这时它没有类型变量，各行相同），照 R2.3 那句的样子。
+- 对不上 τ 的候选，行末加它自己的条件 `if K :: T`：`K` 是这个候选要定类型的那份拷贝（E2"最后检查"第 3 种），`T` 是 τ 与它的 pattern 合一给这份拷贝的类型，里面留下的类型变量写成 `_`（`if f :: _ ⇒ 'a grp`）。对得上 τ 的候选不加条件。
+- 来源与条件在同一个括号里：`(from "grp G"⌂, if G :: 'a grp)`；没有来源文字的候选只写条件 `(if K :: T)`，即 R2.3 的括号。类型自带的那一条照旧 `(without a structure)`。
+- 候选行印的是候选作用到前导拷贝上：推断之后封闭的拷贝照推断出来的，否则照写的。写进文本读回来就是它自己，末行因此成立；写了结构的出现处也一样。
+- 写了结构的出现处首行照 B7 引写出来的形式（`Ambiguous notation "⊗⇘r⇙"⌂`）。
+
 **没有写结构、同一个结构的几个 concept 把这个 key 绑到不同的项**（一个结构被几个 concept 标记，或一张表里一个 key 留着由几个 concept 带来的几个项；6.6 的 R1）
 【写法是作者 2026-12-05 给的，「可以」；候选按 D 区的打印印，同日「可以」】：
 
@@ -2035,7 +2083,7 @@ Please use a different name
 
 **声明处被拒绝的绑定**（6.16"声明处的检查"）。各句的首行与末行相同，第二行说为什么不行；符号的写法首行是 `The notation "*" is already bound to …`，末行是 `Please use a different symbol`。【以下各句：作者 2026-12-05「可以」】
 
-没有新叶子的 concept 重新绑定它拿到的名字或符号（6.16 第 1 条；名字的这句在 header 的字段上也是 A 区的报错）：
+refinement 重新绑定它拿到的名字或符号（6.16 第 1 条；名字的这句在 header 的字段上也是 A 区的报错）：
 
 ```
 The name "center" is already bound to "group.center" in concept "group"
@@ -2328,16 +2376,18 @@ Unexpected free variables "x" and "y" in the notation of "f x y"⌂
    - concept D 的打算：一个 `Hooks` 实例在 `add_marks` 与 `read_bracket` 两处调，只通知、不让包改 context（三个 agent 的一致意见，`concept_D_long_names_team_2026-12-08/REPORT_{A,B,C}.md`，不提交）。
    - 那时还要定的：自己的文本里有管整条语句的标记、却没有括号的命令（如没有括号的 `definition`），它的标记不进槽，没有"每条命令一次"的落点。
 10. （已定，见 6.4"打印"第 4 步：印限定名的条件是"concept 机制接管这个短名"，从读入的 `candidates` 与先后读出，第 6 级的例外在内；两条别名文案的条件是同一个判断。Fable agent 定，作者交给它决定，2026-12-08。）
-11. **实例的表与 concept 的表在同一个结构上怎样合**：规则已定（Fable agent，作者交给它决定，2026-12-08，`concept_D_print_exception_decision_2026-12-08/DECISION.md` 第 7 节）；还没做的两件是下面的"一个函数"与"统一表示的原型"。
+11. **实例的表与 concept 的表在同一个结构上怎样合**：规则已定（Fable agent，作者交给它决定，2026-12-08，`concept_D_print_exception_decision_2026-12-08/DECISION.md` 第 7 节）；"一个函数"已写；"统一表示"的原型已做，采用与否待作者定。
    - 规则：在一个对得上某个实例项的结构上，那个实例的表的条目添到这个结构原有的条目上（来自它的标记指名的 concept，那些 concept 没有这个 key 时来自它的类型）；不排在前面，也不漏掉；同一个 key 两个不同的项，用到时报歧义（作者 2026-11-29、12-05 对 concept 之间同样情形的裁定）。
-   - 写成一个函数（"key `k` 在结构 `K` 上、按这些 concept 或按它的类型，有哪些条目"），读入、打印、`check_instance_binding` 都调它，不各自拼。
-     代码现状（这个函数写好之前）：带下标时先查实例的表，没有条目才按类型读（`instances_or_type`）；`k⇘C K⇙` 那一支不查实例的表；
-     类型已知的来源里，实例的条目算作这个来源的 concept 的条目，照 R4 比具体程度（6.7 E2 说它们与其余候选没有先后）。
+   - 一个函数（`structure_entries`）给出"key `k` 在结构 `K` 上、按这些 concept（按类型读时是 `K` 的类型上的那些）有哪些条目"：那几个 concept 的（R1），添上实例的表的。读入的来源、`k⇘C K⇙`、按类型读与打印都调它，不各自拼。
+     实例的条目的候选记着它出自哪个实例，所以与别的表的候选之间没有先后（6.7 E2）。
+     `check_instance_binding` 只调它按类型的 concept 那一半：6.16 第 3 条查的是"结构的类型上已有意思"，挂在同一个常量上的几张实例的表不要求一致（6.3.5，作者 2026-12-06「可以」），所以实例的表之间不互查。
+     实例上下文之外，两张实例的表给同一个 key 不同的项，用到处报歧义；实例上下文里按 6.3.5 的查找链取。
+   - 还没做：6.3.5 的查找链。现在 `structure_entries` 收下所有对得上的实例的表，实例上下文里几张表各给一个项时也报歧义；查找链要放进这个函数（照已批的规则做，不需要新的决定）。
    - "实例的表只添 key"只在实例声明时查（已有）。concept 声明 key 时不查它类型上的实例的表【作者 2026-12-08「可以」；他先问「常量名还要受制于 the concept 的实例吗？我觉得是否有点过分？实例不是本身已经 fully quantified？」】：
      concept 是上游、实例是下游，concept 的作者看不到、也管不着以后的实例；别的 theory 里的实例合并进来时本来也查不到。撞了就是上面的规则：在那个实例上用到时报歧义，写长名。不需要新文案。
-   - 类型要推断的来源上查实例的表，要先做原型：一个来源的结构统一表示成带类型的项，类型未知的子项换成变量、并记下它们写出来的样子（上一轮试做的绑定变量那个错由此而来）。原型做出来之前 6.3.5 写明这个限制。
-12. （做法已定，待原型：打印时不再自己给存下的括号分类，而是对它调用读入读标记的那一遍 `read_marks`，从结果取来源；`bracket_sources` 的分类与这个角落一起去掉。
-   要核实这一遍能在存下的、已 parse 的括号上跑通，读入的报错在那里接住（打印不许失败）。Fable agent 定，2026-12-08，`DECISION.md` 1.4。）
+   - 类型要推断的来源上查实例的表，要一个来源的结构统一表示成带类型的项，类型未知的子项换成变量、并记下它们写出来的样子（上一轮试做的绑定变量那个错由此而来）。
+     原型已在 D 区文件里（`read_structure`：用 Isabelle 的类型推断、不开 coercion 给结构定类型，推断之前定不了类型的部分是复制；测试过），采用与否待作者定；定之前 6.3.5 照旧写明这个限制。
+12. （已定并已做，见 6.4"数据与打印处的来源"：打印对存下的括号调读入读标记的那一遍。存下的括号是 parse 过、没有 check 的项，所以先照 check 做 `prepare_sorts` 与 `prepare_positions` 两步，再交给 `read_marks`。）
 
 
 ### 11.3 名字待定

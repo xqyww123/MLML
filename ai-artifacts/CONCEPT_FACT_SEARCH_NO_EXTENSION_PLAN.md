@@ -31,7 +31,7 @@ concept fact、concept 前提、intro table、条目、生效距离、leap、con
 - **视图**：从一个结构取出它的一个 parent 结构的常量，作用之后的项也叫视图，如 `group.monoid G`、`hom.A h`。
   **major 链的视图**是 major parent 的视图（`group.monoid`）；**带 qualifier 的视图**是别的 parent 的（`hom.A`）。
 - **实例项**：头是一个实例常量的结构项，如 `group.sub G H`。
-- **来源**（照设计第 0 节）：实例声明时把某个节点整个取自一个已有的项，那个项叫这个节点的来源；出处有 family 里所接的成员、`super = t`、`q = t`、`名字: "t"` 等几种。
+- **来源**（照设计第 0 节）：实例声明时把某个节点整个取自一个已有的项，那个项叫这个节点的来源；出处有 family 里所接的成员、只沿 major 链走的子句（如 `monoid = t`；2026-12-09 之前写作 `super = t`，`CONCEPT_MAJOR_PARENT_NAME_PLAN.md`）、`q = t`、`名字: "t"` 等几种。
 - **目标写出来的样子**：目标交到搜索手里时的命题，selector Simpset 动它之前。
   **目标的 selector-normalized form**（照设计 2.11）：它经有上限的一次 β-η、selector Simpset、β-η 之后的命题；谓词 `concept` 的目标还要去掉结构项头上的 major 链视图（设计 2.3"`concept t` 的形式"）。
   **form 那个目标**：命题就是另一个目标的 form 的那个目标。

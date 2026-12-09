@@ -491,12 +491,12 @@
   视图处做出的行带着宿主的 concept 前提（如 `ring ?S ⟹ …`），与 concept 自己的规则同样处理，没有另外的规矩。
   块里的 `import_concept` 做出的行同样以宿主的 concept 前提开头（"导入带来什么"）。所以表里每一行的第一条 concept 前提都是这张表的 concept 的谓词。
   视图由已有实例填时（`where add = int_add.group`）不需要另设规则：那个实例的 `rewrites` 等式已在 selector Simpset 里。
-- `where super = t` 的 `t` 是已有的 `P` 实例时，`P` 及其祖先的声明不导入；与 `P` 类型相同的 refinement concept（如 comm_monoid 对 monoid）照导入。
+- `where P = t`（`P` 是新实例 major 链上一个 concept 的名字，如 `monoid = int_mult.monoid`；2026-12-09 之前写 `super = t`，`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 3 节）的 `t` 是已有的 `P` 实例时，`P` 及其祖先的声明不导入；与 `P` 类型相同的 refinement concept（如 comm_monoid 对 monoid）照导入。
   只在 `t`（化去 major parent 视图之后）是不带参数、隐藏字段是字面 `True` 的全局实例时这样；别的 `t` 照常导入，`t` 那一处也不因此被打开【concept E 定：作者 2026-12-07 03:02:40 UTC「按你建议来」，听过细讲之后 03:05:15 UTC「好的，这个问题交给你自决」；理由与判法在下面"这两处排除怎样判"】。
-  这说的是命令留下来的 `super = t`。`t` 就是这个节点自己的 family 常量、作用在这个成员自己的参数上时，命令把这条子句丢掉，等于没写（C 区文件 5.6；A 区文件 3.5 第 2 条的注）：
+  这说的是命令留下来的那条 `P = t`。`t` 就是这个节点自己的 family 常量、作用在这个成员自己的参数上时，命令把这条子句丢掉，等于没写（C 区文件 5.6；A 区文件 3.5 第 2 条的注）：
   这时它是 family 的一个成员，照"导入带来什么"导入整条查找链。
-  例：`int.ring` 写了 `super = int_mult.monoid`，不导入 monoid 及其祖先的声明；它们的表里视图处做出的行也一并不导入。
-  依据是 A 区文件 3.5"`where` 里的 `super` 两种用法"第 2 条："祖先 fact 经它得到，这些节点的声明不再导入"；它按节点说，这里按 concept 说，是同一件事。`t` 是任意结构项时哪些声明算"经它得到"，A 区没有写。
+  例：`int.ring` 写了 `monoid = int_mult.monoid`，不导入 monoid 及其祖先的声明；它们的表里视图处做出的行也一并不导入。
+  依据是 A 区文件 3.5"`where` 里这些段的两种用法"第 2 条（2026-12-09 之前题为"`where` 里的 `super` 两种用法"）："祖先 fact 经它得到，这些节点的声明不再导入"；它按节点说，这里按 concept 说，是同一件事。`t` 是任意结构项时哪些声明算"经它得到"，A 区没有写。
   相反的做法（那几层也照常导入）不采用【concept E 定，作者 2026-12-07 03:05:15 UTC 交它自决（上面"只在 `t` …"一条）】：做出来的多是与 `t` 处相同的副本；它多给的只是新实例自己的 `rewrites` 等式用在那几层规则上的形式，和带新实例名字的有名字的副本。
 - **每个 concept 有自己的类型之后**（取消 record extension 的设计，`CONCEPT_NO_EXTENSION_PLAN.md`，2026-12-02 由方案评审接受；以它的 2.3、2.8、2.12 为准）：
   - major parent 是一个视图常量（`group.monoid`），但不是导入处（"导入处与触发"）。祖先的行取在 major parent 的视图项上：导入 `D` 于结构项 `t` 时，查找链上 concept `A` 的行取在 `V t` 上，
@@ -505,18 +505,18 @@
   - 填规则的 `concept (...)` 前提时用类型层的定理 `concept (V t) == concept t`；填祖先的 concept 前提时经 major parent 视图的规则（`group ?S ⟹ monoid (group.monoid ?S)`），不再只靠同一个结构项上的 `concept_entailment`（"每条规则"第 1 步）。
   - header 的 `where` 整个给出一个节点、系统因此给出节点等式的视图处（如 `group_hom.GA`，等式 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）：
     只在那个节点及其以下各层上（连同这些层经视图得到的行）不导入，右边那个视图处的副本已管得到；视图自己的 concept、它与节点之间的各层、它在节点上的 refinement、节点之外的各处照旧导入；没有节点等式的子句照旧全导入。
-    与上面 `where super = t` 那一条同理。用户看得到的：节点那一段上 `[concept_export]` 的有名字的副本没有了，用右边那个视图处的。
-  - 这两处排除怎样判【concept E 定，2026-12-06；`super = t` 的条件 2026-12-07 作者交 concept E 自决（上面 474 行那一条）】：
+    与上面 `where P = t` 那一条同理。用户看得到的：节点那一段上 `[concept_export]` 的有名字的副本没有了，用右边那个视图处的。
+  - 这两处排除怎样判【concept E 定，2026-12-06；`P = t` 的条件 2026-12-07 作者交 concept E 自决（上面 `where P = t` 那一条）】：
     数据是 concept A1 的 `Concept_Type.provided_nodes`（`contrib/concept` `df92fc0`），它对一个导入处列出取自已有项的各个节点，每个带路径与节点的 concept `Q`；
     实例处的路径照子句写的，视图处的路径是 selector Simpset 给这个节点的名字（如 `[pl.ord]`）。节点的项 `n` 是这条路径作用在导入处的结构项上。
     不导入的，按这一行从哪张表来判，不看它的项的样子：路径上只有 major parent 视图时，是这一处从 `Q` 在 `n` 上的查找链上的表（`Q` 或它的祖先）读来的行，
     包括这些表从它们自己的视图处与体内实例处得到的行；路径经过带 qualifier 的视图时，是依次在这些视图处做出、最初读自那样一张表的行（按行的身份追）；别的照旧【concept E 定，2026-12-07 代码评审的修正】。
     原先按项判"直接作用在节点的项上的常量是 `Q` 声明的"不对：`Q` 的一个体内实例若只由后代 concept 的块经过节点打开（如 c8 的块写 `import_concept rs2`，`rs2` 是 r8 里的实例），
     它的行进的是后代的表，`t` 那一处读不到，按项判会把它们排除掉，两头都没有。
-    例：`cring = "'a ring" + cm: "'a comm_monoid" where super = \<S>`，实例 `r: "int cring" where super = int.ring`：ring 及其祖先的行不导入；cring 自己的行与它的视图 `cm` 上的行照旧导入，`int.ring` 那一处没有它们。
-  - `super = t` 那一处只在 `t` 化去 major parent 视图之后是不带参数、隐藏字段是字面 `True` 的全局实例时排除（声明时自动打开一个实例的判断 `automatic` 的前一半；那个判断还收带条件、类型里没有类型变量的实例，这里不收）；别的 `t` 照常导入，不打开 `t` 那一处。
+    例：`cring = "'a ring" + cm: "'a comm_monoid" where monoid = \<S>`，实例 `r: "int cring" where ring = int.ring`：ring 及其祖先的行不导入；cring 自己的行与它的视图 `cm` 上的行照旧导入，`int.ring` 那一处没有它们。
+  - `P = t` 那一处只在 `t` 化去 major parent 视图之后是不带参数、隐藏字段是字面 `True` 的全局实例时排除（声明时自动打开一个实例的判断 `automatic` 的前一半；那个判断还收带条件、类型里没有类型变量的实例，这里不收）；别的 `t` 照常导入，不打开 `t` 那一处。
     理由：排除的行要有别处在 `r` 的项上声明着，现在与以后都是。只有这种 `t` 的导入处在 `t` 声明时就打开、此后一直补齐、副本不带前提；节点等式 `V r = t` 在有 `concept r` 的地方就用得上。
-    别的 `t` 都会丢规则：`super = foo 3` 时 `foo 3` 上永远不会有导入处，打开了 `foo` 也是在 `foo ?n` 上判的，有几行在一般的项上不声明、在 `foo 3` 上要声明；
+    别的 `t` 都会丢规则：`P = foo 3` 时 `foo 3` 上永远不会有导入处，打开了 `foo` 也是在 `foo ?n` 上判的，有几行在一般的项上不声明、在 `foo 3` 上要声明；
     `t` 带条件时 `t` 处的副本带前提 `concept t`，`r` 上把节点改写成 `t` 的等式也带这条前提（`base/concept_type.ML` 的 `at_source_fixed`），`r` 给不出它就用不上。
     照常导入的那些情形多出的只是与 `t` 处相同的副本（与带 `r` 名字的有名字的副本），不丢规则；判断是固定的，所以 `t` 那一处以后才打开也不改变 `r` 处的结果。
     视图处的节点等式不受这一条限制：节点只在右边的隐藏字段是字面的 `True` 时才存（`base/concept_type.ML` 的 `prove_node` 处），等式不带前提。
@@ -915,7 +915,7 @@
   它发生在两种写法上：一个实例的等式，左边写的是另一个不相干的实例；同一个 family 里后声明的成员的等式，左边写的是它与先声明的成员共用的那个节点（如 `rewrites "Units int.monoid = …"` 写在后声明的 `int.comm_monoid` 上，
   先声明的 `int.group` 处的副本不跟着变；"selector Simpset"一段讲它对 intro table 的影响时记过同一个例子），成员定义不定义自己的常量都一样。
   后一种的补救是调整声明的先后：把带等式的那个成员声明在用到这个节点的成员之前（B 区的 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5，作者 2026-11-30 批过；声明的先后总是可以调，C 区文件 5.6）。
-  `where super = t` 留下来时不导入 `t` 的 concept 及其祖先的行（"副本怎样做"），新实例自己的 `rewrites` 等式因此用不到那几层的规则上，是同一类损失。
+  `where P = t` 留下来时不导入 `t` 的 concept 及其祖先的行（"副本怎样做"），新实例自己的 `rewrites` 等式因此用不到那几层的规则上，是同一类损失。
 - `import_concept` 只管打开：对已经是导入处的实例再写一次，什么都不做。
 - 记什么：
   - 体内 fact 登记表：concept 的每一次 note（经它的 target 存下一批 fact 连同声明）记成行，按定理全局形式第一条前提的 concept 归档；视图处做出的副本与块里的 `import_concept` 做出的副本记进宿主的表（"导入带来什么"）。
@@ -930,7 +930,7 @@
     视图处或块里的 `import_concept` 做出的行，身份是"做出它的那个导入处，加上它来自的那一行的身份"；这两种地方记下的删除行同样（"导入的处理钩子"里"删除要跟到宿主的表"）。导入处按名字认（实例的名字，或宿主加 qualifier，或宿主加路径），所以同一行在互不导入的两个 theory 里各做一遍时身份相同。
     合并 theory 时各张表按身份取并集；同一个身份下两边的定理不同时，留合并时排在前面的那个 theory 的。没有这条规矩，同一行会在合并后成为两行，此后每个导入处做两遍，有名字的副本还会重复绑定。
   - 导入处登记表：每个导入处取了哪些组，每一组是一个 concept 加一个结构项，连同它经哪条路径取到（路径定下副本的结构项 `V t`、键与名字）。
-    这是在"副本怎样做"里 `where super = t`、节点等式两处的排除与"判据"里"不重复做"一条之后定下的，按路径记，所以一组的表还空着时也有记录：
+    这是在"副本怎样做"里 `where P = t`、节点等式两处的排除与"判据"里"不重复做"一条之后定下的，按路径记，所以一组的表还空着时也有记录：
     每个打开的导入处一开始就记下它查找链上的各组，连同链上各 concept 已经记下的组（体内实例处不记经过体内实例的组）【原只给送行去 concept 的导入处；concept E 2026-12-07 代码评审之后改成每一处】。
     所以两条命令到达同一组时，不论当时有没有规则，都是先到的那条取着；全局实例自己的导入处原先要等真的取到一行才记，块里先打开而表还空着时，实例上下文里后来的命令就会取到。
     路径记成"读这一组的那一处，与它从哪张表读"，不记做出那一行的导入处【concept E 定，2026-12-06 代码复审的修正】。
@@ -1251,7 +1251,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
   只在需要时才拆 fact 已在原型里做好、测过（2026-12-06），随 `7328b05` 进了 `contrib/concept`；测试与量出的数在专题文件第 4、7 节。
 - `of_concept` 查导入处存着的副本那一步（"`of_concept` 的细节"第 2 步）原型 2026-12-07 改快：先按结构项匹配筛掉对不上的导入处，再做别的判断（凡被选中的都必定对得上，所以不漏）。
   找到存着的副本 323.4 微秒变成 17.8 微秒，找不到而现做的一次（连 fact 的准备）126.5 微秒（两次运行，`cx6` 与 `of1`，`Measure.thy`）。
-- `where super = t` 与节点等式的两处排除（5.3"副本怎样做"）：原型 2026-12-07 写好（`provided_elsewhere`，导入处在 `process`、证明里在 `import_at`，都在 `by_one_way` 之前滤掉；被排除的行算处理过的）。
+- `where P = t` 与节点等式的两处排除（5.3"副本怎样做"）：原型 2026-12-07 写好（`provided_elsewhere`，导入处在 `process`、证明里在 `import_at`，都在 `by_one_way` 之前滤掉；被排除的行算处理过的）。
   与声明时自动打开共用"隐藏字段为 `True` 的不带参数全局实例"那一步（`unconditional_instance`）。测试 `concept_E_import/import/Exclusion_Test.thy` 10 项都过（运行 `rf7`；代码评审之后加了 r8 的视图与体内实例、
   只由 c8 的块经过节点打开的 `rs2`（按旧的按项判会丢）、节点路径经过带 qualifier 的视图三例）：
   `t` 不带参数与条件时不导入、带参数或带条件时照常导入、以后的规则照同样的判断、`use_concept` 同样、视图处节点上的行不做。
@@ -1395,7 +1395,7 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 
 **归别的区的**
 - 各实例的 `rewrites` 等式放进 selector Simpset 之后，那一段的原则与终止论证怎样改，对 selector Simpset 别的用处有没有影响（concept A1、concept B；5.3"selector Simpset"最后一条）。
-- `where super = t` 按 concept 的读法，以及 `t` 是任意结构项时哪些声明不导入（concept A1；5.3"副本怎样做"）。
+- `where P = t` 按 concept 的读法，以及 `t` 是任意结构项时哪些声明不导入（concept A1；5.3"副本怎样做"）。
 - 块里与实例上下文里的 `r[of_concept _]`、`r[of_concept]`（5.3"导入处与触发"）：已定，`_` 只是省去写项、连同查登记表。C 区的 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 1 节与 A 区的 `CONCEPT_BLOCK_NOTES_PLAN.md` 第 4 节都指到本文件 5.3；`_` 的实现归 E 区与 `rule_attributes.ML`。
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 处的副本，不是 group 的一般 lemma（C 区文件 11.2"讨论小组第二批留给作者的几点"，归 concept B 与 concept E 核对）。新设计下只在 group 的 `closed` 标了 `[concept_export]` 时才有这条副本。
 - 合并 theory 时补齐（`Theory.at_begin`）里的登记受哪个上限值管、被拦下时提示出在哪里（concept B1；与 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 4 节里没有定的那一处是同一件事）。

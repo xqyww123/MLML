@@ -3,7 +3,12 @@
 本文件记 C 区的设计：实例的声明（`concept_instance`）、family、命名、用已有实例给出一部分字段。它由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出，节号沿用主计划的，所以在一个文件里不连续；别的节在哪个文件，查 `CONCEPT_PLAN_INDEX.md` 开头的表。
 
 - 本文件照取消 record extension 的设计写（`CONCEPT_NO_EXTENSION_PLAN.md`，下文叫"类型设计"；2026-12-02 经方案评审通过）。
-  每个存叶子的 concept 有自己的类型，没有 `more` 槽、没有 `_scheme`、没有截断；major parent 经视图到达，视图常量用 parent 的名字（`group.monoid :: 'a group ⇒ 'a monoid`）。
+  拥有自己类型的 concept（存新叶子的、没有 major parent 的、写了 `(no_type_reuse)` 的）各有自己的类型，没有 `more` 槽、没有 `_scheme`、没有截断；major parent 经视图到达，视图常量用 parent 的名字（`group.monoid :: 'a group ⇒ 'a monoid`）。
+  不拥有类型、与 major parent 共用类型的是 refinement（类型设计第 0 节）。
+- 本文件照专题计划 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`（下文叫"major 链名字计划"）写：`where` 左边用节点 major 链上 concept 的名字指节点里那个 concept 那部分，取代原来的 `super`；命名规则 R1 至 R5；`concept (no_type_reuse)`
+  【已定，作者 2026-12-09 在 concept E 的会话里定，14:29:47 UTC 令各区照它改计划，concept C 在它的转录里核过】。
+  `P = t` 的词义照类型设计第 0 节（如群的节点上 `monoid = t`）；"路径只沿 major 链走的子句"指路径的每一段都是这样的名字的子句，`P = t` 与 `group.monoid = t` 都是（major 链名字计划第 3 节第 3 条）。
+  代码与测试里今天还写 `super`，等作者下令实现时一起改（major 链名字计划第 9 节第 2、4 条）；本文件引的实测结果是用 `super` 写着测的，换成名字意思不变。
 - 每条标 **【已定】**（作者已批，后面引他的原话）或 **【concept C 定】**（作者授权之下由本会话定，后面引授权的原话）。"作者"指项目所有者。时刻都是 UTC。词义以 `CONCEPT_PLAN_INDEX.md` 第 0 节的术语表与类型设计第 0 节为准。
 - 标"作者 2026-11-22 06:59 UTC 授权"的各条出自他那天的话：「我的时间不多了，可能得麻烦你进行更多的设计，希望你好好表现。你可以随时 run Opus agent team 来讨论
   1-17 按你建议来，建议单独 run Opus agent team 讨论，讨论后自主决定。我的意思是每个问题开一个 agent team」。
@@ -44,7 +49,7 @@
   对"以前写好的 lemma 一个字没改，重新检查时意思变了，没有任何报错"，他说：「这是自然的」。
   "名字按名字盖"的语义，他 2026-11-22 14:40 UTC 在 concept D 那边：「现在是覆盖语义吗？」「好的，赞同覆盖语义」。
   - 拥有自己类型的 concept 体内的实例名，可以与上面的类型来的名字相同：它盖住那个名字，只对它自己的类型生效，两条声明谁先谁后都一样。
-  - 没有新叶子的 concept（与它的 major parent 共用类型，如 comm_group）体内的实例名只能是新的名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝。
+  - refinement（如 comm_group）体内的实例名只能是新的名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝。
     例：group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝。
   - 一个名字在某个结构项上指哪一个，由标记、所在的块与结构项的类型定，不看关于这个结构项的 fact（D 区文件 6.3.8、6.3.9）。
   - **声明体内实例时，命令调 D 区的"声明处的检查"**（D 区文件 6.16）：实例名这条绑定破坏上面的规则时，这条命令报错。报错的文案由 D 区拟，待作者批。
@@ -73,27 +78,28 @@
     header 的字段照旧不许与继承来的字段、带名字的项同名（A 区 10.1）。
     字段与祖先体内的 `definition`、体内实例同名时不查、不报错，后代的字段盖住它：monoid 体内有 `definition double`，再写 `concept 'a group = "'a monoid" + double :: …` 通过
     【已定，作者 2026-12-01 08:06:44 UTC 对 concept C 的这个读法：「好，按你们建议来吧」】。
-    它与上面的规则相合：有字段的 concept 拥有自己的类型，可以盖住上面的类型来的名字。
-- **叠在祖先的带参数实例上建：用 `super = t`，"分开写"**【已定，作者 2026-11-16「赞同采用"分开写"」】。例（右边的 `sub H` 要加引号：`where` 各项用空格分隔、不加引号的项只能是单个词；作者 2026-11-17「A9.3 对是的，必须加引号」）：
+    它与上面的规则相合：加了新叶子的 concept 拥有自己的类型，可以盖住上面的类型来的名字。
+- **叠在祖先的带参数实例上建：用 `P = t`，"分开写"**【已定，作者 2026-11-16「赞同采用"分开写"」】。例（右边的 `sub H` 要加引号：`where` 各项用空格分隔、不加引号的项只能是单个词；作者 2026-11-17「A9.3 对是的，必须加引号」）：
 
   ```
   concept_instance (in ordered_group) subog: ordered_group
-    where super = "sub H"  ord.le = ord.le
+    where group = "sub H"  ord.le = ord.le
     if subgroup: "sub H" and convex: "…"
     for H
   ```
 
-  - `super = t` **只设置字段**【已定，作者 2026-11-16：「我感觉 `super = sub H` 只是单纯设置字段的语义」；2026-11-30 12:28:17 UTC：「确认 super = t 仍只设置字段，不要这个变体」，类型设计 5.3】：
-    结果在 major parent 那个节点上的每个字段取 `t` 的；本层的叶子照旧逐个写出（2.5）。
+  - `P = t` **只设置字段**【已定，作者 2026-11-16：「我感觉 `super = sub H` 只是单纯设置字段的语义」；2026-11-30 12:28:17 UTC：「确认 super = t 仍只设置字段，不要这个变体」，类型设计 5.3；
+    原话里的 `super` 今天写成 major 链上的名字】：
+    结果在 `P` 那个节点上的每个字段取 `t` 的；`P` 那部分以外的叶子照旧逐个写出（2.5）。
     `t` 的类型可以是那个节点的类型，也可以是 major 链上更靠后代的类型，类型层替用户套上视图（类型设计 2.6）。
-    例子里的 `sub H` 写在 `ordered_group` 体内，读成 `group.sub (ordered_group.group \<S>) H`，类型正是 `super` 那个节点的类型 `'a group`。
+    例子里的 `sub H` 写在 `ordered_group` 体内，读成 `group.sub (ordered_group.group \<S>) H`，类型正是 group 那个节点的类型 `'a group`。
   - 要带上 `t` 的条件，用户**显式**写一条 `if` 子句 `subgroup: "sub H"`（分册第 3 节：结构项写在命题位置读作 `group (sub H)`）；它照常进隐藏字段、照常被 assumption destruction 一路拆下去。
     新实例的隐藏字段是它自己的前提表里各条的合取（5.2"体内实例的宿主前提"），不沿用 `t` 的。
   - 不加 `extending` 这类子句，不另设 `self`，块自己的结构项就是 `\<S>`【作者 2026-11-16「赞同不另设 self，用 \<S>」】。
   - 新实例的群那一部分与 `t` 之间的等式由类型层给出、在 selector Simpset 里（类型设计 2.5、2.8 第 3 项）：
-    `concept (subog H) ⟹ concept (sub H) ⟹ ordered_group.group (subog H) = sub H`（这里省去了宿主参数）。两边各带各的条件，因为 `super = t` 不带 `t` 的条件。
-  - 实现上，用户写了 `super = t` 且上下文里有 `P t` 时，`P` 那一个节点的义务自动关掉（5.1 第 4、5 步）。
-  - TAT 的使用说明要用例子提醒：只写 `where super = …` 不会带上 `t` 的条件【作者 2026-11-16，`CONCEPT_TAT_NOTES.md` 第 2 条】。
+    `concept (subog H) ⟹ concept (sub H) ⟹ ordered_group.group (subog H) = sub H`（这里省去了宿主参数）。两边各带各的条件，因为 `P = t` 不带 `t` 的条件。
+  - 实现上，用户写了 `P = t` 且上下文里有 `P t` 时，`P` 那一个节点的义务自动关掉（5.1 第 4、5 步）。
+  - TAT 的使用说明要用例子提醒：只写 `where group = …` 不会带上 `t` 的条件【作者 2026-11-16，`CONCEPT_TAT_NOTES.md` 第 2 条】。
   - 这个例子不能改写成 `where subgroup: "sub H"`：`名字: "t"` 的 `t` 要给出新实例的全部字段，`sub H` 是群，没有序那一层，是类型错误（类型设计 5.9；WHERE 计划第 3 节）。
 
 ## 4. 隐藏字段与相等（本文件只收 4.3，其余在 A 区的文件）
@@ -181,12 +187,12 @@ end
     可有可无的线索：照下面的先后一条一条加进去，加了之后整个声明还读得通的才留下；被放下的那一条所说的错由类型层来报。
     1. `where` 的各条子句，照书写的先后：它的值是路径所期望的类型（类型层的 `Concept_Type.clause_type: theory -> parent -> (string * Position.T) list -> typ`，其中 `D` 的类型参数可以还是推断参数）。
        这一条不成立、而值是 major 链上更靠后代的 concept 的类型时，换成"值自己的 concept 在那个节点上的类型，就是路径所期望的类型"（`Concept_Type.part_type`）。
-       例：`zp: pointed where super = zg  pt = "0"`，`zg` 是 `int group`；由 `zg` 的 monoid 那个节点得到 `int pointed`。
+       例：`zp: pointed where monoid = zg  pt = "0"`，`zg` 是 `int group`；由 `zg` 的 monoid 那个节点得到 `int pointed`。
        两条子句各自成立、合在一起冲突时，后一条被放下，由类型层照 A4 报那个字段（`carrier = "UNIV :: int set"  mult = "(+) :: nat ⇒ nat ⇒ nat"` 报 `mult`），与类型写明时报的相同。
     2. family 的成员所接的 `a.P`：`a.P` 作用在本成员的各个参数上，类型是所接节点的类型；结构参数外面套的视图由读到这里得到的类型定（`G :: 'a group` 交给要 `'a monoid` 的 `a.P` 时套 `group.monoid`）。
        例：`concept_instance sub: group where inv = "group.inv G" if G: "'a group" for H`，`H` 的类型只能从 `sub.monoid (group.monoid G) H` 得到，是 `'a set`。
-       这一条被放下时，由类型层报 10.1"family 里新成员与被沿用的成员类型对不上"那一句；这时本成员写的 `super` 子句不再判（5.6"判断的先后"4b 之前的那一句）。
-       接在成员上的声明里，只由 `super` 组成路径的子句不参与这次读入：它或者什么都没说，或者是错（5.6"新成员自己写的 `super`"）。
+       这一条被放下时，由类型层报 10.1"family 里新成员与被沿用的成员类型对不上"那一句；这时本成员写的、路径只沿 major 链走的子句不再判（5.6"判断的先后"4b 之前的那一句）。
+       接在成员上的声明里，这样的子句不参与这次读入：它或者什么都没说，或者是错（5.6"新成员自己写的、路径只沿 major 链走的子句给出了本 family 已有的节点"）。
     3. `others = t`（与 `= t`）的项、`名字: "t"` 的项：项是某个 concept 的类型时，`D` 的每个叶子字段与这种结构项上同一条路径的字段各给出一对"应当相同"的类型
        （类型层的 `Concept_Type.others_types: theory -> parent -> typ -> (typ * typ) list`），每一对单独算一条线索。
        它们排在所接的成员之后：成员沿用来的字段 `others` 并不补（WHERE 计划第 2 节第 5、7 项），所以 `t` 的类型与所接的成员不同、而 `t` 实际一个字段也补不上时，声明照样接受，`t` 等于没写。
@@ -215,7 +221,7 @@ end
   - **多余的 `rewrites` 等式：发 warning 并忽略**【已定的是"发 warning、忽略"与文案，作者 2026-11-30 10:44:45 UTC：「建议 The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored」「然后不报错，而是报警上述，然后直接忽略」；类型设计 5.12；文案在 10.1】。
     判法（类型设计 2.8、5.12）：等式两边头上那个常量的各个参数都用有上限的 selector Simpset 化过之后，左右两边是同一个项。它在这一步读等式时判，所以被忽略的等式没有证明义务。
     【concept C 定，类型设计 5.12】化参数时用的是本实例的视图等式在第 7 步存下时的那种形式：
-    有蕴含交给类型层的实例（family 的成员、`名字: "t"`、体内实例的 `super = \<S>`）是只带 `concept X` 一个条件的形式（`concept X` 已在上下文里），别的来源（`super = t` 而 `t` 不是宿主、`others = t`、`= t`）是两边各带条件的形式；
+    有蕴含交给类型层的实例（family 的成员、`名字: "t"`、体内实例的 `P = \<S>`）是只带 `concept X` 一个条件的形式（`concept X` 已在上下文里），别的来源（`P = t` 而 `t` 不是宿主、`others = t`、`= t`）是两边各带条件的形式；
     用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个。这样判的结果与第 7 步存下的形式一致，一条等式多余与否只看 theory 与这一条等式自己。
     只带一个条件的形式在这一步怎样得到（蕴含要到第 7 步才证出、才交给类型层）【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；类型层计划 `CONCEPT_TYPE_LAYER_NO_EXTENSION_PLAN.md` 6.4 末条】：
     命令在读 `rewrites` 子句之前，把第 7 步要交的各条蕴含的命题交给类型层的一个入口（`Concept_Type.assume_implications: term list -> Proof.context -> Proof.context`）；
@@ -254,19 +260,19 @@ end
       refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：它既不在 intro table 里，也不在那份记录里；
       refinement 只经 `s` 自己身上更强的 concept 的 fact 才算（有 `acg s` 时 `comm_group s` 有可用的规则）。所以没有用 `[concept_intro!]` 登记那种引理时，多数"把已有实例加强成更强的 concept"的声明不试这一步。
     - 结果（原型实测，2026-12-06，测试在 `Core_Test.thy`、`Core_Test2.thy`、`Core_Test_Reasoner.thy`）：
-      什么都不留的：`zg3: group = zg`、`zm2: monoid = zg`、`copy: group = G if G: "'a group"`、`zcm: comm_monoid where super = m.monoid`、`zcm2: comm_monoid = m.monoid`、
+      什么都不留的：`zg3: group = zg`、`zm2: monoid = zg`、`copy: group = G if G: "'a group"`、`zcm: comm_monoid where monoid = m.monoid`、`zcm2: comm_monoid = m.monoid`、
       `cc: monoid = "capped 3"`（来源的规则的条件 `0 ≤ 3` 由化简器证掉）、`cm: monoid = "cond b"`（来源等式带前提 `concept (cond b)`）、体内的 `(in group) same': group = "\<S>"`。
       试了而证不出的：`cc2: monoid = "capq n"`（来源的规则的条件 `qcond n` 证不掉），照旧留 monoid 的五条公理。
       不试的：已声明 `acg` 之后 `zadd3: comm_group = zg`（`comm_group zg` 没有挂在 `zg` 上的规则），照旧留交换律；family 里的 `s: comm_group` 同样不试。
       时间（`concept_C_core/measure_time_2026-12-06/`，不提交；每种 41 次取中位数，有这一步与没有各跑两轮，机器负载约 2.8），"有这一步"与"没有"各两轮：
-      `zz: group = zg`（成功）3.3 / 8.7 ms 与 6.6 / 4.3 ms；`zz: monoid = zg`（成功）3.1 / 5.3 ms 与 6.0 / 4.1 ms；`zz: comm_monoid where super = m.monoid`（成功）2.5 / 4.0 ms 与 3.2 / 3.1 ms；
+      `zz: group = zg`（成功）3.3 / 8.7 ms 与 6.6 / 4.3 ms；`zz: monoid = zg`（成功）3.1 / 5.3 ms 与 6.0 / 4.1 ms；`zz: comm_monoid where monoid = m.monoid`（成功）2.5 / 4.0 ms 与 3.2 / 3.1 ms；
       `zz: monoid = "capq n"`（试了而失败）5.0 / 4.6 ms 与 4.4 / 5.3 ms；已声明 `acg` 之后 `zz: comm_group = zg`（不试）6.2 / 6.4 ms 与 3.7 / 4.2 ms；
       `s: comm_group`（不试）23.8 / 24.3 ms 与 22.5 / 23.1 ms；逐个字段给值（不试）4.3 / 4.9 ms 与 4.3 / 4.6 ms。
       同一份代码两轮之间差到 5 ms；两个不试的情形代码完全相同，却在两轮里都慢约 2.4 ms 与 1.2 ms，所以这次测量分辨不出几 ms 的差别。在这个分辨率之内看不出这一步多花时间。
     - 它碰到作者的三句话，都不受影响：2026-11-13「我不赞同"递归之前先试一次 concept_fact"」：这一步试的是来源上的 `D s`，不是新实例自己，一个声明最多一次；
       2026-11-30 03:22:39 UTC 别名「要真的视作不同」：`X = s` 只在这条义务的证明里用，声明之后 simp 照旧不把 `X` 化成 `s`；
       2026-11-30 03:35:39 UTC「确认三问都不做」里"搜索不沿来源走"：这一步是命令做的，从 `s` 到 `X`、只在 `X` 自己的义务里做一次。
-    - 一处新的写法差别（实测）：`(in group) same: group where super = \<S>  inv = "group.inv \<S>"` 单独写了字段，没有同类型来源，照旧留群的两条公理；`same': group = "\<S>"` 什么都不留。结果跟着写法走。
+    - 一处新的写法差别（实测）：`(in group) same: group where monoid = \<S>  inv = "group.inv \<S>"` 单独写了字段，没有同类型来源，照旧留群的两条公理；`same': group = "\<S>"` 什么都不留。结果跟着写法走。
   - 做法：对目标 `D X` 作用 `D` 的 construction rule（7.3），再用 selector Simpset 改写一次，得到 `D` 自己的公理与若干条 concept 子目标 `P obj`。
     公理经 selector、映射、视图的等式改写成关于给出的字段值的语句。
     construction rule 的前提就是谓词定义的各条合取（类型设计 2.4）：major parent 的写在视图上（`monoid (group.monoid \<S>)`），带 qualifier 的视图的写在视图项上（`order (ordered_group.ord \<S>)`），
@@ -309,14 +315,14 @@ end
       "有可用的规则"的读法是 concept A1 定的【作者 2026-11-20 17:16 UTC 对它：「concept_fact 的算法这边请你进行自主迭代设计，并自主启动评审」】。
       例：义务里出现 `comm_group int_add.group`，family 里有 `int_add.ocg`；`int_add.ocg` 声明时的激活存下了 `comm_group int_add.group`（类型设计 5.13），判为有规则，留给阶段二证掉，不对 `int_add.group` 重新构造。
       item rule 落地之后（contrib/concept 2131ab4）照旧成立（2026-12-09 探针，`concept_C_core/probe_dist0/`，不提交）：`comm_group int_add.group` 有可用的规则，生效距离 0 的 `concept_fact` 证得出，
-      `zadd: comm_group where super = int_add.group` 什么都不留。
+      `zadd: comm_group where group = int_add.group` 什么都不留。
     - 这样递归到根，根上剩下的是关于 `concept` 的一项。
   - **取自来源的那一部分，怎样不必重证公理**【concept C 定；作者 2026-11-22 10:43 UTC：「这里我交给你去自主设计了」】。
     新实例的某个节点整个取自一个已有的项时，这个项叫那个节点的来源（类型设计第 0 节）；哪些写法给出来源、给出的是哪个项，见 WHERE 计划第 3 节第 2 项"来源"。
     - 来源在比新实例浅的节点上：视图等式 `V X = V' s` 在 selector Simpset 里（第 2 步），阶段一的那一次改写把 `P (V X)` 化成关于来源的语句，照"其他 `obj`"处理。
       这条等式在新实例自己的义务证明里带着两个条件 `concept X` 与 `concept s`（"实例成立则来源成立"的蕴含到第 7 步才交给类型层）；某一边的隐藏字段字面上是 `True` 时那一边没有条件。
-      条件照 selector Simpset 里别的条件一样消（5.3）；消不掉时等式不生效，那个节点照构造拆成公理（3.6 的"`super = t` 只设置字段"）。
-    - 来源与新实例是同一个类型（带条件的 refinement 成员、refinement 的 concept 上的 `super = t`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`。
+      条件照 selector Simpset 里别的条件一样消（5.3）；消不掉时等式不生效，那个节点照构造拆成公理（3.6 的"`P = t` 只设置字段"）。
+    - 来源与新实例是同一个类型（带条件的 refinement 成员、refinement 的 concept 上 `P` 与它共用类型的 `P = t`（`comm_group` 上的 `group = t`）、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`。
       它不在 selector Simpset 里：simp 不把整个实例化成它的来源
       【作者 2026-11-30 03:22:39 UTC 对 concept 0：「如果是化简整个实例的话我反对。用户单独定义一个别名往往是有意的，此时不能自动化简而是要真的视作不同」】；`X` 的各个 major 链视图上的等式照上一条在里面。
       带 qualifier 的视图不在 `X = s` 里：类型层照 WHERE 计划第 3 节第 2 项"带 qualifier 的视图也从值上认来源"另认它们的来源（视图等于 `C.q s`，照上一条在 selector Simpset 里，不带条件），不认的照构造拆成公理。
@@ -324,7 +330,7 @@ end
       `D` 是 refinement 时，construction rule 留下的裸的前提 `P X`（refinement parent，以及 header 里同类型的 `assumes`）没有视图可以挂等式。
       命令在新实例自己的义务证明里把 `X = s` 只用在两处：这些裸的前提，把每一条改写成 `P s`，不用它改写公理，条件消不掉时不改写，`P X` 照下一条构造；
       以及上面"顶上的目标取自同类型的来源"那一步。义务证明之外命令不用这条等式。
-      例：family 之外的 `concept_instance zadd: comm_group where super = int_add.group`；family 里带条件的 `sub.comm_monoid` 接 `sub.monoid`（条件只用 `if` 写的那种；写成 `where submonoid: "sub.monoid G H"` 的走第 3 步的替换）；
+      例：family 之外的 `concept_instance zadd: comm_group where group = int_add.group`；family 里带条件的 `sub.comm_monoid` 接 `sub.monoid`（条件只用 `if` 写的那种；写成 `where submonoid: "sub.monoid G H"` 的走第 3 步的替换）；
       `concept 'a field = "'a cring" + assumes dr: "division_ring \<S>"`，`concept_instance q: field = t` 而 `division_ring t` 已知：`division_ring q` 改写成 `division_ring t`，阶段二关掉，除环的公理不用重证。
     - 这两种等式都由类型层给出（今天的入口是 `Concept_Type.source_equation`，类型层重写之后以类型层计划为准）。
   - **化简之后还剩下的、裸的 `P X` 照"`X` 外面套着视图"处理：构造，不查表**【concept C 定，作者 2026-11-22 06:59 UTC 授权】。`X` 是本次实例，外面没有 selector 也没有视图。
@@ -366,7 +372,7 @@ end
     顶上的目标取自同类型的来源那一步不在此列：它试的是来源上的 `D s`，不是新实例，作者 2026-12-06 在核对通过的条件下接受。
   - 这一步里"来源"的两种做法与"裸的 `P X` 构造"在原型里实测过（2026-12-03，接上 reasoner 之后；测试在 `contrib/concept/tests/Instance/`），结果都照上面写的：
     同类型来源的等式只改写裸的前提：条件消得掉时改写（`ck: comm_monoid = K if K: "'a monoid"` 只留交换律），
-    消不掉时照常构造（`(in group) subcg: cgrp where super = "group.sub \<S> H" for H` 不写条件时留 monoid 的五条、群的两条与交换律；`cgrp = "'a group" + assumes cm: "comm_monoid (group.monoid \<S>)"`）；
+    消不掉时照常构造（`(in group) subcg: cgrp where group = "group.sub \<S> H" for H` 不写条件时留 monoid 的五条、群的两条与交换律；`cgrp = "'a group" + assumes cm: "comm_monoid (group.monoid \<S>)"`）；
     所接成员带条件时，等式的第二个条件取自 simp 的本地假设（family `s` 里带条件的 `s: comm_group` 与 `s: acg`，都不留 concept 子目标）；
     前提是正在构造的目标的规则不算可用（`zcg: cgrp = zg` 只留交换律）；
     同类型来源上的 `D s` 有规则时不进列表（`zg3: group = zg` 的顶上目标由 `group zg` 关掉，什么都不留）；激活存下的条目经命令用得上（已有 `zcg` 之后 `zcg3: cgrp = zg` 什么都不留）；
@@ -409,7 +415,7 @@ end
   - 先后【concept C 定】：做出并绑定 destruction lemma（`ambient` 在内）与 `of_concept`；把蕴含交给类型层；绑定裸名上的 fact 或 iff；存下 `rewrites` 等式；登记 intro rule 并激活（连同声明时的判断，是同一个调用）；自动导入；打印结束提示。
     原因：激活出的条目是用 selector Simpset 化简之后存下的，自动导入的副本也用它改写。
     这个实例自己的 `rewrites` 等式，以及只带一个条件的视图等式（蕴含交进去之后才有），若晚于激活或导入才进来，存下的条目与副本的 selector-normalized form 以后再也查不到，而且没有任何报错。
-    iff 与规则由 `of_concept` 做出，`of_concept` 经 destruction lemma 做出，`super = \<S>` 的蕴含用 `ambient`，存下的 `rewrites` 等式也是用 destruction lemma 做出来的（5.2"体内实例的宿主前提"）。
+    iff 与规则由 `of_concept` 做出，`of_concept` 经 destruction lemma 做出，`P = \<S>` 的蕴含用 `ambient`，存下的 `rewrites` 等式也是用 destruction lemma 做出来的（5.2"体内实例的宿主前提"）。
     绑定裸名上的 fact 与登记 intro rule 在自动导入之前（E 区的要求）。
     绑定裸名上的 fact 或 iff、声明 intro rule 的 classical attribute 都不碰 intro table，放在做出规则之后、自动导入之前的哪里都可以。
   - 这一步做出的东西都绑在、声明在 theory 层，不经宿主 concept 的 target，命令写在宿主的块里时也是
@@ -457,18 +463,18 @@ end
     `a.P` 的隐藏字段是 `True` 时什么都不交：类型层从那个隐藏字段自己就得到来源的 `concept`。
     family 之外写了 `名字: "t"` 的实例：`concept (实例项) ⟹ concept t`，从第一条 `名字` 条件做出来（WHERE 计划第 3 节第 2、3 项；接在 family 的成员上时来源仍是那个成员，交的是上一种）。
     下面两种与上面两种由同一个函数做：从一条在义务的上下文里成立的定理 `Q u` 出发，把前提换成 `concept (实例项)`，再接 `Q ?S ⟹ concept ?S`。
-    体内实例写 `super = \<S>` 时：`concept (实例项) ⟹ concept S`【作者 2026-11-21 07:29 UTC 对 concept A1「赞同你的建议」所含的一条】；由 `ambient` 接上"宿主谓词 `?S` ⟹ `concept ?S`"得到。
+    体内实例写 `P = \<S>` 时：`concept (实例项) ⟹ concept S`【作者 2026-11-21 07:29 UTC 对 concept A1「赞同你的建议」所含的一条】；由 `ambient` 接上"宿主谓词 `?S` ⟹ `concept ?S`"得到。
     类型层陈述来源的条件时写在来源头上的 major 链视图下面，所以来源是 `ordered_group.group \<S>` 时这条蕴含照样对得上（类型设计 2.5）。
     concept A1 2026-11-21 另提了一种："实例成立，则它的某个结构参数成立"，`concept (c ?xs) ⟹ concept ?xᵢ`，按参数位置交；体内实例对宿主总有一条，带参数的全局实例在 `if` 子句说了某个参数的 concept 时有一条。
     concept C 同意由命令来交，是两个会话之间的约定，不是作者的决定。
     命令交的判法【concept C 定，2026-12-02，原型里已照此做并测过】：实例给出的各条（就是有 destruction lemma 的那些：体内实例的宿主谓词，加上用户写的各条条件）里，
     凡是"某个 concept 说在一个参数上"的一条，各交一条，由那一条的 destruction lemma 接上"`Q ?S ⟹ concept ?S`"得到。
     宿主谓词不在实例的前提表里时（用户写的条件推得出它，5.2"体内实例的宿主前提"）照样交：`ambient` 在两种结果下都有，视图等式带的条件因此不随那个判断变。
-    宿主谓词（`ambient`）、`if K: "类型"`、明写的 `if g: "group G"` 都是这种；上面"体内实例写 `super = \<S>`"的那一条也在其中，不必再看子句怎么写、来源是什么。
+    宿主谓词（`ambient`）、`if K: "类型"`、明写的 `if g: "group G"` 都是这种；上面"体内实例写 `P = \<S>`"的那一条也在其中，不必再看子句怎么写、来源是什么。
     写了 `名字: "t"` 时另交 `t` 的那一条（上一段），`t` 去掉头上的 major 链视图。
     命令不预先筛：哪一条蕴含说的是实例某个来源的条件，只在类型层收蕴含的那个入口里判，说不到任何来源的那些它不留【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口】。
     所以接在 family 的成员上又写了 `名字: "t"` 的实例，`t` 的那一条照样交进去、不起作用，起作用的是说所接成员的那一条。
-    例：`concept_instance at_one: "'a pointed" where super = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K` 只带实例一个条件。
+    例：`concept_instance at_one: "'a pointed" where monoid = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K` 只带实例一个条件。
   - **存下 `rewrites` 等式**（5.3）【已定，作者 2026-11-20 对 concept maintain：15:18 UTC「1. 建议直接登记为 simp. 且需要给它们一个 name binding，请起草名字」，16:01 UTC「赞同 int.group.rewrites」】：
     留下的等式一律登记为 simp，不管用户写没写 `[simp]`；
     一个实例留下的 `rewrites` 等式按书写顺序绑成一个 fact，名字是实例名加 `rewrites`，如 `int.group.rewrites`、体内的 `group.sub.rewrites`，单条用 `int.group.rewrites(2)` 引用，数的是留下的。
@@ -582,7 +588,7 @@ end
   - refinement 成员 `int: comm_monoid`（不定义常量）：目标是 `comm_monoid int.monoid`，构造一次，前提是裸的 `monoid int.monoid`，表里有，阶段二。
   - 带参数的新值 `group.sub`：一路没有规则，构造到根。
   - 逐叶子给的视图 `order (ordered_group.ord X)`：不变，构造。`where ord = int.order`："整个视图由一个项给出"的等式把它改成 `order int.order`，阶段二。
-  - `zadd: comm_group where super = int_add.group`（family `int_add` 里只有 `int_add.group`）：规则留下裸的 `group zadd` 与 `comm_monoid (group.monoid zadd)`。
+  - `zadd: comm_group where group = int_add.group`（family `int_add` 里只有 `int_add.group`）：规则留下裸的 `group zadd` 与 `comm_monoid (group.monoid zadd)`。
     前者由同类型来源的等式改写成 `group int_add.group`，表里有，阶段二关掉。后者经视图等式变成 `comm_monoid (group.monoid int_add.group)`；
     对得上的规则 `comm_group ?S ⟹ comm_monoid (group.monoid ?S)` 的前提 `comm_group int_add.group` 是来源上的 `D s`，它自己没有规则，与顶上的目标一起算正在构造的目标，这条规则不算可用，构造：
     `monoid (group.monoid int_add.group)` 由视图的规则与 `group int_add.group` 在阶段二关掉，用户只证交换律。
@@ -590,7 +596,7 @@ end
     已经有 `int_add.comm_group` 这条 fact、family 里没有 `int_add.monoid` 时：`D s` 有规则、不进列表，那条规则算可用，阶段二关掉，用户什么都不用证。
     `int_add.comm_group` 与 `int_add.monoid` 都有时后者是 `comm_monoid int_add.monoid`，那条规则对不上它；关掉它的是 `int_add.comm_group` 声明时激活存下的 `comm_monoid int_add.monoid`（类型设计 5.13 例 2 的样子），
     用户同样什么都不用证。这一种与 `int_add.ocg` 的例子一样，等第 7 步"激活"一条定了再核。
-  - `(in group) subcg: comm_group where super = "sub H" if comm: … for H`，没有写 `if subgroup: "sub H"`：`concept (group.sub \<S> H)` 证不出，那条等式不生效，`group X` 拆成群的公理；写了就由那条假设关掉。
+  - `(in group) subcg: comm_group where group = "sub H" if comm: … for H`，没有写 `if subgroup: "sub H"`：`concept (group.sub \<S> H)` 证不出，那条等式不生效，`group X` 拆成群的公理；写了就由那条假设关掉。
   - 不定义常量的成员没有 `X`：它的目标构造一次，得到的子目标都是关于别的结构项的，照"其他 `obj`"处理。
   - `int: group` 之后 `int: comm_group`，family 里没有 `int.monoid`：目标 `comm_group int.group` 构造出 `group int.group`（表里有）与 `comm_monoid (group.monoid int.group)`；
     后者对得上的规则 `comm_group ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是顶上的目标，不算可用，构造：`monoid (group.monoid int.group)` 由视图的规则与 `group int.group` 在阶段二关掉，用户只证交换律。
@@ -807,7 +813,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       - 原型里实测过的（2026-12-03，接上 reasoner 之后；测试同 5.1 第 4 步末条）：
         `名字: "t"` 带的条件推得出宿主（`(in group) part: group where subgroup: "group.sub \<S> H" if extra: "H ≠ {}"`：iff 的右边没有 `group G`，`group.part.ambient` 照旧在）；
         用户自己写了宿主的 fact（`(in group) own … if g: "group \<S>"`：表只有 `g`，`ambient` 与 `g` 两条 destruction lemma 都在）；条件都不是 concept fact 时表里有宿主（`group.sub`）；
-        判为推得出时照样交宿主的那条蕴含（`at_sub: "'a pointed" where super = "\<S>" … if s: "group (group.sub \<S> H)"`）。块内与 `(in C)` 两种写法都测了。
+        判为推得出时照样交宿主的那条蕴含（`at_sub: "'a pointed" where monoid = "\<S>" … if s: "group (group.sub \<S> H)"`）。块内与 `(in C)` 两种写法都测了。
         声明时的实例上下文从 theory 建起、导出的条目只带 `concept (实例项)`：2026-12-09 实测（`Core_Test_Reasoner.thy` 里带条件的 `(in monoid) mwp`），`rewrites` 补全的条目的前提正好是 `concept (monoid.mwp ?S)` 与那条规则的前提，没有宿主。
         item rule 落地之后，这类实例的激活本身不往表里存条目（探针里带条件的 `(in group) gs` 在表里只有它自己的规则），看得到的只剩补全的条目。
   - 用户要引入 `D (C.x S a)` 时有三种写法：`proof concept_fact`；`C.x[xOF …]`（第 9 节）；`unfolding C.x`。
@@ -850,16 +856,16 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       直接写 `blast`、`fast` 时从头到尾不跑 simp，只有这些规则与 `[intro!]` 的 fact 可用。
   - simp 一侧统一由 `concept_fact` simproc 经 intro rule 加条件改写推出（7.1）。
 - 隐藏字段不拆分【已定，作者 2026-11-11】：它的用途是让 `group (group.sub G H)` 推出每条 `if`。它存实例的前提表里各条的合取（本节"判为推得出之后改什么"）；表空时（全局不带条件的实例）是 `True`。
-  在祖先的带参数实例上接着建时用 `super = t` "分开写"（3.6）：新实例的隐藏字段是它自己的前提表的合取、不沿用 `t` 的，所以一个字段够。
+  在祖先的带参数实例上接着建时用 `P = t` "分开写"（3.6）：新实例的隐藏字段是它自己的前提表的合取、不沿用 `t` 的，所以一个字段够。
 - `concept_instance x: concept` 不再有：没有共同的 base 类型，`concept` 不是一个有类型的 concept（类型设计 2.1）。
 - 一条命令只定义一个常量【作者 2026-11-14 废链常量，5.6】。family 里 refinement 的成员不带条件时一个也不定义（5.6，作者 2026-11-21）。
 - **体内一个名字只对应一个实例，体内没有 family**【已定，作者 2026-11-18「确认」】。
   作者 2026-11-07 的原话：「实际上 nested concept instance 是不支持一个 qualifier name 下的多个 instance 定义的」，说的是体内实例和全局实例在命名上的差别。
   全局的 family 里一个 qualifier 下可以有多个实例（`int.monoid`、`int.group`、`int.ring`）；体内 `concept_instance (in group) sub: group …` 的常量是 `group.sub`，`G.sub H` 必须指唯一一个项，
   所以在同一个 theory 里再写 `concept_instance (in group) sub: monoid …` 是错的：同一个 concept 把同一个全名 `group.sub` 声明了两次，Isabelle 自己拒绝（3.6"体内实例的名字是宿主 concept 的表里的一个名字"；D 区 6.10）。
-  与别的 concept 的名字重合时照 3.6 的那一条：拥有自己类型的后代可以沿用上面的类型来的实例名，盖住它；没有新叶子的 concept 只能用新的名字，否则这条声明被拒绝；
+  与别的 concept 的名字重合时照 3.6 的那一条：拥有自己类型的后代可以沿用上面的类型来的实例名，盖住它；refinement 只能用新的名字，否则这条声明被拒绝；
   同一个 concept 在后来的 theory 里再声明同一个名字，新的取代旧的。
-  随之而来的三件事都另有写法：拥有自己类型的后代要自己的实例时可以沿用祖先的实例名，也可以另起名字（3.6）；体内实例之间没有自动的继承，要在祖先的带参数实例上接着建，用 `where super = t` 加显式的 `if` 子句（3.6）；带参数的实例要成一座塔，只能用全局的 family（5.6）。
+  随之而来的三件事都另有写法：拥有自己类型的后代要自己的实例时可以沿用祖先的实例名，也可以另起名字（3.6）；体内实例之间没有自动的继承，要在祖先的带参数实例上接着建，用 `where P = t` 加显式的 `if` 子句（3.6）；带参数的实例要成一座塔，只能用全局的 family（5.6）。
 - **全局实例可以只有条件、没有参数**【concept C 定，作者 2026-11-22 06:59 UTC 授权；他 13:33 UTC 对这一条在内的十二条答「那我就不看了」】。例：`concept_instance f: field … if p: "prime (37::nat)"`。
   它是上面的 (d) 类、参数表为空：隐藏字段是各条条件的合取（不是 `True`）；裸名上绑 iff `D x ⟷ 条件的合取`；intro rule 是 `条件 ⟹ D x`，挂 `[intro]`；每条条件一条 destruction lemma，没有 `ambient`；有 `of_concept`；
   实例上下文 `context x` 不固定变量，假设 `concept x`，lemma 导出成 `concept x ⟹ …`；接在它上面的不定义常量的成员的 fact 带前提 `concept x`（5.6）。
@@ -895,16 +901,19 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     例：`X: group_hom where GA = K` 时，`MA (monoid_hom X)` 的来源是 `group.monoid K`。
     这些来源的等式带什么条件照类型层计划 6.5：从 `K` 到那个节点的那串视图都是 major 链的视图时（上面这个例子的各层都是），给出的项带条件，等式就带它的条件；
     那串视图里有带 qualifier 的视图时两边的隐藏字段都是字面上的 `True`，等式不带条件，如 `ee.od (ee.of G H) = ordered_group.ord G`。
-- **`where super = t`**：major parent 那个节点的每个字段取 `t` 的，只设置字段，不带 `t` 的条件（3.6；A 区 3.5）。`t` 可以是那个节点的类型，也可以是更靠后代的类型，如 `super = \<S>`、`super = "sub H"`
-  【已定，作者 2026-11-21 03:35 UTC 对 concept A1：「赞同不管，super = t 照旧」；2026-11-30 12:28:17 UTC：「确认 super = t 仍只设置字段，不要这个变体」】。
+- **`where P = t`**（`P` 是节点 major 链上一个 concept 的名字）：`P` 那个节点的每个字段取 `t` 的，只设置字段，不带 `t` 的条件（3.6；A 区 3.5）。`t` 可以是那个节点的类型，也可以是更靠后代的类型，如 `group = \<S>`、`group = "sub H"`
+  【已定，作者 2026-11-21 03:35 UTC 对 concept A1：「赞同不管，super = t 照旧」；2026-11-30 12:28:17 UTC：「确认 super = t 仍只设置字段，不要这个变体」；原话里的 `super` 今天写成名字】。
+  - `P` 是直接的 major parent 时，意思与原来的 `super = t` 相同；是更远的祖先时连着走几步：`int: ordered_group where monoid = int_mult.monoid` 与 `where group.monoid = int_mult.monoid` 同义，都取代原来的 `super.super = …`。
+  - 经 refinement 才到得了的那一层两个名字都认：`X = "'a comm_monoid" + …` 的节点上 `comm_monoid = t` 与 `monoid = t` 指同一部分。
+  - 没有 major parent 的 concept 的节点上没有这样的名字；写 `super`、而节点上没有叫 `super` 的字段时是"没有这个 component"那一句（10.1）。出处：major 链名字计划第 3 节【已定，作者 2026-12-09 11:08:51 UTC「2. 确认」、11:24:23 UTC「赞同 where 左边也认更远祖先的名字」】。
 - **同一个字段经两条路给到时怎么比**【concept C 定，作者 2026-11-22 06:59 UTC 授权】。只管 `concept_instance`；concept 的 header 里的 `where` 照类型层计划不变。
   - 本质：一个叶子字段不论经几条路得到几个值，把这些值拿来比较，都相同就接受，有不同就报错。
     两条子句直接给同一个字段也是这样【已定，作者 2026-11-22 09:21 UTC「3. 值相同就放过」】。
   - 各种子句怎样给值：
-    - `f = v` 直接给它那个叶子，不管路径怎么写。`carrier`、`ord.carrier`（ordered_group 把它映射到 `carrier`）、`super.carrier` 说的是同一个叶子。
+    - `f = v` 直接给它那个叶子，不管路径怎么写。`carrier`、`ord.carrier`（ordered_group 把它映射到 `carrier`）、`group.carrier` 说的是同一个叶子。
     - 整个节点 `q = t` 直接给这个节点自己存的每个叶子，值是在 `t` 上读出的那个叶子（如 `order.le int.order`）。
       节点里被某个 concept 的 header 映射到别的字段上的叶子（`ord.carrier` 之于 `carrier`）不存在节点里；对它，这条子句是"经映射"给了那个字段一个值。
-    - `super = t` 直接给它所指那个节点的每个叶子；`名字: "t"` 直接给每个叶子。
+    - `P = t` 直接给它所指那个节点的每个叶子；`名字: "t"` 直接给每个叶子。
     - family 里新成员所接的 `a.P` 给那个节点及以下每个叶子它存着的值（沿用来的值）。
     - `others = t`（或短写 `= t`）只补上面各种方式都没给到的叶子：凡是别处有来源的叶子，`others` 让步，`t` 上的那个字段不用、不比较。
       所以它补的值不与别的值相遇，`others` 从不参与比较。
@@ -914,24 +923,27 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
   - 不看值就拒绝的：
     - 子句给到了 header 用项定死的叶子，直接给或经整个节点给都算：报错（作者 2026-11-18 的裁定，A 区 10.1）。这一项最先查，这种叶子从不比较。
     - `名字: "t"` 与任何 `… = …` 同写；第二个 `others`（WHERE 计划第 2 节第 6 项"几种写法能否同用"）。这两种是作者对写法定的限制，与值无关，不在"值相同就放过"之内。
-    - family 里这条命令自己写的 `super` 与沿用来的值之间不比较，归 5.6"判断的先后"里的 `super` 检查。
+    - family 里这条命令自己写的、路径只沿 major 链走的子句与沿用来的值之间不比较，归 5.6"判断的先后"4b 的检查。
   - 其余凡是一个叶子有两个及以上的值，每个值都与"存下的值"比较；两条子句直接给同一个叶子、同一条路径写了两次、节点与它自己存的字段各给一次，都在内
     【作者 2026-11-22 12:31 UTC 对"值相同就放过"推到这几种的读法：「11. 可以」】。隐藏字段不比较。
   - `others` 从不比较的一个后果：`int: ring where others = int_mult.monoid  add = int_add.group` 两边 carrier 不同时不报错，只是认不出 monoid 那个节点整个取自 `int_mult.monoid`，monoid 的公理留给用户。
   - 比较在类型层定义实例的入口里做，结果有三种：相同、不同、到达上限比不出来。
   - 比较时到达 selector Simpset 的步数上限（B 区文件 7.1）不算"不同"，是第三种结果：报错说这两个值比不出来，不报"值不一致"的那两句
     【concept B 2026-11-22 定；文案作者 2026-11-23 02:52 UTC 已批，在 10.1"同一个字段的两个值比不出来"】。
-    报错里要印经节点读出或沿 `super` 取来的值时，读它的那一次调用若到达上限，就照写的样子印。
+    报错里要印经节点读出或由 `P = t` 取来的值时，读它的那一次调用若到达上限，就照写的样子印。
     一个字段有三个及以上的值、有的比出了不同、有的比不出来时，报"值不一致"的那一句，只列比出不同的那几个值；"比不出来"只在这个字段没有任何一对比出不同时才报（concept C 定）。
-  - 存下的值（定义里用的那个）依次取：沿用来的值；`super = t` 给的值；别的直接给的值里书写在先的那个；经映射来的第一个值，照书写的先后；`others` 的值。
-    沿用来的排第一，新成员的视图等于来源的那条等式才是按定义成立的；`super` 的排在别的直接给的值前面是同一个道理，它那个节点的来源等式也要按定义成立；
+  - 存下的值（定义里用的那个）依次取：沿用来的值；路径只沿 major 链走的子句给的值；别的直接给的值里书写在先的那个；经映射来的第一个值，照书写的先后；`others` 的值。
+    沿用来的排第一，新成员的视图等于来源的那条等式才是按定义成立的；`P = t` 排在别的直接给的值前面是同一个道理，它那个节点的来源等式也要按定义成立；
     直接给的排在经映射来的前面，用户写的字段一步就读回原样。
-    几条子句都是纯 `super` 路径（`super = int.group` 与 `super.super = int.monoid`）而值相同时，记作来源的是路径最短的那条（它管的节点最多），与书写的先后无关，路径一样长时取先写的，另一条只拿来比较。
-    `super` 排在别的直接给的值前面、纯 `super` 路径取最短的这两点是 concept A1 提的，它说已就此问作者；concept C 赞同并照此写，作者另有说法时照他的。
+    几条路径只沿 major 链走的子句值相同时，记作来源的是沿 major 链走的步数最少的那条（走到的 concept 离节点自己的 concept 最近，它管的节点最多），与书写的先后无关；
+    步数相同（走到同一个 concept，如 `monoid = t` 与 `group.monoid = t`）时取先写的，另一条只拿来比较。从一个 concept 到它的 major parent 算一步，那个 concept 是 refinement 时也算。
+    例：`ordered_group` 的节点上 `group = int.group` 先于 `monoid = int.monoid`；`X = "'a comm_monoid" + …` 的节点上 `comm_monoid = t` 先于 `monoid = u`。
+    `P = t` 排在别的直接给的值前面、值相同时取沿 major 链走的步数最少的那条，这两点是 concept A1 提的，它说已就此问作者；concept C 赞同并照此写，作者另有说法时照他的。
+    数步数、不数段数是 major 链名字计划第 3 节第 3 条定的，与原来按 `super` 的段数数结果相同（那份计划已过方案评审，作者 2026-12-09 14:29:47 UTC 令各区照它改计划）。
   - "相同"的含义：两个值都取类型检查之后的、在实例最终类型上的形式；只用 selector Simpset 化简，不用 theory 的 simpset，不用任何证明方法；
     上下文是类型层定义这个常量时的上下文，参数（含宿主）固定，什么都不假设。先比 aconv；不同就把两边各自化简、做 beta-eta 之后再比 aconv，类型也算在内。
     值是带模式匹配的 λ 的字段（5.2），隔着两个结构读出来也要比成相同：selector simproc 平时不给这种字段原来的等式，这次比较里要用上（类型层的要求）。
-    2026-12-09 实测成立：`super = pgc` 带来的 `mult` 与再写一次的同一个 λ 比成相同；写得不同时报值不一致（`tests/Instance/Core_Test_View_Source.thy` 末节）。
+    2026-12-09 实测成立：`ordered_group` 实例上 `group = pgc` 带来的 `mult` 与再写一次的同一个 λ 比成相同；写得不同时报值不一致（`tests/Instance/Core_Test_View_Source.thy` 末节）。
   - 相同：接受。计划许诺的等式这时都要证得出：本节的整体等式、5.6 与 3.6 的"视图等于来源"的等式；只靠展开定义证不到时，类型层用比较得到的那条定理。
   - 不同：报错。不把相等变成证明义务，也不警告了事。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 对 `{x. True}`，10.1 的例句就是这一对）。
     用户的出路：把值写成印出来的那个样子，或删掉多余的那条子句。
@@ -973,7 +985,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
   `int.ring` 的加法视图可以 `where add = int_add.group`（5.4）。视图的义务 `comm_group (ring.add int.ring)` 由 fact `int_add.comm_group` 关掉（不带条件的 refinement 成员不定义常量，它只是 fact 的名字，见下）。
 - **节点、覆盖、接在哪里**。成员的类型就是它所声明的 concept 的类型。一个成员**覆盖**它的类型的 major 链上的每个节点：`int.group` 覆盖 group 与 monoid 两个节点。
   新成员 `a.C` **接在**哪个节点上：
-  `C` 是 refinement（没有自己类型的 concept：只加假设的，或带 qualifier 的视图的叶子全被给出的；如 comm_monoid，它与 monoid 共用类型）时，是它的类型自己的那个节点，不论这个节点有没有成员；
+  `C` 是 refinement（不拥有类型、与 major parent 共用类型的 concept，如 comm_monoid；不写 `(no_type_reuse)` 时就是只加假设的，或带 qualifier 的视图的叶子全被给出的）时，是它的类型自己的那个节点，不论这个节点有没有成员；
   `C` 拥有自己的类型时，是沿 major 链从它的 major parent 那个节点往下、第一个已被 family `a` 的成员覆盖的节点；没有这样的节点时 `a.C` 不接在任何节点上，不受下面各条限制。
   记所接的节点为 L，拥有 L 的类型的 concept 为 `P`。
   只经带 qualifier 的视图相关的两个成员之间没有这种关系：`int.order` 与 `int.ordered_group` 的关系只来自 `where ord = int.order`，不走这里的继承；类型没有公共节点的两个成员（`int.order` 与 `int.ring`）互不相干。
@@ -986,18 +998,18 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     3. 找 `a.C` 所接的节点 L。不接在任何节点上：接受。
     4. L 有自己的常量 `a.P`：沿用 `a.P`。这一步里有四项检查，依次做，先不过的先报，都过了才接受（编号 4c 不用，别的文件说的 4b、4d、4e 指这里的）：
        4a. 参数表与 `a.P` 的相同：名字相同、先后相同（"继承规则"；文案在 10.1"family 里新成员的参数表与被沿用的成员的不同"）。只看名字，由命令查。
-       4b. 这条命令自己写的 `super`（含 `super.super`）给出的节点里只要有一个是 L 或在 L 以下，给的就必须正是路径所指那个节点自己的常量（作用在本成员自己的参数上），那时与不写相同；否则报错（下面"新成员自己写的 `super`"）。
-       4d. 类型：接在 `a.P` 上就是隐含的 `super = a.P 参数`，`a.P` 作用在成员的参数上（每个结构参数套上它的那串视图）这个项要通得过类型检查，类型是节点 L 的类型（下面"类型"一条；文案 10.1）。参数的类型由这一项管。
+       4b. 这条命令自己写的、路径只沿 major 链走的子句（如 `monoid = t`、`group.monoid = t`）给出的节点里只要有一个是 L 或在 L 以下，给的就必须正是路径所指那个节点自己的常量（作用在本成员自己的参数上），那时与不写相同；否则报错（下面"新成员自己写的、路径只沿 major 链走的子句给出了本 family 已有的节点"）。
+       4d. 类型：接在 `a.P` 上就是隐含的 `P = a.P 参数`，`a.P` 作用在成员的参数上（每个结构参数套上它的那串视图）这个项要通得过类型检查，类型是节点 L 的类型（下面"类型"一条；文案 10.1）。参数的类型由这一项管。
        4e. 每个有两个及以上的值的叶子字段，各个值相同（5.4"同一个字段经两条路给到时怎么比"；文案 10.1"字段值不一致"）。
-       这四项的先后是 concept C 排的（作者 2026-11-22 06:37 UTC 说这类改动「不需要跟我讨论」）。参数表排在 `super` 之前：否则 `… where super = "sub.monoid G H" … for G K` 会先报 `super` 的错，而用户写的明明是 `sub.monoid`。
+       这四项的先后是 concept C 排的（作者 2026-11-22 06:37 UTC 说这类改动「不需要跟我讨论」）。参数表排在 4b 之前：否则 `… where monoid = "sub.monoid G H" … for G K` 会先报 4b 的错，而用户写的明明是 `sub.monoid`。
        新成员没写类型的参数连同 `where` 的各条一起推断（5.1 第 1 步），在读子句时做，晚于 4a、早于 4b；没有类型满足时就在那里报 10.1 类型那一句，后面几项不再查。
-       类型都写明了的声明也一样：与 `a.P` 对不上时报类型那一句，不先判 4b（`sub: "'a pointed" where super = "sub.monoid G H" … for H :: "'a list"` 报的是类型，不是 `super`）。
+       类型都写明了的声明也一样：与 `a.P` 对不上时报类型那一句，不先判 4b（`sub: "'a pointed" where monoid = "sub.monoid G H" … for H :: "'a list"` 报的是类型，不是 4b 的那一句）。
     5. L 还没有任何成员（只有 refinement 的成员会走到这一步）：报"family 里还没有 `a.P`"那一句。
-    6. L 是别的成员用 `super = t` 从别处拿来的：报 `super` 那两行。
-       只算那个成员的声明里只由 `super` 组成路径的子句（`super = t`、`super.super = t`），路径所指的节点是 L 或在 L 之上；文案里印的是那条子句照写的样子。
+    6. L 是别的成员用路径只沿 major 链走的子句从别处拿来的：报 10.1"那个节点是另一个成员用路径只沿 major 链走的子句从别处拿来的"那两行。
+       只算那个成员的声明里路径只沿 major 链走的子句（如 `monoid = t`、`group.monoid = t`），路径所指的节点是 L 或在 L 之上；文案里印的是那条子句照写的样子。
        L 是那个成员经 `others = t`、`= t` 或 `名字: "t"` 得来的不算，走第 7 步：那时先定义 `a.P` 就够了，原来的声明不必改（它的值与 `a.P` 的照 5.4 比）。
     7. 其余，即 L 只被更深的成员覆盖：报"common base"那一句；refinement 的成员与拥有自己类型的成员用同一个句式。
-    第 5 至 7 步不看这条命令自己写没写 `super`：先让用户把 `a.P` 补上，`super` 的错留到 `a.P` 有了之后再报（作者 2026-11-21 11:01 UTC 批文案时一并批的先后）。
+    第 5 至 7 步不看这条命令自己写没写这样的子句：先让用户把 `a.P` 补上，4b 的错留到 `a.P` 有了之后再报（作者 2026-11-21 11:01 UTC 批文案时一并批的先后）。
   - 作者的说法：「相当于这条链只能在有了被定义常量的点上分叉」（2026-11-21 07:54 UTC）；「我想不只是只加假设的成员，还包括分叉对吗？在一个 common base 上两条岔路分别引入了不同的结构，对吗？」（08:04 UTC，concept C 答是）。
   - 三种情形都报错：
     - 分叉【作者 08:04 UTC「赞同第三种情形也报错」】：已有 `int.group`、没有 `int.monoid`，再写 `concept_instance int: ring …`。ring 的 major parent 是 monoid，monoid 那个节点只被更深的 `int.group` 覆盖。
@@ -1006,28 +1018,28 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     - refinement 的成员，不带条件【作者 08:19 UTC「赞同不带 if 的只加假设的成员也报错」；是他提的，07:54 UTC「我建议我们统一规则，简单一点，此时也报错」】：`concept_instance int: comm_monoid …`，family 里没有 `int.monoid`。
   - 后两种情形各有两种状况，文案不同（10.1）：那个节点还没有任何成员时，用户当场补上 `a.P` 的定义即可；那个节点只被更深的成员覆盖时，`a.P` 要定义在那个成员之前，因为事后补不进去（下面"不得插入祖先"）；新成员写在 `a.P` 之后的哪里都可以。
   - 只沿一条链往上长、没有别的成员来接时不受限制：family 里什么都没有时写 `concept_instance int: group`，不必先有 `int.monoid`。
-  - **`super = t` 给出的节点上不能接**【已定，作者 2026-11-21 08:04 UTC「赞同 super 给出的层上也不能分叉」】。
-    例：`concept_instance int: ring where super = int_mult.monoid …`。family `int` 的 monoid 那个节点取自另一个 family 的 `int_mult.monoid`，family `int` 里不会有 `int.monoid`（A 区 3.5：`super` 给出的节点不在本 family 下定义实例）。之后写 `concept_instance int: group …` 报错。
-    出路有两条：先定义 `int.monoid`，再定义不写 `super = int_mult.monoid` 的 `int.ring`，它的 monoid 那部分自动沿用 `int.monoid`；或者把这个群放进 monoid 所在的 family，`concept_instance int_mult: group`。文案只说前一条（10.1）。
+  - **路径只沿 major 链走的子句给出的节点上不能接**【已定，作者 2026-11-21 08:04 UTC「赞同 super 给出的层上也不能分叉」；原话里的 `super` 今天写成名字】。
+    例：`concept_instance int: ring where monoid = int_mult.monoid …`。family `int` 的 monoid 那个节点取自另一个 family 的 `int_mult.monoid`，family `int` 里不会有 `int.monoid`（A 区 3.5：这样的子句给出的节点不在本 family 下定义实例）。之后写 `concept_instance int: group …` 报错。
+    出路有两条：先定义 `int.monoid`，再定义不写 `monoid = int_mult.monoid` 的 `int.ring`，它的 monoid 那部分自动沿用 `int.monoid`；或者把这个群放进 monoid 所在的 family，`concept_instance int_mult: group`。文案只说前一条（10.1）。
     标准的写法遇不到它：int 的乘法结构在 family `int` 里，`int.ring` 自动沿用 `int.monoid`。
-  - **新成员自己写的 `super` 给出了本 family 已有的节点**【已定，作者 2026-11-21 10:40 UTC「赞同报错」，文案 11:01 UTC「批准」】：一个节点只能有一个来源，报错。
-    例：已有 `int.monoid`，再写 `concept_instance int: ring where super = int_mult.monoid …`。文案说 monoid 那部分必须是 `int.monoid`（10.1）。
+  - **新成员自己写的、路径只沿 major 链走的子句给出了本 family 已有的节点**【已定，作者 2026-11-21 10:40 UTC「赞同报错」，文案 11:01 UTC「批准」】：一个节点只能有一个来源，报错。
+    例：已有 `int.monoid`，再写 `concept_instance int: ring where monoid = int_mult.monoid …`。文案说 monoid 那部分必须是 `int.monoid`（10.1）。
     规则按新成员所接的节点说【已定，作者 2026-11-22 06:37 UTC「按你建议来」】：新成员接在 `a.P` 上时，L 及以下各节点全部来自 `a.P`。
-    它写的 `super` 给出的节点里只要有一个是 L 或在 L 以下，给的就必须正是路径所指那个节点自己的常量；否则报错，文案点名的恒是 L 与 `a.P`。路径所指的那个节点没有自己的常量时（下面两个例子）因此总是报错。
-    例：family 里只有 `int.semigroup`，写 `int: ring where super = int_mult.monoid`。`super` 给的 monoid 部分连带着 semigroup 那个节点，而 `int.ring` 接在 `int.semigroup` 上：报"semigroup 部分必须是 `int.semigroup`"。
-    例：family 里只有 `int.group`，写 `int: ordered_group where super.super = int_mult.monoid`。它接在 `int.group` 上：报"group 部分必须是 `int.group`"；不说"必须是 `int.monoid`"，那个常量不存在。
-    `super` 给出的节点都没有被本 family 覆盖时照常接受，如空的 family 里的 `super = int_mult.monoid`。
-    给的正是那个节点自己的常量时放行，与不写 `super` 完全相同【已定，作者 2026-11-21 10:40 UTC 问「为什么算错？何理由？」，concept C 答没有站得住的理由并撤回，作者 11:01 UTC「好」】：如 `super = int.monoid`；带参数时是那个常量作用在本成员自己的参数上。
+    它写的、路径只沿 major 链走的子句给出的节点里只要有一个是 L 或在 L 以下，给的就必须正是路径所指那个节点自己的常量；否则报错，文案点名的恒是 L 与 `a.P`。路径所指的那个节点没有自己的常量时（下面两个例子）因此总是报错。
+    例：family 里只有 `int.semigroup`，写 `int: ring where monoid = int_mult.monoid`。这条子句给的 monoid 部分连带着 semigroup 那个节点，而 `int.ring` 接在 `int.semigroup` 上：报"semigroup 部分必须是 `int.semigroup`"。
+    例：family 里只有 `int.group`，写 `int: ordered_group where monoid = int_mult.monoid`。它接在 `int.group` 上：报"group 部分必须是 `int.group`"；不说"必须是 `int.monoid`"，那个常量不存在。
+    这样的子句给出的节点都没有被本 family 覆盖时照常接受，如空的 family 里的 `monoid = int_mult.monoid`。
+    给的正是那个节点自己的常量时放行，与不写这条子句完全相同【已定，作者 2026-11-21 10:40 UTC 问「为什么算错？何理由？」，concept C 答没有站得住的理由并撤回，作者 11:01 UTC「好」】：如 `monoid = int.monoid`；带参数时是那个常量作用在本成员自己的参数上。
     判"给的正是它"比的是项照写的样子，在类型检查之前，不先化简【concept C 定，2026-12-02；此前写的是"比类型检查之后的项"，那是 concept A1 2026-11-21 的意见，不是作者的决定】：
     头是那个常量，各个参数依次是本成员的参数；参数外面写不写 major 链的视图都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`，`G` 是群）。
-    为什么不等类型检查之后再比：那样类型的错会被报成 `super` 的错，句末"must be"后面正是用户写的那一项
-    （`sub: "'a pointed" where super = "sub.monoid G H" … for H :: "'a list"` 会报 `… must be "sub.monoid G H"`）；而且读得通读不通要看这个 theory 开没开 coercion。
-    类型对不上因此不归这一项，由"类型"那一条报（"判断的先后"4b 之前的那一句）。读不成项的照 Isabelle 自己的报错：`super = int.comm_monoid` 是未定义的常量（下面"不定义常量的成员，它的名字能做什么"）。
-    放行时命令把这条 `super` 去掉再调类型层的入口，来源照普通成员由 family 的表定；它可能比 `super.super` 所指的节点深（已有 `int.monoid`、`int.group`，`int: ordered_group where super.super = int.monoid` 的来源是 `int.group`）。
+    为什么不等类型检查之后再比：那样类型的错会被报成这一项的错，句末"must be"后面正是用户写的那一项
+    （`sub: "'a pointed" where monoid = "sub.monoid G H" … for H :: "'a list"` 会报 `… must be "sub.monoid G H"`）；而且读得通读不通要看这个 theory 开没开 coercion。
+    类型对不上因此不归这一项，由"类型"那一条报（"判断的先后"4b 之前的那一句）。读不成项的照 Isabelle 自己的报错：`P = int.comm_monoid` 的右边是未定义的常量（下面"不定义常量的成员，它的名字能做什么"）。
+    放行时命令把这条子句去掉再调类型层的入口，来源照普通成员由 family 的表定；它可能比这条子句所指的节点深（已有 `int.monoid`、`int.group`，`int: ordered_group where monoid = int.monoid` 的来源是 `int.group`）。
   - 由此：family 里被沿用的成员恒是 L 自己的常量 `a.P`，是真正的祖先的实例（`P` 在 `C` 的 major 链上，或就是拥有 `C` 的类型的 concept）。
     它也正是覆盖 L 的成员里最先定义的那个：`a.P` 若不是最先的，就是在更深的成员之后补进来的，"不得插入祖先"不允许。
-    "被沿用的成员不是祖先"在 family 里不出现，只剩 `where super = t` 一条来路（3.6）。
-- **refinement 的成员定义什么**。
+    "被沿用的成员不是祖先"在 family 里不出现，只剩 `where` 里路径只沿 major 链走的子句一条来路（3.6）。
+- **refinement 的成员定义什么**。写了 `(no_type_reuse)` 的 concept 拥有类型、不是 refinement：family 里以它声明的成员照拥有类型的 concept 定义自己的常量（如 `int.topology`），不走本条（major 链名字计划第 5 节第 3 条）。
   - 不带条件的不定义常量【已定，作者 2026-11-21 08:37 UTC「赞同」，整条规则里的一点】：`concept_instance int: comm_monoid` 证明并绑定 fact `int.comm_monoid : comm_monoid int.monoid`。`int.comm_monoid` 是这条 fact 的名字，不是项。
     `where` 里可以不写字段；写了的要与 `int.monoid` 的一致。
     `where 名字: "项"` 带来的条件与 `if` 一样算数【已定，作者 2026-11-22 06:37 UTC「赞同」】：只由它带条件的 refinement 成员（`sub: comm_monoid where s: "sub.monoid G H" for G H`）也定义自己的常量，那条条件存在它的隐藏字段里。
@@ -1041,7 +1053,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     `a.P` 的隐藏字段不是 `True` 时带，是 `True` 时不带（全局不带条件的 `comm_monoid int.monoid`；带参数而不带条件的 `int_mod.ring n` 也不带）。这与视图等式带什么条件的判法相同（下面"继承规则"）。
     这种成员不另绑 `of_concept`（它的 fact 自己就是那个形状），也不生成 destruction lemma（与 B 区之间的约定，不是作者的决定）。
   - 不定义常量的成员，它的名字能做什么【concept C 定，作者 2026-11-22 06:59 UTC 授权】。
-    `a.D` 是一个实例的名字，它指的结构项是 `a.P 参数`；它从来不是项。要结构项的地方（`where`、`super =`、命题里）写 `int.comm_monoid` 就是未定义的常量，不另拟报错，不加缩写；用户写 `int.monoid`。
+    `a.D` 是一个实例的名字，它指的结构项是 `a.P 参数`；它从来不是项。要结构项的地方（`where` 各条子句的右边、命题里）写 `int.comm_monoid` 就是未定义的常量，不另拟报错，不加缩写；用户写 `int.monoid`。
     `context a.D` 可以写：固定这个成员自己的 `for` 变量；它的 fact 带前提 `concept (a.P 参数)` 时假设这条前提、绑上 `D (a.P 参数)`，不带前提时把 fact 直接交给 assumption destruction（同 `context int.group`）。
     里面定义与证出的东西以 `a.D` 为前缀（`int.comm_monoid.foo`）；lemma 导出时带的正是这条 fact 的前提。声明时的激活就在这个上下文里做，5.1 说的"临时开一个上下文"就是它。
     `a.D` 是一个导入处：导入的是 `D` 那条链，副本做在结构项 `a.P 参数` 上，有名字的副本叫 `a.D.E.fact`（E 区文件 5.3"导入处与触发"）。
@@ -1091,7 +1103,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     同一个原因，"判断的先后"第 1 步（重复声明）对导入进来的同名成员也查不到：后一个 theory 再定义一次，新常量悄悄盖住旧的。
     做法：类型层在 family 的 theory 数据里再放一张表"成员的名字 ↦ 成员"，每个成员都登记，不论它提供不提供节点、有没有常量。
     条目记着成员的全名（有常量的就是常量的全名）、写下的名字、它的 concept 的全名、定义所在的 theory、位置。两个条目是不是同一个成员，比全名。
-    条目另记着这个成员从别处取来的每个节点是怎样来的：只由 `super` 组成路径的子句（连同它照写的文字）、`others = t`、`名字: "t"`，或所接的成员；"判断的先后"第 6、7 步据此选句子
+    条目另记着这个成员从别处取来的每个节点是怎样来的：路径只沿 major 链走的子句（连同它照写的文字）、`others = t`、`名字: "t"`，或所接的成员；"判断的先后"第 6、7 步据此选句子
     【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；类型层的来源记录不带文字，文字放在这张表里】。
     这张表类型层还没有做（排在搜索的移植第一步之后）；在那之前命令自己记一张同样的表，合并 theory 时不查。
     第 1 步查这张表，所以看得见导入进来的成员，后一个 theory 再声明一次是报错【作者 2026-11-22 12:53 UTC：「2. 报"已经定义过"是报错对吗？若是，赞同报错」】；文案是 10.1 已批的"重复声明"那一句。
@@ -1105,20 +1117,20 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     5.2 的"每个 (qualifier, concept) 至多一个常量"由此成为"每个名字 `a.C` 至多指一个成员"，定义时与合并时都成立。
     `concept_family x` 的检查只在声明时做、合并时不查；导入进来的实例也算；`x` 已是 family 时再写一次不报错；HOL 自己的常量不算【作者 2026-11-22 对这四点：「12. 可以」】。
 - **继承规则**【已定，作者 2026-11-14；原子情形 2026-11-10 已有】：`a.C` 接在 `a.P` 上时要满足什么、得到什么。
-  - 接在成员上，就是 major 链上节点 L 的字段整个取自 `a.P`：隐含的 `super = a.P 参数`，其中每个结构参数套上从它的类型到 `a.P` 要的类型的那串视图，`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`（类型设计 2.7）。这一步由类型层做。
+  - 接在成员上，就是 major 链上节点 L 的字段整个取自 `a.P`：隐含的 `P = a.P 参数`，其中每个结构参数套上从它的类型到 `a.P` 要的类型的那串视图，`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`（类型设计 2.7）。这一步由类型层做。
   - **参数表相同**【作者 2026-11-22 09:21 UTC 对"名字、先后都必须相同，也不许多出参数"答「4. 赞同」】。成员的参数表指它的常量的参数表，先后照 5.2：用 `if x: "类型"` 引入的在前，`for` 的在后，各照书写的先后；参数是怎样引入的不论。
     不定义常量的成员同样有参数表（就是它的 `for`）。新成员的参数表必须与 `a.P` 的名字相同、先后相同，个数自然相同；没有例外。
     于是按位置配对与按名字配对是一回事，family 里一条链上的成员参数表都相同。
-    不许多出参数：`sub.group G H K1` 与 `sub.group G H K2` 会共用同一个 monoid 部分，违反"qualifier 命名的是一个结构"；要这样的实例就放在 family 之外，用 `where super = "sub.monoid G H"`。
+    不许多出参数：`sub.group G H K1` 与 `sub.group G H K2` 会共用同一个 monoid 部分，违反"qualifier 命名的是一个结构"；要这样的实例就放在 family 之外，用 `where monoid = "sub.monoid G H"`。
     例：`sub.monoid` 是 `… for G H`。`… for G K`、`… for H G`、多一个或少一个参数，都报参数表那一句。
     `a.P` 写的是 `if G: "'a monoid" for H`，新成员写 `if G: "group G" for G :: "'a group" and H`：两张表都是 G、H，通过。
     `a.P` 写的是 `if G: "monoid G" for H and G :: …`（表是 H、G），新成员写 `if G: "…" for H`（表是 G、H）：报错。
-  - **类型**【作者 2026-11-21「赞同把"类型必须相同"明确写成一条规则」；2026-11-30 08:30:41 UTC 他问「为什么还需要有这个规则？」：它不再单列，就是那条隐含的 `super = a.P 参数` 的普通类型检查，类型设计 2.7、5.9】。
+  - **类型**【作者 2026-11-21「赞同把"类型必须相同"明确写成一条规则」；2026-11-30 08:30:41 UTC 他问「为什么还需要有这个规则？」：它不再单列，就是那条隐含的 `P = a.P 参数` 的普通类型检查，类型设计 2.7、5.9】。
     多态的 `a.P` 接一个写在具体类型上的新成员是通过的（`sub.monoid` 在 `'a` 上，新成员 `sub: group … for G :: "int group" and H :: "int set"`）；反过来 `a.P` 只在 int 上、新成员明写 `'a`，对不上。
     有的对不上不属于任何单个参数：`G :: "int group"` 与 `H :: "nat set"` 各自都能由 `a.P` 的参数实例化得到，合起来不能。
     留着的两点（作者 2026-11-21 定的，与类型无关）：接在哪个成员上，先按 concept 与 family 定，不看类型；定了之后类型对不上就报错，不换一个类型对得上的成员来接，同一个节点也不能有两份值。
     "成员覆盖一个节点"按节点的 concept 判，不看类型实参：节点在两边都有、只是类型实参不同时，算已被覆盖，然后由本条报错【作者 2026-11-21 对 concept C 报的"请你看的三处"答「批准」】。
-    报错用专门的文案，不直接抛类型错误（那条 `super = …` 不是用户写的，类型错误会说到他没写过的项）；文案在 10.1。
+    报错用专门的文案，不直接抛类型错误（那条隐含的 `P = …` 不是用户写的，类型错误会说到他没写过的项）；文案在 10.1。
     两行印的是实际拿来比的类型：`a.P` 的类型，与"`a.P` 作用在新成员的参数上"时各个参数实际交进去的类型。第二行不印新成员自己的参数类型：
     新成员的结构参数是后代的类型、交给 `a.P` 时套着视图，照印的话那一格在没有错的时候也与第一行不同，用户分不出哪一处是错。
     对不上的情形：元素类型不同（已有 `z.monoid` 在 int 上，新写的 `z: ring` 在 nat 上）；不是结构项的参数类型不同（`sub.monoid` 的 `H :: 'a set`，新写的 `for H :: "'a list"`）；
@@ -1148,7 +1160,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
 
     两个条件为什么都要：每个实例的隐藏字段存的是它自己的条件合取（`sub.group` 的含 `group G` 与 `inv_closed`，`sub.monoid` 的没有），major 链的视图不动隐藏字段，所以等号两边的隐藏字段不同
     （反例：G 是整数加法群、H 是非负整数，右边为真、左边为假）。无条件的等式证不出来。
-    没有这条蕴含的照旧两边各带各的条件：`super = t` 而 `t` 不是宿主，如 3.6 的 `subog`。
+    没有这条蕴含的照旧两边各带各的条件：路径只沿 major 链走的子句而 `t` 不是宿主，如 3.6 的 `subog`（`group = "sub H"`）。
   - **命令怎么用它**（作者 2026-11-17 提出，做法经讨论定下；concept C 2026-11-22 定为保持这个流程，作者 06:59 UTC 授权）。命令是 VCG，全部自动跑完后才把剩下的子目标一次交给用户。
     下面的 `sub` 是一个 family：`concept_family sub`，`concept_instance sub: monoid … for G H`，`concept_instance sub: group … for G H`。记来源 `s` 为 `sub.monoid (group.monoid G) H`。
     1. 证明上下文里固定 `for` 变量、把 `sub.group` 的各条条件作为假设引入（5.1 第 3 步）。
@@ -1171,7 +1183,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     写成 `where submonoid: "sub.monoid G H"` 的那种在 5.1 第 3 步就把新成员换成了来源，不经这一步。
     这种成员有同类型的来源：`D s`（`comm_monoid (sub.monoid G H)`）已经证得出时，顶上的目标先由 5.1 第 4 步"顶上的目标取自同类型的来源"那一步关掉，不走第 4 步；证不出才走。
     第 4 步这条链（simp 收进 `A`，`concept_fact` 看得到它）在原型里实测起作用（2026-12-06），由测试 `s: group`、`s: comm_group`、`t: group` 各只留 3 条盯着；讨论小组主张的替代做法没有采用（11.5）。
-  - `where super = t` 给出的节点上的同类等式照同样处理：带什么条件看两边的隐藏字段，以及类型层存没存"实例成立则来源成立"的蕴含。上下文里有 `P t` 时那个节点的义务才由它关掉，否则照 5.1 第 4、5 步（3.6）。
+  - `where` 里路径只沿 major 链走的子句（如 `group = t`）给出的节点上的同类等式照同样处理：带什么条件看两边的隐藏字段，以及类型层存没存"实例成立则来源成立"的蕴含。上下文里有那个节点的 concept 在 `t` 上的 fact（`group t`）时那个节点的义务才由它关掉，否则照 5.1 第 4、5 步（3.6）。
   - 类型层给命令用的（今天的入口与名字，重写之后以类型层计划为准）：定义实例之前的两个查询，"拥有这个 concept 的类型的那个节点、连同它的条目"与"从那个节点起往祖先一侧第一个有条目的节点"，
     条目带着成员常量的全名与"类型是不是正是这个节点的类型"；命令据此照"判断的先后"决定定义常量、不定义常量还是报错，报错由命令出，类型对不上时由入口报。
     定义实例的入口收成员的名字与"定义不定义常量"：不定义时把 `where` 给的字段与 `a.P` 的核对后交回 `a.P` 的记录，theory 里只登记成员的名字。
@@ -1242,10 +1254,10 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
 「4. 值与项也要加，任何 Isabelle term 都要加，因为中间可能会有空格」「本来就在引号里的当然不用加，这里请你自主思考」「5. 你可以自决」。
 作者 02:52 UTC 又更正：「让我更正一下，没有断句歧义的地方不需要加引号。」；对句子里的名字（`the field "carrier" of "int.ring"`）说「这里都可以」，对单独成行的"路径 = 值"里的值说「这里不用加引号」】
 所以引号的用处是让人看得出一个名字或一个项从哪里到哪里：会有断句歧义的地方必须加，没有歧义的地方可加可不加。本节的文案照下面五点写：
-- 嵌在句子里的名字加：concept 名、字段名与路径、实例名、family 名、theory 名、参数名、保留字 `super` 与 `others`；位置标记 `⌂` 写在后引号的后面（哪些算名字是 concept C 定的，参数名是作者定的）。
+- 嵌在句子里的名字加：concept 名、字段名与路径、实例名、family 名、theory 名、参数名、保留字 `others`；位置标记 `⌂` 写在后引号的后面（哪些算名字是 concept C 定的，参数名是作者定的）。
 - 嵌在句子里的值与项加（作者：项里可能有空格）。一段文案里只用一种引号（concept C 定）。
 - "the monoid part" 这种说法里的 concept 名不加（作者：不要，加了也无妨）。
-- 已经在引号里的不再加：类型；照抄用户写的子句，如 `"super = int_mult.monoid"`、`submonoid: "sub.monoid G H"`。
+- 已经在引号里的不再加：类型；照抄用户写的子句，如 `"monoid = int_mult.monoid"`、`submonoid: "sub.monoid G H"`。
 - 单独成行的"名字 :: 类型"与"路径 = 值"：`::` 与 `=` 的左边不加；右边的类型照 Isabelle 的习惯在引号里，右边的值不加（一行到底，没有断句歧义；作者 02:52 UTC「这里不用加引号」）。
   单独成行、但本身是一句话的行照句子处理（concept C 定）。
 
@@ -1269,7 +1281,7 @@ The value comes from "add"⌂. The concept "ring" itself specifies "add.carrier"
 ```
 
 节点自己存着这个叶子时（`ord = t` 给的 `ord.le`）只有第一句：`The value comes from "ord"⌂`；来自 `名字: "t"` 时是 `The value comes from "submonoid"⌂`。
-子句写在通到同一个叶子的另一条路径上时也算"不是写在字段自己的路径上"，这一行照印；路径经过 header 的映射时带第二句，不经过时（`super.carrier = v`）只有第一句。
+子句写在通到同一个叶子的另一条路径上时也算"不是写在字段自己的路径上"，这一行照印；路径经过 header 的映射时带第二句，不经过时（`ordered_group` 实例上的 `group.carrier = v`）只有第一句。
 一条路径经过不止一个 header 的映射才到这个字段时，第二句每个映射印一遍，由内到外，各以 `. ` 接在前一句后面【已定，作者 2026-11-24 08:11 UTC 对 concept A1 看了下面这个例子后：「可以」】。
 例：`concept 'a pair = a :: 'a + b :: 'a`，`concept 'a dd = x :: 'a + v: "'a pair" where a = x  b = x`，`concept 'a ee = y :: 'a + w: "'a dd" where x = y`；
 family `sbe` 里已有成员 `sbe.ee`，它的 `y = 1`，再定义这个成员时写 `w.v = sbp.pair`，而 `sbp.pair` 的 `a` 是 5：
@@ -1329,10 +1341,13 @@ Cannot tell whether the two values of the component "carrier" of "int.ring" are 
 
 ```
 The concept "group" has no component named "foo"⌂
-Its components are "carrier", "mult", "one", "inv"; "super" stands for its monoid part
+Its components are "carrier", "mult", "one", "inv"; its base is named "monoid"
 ```
 
-第二行的列法与半句同 A 区的 A3。路径进到某个视图里才找不到（`concept_instance int: ordered_group where ord.foo = …`）时用 A3 的原句，`of concept` 后面是实例所属的 concept，冒号后面是那个结构在这个实例里的实际类型
+第二行的列法与半句同 A 区的 A3：列法照 component 的个数有三种（另两种是 `Its component is "carrier"; its base is named "carrier_struct"` 与 `It has no components; its base is named "foo"`），
+末尾都接 `; its base is named "…"`，有 major parent 时才带这半句
+【半句：作者 2026-12-09 12:09:00 UTC「第一句文案批准」，三种写法见 major 链名字计划第 7 节；它取代原来的 `"super" stands for its monoid part`】。
+路径第一段写 `super`、而这个 concept 没有叫 `super` 的字段时也报这一句。路径进到某个视图里才找不到（`concept_instance int: ordered_group where ord.foo = …`）时用 A3 的原句，`of concept` 后面是实例所属的 concept，冒号后面是那个结构在这个实例里的实际类型
 【作者 2026-11-18「赞同你的建议」；句首说字段的那个词是作者 2026-11-23 11:06 UTC 对 concept A1 批的（「批准 #2」），2026-12-06 起是 `The component`（A 区文件第 10 节开头的用词规则）】：
 
 ```
@@ -1501,30 +1516,30 @@ Cannot define "int.ring"⌂. You must define "int.monoid" before "int.group" to 
 
 后两句里 `before` 后面写的是提供那个节点的成员，即覆盖它的成员里最先定义的那个，只有一个。
 
-**那个节点是另一个成员用 `super = t` 从别处拿来的**（5.6"`super = t` 给出的节点上不能接"）【已定，作者 2026-11-21 09:32 UTC「批准了」；文字是作者改定的】。
+**那个节点是另一个成员用路径只沿 major 链走的子句从别处拿来的**（5.6"路径只沿 major 链走的子句给出的节点上不能接"）【已定，作者 2026-11-21 09:32 UTC「批准了」；文字是作者改定的】。
 作者对前几稿的要求：「用户看了你这个报错根本不知道要怎么办啊，不可操作啊」。作者定稿的第一行末尾有一个句号，照"每行行末不带句号"的规则去掉了，已报作者。
-第二行引号里是用户在 `int.ring` 的声明里写的那一项，照原样印出。
+第二行引号里是用户在 `int.ring` 的声明里写的那一项，照原样印出；所以改用名字之后句子不用改（major 链名字计划第 3 节）。本段与下一段的例句里那一项照名字的写法写。
 
 ```
 Cannot define "int.group"⌂ because "int.ring"⌂ takes its monoid part from "int_mult.monoid", but the monoid part must be "int.monoid" so that "int.group" can share it
-You must define "int.monoid" first, and then define "int.ring" without "super = int_mult.monoid": "int.ring" will then take its monoid part from "int.monoid"
+You must define "int.monoid" first, and then define "int.ring" without "monoid = int_mult.monoid": "int.ring" will then take its monoid part from "int.monoid"
 ```
 
-**新成员自己写的 `super` 给出了本 family 已有的节点**（5.6"新成员自己写的 `super`"）【已定，作者 2026-11-21 11:01 UTC「批准」；句子是作者 10:40 UTC 给的：
+**新成员自己写的、路径只沿 major 链走的子句给出了本 family 已有的节点**（5.6 同名的一条）【已定，作者 2026-11-21 11:01 UTC「批准」；句子是作者 10:40 UTC 给的：
 「请直接说问题所在。Cannot define int.ring⌂ with "super = int_mult.monoid". The monoid part of int.ring must be int.monoid 不就好了吗」】。
 它只在新成员所接的那个节点有自己的常量时报；那个节点只被更深的成员提供时先报上面 common base 的那一句。引号里是用户写的那一项，照原样印出。
 第二句点名的恒是新成员所接的那个节点与它自己的常量【已定，作者 2026-11-22 06:37 UTC「按你建议来」】。下面三句依次是：已有 `int.monoid`；family 里只有 `int.semigroup`；family 里只有 `int.group`。
 
 ```
-Cannot define "int.ring"⌂ with "super = int_mult.monoid". The monoid part of "int.ring" must be "int.monoid"
+Cannot define "int.ring"⌂ with "monoid = int_mult.monoid". The monoid part of "int.ring" must be "int.monoid"
 ```
 
 ```
-Cannot define "int.ring"⌂ with "super = int_mult.monoid". The semigroup part of "int.ring" must be "int.semigroup"
+Cannot define "int.ring"⌂ with "monoid = int_mult.monoid". The semigroup part of "int.ring" must be "int.semigroup"
 ```
 
 ```
-Cannot define "int.ordered_group"⌂ with "super.super = int_mult.monoid". The group part of "int.ordered_group" must be "int.group"
+Cannot define "int.ordered_group"⌂ with "monoid = int_mult.monoid". The group part of "int.ordered_group" must be "int.group"
 ```
 
 带参数的 family 里，`must be` 后面是带着参数的项，整个在一对引号里：`… must be "sub.monoid G H"`。
@@ -1794,7 +1809,7 @@ instance group.sub
 - 激活列表里不带标记的条改为 item rule（作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定），contrib/concept 2131ab4 落地；5.1 第 7 步"激活"一条已照它改写，命令的代码不变。
   item rule 用得上的义务在第一阶段原样留给第二阶段（item rule 计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
   5.1 第 4 步要重核的几个例子 2026-12-09 用探针核过（`concept_C_core/probe_dist0/`，不提交），都照那里写的：
-  `int_add.ocg` 之后 `comm_group int_add.group` 有可用的规则、由 `concept_fact` 证出；family 里有 `int_b.monoid` 与 `int_b.comm_group` 时 `zb: comm_group where super = int_b.group` 与别名的别名 `zb2: comm_group where super = zb` 什么都不留。
+  `int_add.ocg` 之后 `comm_group int_add.group` 有可用的规则、由 `concept_fact` 证出；family 里有 `int_b.monoid` 与 `int_b.comm_group` 时 `zb: comm_group where group = int_b.group` 与别名的别名 `zb2: comm_group where group = zb` 什么都不留。
   `D s` 证不出而子目标化到更深的来源上的情形不另加机制：子目标有可用的规则就交阶段二，证不出原样留下（5.1 第 4 步"其他 `obj`"，作者 2026-12-09 重申）。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件（5.2"用户没法点名用这些等式"）：A 区文件已写，在它 11.2 的"B 区文件 11.2 里要 A 区跟着改或一起定的"一条下，由 concept A1 维护。
 - 带 qualifier 的视图由 `others = t`、`= t` 逐叶子补上、不认来源的问题：ring 的测量（`concept_C_core/measure_ring_2026-12-06/`，不提交）显示不止 `D t` 证不出时才有，

@@ -37,8 +37,8 @@ notation 的来源以本文件为准；D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 
 - **structure 子句**：语句头上以关键字 `structure` 开头的子句。
 - **注解**：写法 `t ⟦structure: C K⟧`，给项 `t` 套上标记 `C K`，只管 `t`（3.4）。
 - **带下标的写法**：`x *⇘K⇙ y`、`center⇘K⇙`（D 区文件里的 explicit form）。
-- **拥有类型的 concept**、**没有新叶子的 concept**：照 D 区文件 6.2 的用词。
-  后者不存新叶子，与它的 major parent 共用类型：只加假设的 refinement；以代入了类型的 concept 作 major parent 而不加叶子的；视图的叶子全由 `where` 给出的 concept。
+- **拥有类型的 concept**、**refinement**：照 D 区文件 6.2 的用词，按拥有类型与否分（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 5 节）。
+  refinement 不拥有类型，与它的 major parent 共用类型；不写 `(no_type_reuse)` 时就是不存新叶子的 concept：只加假设的；以代入了类型的 concept 作 major parent 而不加叶子的；视图的叶子全由 `where` 给出的。
 
 ## 3. 标记的写法
 
@@ -46,7 +46,7 @@ notation 的来源以本文件为准；D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 
 
 一个标记说两样东西：结构项 `K`，和读它用的 concept `C`。有两种写法：
 - **项加类型** `"K" :: "T"`。`T` 写出来的类型名指哪个 concept，就用哪个。
-  每个 concept 都有自己的类型名 `C`；不加字段的 refinement 的名字是它所共用的类型的缩写（第 12 节），
+  每个 concept 都有自己的类型名 `C`；refinement 的名字是它所共用的类型的缩写（第 12 节），
   所以 `"M" :: "'a div_monoid"` 可以写，用 div_monoid 的表，哪怕 `'a div_monoid` 只是 `'a monoid` 的缩写。
   【自决，小组 `wf_181986a4-d2d`；写出来的类型名在读符号时还没有展开，探针 6】
   `T` 里可以写 `_`。用户自己的 `type_synonym` 不指 concept，按展开后的类型的拥有者。
@@ -377,7 +377,7 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
 ### 6.1 规则
 
 对建好之后的表说，继承来的条目都算。
-1. 没有新叶子的 concept 不把它从来源拿到的 key 绑到别的项。新增 key 可以。
+1. refinement 不把它从来源拿到的 key 绑到别的项。新增 key 可以。
    符号还包括变相的覆盖：自己的条目的 type pattern 等于或是拿到的条目的 pattern 的实例、而项不同。
    例：群的 refinement 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；标量作用 `'b ⇒ 'a ⇒ 'a` 是另一个 key，允许。
 2. 同一个 record 类型上的两个 concept，在条目的结构类型有重叠处，不把一个 key 绑到不同的项。
@@ -415,7 +415,7 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
 - major parent 的表经它的视图并进来，符号与名字都并。
   拥有类型的 concept 自己的声明按 key 顶替并进来的条目（名字相同；符号还要 type pattern 相同），所以它可以在已有的 `*` 之外另声明一个 pattern 不同的 `*`【作者 2026-11-20 16:24 在会话 concept B 确认"X 自己的字段、definition、notation 仍然按 key 覆盖全部"】。
   按 key 名挡住的只有一种：major parent 的类型的拥有者的表里有这个 key 名时，从更上面的类型来的同名条目都不进来，不论 pattern（D 区文件 6.3.3）。
-- 没有新叶子的 concept 之间不排先后；意见不同而一处读法同时碰到时报错。
+- refinement 之间不排先后；意见不同而一处读法同时碰到时报错。
 - 按类型读 `k⇘r⇙`：`r` 的类型的拥有者绑了 `k`，用它的；否则用这个类型上各个 concept（拥有者与共用它的 refinement）里绑了 `k` 的条目，不排先后。
   拥有者绑了 `k`、而共用类型的 refinement 自己声明的 `k` 是另一个项时（只在 theory 合并之后），两者都是候选、报歧义（D 区文件 6.3.9）【作者 2026-12-05「赞同」】。
 - 于是一个 concept 的表与按类型的读法不会给出不同的项。
@@ -430,19 +430,19 @@ header 里的 qualifier；块里的 definition、abbreviation（含包生成的�
 
 **拿这条绑定与什么比**【自决】。设命令给 concept `C` 写下 key `k`：
 1. 与同一个类型上别的 concept **自己声明的** `k` 比（6.1 第 2 条，结构类型有重叠处）；
-2. `C` 没有新叶子时，与 `C` 从它的来源拿到的 `k` 比（6.1 第 1 条）；
-3. 别的没有新叶子的 concept 自己声明过 `k`、又会因这条声明多拿到一条时，同样算冲突（第 1 条从另一边看；所以拥有者或上面的类型后来声明 `k` 时，两种先后都查得到）。
+2. `C` 是 refinement 时，与 `C` 从它的来源拿到的 `k` 比（6.1 第 1 条）；
+3. 别的 refinement 自己声明过 `k`、又会因这条声明多拿到一条时，同样算冲突（第 1 条从另一边看；所以拥有者或上面的类型后来声明 `k` 时，两种先后都查得到）。
 三样的关系【自决，评审 `concept_D_overdesign_review_2026-12-05` 2.7】：
 - 同一个类型的拥有者与共用它的 concept 之间，第 1 样已经比到（拥有者的例外只管从上面的类型来的 key，6.1）。
 - 第 3 样补的是 key 从上面的类型来、或经第 2 类 header 假设来的情形。例：`comm_group` 已声明 `center`，之后加 `(in monoid) center`。
   不拒绝的话，没标记的 `G :: 'a group` 上的 `center⇘G⇙` 此后有两个候选（D 区文件 6.3.9），本来读得出的文本用到时报歧义；被拒绝的那条命令的作者是唯一还能改名的人。
   互不导入的两个 theory 各写一条、合并之后才相遇的，没有命令同时看得见两条，用到时报歧义（6.3、6.5）。
-- 第 2、3 样是同一个检查，在这条绑定登记之后对相关的每个没有新叶子的 concept 跑一次。
+- 第 2、3 样是同一个检查，在这条绑定登记之后对相关的每个 refinement 跑一次。
 实例上下文里写下 key `k`【自决，评审 `concept_D_marks_positions_review_2026-12-06` S5】：用按类型读的那个函数（D 区文件 6.3.9）问，在类型是这个实例的结构类型的结构上 `k` 有没有候选；有，且新条目的项与它不同，就拒绝。
 - 只查这一边是有意的【作者 2026-12-08「可以」，D 区文件 11.2 第 11 条】：concept 是上游、实例是下游，concept 的作者管不着以后的实例，别的 theory 里的实例合并进来时也查不到。
   反过来的先后（实例先有 `k`、concept 后声明）不拒绝：在那个实例上用到 `k` 时两个意思都是候选，报歧义，写长名（实例的表添上、不排在前面，D 区文件 6.4 第一步 (c)）。
 一个 concept 只是经它的 header 从别的类型拿到、自己没有声明的 `k`，不拿来与同一类型上不相干的 concept 的声明比；这种冲突用到时才报（6.5）。
-- 例：`cm` 是 `'a monoid` 上没有新叶子的 concept，声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"` 经 header 拿到它；`r2` 是 `'a group` 上另一个没有新叶子的 concept，与 `both` 不相干，也声明 `k`。
+- 例：`cm` 是 `'a monoid` 上的 refinement，声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"` 经 header 拿到它；`r2` 是 `'a group` 上另一个 refinement，与 `both` 不相干，也声明 `k`。
   `r2` 的声明被接受，不论它写在 `both` 之前还是之后。`both` 的块里 `k` 是 `cm` 的，`r2` 的块里是 `r2` 的；`k⇘G⇙`（`G :: 'a group`，按类型读）碰到两个意思，报歧义并提示写 `k⇘both G⇙` 或 `k⇘r2 G⇙`。没有哪个读法悄悄改变。
 - 为什么不拿建好的表里拿到的条目比：那样结果随先后而变（`both` 先建好，`r2` 的声明被拒绝；`r2` 先声明，`both` 的 header 是"带进来的冲突"、被接受；最后的状态一样）；
   而且一个 concept 经 header 拿到两个意思之后，这个类型上谁都不能再声明这个 key，连与其中一个意思相同的也不行。
@@ -682,7 +682,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
 ## 12. 没有 record extension 时的 D 区
 
 **作者定的**【2026-11-29 17:06:18 UTC「确认方向与第三节」；2026-11-30 02:17:52「赞同沿用整个结构的隐藏字段」、02:22:37「赞同不留，class 叫 concept，谓词沿用 concept」、02:24:33「赞同用 parent 的名字」；都在会话 concept 0 里，设计在 `CONCEPT_NO_EXTENSION_PLAN.md`】：
-- 每个存字段的 concept 是一个自己的 type constructor，没有 more 槽、没有 `_scheme`、没有截断；都是 type class `concept` 的实例，谓词 `concept` 是这个 class 唯一的操作。
+- 每个拥有类型的 concept（存新叶子的、没有 major parent 的，或写了 `(no_type_reuse)` 的，`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 5 节）是一个自己的 type constructor，没有 more 槽、没有 `_scheme`、没有截断；都是 type class `concept` 的实例，谓词 `concept` 是这个 class 唯一的操作。
 - major parent 是一个视图，常量用 parent 的名字：`group.monoid :: 'a group ⇒ 'a monoid`。群用在幺半群的东西上，写的是 `monoid.Units (group.monoid G)`。
 - refinement 与它的 major parent 共用类型，它的名字（`'a comm_group`）是类型缩写。
 

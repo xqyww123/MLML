@@ -909,10 +909,10 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
     - 带参数或带 `if` 条件的实例：定理上留着 `concept (x ?a)`，条目带着它化成 form；存下的是一条带这个前提的规则，
       如 `concept (sub.ocg ?G ?H) ⟹ comm_group (sub.group (ocg.comm_group ?G) ?H)`，在"声明时的判断"（归 concept B1 写，`CONCEPT_NO_EXTENSION_PLAN.md` 第 6 节第 12 项）写出来之前记不安全。
       证明里 `assume "ocg (sub.ocg G H)"` 时，`concept (sub.ocg G H)` 由这条 fact 自己消掉，存下不带变量的 fact。
-    - 由 `super = t` 或 `q = t` 给出的节点：视图被改写成 `t`，那条等式要 `concept t`。它在激活时证得出，条目就挪到 `t` 上并存下；
+    - 由 major 链上 concept 的名字（如 `group = t`）或 `q = t` 给出的节点：视图被改写成 `t`，那条等式要 `concept t`。它在激活时证得出，条目就挪到 `t` 上并存下；
       `t` 是带 destruction 的实例项时接着被拆。证不出时不挪、不存（下面"仍然够不着的"第 1 种）。
-    - 同类型的来源（带自己常量的 refinement 成员；refinement concept 上的 `super = t`；别名）：别名自己不被改写，它的视图被改写，所以存下。
-      `zadd: comm_group where super = int_add.group`、`comm_group` 有 header 假设 `cmm: "comm_monoid \<S>"`、没有 monoid 成员：
+    - 同类型的来源（带自己常量的 refinement 成员；refinement concept 上以 major parent 的名字给的子句，如 `group = t`；别名）：别名自己不被改写，它的视图被改写，所以存下。
+      `zadd: comm_group where group = int_add.group`、`comm_group` 有 header 假设 `cmm: "comm_monoid \<S>"`、没有 monoid 成员：
       存下 `comm_monoid (group.monoid int_add.group)`；别名与来源仍是两个结构，`comm_group int_add.group` 不由此得出。
     - 来源没有提到实例的每个参数（`x a b` 的来源是 `y a`）：不带条件时存 `D (y ?a)`；带条件时存 `concept (x ?a ?b) ⟹ D (y ?a)`，照"各处都不筛"留着，
       目标 `D (y a)` 把 `x` 的条件连同 schematic 的 `?b` 留给用户。手上有这个实例的 fact 时存下的不带变量。
@@ -2753,7 +2753,7 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
 现行的在 D 区文件 `CONCEPT_D_NOTATION_PLAN.md`（2026-12-03 全文改写）与 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md`。与下文不同的要点：
 - 6.1 的并表（D 区文件 6.3.2、6.3.3、6.16）：第 1、2 种来源（major parent、整条直接说 `\<S>` 的假设）之间不排先后，意思不同的条目都留着、用到时报歧义；
   "先并的赢"只在视图、说别的结构的假设、体内的 import 之间用；第 5 种来源（destruction 得到的 fact）没有了，header 里写在合取里面的 `C K` 也不算；
-  X 自己的声明按 key 顶替拿到的条目，但 X 没有新叶子时只能新增 key；6.3 的"优化"（key 已在表里的直接不加）对前两种来源不能做。
+  X 自己的声明按 key 顶替拿到的条目，但 X 不拥有类型（refinement）时只能新增 key；6.3 的"优化"（key 已在表里的直接不加）对前两种来源不能做。
 - 6.2：语句里、证明里，notation 的来源只有写出来的标记与所在块的结构；没有标记的假设不是来源，带下标的写法不查 intro table、不看 fact（D 区文件 6.3.7；`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 第 1、4 节）。
 - 6.3：并表撞 key 不打 warning 照旧；名字也有带结构的写法 `carrier⇘K⇙`（D 区文件 6.4）。】
 

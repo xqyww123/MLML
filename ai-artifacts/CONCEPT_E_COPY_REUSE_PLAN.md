@@ -461,7 +461,7 @@ trace 选项开不开都不影响合不合条件（第 1 节末）。
 - selector Simpset 里会启动搜索的改写只有一类：selector simproc 把实例的 view 改写到它的 source 上（`source_equation`、`at_source_fixed`）。
   这种等式带前提 `concept _`，由 `concept_condition` 去证；字段的值（`select`）与 view 的节点等式不带前提，不启动搜索。
   做副本时另一处会启动搜索的是处理函数经 `further_forms` 用 theory 的 simpset 化简（4.2 第 2 条）。【读代码得来的，`base/concept_type.ML`，concept E】
-- 所以要搜索的例子用的是带条件的别名实例：`cK b` 以 `super = zsK` 给出 major parent 的值、条件是不可判定的 `qc b`。
+- 所以要搜索的例子用的是带条件的别名实例：`cK b` 用一条以 major parent 的名字写的子句（那份 theory 里按当时的写法是 `super = "zsK 0"`）给出 major parent 的值、条件是不可判定的 `qc b`。
   于是 `concept (cK b)` 只能从交来的 fact 拆出来，拆与不拆结果真的不同。
 - 正例对照：不放计数器时，对拍在 `use_concept` 与 `of_concept` 上都报出不同（命题相同、依赖的定理不同）；不搜索的调用不放计数器也没有不同。
 - 处理函数的两例（T2）：在一份不提交的 `concept_reasoner.ML` 副本里，在那几处写文件做记号，只构建 `Lazy_Test`（concept B1 建议的做法；`concept_E_import/probe_t2/`，脚本 `scripts/run_probe.sh`）。

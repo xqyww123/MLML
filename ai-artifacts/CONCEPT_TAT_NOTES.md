@@ -8,22 +8,23 @@
 作者的原话（会话 unary concept，2026-11-07 10:14:37 UTC，会话 TAT concept 2026-12-02 在转录里核过）：「在 TAT 中的 concept_instance 节点会有一个字段专门允许用户写 the `in` clause」。
 同一条消息里"于是也自动会继承 the contextual concept 的 more 槽"那半句随 `more` 没有了；`in` 这个字段没有被撤回。
 
-## 2. 只写 `where super = t` 不会让新实例带上 `t` 的条件
+## 2. 只写 `where group = t` 这样的子句不会让新实例带上 `t` 的条件
 
 作者 2026-11-16：「记一下将来在做 TAT 的时候要提醒用户（比如通过一个 example）单纯在 where super = some_concept_instance 并不足以 constrain it with its concept. 需要用户显式写 `if subgroup: "sub H"`」。
+（他说的 `super = …` 现在写成 major 链上那个 concept 的名字，如 `group = "sub H"`；`super` 2026-12-09 起取消，`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 3 节。）
 
 使用说明里给的例子：
 
 ```
 concept_instance (in ordered_group) subog: ordered_group
-  where super = "sub H"  ord.le = ord.le
+  where group = "sub H"  ord.le = ord.le
   if subgroup: "sub H" and convex: "…"
   for H
 ```
 
 另有一种写法，一条子句同时做这两件事（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节第 4 项；作者 2026-11-22 05:24 UTC：「where subgroup: "sub N" 是同时让"N 是子群"成为新实例的一条条件」）：
 `where 名字: "项"` 把结果的全部字段取自那个项，并带上一条名为 `名字` 的条件，内容是那个项的 concept fact 成立。使用说明里两种写法都要给，并说明差别：
-那个项要给得出新实例的全部字段，所以它的类型要是新实例的类型或 major 链上更靠后代的类型；上面 `subog` 的 `sub H` 是群、没有序，只能用 `super` 的写法（取消 record extension 的设计，`CONCEPT_NO_EXTENSION_PLAN.md` 5.9）。
+那个项要给得出新实例的全部字段，所以它的类型要是新实例的类型或 major 链上更靠后代的类型；上面 `subog` 的 `sub H` 是群、没有序，只能用 `group = "sub H"` 的写法（取消 record extension 的设计，`CONCEPT_NO_EXTENSION_PLAN.md` 5.9）。
 
 ```
 concept_instance (in group) normal: group
@@ -32,9 +33,9 @@ concept_instance (in group) normal: group
   for N
 ```
 
-这里不用再写 `if subgroup: "sub N"`。只写 `super = "sub N"` 的仍然不带条件，上面的提醒照旧。
+这里不用再写 `if subgroup: "sub N"`。只写 `monoid = "sub N"` 的仍然不带条件，上面的提醒照旧。
 
-（`where` 右边不止一个词时要加引号，作者 2026-11-17。）`super = "sub H"` 只设置字段：结果在 group 那个节点上的字段取 `sub H` 的。`if subgroup: "sub H"` 才让 `subog` 继承 `sub H` 的条件（读作 `group (sub H)`）。少了它，`ordered_group (subog H)` 的证明义务里，群公理要由其余 `if` 子句推出。出处：主计划 3.6（"分开写"，作者 2026-11-16）。
+（`where` 右边不止一个词时要加引号，作者 2026-11-17。）`group = "sub H"` 只设置字段：结果在 group 那个节点上的字段取 `sub H` 的。`if subgroup: "sub H"` 才让 `subog` 继承 `sub H` 的条件（读作 `group (sub H)`）。少了它，`ordered_group (subog H)` 的证明义务里，群公理要由其余 `if` 子句推出。出处：主计划 3.6（"分开写"，作者 2026-11-16）。
 
 ## 3. `concept_instance` 结束时的输出要交给 TAT
 
@@ -70,7 +71,7 @@ Proved the concept fact
 concept 'a cring = "'a ring" + assumes cm: "comm_monoid \<S>"
 ```
 
-它只是一条假设，再加一条 parent 规则 `cring.cm : cring ?S ⟹ comm_monoid ?S`：不生成常量，不导入 comm_monoid 的 lemma。对照写法 `cm: "'a comm_monoid" where super = \<S>` 是一个带自己名字的 parent：生成常量 `cring.cm`，声明时自动导入，comm_monoid 的 lemma 会在 `cring.cm \<S>` 上复制一份。这条写法由作者 2026-11-16 提出，取代"第二项及以后的裸类型是假设"的写法，已写入主计划 2.1。
+它只是一条假设，再加一条 parent 规则 `cring.cm : cring ?S ⟹ comm_monoid ?S`：不生成常量，不导入 comm_monoid 的 lemma。对照写法 `cm: "'a comm_monoid" where monoid = \<S>` 是一个带自己名字的 parent：生成常量 `cring.cm`，声明时自动导入，comm_monoid 的 lemma 会在 `cring.cm \<S>` 上复制一份。这条写法由作者 2026-11-16 提出，取代"第二项及以后的裸类型是假设"的写法，已写入主计划 2.1。
 
 ## 5. TAT 拒绝裸写的 `'a monoid`
 
@@ -454,3 +455,17 @@ Minilang 在 auto_concept_extraction 被关闭的时候，通过自己的钩子�
   - 打开库里的 locale：`lemma (in Group.group) "x ⊗ 𝟭 = x"`；
   - 把结构写出来：`x ⊗⇘G⇙ 𝟭⇘G⇙ = x`，不需要 `(structure)`。
 - 新声明带 `\<index>` 的记号没有替代写法，改用 concept。
+
+## 27. concept 的名字规则、`where` 左边的名字、`(no_type_reuse)`（作者 2026-12-09 定，concept E 记）
+
+设计在 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`；这里只记 TAT、AoA 的 agent 会碰到什么。没有实现；文案作者 2026-12-09 已批，在那份计划第 7 节。
+
+- **字段不能叫它所在的 concept 的名字，concept 不能叫它继承来的字段的名字**（那份计划第 2 节的 R1、R2）。agent 最容易碰到的是只有一个字段的 concept：`concept 'a carrier = carrier :: "'a set"` 报错。
+  给 agent 的说明里写两种改法，各给一个例子：给 concept 加后缀（`concept 'a carrier_struct = carrier :: "'a set"`，报错里也这样提示）；
+  或给字段换名（`concept 'a topology = opens :: "'a set set" + …`）。
+  同一组里其余几条（R3 至 R5：concept 不叫 `others`，不与它 major 链上的 concept 同名；字段不与 major 链上的 concept 同名）碰到的少，说明里列出规则即可。
+- **`where` 左边用 major 链上 concept 的名字**（第 3 节）：`concept_instance int: ring where monoid = int_mult.monoid`；更远的祖先直接写它的名字（`where semigroup = …`）。没有 `super` 这个词。
+  右边的类型可以是那部分的类型，也可以是 major 链上更靠后代的类型（如 `\<S>`），后一种系统补上视图。major 链上的名字不能在右边裸写：项里裸写的这些名字只是谓词。
+- **`concept (no_type_reuse) …`**（第 5 节）：一个 concept 只在 major parent 上加假设、不加字段时，默认与 major parent 共用类型。
+  它是"同一种对象多几条定律"（`comm_group`）时用默认；它是另一种对象、要类型照自己的名字打印或要自己的 notation 时（建在集合族上的拓扑、用 `+` 的加法幺半群）写这个选项。
+  代价也要告诉 agent：写了之后，从 major parent 的值到它的值要经一个实例造一次（一条 `where carrier_struct = t` 这样的子句）。

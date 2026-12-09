@@ -3,9 +3,9 @@
 - 维护：concept E。这是一份专题计划：它动的是 A 区、类型层、C 区的规定，通过之后由各区的维护会话照第 8 节改各自的计划。
 - 来由：作者 2026-12-09 09:39:05 UTC 问「现在所有 concept 的 super 都有名字了是吗？那么我们在 where clause 中还需要 the super keyword 吗？是否可以直接用其名字来访问/specify？」；
   10:32:06 UTC「那么现在还有未决问题了吗？没有的话请你单独写一个计划，然后走方案评审」。
-- 状态（2026-12-09 12:56 UTC）：设计已定，文案都已批，没有待定问题；已过方案评审。
+- 状态（2026-12-09 15:18 UTC）：设计已定，文案都已批，没有待定问题；已过方案评审。
   第二次方案评审（`wf_f0a45f80-1b8`）判"照列出的改动改后通过"；作者 12:41:12 UTC「改法都同意，请继续」；改过的几节由一个 reviewer 复查，判"带更正通过"，更正已改入本稿。
-  各区的计划、公共文件与代码都还没有照本文件改。
+  各区的计划与公共文件已照第 8 节改（concept A1、B2、C、D、concept 0、concept E 各改各的），改动由四个 Opus agent 对照本文件校对过；代码还没有照本文件改，等作者下令。
 - 标法：【已定】作者已批；【已定：作者提出，concept E 赞同】作者以建议或问句提出、concept E 赞同、作者此后确认或没有改口。
 - 词义以公共文件 `CONCEPT_PLAN_INDEX.md` 第 0 节的术语表为准。parent 只指 major parent，header 里带名字的项叫字段；"视图"是内部的词，不进用户可见的文字。
   refinement 照设计（`CONCEPT_NO_EXTENSION_PLAN.md`）第 0 节，本计划第 5 节改它的定义。
@@ -55,7 +55,7 @@ concept 'a ordered_group = "'a group" + ord: "'a order" where carrier = carrier 
    合成名同样拦，报 `… as it is reserved for the monoid part of the concept "ring"`。
    经 refinement 才到得了的那几层不拦。例：`concept 'a X = "'a comm_monoid" + monoid :: 'a` 里的字段 `monoid` 今天不拦。
 6. **没有拦的三种重名**：
-   - 字段与它所在的 concept 同名，如 `concept 'a carrier = carrier :: "'a set"`。设计自己的例子就是这样写的（`CONCEPT_NO_EXTENSION_PLAN.md` 2.9 的 `hom = A: "'a carrier" + …`；公共文件里的 `carrier.carrier K`）。
+   - 字段与它所在的 concept 同名，如 `concept 'a carrier = carrier :: "'a set"`。设计自己的例子在照本计划改之前就是这样写的（`CONCEPT_NO_EXTENSION_PLAN.md` 2.9 的 `hom = A: "'a carrier" + …`；公共文件里的 `carrier.carrier K`）。
    - concept 与它沿 major 链继承来的字段同名。
    - concept 与它 major 链上的另一个 concept 同名（要两个 theory 才写得出）。这时以这个名字为名的合成名都不登记（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1）。
 7. **拥有类型与否**（A 区计划 2.2、3.7；`concept_type.ML` 的 `declare`）：只有一处分支 `case (parent, bleaves)`。
@@ -301,6 +301,8 @@ The component "g.monoid"⌂ expects type "'a monoid", but the assigned value "ca
 - **用 `super = t` 指这类子句的**（例子，以及规定里的措辞；规定的实质不变）：`CONCEPT_E_IMPORT_PLAN.md`、`CONCEPT_DEFINING_CONTEXT_PLAN.md`、`CONCEPT_ITEM_RULES_PLAN.md`、`CONCEPT_E_COPY_REUSE_PLAN.md`、`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md`、`CONCEPT_TAT_NOTES.md` 第 2 条与第 4 条。
 - **写着"没有新叶子"的行**（今天各文件里的行数）：`CONCEPT_D_NOTATION_PLAN.md` 25 行，`CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 7 行，`CONCEPT_A_DECLARATION_PLAN.md` 4 行，`CONCEPT_C_INSTANCE_PLAN.md` 2 行，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 1 行。
   各区逐行看；指"不拥有类型"的改用 refinement，或者在定义处改一次（上面 D 区那一条）之后原样留着。
+  同样要看的还有按字段说的句子，它们不在上面的行数里：如"每个存字段的 concept 有自己的 type constructor"（应是"拥有类型的 concept"）、"不加字段的 refinement"（去掉"不加字段的"）。
+  只说"存叶子的 concept 拥有类型"的句子仍然对，不用改。
 - **公共文件**（照它的约定，由让作者定了这件事的会话改，即 concept E）：术语表的 `super` 一行；第 9 节里写 `super = t` 的一行与引作者关于 refinement 怎样打印的一行；`carrier.carrier K` 的例子。
   术语表加 refinement 一行，只指向设计第 0 节，不重述定义。
 - **`CONCEPT_TAT_NOTES.md`**：R1、R2 及两种改名的办法；什么时候用 `(no_type_reuse)`（另一种对象、要类型照自己的名字打印或要自己的 notation 时）。
