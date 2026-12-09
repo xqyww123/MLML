@@ -58,6 +58,7 @@
     体内实例的 fact `C.x` 与 concept 的声明造的 fact 同名时照 A7（`check_fact_name`）：同一个 theory 里，系统起的名字报 A7，用户写的名字（header 假设名）由 Isabelle 在存 fact 时报重复；
     后来的 theory 里 flex mode 报"hides the existing fact"那句 warning，strict mode 报错【作者 2026-12-06 10:00:33 UTC「这个很好，且在 strict 模式下要报错拒绝此命名」，10:12:21 UTC 批文案】。
     这几句话 concept C 在 concept A1 的转录里核过。先查名字是不是 concept 名，再查另两样。
+    体内实例叫 `item_rules` 时，`check_fact_name` 报 A 区的保留名那一句，句末是 `a theorem`：每个 concept 都保留 fact 名 `C.item_rules`【Fable agent 受作者 2026-12-09 交托定，`concept_C_core/naming_system_rules_2026-12-09/item_rules_decision.md`】。
   - 不是这条命令自己写下的冲突，声明处与导入处都不拒绝，读到这个名字的地方才报歧义：
     经 major parent、header 的假设、视图、import 带进来的两个意思；theory 合并之后才出现的两个意思。只碰到一个意思的读法不受影响。
   - 被盖住的常量用长名写（`monoid.pow \<S> x n`）。
@@ -278,7 +279,7 @@ end
       intro table 旁边那份记录里的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3，两种一样）只有用 `[concept_intro!]` 登记的才算可用的规则：
       `match_rule` 对得上、它的 concept 前提没有一条是正在构造的目标（下面一条），不做别的检查
       【作者 2026-12-06 13:34:09 UTC「都接受」（记录里的引理照"有规则可用就不拆"算）；2026-12-07 04:45:34 UTC「好的，赞同只考虑带 ! 的」、04:47:28 UTC「按你建议来」（两种都只认带 `!` 的）；
-      别的检查不做，是 Fable agent 受托定的（那份计划 3.2、第 7 节第 22 项；作者 2026-12-09 02:44:10 UTC 交托：「这些问题全部交给一个或多个 Fable agent 去决策。不需要再知会我」）】。
+      别的检查不做，是 Fable agent 受托定的（那份计划 3.2、第 7 节第 22 项；作者 2026-12-09 02:44:34 UTC 交托：「这些问题全部交给一个或多个 Fable agent 去决策。不需要再知会我」）】。
       理由：义务原样留下时，用户拿到的是引理的条件，不是定义的公理；`!` 是用户声明这条规则等价，它留下的条件对他的结构一定成立。
       结论以常量开头的规则不受这一条影响，标没标 `!` 都照旧算。
       例：`fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R` 不是等价的，不带 `!` 登记，另一个结构上的义务 `field u` 照旧拆开。
@@ -432,6 +433,7 @@ end
     导入也用它：体内实例作导入处时，它就是给出导入处 concept fact 的那条定理；不定义常量的成员用它自己的 fact（E 区文件 5.3"副本怎样做"，作者 2026-11-22 17:05 UTC 对 concept E 采纳）。
     `of_concept` 因此是保留名，`if` 子句不能叫这个名字，命令在声明处报错（保留名是 concept B 的读法，它向作者说过、作者没有异议）；文案作者已批，10.1。
     一个实例的保留名正好是它自己绑的那几个：`ambient`、`of_concept`、`rewrites`（`if` 子句与 `名字: "项"` 的名字三个都不能用，`rewrites` 的等式不能叫 `rewrites`）。
+    检查调 A 区导出的 `Concept_Package.check_reserved_name`，句子与 A 区的保留名检查共用一处。
     `implications`、`concept_implications` 不再保留：现在没有任何东西绑这两个名字【concept C 定，2026-12-03；公共文件把这件留给 C 区定】。
     它由命令做出（类型层自己做不出，它没有关于谓词 `D` 的事实）；做出之后命令调 `Concept_Package.add_instance_facts`，把它连同各条 destruction lemma 存在谓词那一层
     【concept A1 定，接口归它；作者 2026-11-24 08:05 UTC 对它：「> 实例的 destruction lemma 与 of_concept 存在哪」「交给你自决了」】。
@@ -506,15 +508,16 @@ end
     【已定，作者 2026-12-01 14:40:02 UTC 对 concept B2：「赞同做"声明时补全"／接受"证明里临时假设的规则不补"」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5】。
     例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，存下 `monoid int.monoid ⟹ group int_units`，目标 `group int_units` 照字面对得上。
   - **激活**（机制以 B 区的 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.4 节与 `CONCEPT_FACT_ENTRY_PLAN.md` 为准）。
-    本条里"存什么、导出什么"的几句是 item rule 落地之前的做法：作者 2026-12-05 定了激活列表里不带标记的条改为声明 concept 时登记的 item rule（11.2"5.1 第 7 步"一条），落地后这几句随 B 区的计划改。
+    激活列表里不带标记的条在声明 concept 时登记成 item rule（作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定；contrib/concept 2131ab4 落地）：
+    声明实例时的激活跳过有规则打了标记的条，这些条不形成、不存，item rule 在表里替它们（B 区 `CONCEPT_ITEM_RULES_PLAN.md` 第 3 节、第 14 节第 6 项）。命令照旧只调 `add_instance_entries`，命令的代码不变。
     声明时把实例的 fact 交给 assumption destruction，它的最后一步是激活（这件由 B 区的函数做，命令只调它，见下）；激活出的 fact 带着实例的原前提导出到 intro table 的 theory 数据【已定，作者 2026-11-20 16:11 UTC 对 concept B 的这个读法答「确认」】。
     "原前提"指 `x.of_concept` 的那一条前提 `concept (实例项)`，不是 5.2 说的实例的前提表。拆的时候只看结论，这条前提留在定理上（B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2、3.1）。
     声明时用的这个实例上下文从 theory 建起，不嵌在宿主的块里（由 B 区的函数从 theory 建，下面）：嵌在块里的话，导出时会经过块的 `C_axiom`，把 `C ?S` 加回前提【concept C 定，2026-11-23】。
     实例的隐藏字段字面是 `True` 时，这条前提当场消掉，激活出的条目就是不带前提的 fact，如 `int_mod` 的条目不带 `concept (int_mod ?n)`（与分册第 1 节 assumes 一条用同一个判断）。
-    导出什么：前提当场消掉时，除了激活出的 fact，还导出这次拆放进 intro table 的全部条目。
+    导出什么：前提当场消掉时，除了激活出的 fact，还导出这次拆放进 intro table 的全部条目；激活跳过的条不形成，也就不导出（"全部"收窄成这次遍历真正存下的东西，item rule 计划第 14 节第 6 项）。
     前提 `concept (实例项)` 留在定理上时同样全部导出，每条带着这条前提【作者 2026-11-27 04:06 UTC 对 concept B：「1. A：挡，并且登记时全存。可以」，04:07 UTC「接受表的大小」「接受构建时间」「接受存下的东西会过时」；
     用到带条件的实例声明上，作者 2026-12-01 08:06:44 UTC 对 concept C：「这个按照 B2 B1 A 等 agents 的决策来，你照着做就好／我建议走标准的 concept extraction (a.k.a. assumption destruction) 机制」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2"导出什么"】。
-    带条件的实例因此在表里多留许多条目（讨论小组的模型里一次登记 87 或 141 条）。
+    带条件的实例因此在表里多留许多条目（item rule 落地之前，讨论小组的模型里一次登记 87 或 141 条）。
     全部导出有两处收窄，声明实例与登记规则、导入副本一样【已定，作者 2026-11-27 06:04:04 UTC 对 concept B discussion：「赞同有 concept 前提的 fact 也处处拆、激活；赞同这两处小改」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 2.2"对'全存'的两处收窄"】：
     第一处，这次拆的根放进表的条目不导出。实例的根的条目是它的 `of_concept`，所以它照旧不进表。
     第二处，结构项去掉头上的 major 链视图之后、头是临时上下文固定下来的变量的条目，放进临时上下文的表，但不激活。
@@ -1777,16 +1780,15 @@ instance group.sub
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
 - `(in X)` 写在块里时是否保持 Isabelle 原来的"先离开这个块、跑完命令、再把块重新打开"，归作者，在 `NAMED_CONTEXT_IN_BLOCK_PLAN.md` 第 11 节；改了的话 5.1"`命令 (in N) …`"里"数据没有了"那一句随之变。
-- 5.1 第 7 步"激活"一条里存什么、导出什么：作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定了，激活列表里不带标记的条在声明 concept 时登记成倒着用的规则（item rule），不在每次激活时存下；
-  做法在 concept B2 的 `CONCEPT_ITEM_RULES_PLAN.md`，代码归 concept B1。命令照旧只调 `add_instance_entries`，命令的代码不变。
-  item rule 用得上的义务在第一阶段原样留给第二阶段（那份计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
-  item rule 已落地（contrib/concept 2131ab4）。5.1 第 4 步里要重核的几个例子 2026-12-09 用探针核过（`concept_C_core/probe_dist0/`，不提交），都照那里写的：
-  `int_add.ocg` 之后 `comm_group int_add.group` 有可用的规则、由 `concept_fact` 证出；family 里有 `int_b.monoid` 与 `int_b.comm_group` 时 `zb: comm_group where super = int_b.group` 与别名的别名 `zb2: comm_group where super = zb` 什么都不留。
-  `D s` 证不出而子目标化到更深的来源上的情形不另加机制：子目标有可用的规则就交阶段二，证不出原样留下（5.1 第 4 步"其他 `obj`"，作者 2026-12-09 重申）。
 - 10.1"不再列的一个变体"是 concept C 定的，拿掉的是作者批过的一句，2026-12-02 已报他；他另有说法时照他的。
 
 ### 11.5 已了结、留一句备查的
 
+- 激活列表里不带标记的条改为 item rule（作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定），contrib/concept 2131ab4 落地；5.1 第 7 步"激活"一条已照它改写，命令的代码不变。
+  item rule 用得上的义务在第一阶段原样留给第二阶段（item rule 计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
+  5.1 第 4 步要重核的几个例子 2026-12-09 用探针核过（`concept_C_core/probe_dist0/`，不提交），都照那里写的：
+  `int_add.ocg` 之后 `comm_group int_add.group` 有可用的规则、由 `concept_fact` 证出；family 里有 `int_b.monoid` 与 `int_b.comm_group` 时 `zb: comm_group where super = int_b.group` 与别名的别名 `zb2: comm_group where super = zb` 什么都不留。
+  `D s` 证不出而子目标化到更深的来源上的情形不另加机制：子目标有可用的规则就交阶段二，证不出原样留下（5.1 第 4 步"其他 `obj`"，作者 2026-12-09 重申）。
 - `concept_selector` 交给 Sledgehammer 的等式要先自己消掉 `concept K` 这类条件（5.2"用户没法点名用这些等式"）：A 区文件已写，在它 11.2 的"B 区文件 11.2 里要 A 区跟着改或一起定的"一条下，由 concept A1 维护。
 - 带 qualifier 的视图由 `others = t`、`= t` 逐叶子补上、不认来源的问题：ring 的测量（`concept_C_core/measure_ring_2026-12-06/`，不提交）显示不止 `D t` 证不出时才有，
   只改一个字段的变体（反环）也要重证整个视图；作者 2026-12-06 定由类型层从值上认（WHERE 计划第 3 节第 2 项"带 qualifier 的视图也从值上认来源"，5.1 第 4 步）。
