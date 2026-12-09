@@ -70,7 +70,16 @@
 
 ## 3. item rule
 
-- **陈述**：列表导出的那一条的定理，如 `twin ?S ⟹ comm_group (twin.a ?S)`。不起名字【作者 2026-12-02 03:30:19 UTC：「不需要」】。
+- **陈述**：列表导出的那一条的定理，如 `twin ?S ⟹ comm_group (twin.a ?S)`。
+- **名字**：系统生成的 concept intro rule 都要有名字【作者 2026-12-09 02:20:41 UTC 在会话 concept C 里：「所有系统生成的 concept intro rules 必须有 name binding」；
+  它取代 2026-12-02 03:30:19 UTC 的「不需要」；怎样取名他 02:54:45 UTC 交给 Fable agent 定（「这个交给 a Fable agent 去决策，之后不用知会我」）；concept B2 核过那个会话的转录】。
+  定下的【`ai-artifacts/concept_C_core/naming_system_rules_2026-12-09/item_rules_decision.md`，不提交】：
+  - 与 header 假设存下的 fact `C.a`（或 `C.a(i)`，照它的 attribute 之后）陈述相同的 item rule（`rule_prop` 相等，aconv）用那个名字。
+  - 其余的合成一条 fact `C.item_rules`，照激活列表的次序（`C.item_rules(1)`、…）；没有其余的就不绑。不带 attribute，登记不变，条目不存名字，补强出来的不起名字；
+    不经 block 的 notes 绑，导入的钩子不复制它。`context C` 里 `item_rules` 读作 `C.item_rules`。
+  - 例：`twin` 的 header 假设是 `ta`、`tb` 时什么都不绑；是 `ab: "comm_group a ∧ comm_group b"` 时 `twin.item_rules(1)` 是 `twin ?S ⟹ comm_group (twin.a ?S)`、`(2)` 是 `b` 的那一条。
+  - 每个 concept 里 `item_rules` 都是保留的名字，不论这条 fact 在不在（文案在第 11 节）。
+  - 做法：concept A1 在 `concept_package.ML` 做三处检查与一个绑 fact 的入口；concept B1 在 `concept_reasoner.ML` 的 Declared 钩子里，`register_item_rules` 之后分出其余的、经那个入口绑。
 - **存在哪里**：intro table 的 theory 部分，键是 `u` 的头（`twin.a`、`dec.d0`、`graded.comp`、`f`）。
 - **谁写**：`declare_activation` 自己，在算完列表与标记之后，经一次 `register_theory`。所以"这一条由自己的 item rule 打标记"与"这条规则在表里"在同一步里写下。
 - **登记什么：只登记规则本身，不拆它的结论**
@@ -87,6 +96,8 @@
 - **来源**：`Given`（拆开时给出的那一种），`[concept_intro del]` 删不掉它；对陈述它的定理写 `del` 时照今天报 `Not a declared concept_intro rule:`。
   理由：标记在声明时定下、以后不改；标记所靠的规则若能被删，闸会接着跳过再也没有规则够得着的条。
   视图的规则、跨 major parent 视图的 header 规则今天的来源是 `Rule`，可以删，同样的毛病今天就有：一并改成 `Given`，作者 2026-12-05 12:28:18 UTC 批了（第 14 节第 4 项）。
+  每个带名字的视图（component）登记的 fact `concept (C.q ?S)`（`add_view_entries`，出自类型层的 `concept_eq`）也一并是 `Given`，
+  作者 2026-12-08 14:19:23 UTC 接受了（第 14 节第 4 项）。
 - **安全标记**：照声明时的判断【作者 2026-11-20 批；搜索计划 5.4】：`u S` 沿视图预设的 fact 沿 parent 边给出 `C S` 时系统标安全，否则不安全；
   算法与 `safety_on_views` 的第一种判断相同（`Concept_Package.presupposed`、`gives_along_parent_edges`）。
   所以 `twin.a`、`dec.di` 上的是系统标安全的，`graded.comp`、`f (…)` 上的是不安全的。
@@ -142,8 +153,7 @@
 - **在哪里**：`concept_search.ML` 的 `rule_steps` 开头，对每条匹配上的规则，在 `runs` 算变量集合之前，把匹配结果换成去掉被闭合的前提的样子。
   之后读前提列表的各处（`step`，以及 `runs` 里今天读 `#premises matched` 的那一处）都读这份去掉之后的列表，`closed`、`stopped`、`at_value` 用的序号才对得上【concept A1】。
   `match_rule`、`has_applicable_rule`、`concept_instance`、内核、`goal_thm` 不动。
-  （concept 前提都写在视图上的引理做进去之后，`has_applicable_rule` 与搜索会在那种引理上用这同一个 discharge 判断"各部分在手上"；
-  那是 `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.3 加的，不是本节的改动。）
+  （concept 前提都写在视图上的引理照普通规则用，搜索与 `has_applicable_rule` 不在那种引理上另判"各部分在手上"：`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.2、3.3。）
 - **哪些前提**：concept 前提里恰是 `Trueprop (E w)` 的：自己不带 `⋀`、`⟹`，没有 schematic 变量。
 - **什么时候闭合**：一条 fact in hand 沿 parent 边给出这个前提 `C' t'` 时：
   - 读 `t'` 与 `t'` 头上各层视图之下的项 `w`（与 `given_along_parent_edges` 读的相同）；
@@ -170,6 +180,7 @@
 - **一个目标的各步里，当场关上目标的步排在前面**（不提出目标、条件都闭合的步；比"不留子目标"窄，宽的那种划分会改带条件的并列解的次序）
   【concept A1 的实现规矩，它在第 13 节第 2 步里做：`steps` 末尾、`through_form` 之前一次稳定的划分；代码评审之后照代码写】：
   这样省下的目标不靠 `entries_for` 按 `Thm.thm_ord` 排出的次序；只改一个目标的几个无条件解里哪个先找到，推导与 trace 可以不同，条件、生效距离、用户要证的不变。
+  "只搜一次"做进去时，这一条由 `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.4 的四段次序取代（那里"一个目标的各步的次序"一条写了理由）。
 - **它改的计数**：`concept_fact_goal_limit` 的定义不变，仍数一次调用提出的目标；被闭合的前提不再提出，所以同样的证明数到的少，"gave up after searching N goals"来得晚，
   测试里钉的计数要改，今天的搜索也一样【第 14 节第 1 项，作者 2026-12-05 11:30:19 UTC 批了】。
 - **距离上限**（`concept_search.ML` 765，`cc6eb7e`）：内核不在 `steps + dist` 到了上限处推带目标前提的步，不带目标前提的步照推；闭合之后的步正是这种，与今天存下的条目给的步相同。
@@ -321,7 +332,12 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
 
 ## 11. 用户看得到的变化
 
-没有新的文字。行为上的变化，每条单独可定（第 14 节列出要作者定的）：
+文字：只有保留名字 `item_rules` 的三句，都是已批的句子填进这个名字（第 3 节"名字"一条；出处同那一条）：
+- header 假设：`The name "item_rules" is reserved and cannot be used as the name of an assumption`
+- 类型是 concept 的 component：`You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
+- concept 里的 block lemma 或实例：`The name "item_rules" is reserved and cannot be used as the name of a theorem`
+
+行为上的变化，每条单独可定（第 14 节列出要作者定的）：
 1. 数到的目标变少（第 5 节），所以"放弃"来得晚；数到的激活计数变少（第 7 节）。
 2. trace 与推导里出现 item rule；被闭合的前提不再是目标。
 3. 并列的方案的先后可以变。
@@ -397,7 +413,15 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
    其中不改行为的重构（标记换成新的记录）先单独做，核对整组测试的输出与改之前逐字节相同
    （`activation_list` 打印的标记除外，第 11 节第 8 项），再加改行为的部分。
 4. 量（第 12 节）；第 6 节照小组 `verdict.md` 第 3 节量 R、N、I、E 四份拷贝。量完了，作者定了取后向（第 6 节）。
-   第 3 步与第 4 步一次提交，提交里只有后向的做法，连同第 6 节"随后向定的三件事"第 1 件的归档；第 3 件的查在这次提交之前做。
+   第 3 步与第 4 步一次提交，提交里只有后向的做法，连同第 6 节"随后向定的三件事"第 1 件的归档与第 3 件的那处改法（`parts`）。
+   **已提交并推送**：`contrib/concept` `2131ab4`（在 `c519bdd` 上；`origin/main` 就是它）：
+   `concept_reasoner.ML`、`concept_fact.ML`，最后一次代码评审第 3 节全部照改（`ai-artifacts/concept_B_item4_final_review_2026-12-08/verdict.md`），
+   加 concept A1 同意的测试里一个记号的改动。在提交的字节上：五个包的测试 session 通过，`items_tests3` 逐字节相同，丢值那一例的测试通过【concept B1 2026-12-09 报】。
+   测试不在这次代码的提交里，紧接着另作一次只有测试的提交，照 A 区（`contrib/concept` `8f74f86`）与 C 区的做法
+   【作者 2026-12-08 14:32:11 UTC 在会话 concept B1 里「这个你可以自决」，concept B1 定；concept B2 核过它转录里的这一句，没有核问的原文；
+   他 2026-12-07 07:47:07 的规矩是测试跟代码一起提交】：
+   `contrib/concept/tests` 下一个 B 区的 session；M6（并行下值不变，测试 6）单独一个 session、改成不靠测量的开关；
+   本节的测试与丢值那一例的断言测试连同它们的 fixture；测量用的东西去掉；每个新文件列出来请作者逐个批。
 
 测试（每条写明它要抓到的变异；设计小组定稿第 5 节那份测试表已过时，以这里为准）：
 1. 登记：每个 concept 登记了哪些 item rule；`entry_sources` 只有 `given`、没有 `Rule`；位置是 concept 声明处；安全标记是声明时的判断给的
@@ -426,6 +450,7 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
 8. 计数照新数法：`dec D` 数 1；`quadrel`、`octrel` 拦不拦照量到的钉住。
 9. 删除：`[concept_intro del]` 对陈述 item rule 的定理（如 `twin.ta`）报 `Not a declared concept_intro rule:`、什么都不删；
    `t0 [concept_intro]` 之后 `del t0`（第 11 节第 10 项）；照第 14 节第 4 项（作者批了），删视图规则的命题同样报这一句、`mon (grp.mon G)` 由 `grp G` 照样证得出。
+   陈述一条带名字的视图登记的 fact `concept (C.q ?S)` 再 `del` 它：报同一句，它照样证得出（第 14 节第 4 项，作者 2026-12-08 接受）。
 10. `concept_instance` 第一阶段：C 区实例的各套测试上，比较第二阶段留下的义务与今天的。
 11. 前提经另一条 item rule 才得到的一段证明（第 12 节）。
 12. 带断言的运行：十二组测试里每跳过一条就老实化一遍核对，覆盖 item rule 打的标记，用新数法再跑一遍。
@@ -567,6 +592,12 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
    （对 `twin.ta` 写 `del` 今天就报 `Not a declared concept_intro rule:`、什么都不删）。
    问的是另两种：它们今天可以删，删了之后闸仍跳过它们打标记的条、再也没有规则够得着【concept B1 的评判 1.2，读代码与论证，没有跑】。
    concept B2 建议一并改成 `Given`，对陈述它们的定理写 `del` 时报那一句；答"不"的话，只有这两种可以删，今天的毛病留着。
+   **带名字的视图登记的 fact `concept (C.q ?S)` 也算在内**【作者 2026-12-08 14:19:23 UTC 在会话 concept B1 里「接受」，
+   答的是「带名字的 component 的 `concept (C.q ?S)` fact 也会变得删不掉，你接受吗？」；concept B2 在它的转录里核过】：
+   第 3、4 步的提交让 `add_view_entries` 登记的这些 fact 也用来源 `Given`
+   （第 3、4 步最后一次代码评审 `ai-artifacts/concept_B_item4_final_review_2026-12-08/verdict.md` 第 4 节第 1 问查出的；他 12-05 批的只点了视图的规则与 header 规则）。
+   用户陈述这样一条 fact 再写 `[concept_intro del]`，得到 `Not a declared concept_intro rule:`，它照样证得出（今天是被删掉）。
+   这偏离入口计划"包登记的规则（实例的、视图的、导入的副本）照今天仍可以用 `[concept_intro del]` 删"那一句，只对这些 fact；第 13 节测试 9 加一行钉住。
 5. **"带标记"也算 item rule（本 concept 的与别的 concept 的）**：已定的打标记规则多一种规则。换来：一个定义，`twinr`、`quad`、`oct` 不登记规则。
    作者 2026-12-05 12:30:15 UTC：「这个我没意见，但你 run an Opus agent 验证一下」。一个 Opus agent 读代码论证过：没有找到丢失，
    两条要守的条件写进了第 4 节。带断言的运行（作者 12:36:46 UTC 准许构建）也通过了，**定了**
@@ -588,29 +619,21 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
    第二阶段证不出时用户拿到原样的目标，而不是展开的公理。这是作者 2026-11-20 03:53 UTC 定的做法用到更多规则上。
    不把 item rule 算作可用的规则的话，`C t` 证得出的情形反而变坏：激活不再存下那一条，又不许用规则，义务会被拆成公理让用户手证。
    第 3 步在 C 区的实例上逐条比较留下的义务，有实际的实例变了就报告作者。
-   **要再报他的一处**（2026-12-07 的核查，第 2 项末条）：提实例常量的条有了 item rule 之后，这一项管到的比他批的时候看的宽。
-   例（核查的裁判写的，没有跑）：在 `field` 之下声明"单位群是交换群"，义务是 `comm_group (units (ring.monoid 𝒮))`；没有 item rule 时它被拆开，
-   用户只剩单位元集合上的交换律；有 `ufield` 的 item rule 时它对得上、前提 `ufield 𝒮` 在那里证不出，用户拿到原样的 `comm_group (units (ring.monoid 𝒮))`。
-   C 区的测试里没有带这种条的 concept，所以上面那次逐条比较显不出它。
-   这个例子跑出来了【concept B1 2026-12-07，`port/items_probes` 的 `Probe_Units`，库是 `Lib_IVp`；concept B2 没有自己核】，
-   声明是 `concept_instance (in field) ucg: comm_group where super = "units (ring.monoid 𝒮)"`：
-   - 没有 item rule（`9ca7614`）：留给用户一个子目标，单位元集合上的交换律。这是裁判对今天的预计。
-   - 有 item rule（拷贝 N、E5、I3）：留给用户的是原样的 concept 目标 `comm_monoid (group.monoid (units (ring.monoid 𝒮)))`。
-   - 让它原样留下的是 `mfield` 自己的 item rule `mfield ?𝒮 ⟹ comm_monoid (group.monoid (units (ring.monoid ?𝒮)))`，位置是 `has_applicable_rule`：
-     在这条义务上它有 item rule 时答"有"，没有时答"没有"（那时只剩 `comm_group` 的 header 规则，它的前提就是正在证的目标）。
-     前提 `mfield 𝒮` 在 `field` 之下证不出，第二阶段因此证不出这条义务。
-   - 顶上的 `comm_group (units (ring.monoid 𝒮))` 仍被拆开，裁判预计的"顶上的目标原样留下"没有发生：`ufield` 的 item rule 在它上面也算可用，
-     但第一阶段在"目标来自 source"那一支里，source 关不上就直接构造，不问有没有可用的规则。
-   - 探针记到两个证明状态：头一个的结论是 `TERM _`、没有子目标，不是义务；第二个才是。没有 item rule 时也一样，与 item rule 无关。
-     头一个状态不是 `concept_instance` 造的：Isabelle 读一段 method 文字时先在一个假目标上跑它一次
-     （`Method.method_closure`，`Pure/Isar/method.ML` 461 行，目标是 `Goal.protect 0 Drule.dummy_thm`）【读代码；concept C 2026-12-07 指出】；
-     C 区测试的辅助函数 `left` 专门跳过这个状态（`contrib/concept/tests/Instance/Core_Test.thy` 27-28 行）。
-   带着两条补救一并报他：只在手上的 fact 给出规则的前提时才算可用；或者第二阶段证不出的子目标再拆开。两条各收窄他定过的一处。
-   第一条补救 concept B1 在拷贝里试了三种设置【concept B1 2026-12-07；`port/items_tests3/rem/` 的三份义务记录，对照 E5 的 232 段；concept B2 没有自己核】：
-   - 只对 item rule 这样要求（`concept_item_rule_needs_discharge`）：zone C 的义务 0 段不同；探针上 `ucg` 恢复成只留交换律。
-   - 按规则的形状（`concept_shape_rule_needs_discharge`：前提的结构项在 major 视图之下与结论的不同时才要求）：zone C 0 段不同；探针上的输出与上一种逐字节相同。
-   - 对每条规则都这样要求（`concept_every_rule_needs_discharge`）：探针上留 6 个子目标；zone C 改了一处，`Core_Test_Reasoner.thy` 第 130 行
-     `concept_instance zcg2: cgrp = zh`：今天第二阶段留整个 `comm_monoid (group.monoid zh)`，这一种只留交换律，那个实例的测试正文在这一种下不成立。
+   **管到的比他批的时候看的宽，照原来的设计不改**【作者 2026-12-09 02:16:55 UTC 在会话 concept C 里：「…首先作用 construction rule，
+   然后对于 concept subgoals 去作用 the concept fact engine。这个是我们最初定下来的东西，你为什么又要拿出来讨论？」；concept B2 核过那个会话的转录】。
+   依据是他 2026-11-13 01:09:28 UTC 的决定：「…而一旦有至少一个 intro rule 了，就会去作用 concept_fact. The concept_fact 又会在有多个不可比较的 intro rules 放弃，
+   留给 the goal 给用户。」下面 `ucg` 整条留下是这条决定要的结果，不是缺陷；两条补救都不取（`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 第 7 节第 24 项同此）。
+   第二阶段对 concept 子目标以生效距离 0 跑 `concept_fact`、只用安全的推理规则【作者 2026-12-09 02:23:11 UTC 在会话 concept C 里，concept B2 核过那个会话的转录】。
+   - 例：`concept_instance (in field) ucg: comm_group where super = "units (ring.monoid 𝒮)"`。没有 item rule 时用户只剩单位元集合上的交换律；
+     有 item rule 时用户拿到原样的 `comm_monoid (group.monoid (units (ring.monoid 𝒮)))`【concept B1 2026-12-07 的探针跑过】。C 区的测试里没有带这种条的 concept。
+   - 让它原样留下的有两个原因，各自单独都够【2026-12-08 的分析与裁判读代码、读探针输出，`ai-artifacts/concept_instance_stage_one_rules_2026-12-08/ruling.md` 1.1；concept C 同意】：
+     - 顶上的目标取自 source，第一阶段先问 `has_applicable_rule ctxt [dx] ds`（`ds = comm_group (units (ring.monoid 𝒮))`，`concept_instance.ML` 1078）。
+       有 item rule 时 `ufield` 的 item rule 让它答"有"，`close_by` 关不上（`ufield 𝒮` 证不出），于是 `construct [dx] D`：`ds` 不在正在构造的目标里。
+       这样 `comm_group` 的 header 规则 `comm_group ?G ⟹ comm_monoid (group.monoid ?G)` 的前提不再算成环，这条规则也算可用。
+     - `mfield` 自己的 item rule `mfield ?𝒮 ⟹ comm_monoid (group.monoid (units (ring.monoid ?𝒮)))` 在这条义务上也答"有"；`mfield 𝒮` 在 `field` 之下证不出。
+     - 所以第二阶段证不出这条义务；`9ca7614` 上 `ds` 在正在构造的目标里、header 规则成环、又没有 item rule，答"没有"，义务被拆开。
+   - 不取的两条补救：只在手上的 fact 给出规则的前提时才算可用；或者证不出的子目标再拆开。两条各收窄他定过的一处。
+   - 探针与第一条补救的三种设置的记录移到了 `ai-artifacts/concept_item_rules_history/section14_item7_probe_2026-12-07.md`（不提交）。
    带别的前提的条登记成的规则也算可用的规则【作者 2026-12-06 03:09:48 UTC「赞同三件都接受」；那份计划第 7 节第 4 项】。
 
 可取可舍的选项（第 8、第 9 项 concept B2 建议不取；第 10 项作者否了，见那一项）：
@@ -659,8 +682,7 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
 
 ## 15. 没有定的
 
-- 第 6 节的做法定了：取后向（作者 2026-12-08）。第 6 节"随后向定的三件事"第 1 件的归档与第 3 件的那处改法，concept B1 做在拷贝里了
-  （`port/concept.items_E7_f1`），还没提交；接下来是合到当天的代码上、第 3、4 步的评审，作者批了再提交。
+- 第 6 节的做法定了：取后向（作者 2026-12-08）。第 6 节"随后向定的三件事"第 1 件的归档与第 3 件的那处改法随第 3、4 步提交并推送了（第 13 节第 4 步，`2131ab4`）。
 - 向前用的引理在被跳过的条上的 concept fact 产物（第 8 节）：登记 item rule 时不拆它的结论之后，这些产物没有地方做出来。
   要不要已经定了：要（作者 2026-12-06，第 8 节）。没有定的是怎样做：登记 item rule 时与补全时各在哪里做、带着变量存成什么、代价多少。
   这个功能没有提交（入口计划 3.5）；到做它的时候与 concept B1 的补全一起设计，代价和收益报作者。
@@ -767,6 +789,6 @@ selector Simpset 里收着的前提（`put_premise`）照今天只放不激活�
 - 导入（E 区）：`CONCEPT_E_IMPORT_PLAN.md` 5.3"副本登记进 intro table 时都拆、都激活"一条与 11.5"等作者的"里"随 B 区的结果再看的"一条在等本计划。本计划定了之后告诉 concept E 三件事：
   item rule 之下导入的副本也少导出被跳过的条；映射过的视图上的 item rule（设计小组定稿 7.7）；
   第 6 节取了后向：导入的副本要不要带着声明时存的那个集合（小组 `verdict.md` 第 5 节，没有查过）。
-- `concept_instance` 第一阶段对实际的实例改变多少（第 14 节第 7 项）：第 3 步比较之后才知道。
+- `concept_instance` 第一阶段对实际的实例改变多少（第 14 节第 7 项）：C 区的 232 段与 E5 相同；`ucg` 这种例子整条留下，照作者原来的设计不改。
 - 沿 item rule 递归地闭合前提（第 5 节"管不到的"）：它照闸自己的归纳走，前提的结构项是结论的结构项的真子项，所以会停；没有量。
   第 3 步加了一段这样的证明；这一类的代价量出来报作者，要省它时，作为一个选项交 concept A1 评判、再报作者。
