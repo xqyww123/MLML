@@ -10,7 +10,7 @@
 实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
 `concept_package.ML` 已接到新类型层上并构建通过（`concept` 命令能声明带谓词的 concept；A 区声明计划）；`concept_reasoner.ML` 与它后面的各文件还没有接。
 `others = t` 与从它认出的来源、`名字: "t"` 的来源与入口、读 `rewrites` 时假设蕴含的入口（6.3、6.4）也写出来并构建通过。
-2026-12-09 照 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 8 节改了本文件（第 0 节的用词、2.1 造类型的条件、2.2、第 5 节路径怎样走、6.2 至 6.4 的写法、第 10 节取哪一句、第 12 节的文案、第 14 节的注）；代码还没有照它改，作者还没有下令实现。
+2026-12-09 照 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 8 节改了本文件（第 0 节的用词、2.1 造类型的条件、2.2、第 3 节合成名、第 5 节路径怎样走、6.2 至 6.4 的写法、第 7 节 `N_p` 与例子、第 10 节取哪一句、第 12、13 节的文案与用词、第 14 节的注）；代码还没有照它改，作者还没有下令实现。
 节点的等式（第 7 节）与 6.5 的各层来源也写出来并构建通过；6.5 试过一层的情形与路径穿过映射了叶子的视图的情形（第 14 节）。
 代码评审 `wf_1eaf8c59-d15`（2026-12-02）的裁定是没有通过验收：成立的意见 11 条（裁定在 `ai-artifacts/concept_noext_code_review_2026-12-02_ruling.md`，不提交）。
 作者 2026-12-02 12:18:04 UTC 同意照所报的改法改（「1. 同意」）；缓存里的步数记账那一条他交给 concept A1 定，条件是说服一个 Opus agent（12:17:57 UTC，第 8 节）。
@@ -106,13 +106,14 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 - **合成名**（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.1；作者 2026-12-05 批了那份方案，原话在它第 1 节末）：拥有自己类型、有 major parent 的 concept `X`，
   对它 major 链上从 `X` 起两个及以上视图的每一串，声明 `X.Q` 时同时登记一个 abbreviation，名字是那一串最外层视图 `Y.P` 的名字（`X.P`），右边是那一串视图，一共 d(X) − 1 个。
   例：`group.semigroup G` 读成 `monoid.semigroup (group.monoid G)`。几个祖先共用一个视图时只有这个视图的名字（不拥有类型的 refinement 不另得名字）。
-  一条链上两个视图的名字相同时（如另一个 theory 里的 `concept monoid`，major 链上还有 HOL-Algebra 的 `monoid`），那个名字不登记合成名，`X` 自己的视图照旧【concept D 定，2026-12-05；不然 `Sign.add_abbrev` 撞上 `Duplicate constant declaration`，concept 声明不了】。
+  一条链上两个视图的名字相同的情形（如另一个 theory 里的 `concept monoid`，major 链上还有 HOL-Algebra 的 `monoid`），有了 A 区声明计划 2.6 的 R4（concept 不能与它 major 链上的 concept 同名）不再出现；
+  `composite_chains` 里为它滤掉重名的那一步随之可以去掉（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 9 节第 1 条；此前 concept D 2026-12-05 定的是"那个名字不登记合成名"）。
   哪些链有合成名只在 `composite_chains` 一处算，登记、保留名、字段检查都调它。
   登记用 `Sign.add_abbrev Print_Mode.internal`：读入时在任何 mode 下都展开，打印时 Isabelle 从不折回，定理里没有它；名字与 `X.Q` 一样在必选的 qualifier `X.` 之下。
   一串一串往上走用 `major_step`（`up_major_chain`）。每个合成名在常量种类的表里记成 `Composite_Name`，`is_composite_name: theory -> string -> bool` 读它（concept D 要的，D 区读入时展开、打印时认作自己的输出）。
   `X` 保留的名字是 major parent 的视图与各合成名的名字（`reserved_view_names: theory -> string -> string list`，包的块里定义常量时查）；
-  `check_declaration` 查字段名与 qualifier 时也查这张单子：major parent 的名字照旧报上面那一句，更远的那几个报
-  `You cannot name a component as "monoid"⌂ as it is reserved for the monoid part of the concept "ring"`（作者 2026-12-06 拟定，A 区声明计划 10.1"名字相撞的另外三句"）。
+  `check_declaration` 查字段名与 qualifier 时用的单子是 major 链上所有 concept 的名字，经 refinement 才到达的也在内（R5），一律报 R5 那一句
+  `You cannot name a component as "monoid"⌂ as it clashes with the monoid concept of "X"`（A 区声明计划 10.1；它取代此前 major parent 那一句与合成名那一句，`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 7 节）。
   打印时印成合成名、读入时先展开，是 D 区的事（那份方案 3.2、3.3）。已提交，`contrib/concept` `a15ae59`（2026-12-06，作者批准；代码评审 `concept_e_iface_and_texts_code_review_2026-12-06/`），测试 `Composite_Name_Test`。
   体内实例的名字同样查这张单子：包导出 `Concept_Package.check_constant`，concept C 的实例命令调它（C 同意，随它的下一次提交）。
 - **带 qualifier 的视图**：`C.q`，与今天相同：它照 parent 的规范项重建一个值，隐藏字段是 `True`，叶子取自存着的没有名字的叶子与 `where` 的映射。
@@ -239,7 +240,7 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 - 类型层陈述来源的条件时写在来源头上的视图下面（用第 5 节第 3 样）：体内实例写 `group = \<S>` 时来源是 `ordered_group.group \<S>`，条件是 `concept \<S>`。
   这样命令交来的蕴含 `concept (实例项) ⟹ concept S` 对得上：`add_implication` 判断蕴含是不是来源的时，拿参数 `S` 与来源去掉头上那串 major 链视图之后的项比（第 5 节第 2 样）。
   来源是一个参数套上视图时（`名字: "G"`，`G` 是后代类型）同样。
-- **来源与实例同一个类型时**（带条件的 refinement 成员、refinement 的 concept 上只沿 major 链走的子句、`名字: "t"`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`，条件照同样的规矩。
+- **来源与实例同一个类型时**（带条件的 refinement 成员、refinement 的 concept 上走到与它同一个类型的那个 concept 的只沿 major 链走的子句（`comm_group` 上的 `group = t`；`monoid = t` 走到 `'a monoid`，不在此列）、`名字: "t"`、盖住整个结构的 `= t` 与 `others = t`）：等式是 `X = s`，条件照同样的规矩。
   它不进 selector Simpset，simp 不用它，搜索也不沿它走【作者 2026-11-30 03:22:39、03:35:39 UTC】；`X` 的各个视图上的等式照上面在里面。
   做法：`source_equation` 对"一个 major 链的视图 `v` 作用在 `X` 上"给出 `v X = v s`，由 `X = s` 那一条做一次同余得到，条件与它相同（major 链的视图不改隐藏字段）；
   外面再套的视图由 simp 自内向外用同余跟上，与别的路径一样，所以只处理一层。带 qualifier 的视图不在这一条里：它们的来源由 6.3 末段从值上另认，等式不带条件。
@@ -525,7 +526,7 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
   - 第 15、46 项：文案，见下面"3.11 的文案"。
   - 第 24 项：包的边界照旧，另添 major parent 的视图与 coercion 的登记（第 9 节）。
   - 第 25、33 项：见 2.2。
-  - 第 43、59 项：`super` 的意思不变；"右边的类型是一个 extension"换成 6.2；"直接建在 base 上的 concept"读作"没有 major parent 的 concept"。
+  - 第 43、59 项：`super` 的意思不变（2026-12-09 起写成 major 链上的名字，第 5 节"路径怎样走"）；"右边的类型是一个 extension"换成 6.2；"直接建在 base 上的 concept"读作"没有 major parent 的 concept"。
   - 第 48、49、50、51、58 项：见 2.3 与第 4 节；谓词 `concept` 不是点号字段、不是名字的键，照旧；讲 base 的 parent 规则的一句作废。
   - 第 54、60 项：selector simproc 现场合成，照旧；截断的一种作废；添节点的等式（第 7 节）。
   - 第 55 项：`C.equality` 每个拥有类型的 concept 一条，照旧；形状与 `[intro?]` 见第 9 节。
