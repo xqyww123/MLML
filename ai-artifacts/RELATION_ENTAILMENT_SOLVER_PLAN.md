@@ -253,16 +253,23 @@
 - **两份计划的提交；两条 memory**（12-07 07:34；答本会话报的"仍等你的：两份计划什么时候提交；两条 memory 要不要记"）：「否决 memory／可以提交了」。
   本文件与 `GENERAL_CACHE_MODULE_PLAN.md` 12-07 提交在 MLML 的 `main` 上（第 7 节）。本会话提议的两条 memory 不写：
   他 12-02 03:33 与 07:29 的话（判给本会话自己定的事自己定、只报结果）；送只差几个字符的生成文件时 `rsync` 要加 `--checksum`。
+- **登记项带可选的对称定理**（12-09，在 extended cong 的会话里；本会话 12-09 在它的转录里核对过）：
+  02:02「3c. 那么用户在指定了 simp flip 时你是会报错吗？为什么不能允许用户登记 sym rule 然后在有的情况下支持 simp flip.」；
+  02:56「3c／1. 赞同／2. 赞同／3. 假设的自动调头是什么？」；03:00「我不反对／3c 这边的问题你 run a Fable agent 再敲定一下，最终决策权交给 the Fable agent，不用再知会我」。
+  那个 Fable agent 的决定在 `extended_cong_prototype/phase4_one_rule/review_3c/DECISIONS.md`（与引擎有关的是 A3、A4、D1、E2）；
+  extended cong 12-09 03:45 照 E2 向引擎提了六点，本会话没有异议、自己改（4.1、4.3.13、4.8）。这取代了他 11-29 11:05 的"simplifier 从不用对称规则"。
+- **对称定理那一改的提交与推送**（12-09 04:03；本会话此前对他说过：extended cong 提议合成一个提交，引擎文件进提交要他下令，改完、测完再问他）：
+  「批准提交引擎的改动，可以随 extended cong 那个提交一起推」。范围是这一改随 extended cong 对称规则那一批的提交与推送。
 
 ## 3. 用它的一方（extended cong）
 
 ### 3.1 它怎样用引擎
 
-【出自它的计划 `EXTENDED_CONG_PLAN.md` 第六版（11-29）、两个会话到 11-30 15:17 为止谈定的、和它 12-01 重做的设计里与引擎有关的事实
-（标着"它 12-01 的设计"；它 12-01 约 20:28 就此向引擎提的请求，本会话都答应了）。作者还没有批它的计划，也还没有批那份设计】
+【出自它的旧计划（11-29 的第六版）、两个会话到 11-30 15:17 为止谈定的、和它 12-01 重做的设计里与引擎有关的事实（标着"它 12-01 的设计"）；
+标着"它 12-08"的，是本会话 12-08 14:18 在它 12-06 起的新计划 `EXTENDED_CONG_PLAN.md` 与它的代码（`82982bd`）里核对的】
 
-- 位置的 relation 在它那里是一张成员表（它 12-01 的设计）：空表是 `≡`；一个成员时就是那一个 relation（登记过的 relation 的 instance）；
-  几个成员时是它们合起来（术语表）。没有表示 join 的常量。Pure 不认识 HOL 的 `bool` 与 `Trueprop`。
+- 位置的 relation（它 12-08）：每个没有被冻结的位置恰好有一个 relation，`≡` 或登记过的 relation 的 instance。
+  作者 12-06 定一个结点只用一条 cong rule（6.1）之后，没有成员表，也没有 join。Pure 不认识 HOL 的 `bool` 与 `Trueprop`。
   它说的"relation 的参数"是 instance 里与登记的 pattern 的 schematic variable 对应的子项；pattern 的参数都是 schematic variable 时
   （theory 层登记的通常如此；locale 的解释重放出来的 pattern，参数是解释传进来的项，那时两种说法不同）与第 4.1 节的定义相同。
 - 它向引擎要的：
@@ -271,14 +278,16 @@
      登记时写的样子与标准形式的样子都相同才替换；两次登记之间标准形式变了、给的定理又不同的是新增、后一次优先；
      给的定理也相同的什么也不改（4.1）。与已有的重叠的 pattern（已有 `eq ?S`，又登记 `eq G`）是新增；
      一个命题匹配好几项时用后登记的那一项（`Item_Net` 的先后，不用全局的序号）。locale 的重放和 theory 的合并会反复登记。
-  2. **回答问题**：给位置的 relation 的各成员和一组 relation，答哪些蕴含它。它用在两处：
-     - 候选 cong rule 的结论 relation（实例化之后）是否蕴含位置的 relation【作者 09:56】；候选之间谁被谁严格盖过，它再拿其中一个当 `S` 问一次，
-       这时它也证路上的条件（它 12-01 的设计）。
-       "取最强的那一层、证候选自己的条件"的循环在它那边。它传来的那一组里可以有相同的项。
-     - relation 的 rewrite rule 可不可用：它先按规则的左边匹配，匹配上的逐条试、第一条成功就停，所以一次只传一个 relation。
+  2. **回答问题**（它 12-08）：一个 relation 蕴含不蕴含另一个，蕴含时要路与定理。
+     它只在一处调 `entailed`：`raw_simplifier.ML` 的 `engine_paths`，`entailed ctxt [B'] [A']`，一个成员、一个问题；"没有路"它按问题记住，不再问。
+     调 `engine_paths` 的有三处：
+     - 候选 cong rule 的结论 relation（实例化之后）蕴含不蕴含位置的 relation【作者 09:56】（它的缓存 `reaches`）；
+     - 候选之间，一个的结论 relation 蕴含不蕴含另一个的，用来去掉结论 relation 被另一个可用候选严格盖过的（它的缓存 `entails`）；
+     - 证形如 `A x y ⟹ B x y` 的条件（`prove_entailment`）。
+     "选"要的答案它一个一个地问，结果确定了就不再问；常见情形（只有一个候选，等等）不问引擎（它的计划第 2 节"求值"）。
 
-     两头是同一个项时它不问引擎；`≡` 蕴含 `S` 它也不问，直接用自反定理推出的那一条；`≡` 的位置（空的成员表）它也不问，
-     所以传给 `entailed` 的成员表总是非空的。
+     两头是同一个项时它不问引擎；从 `≡` 出发的它也不问，用自反定理推出的那一条；
+     问"蕴含不蕴含 `≡`"时，`entails` 与证条件那两处直接答"不"，不问引擎。
      "这个子项已在某个 relation 之下化简完"的记号由它自己比较，不问引擎（它 12-01 的设计）。
   3. 一个 relation 的**标准形式**；它自己化简 relation 也一律走引擎的这个函数，传带缓存的 conversion。
   4. 一个 relation 的**自反定理、传递定理**。
@@ -290,6 +299,9 @@
   7. **除了 `≡` 还有没有登记过别的 relation**（`has_relations`；它 12-01 的设计）：一个也没有时它整个跳过新功能。
   8. **"这次声明是不是用户亲手写下的"的判断**（`written_by_user`；它 12-01 的设计）：它的 `[cong "R"]` 靠它与引擎在同样的地方报错、
      在同样的地方静默，免得两处各写一份。
+  9. **对称定理**（它 12-09，2.5）：登记时它到 `[sym]` 里找 relation 的对称规则，找到就随登记一起给引擎；用 `symmetry` 取回，
+     拿来在 `simp flip:` 里把 relation 的规则调头，以及在 stock 的 `reorient` 认为该调头时把假设 `l R r` 调头（`raw_simplifier.ML` 的 `turn_round`，`6e76a6b`）。
+     同一次它把找传递规则也改成凭形状找：两条 relation 前提可以写在任何位置，交给引擎的仍是"条件在前、两条前提在后"，引擎看到的形状不变。
 - 它的事实（照它的设计；没有实现，没有量过）：一个节点上的候选 cong rule 通常 0 或 1 条，偶尔 2 条；结论 relation 与位置的 relation 是同一个项的
   是绝大多数。只有一族 relation 的通常情形里，一次化简问引擎的不同的问题是"不同的 relation instance 的个数"那么多，不随节点数增长。
 - 问题里可能有被化简的项自己带的 schematic variable（如 `schematic_goal` 里的 `=⇘?G⇙`）；规则自己的 variable 在规则用上之前都已由它匹配定下。
@@ -394,10 +406,10 @@
   被关联的两个项必须是两个不同的 schematic variable `?x`、`?y`（文案 4），它们是这条规则的被关联的变量。
   两端：结论 relation 是 `λx y. 结论`，前提 relation 是 `λx y. 谓词前提`（把 `?x`、`?y` 抽象出来）。前提 relation 不必登记过；
   谓词前提写成 `R ?y ?x` 时读成 `λx y. R y x`。
-- **登记 relation**【作者 11-29 10:06】：`register_relation conv {relation, reflexivity, transitivity}` 把一项放进登记表。
+- **登记 relation**【作者 11-29 10:06】：`register_relation conv {relation, reflexivity, transitivity, symmetry}` 把一项放进登记表。
   登记表是一个 `Item_Net`。每项存：
-  - **登记时写的 pattern** `P`（β-η 范式），连同关于 `P` 的自反、传递两条定理（给的定理，照 4.3.9 第 2 步实例化到恰好说 `P`）；
-  - **参数化成标准形式的 pattern** `P′`（`P` 的每个参数各自由登记时的 conversion 化简，4.4），连同把结论改写到 `P′` 上的那两条定理
+  - **登记时写的 pattern** `P`（β-η 范式），连同关于 `P` 的自反、传递两条定理，和给了时的对称定理（给的定理，照 4.3.9 第 2 步实例化到恰好说 `P`）；
+  - **参数化成标准形式的 pattern** `P′`（`P` 的每个参数各自由登记时的 conversion 化简，4.4），连同把其中关于 `P` 的命题改写到 `P′` 上的那几条定理
     （条件照原样）。**只在 `P′` 与 `P` 不是同一个项、而且 `P` 的每个项的变量与类型变量都还在 `P′` 里时才存**；否则这一条登记只有 `P`。
     标准形式丢了变量的话，改写过去的定理的条件里会留下一个谁也定不下来的变量：登记 `eq (fst (?G, ?H))`、自反的条件是 `grp ?G` 与 `grp ?H`，
     `P′` 是 `eq ?G`，对 `eq K` 取自反会交回带着 `?H` 的条件。所以这时只认 `P`。
@@ -410,8 +422,13 @@
   net 里不会留下内容里没有的东西，都靠构造成立（`Item_Net` 只经一条登记自己的键去找与它相同的，`Pure/item_net.ML:52–78`）。
   登记时写的 pattern 相同、给的定理不同、而标准形式变了的再次登记（两次之间多了一条 simp 规则，或合并的另一边是在别的 simp 规则下登记的）
   是新增，后登记的优先；重叠的 pattern（已有 `eq ?S`，又登记 `eq G`）也是新增。
-  完全相同的登记（登记时写的 pattern 与给的两条定理都相同）在登记表的内容里找，找到就什么也不改，也不跑 conversion。
-  `≡` 一开始就登记着（`Drule.reflexive_thm`、`Drule.transitive_thm`）。
+  完全相同的登记（登记时写的 pattern 与给的定理都相同，对称定理也相同或都没有）在登记表的内容里找，找到就什么也不改，也不跑 conversion。
+  只在对称定理上不同的再次登记换掉旧的那一条：用户事后给 relation 补上对称定理，靠的就是再登记一次。
+  `≡` 一开始就登记着（`Drule.reflexive_thm`、`Drule.transitive_thm`、`Drule.symmetric_thm`）。
+- **对称定理**（可选；extended cong 12-09 请求，本会话照做，2.5）：形如 `R ?x ?y ⟹ C1 ⟹ … ⟹ Ck ⟹ R ?y ?x`，relation 的前提在最前，条件在后，
+  与自反、传递定理（条件在前）次序不同：这是 `[sym]` 与 attribute `symmetric` 的次序，与一条定理在第一条前提上组合就得到 `条件 ⟹ R r l`。
+  条件可以提到被关联的两个项，引擎不查。标准形式的样子里只改写第一条前提与结论。引擎只存它、交回它（4.3.13），在蕴含的搜索里不用它。
+  到 `[sym]` 里去找它的是 extended cong（3.1）。
   登记表是引擎的数据里与表分开的一部分（4.2.3），所以登记从不碰表，也不碰它的缓存。
 - **`has_relations`**：登记表里多于一条登记就是真（看 `Item_Net.content` 的头两个格子，不数长度）。`≡` 总是其中一条，去不掉、也不会重复；
   别的每次登记要么添一条、要么换掉相同的那一条，登记不能撤销。所以它恰好说"除了 `≡` 还登记过别的 relation"，不另记标记，合并时也不必另管。
@@ -1063,7 +1080,7 @@
 - **代价相同的路**：一个缓存的回答第一次被要时做 4.3.7（第一条路只有一条边时只是成员处的查找；否则是有界的搜索：没有原型，引擎量到第一次 12.9 微秒，第 7 节）；之后每次只读 ref。
 - 一个问题里没有 unification，没有 conversion，没有证明；只在取定理时有内核推理。
 
-#### 4.3.13 `reflexivity`、`transitivity`
+#### 4.3.13 `reflexivity`、`transitivity`、`symmetry`
 
 - **没有 `join`**：把一张成员表化成标准写法的函数 12-05 从引擎里删了（6.1）。extended cong 照它的第四轮裁定，位置的 relation 用各条前提写出来的
   relation，不再调它；要用时 git 历史里有（提交 `bdb386a` 至删它之前的提交）。
@@ -1073,6 +1090,9 @@
   第一个匹配上的定下结果：把那一种样子的那条定理照 4.3.9 第 2 步实例化，它的条件（只提到参数）留作前提，由调用方去证。
   交回的定理说的是**给的那个 relation 原样**（给的 relation 是 β-η 范式，4.1）。都匹配不上时交回 `NONE`，不抛异常。
   它们带被化简的项的 `maxidx`（因为是为那个项造定理），不缓存。有几个成员的位置没有自己的自反、传递定理（3.2 第 12 项）。
+- **`symmetry`**：同样先定下答它的那一条登记的那一种样子，交回那一种样子的对称定理，照同样的办法实例化；`maxidx` 是要调头的那条定理的。
+  那一种样子没有对称定理时交回 `NONE`，**不往更早的、也匹配的登记落**（extended cong 的要求）。`reflexivity`、`transitivity` 用同一个函数，
+  它们的定理总在，行为不变。
 - **两种样子什么时候是同一个**：conversion 没有改动任何参数的时候——参数都是 schematic variable 时（通常如此），参数是 locale 固定的变量时，
   解释传进来的参数本来就是标准形式时。这时一条登记只有一个登记表的键，不是标准形式的 instance 也答
   （登记了 `eq ?G`，`eq (fst (K, H))` 也答）；标准形式的成员自然也答。
@@ -1139,6 +1159,10 @@
 2. **同一侧有两步变大的路**（4.3.4）。丢的：`eq A →m eq (mon_of A) →m eq (mon_of (mon_of A)) → eqK`（量到答 `No_Rule`）；
    "两个峰"`eq A →m eq (mon_of A) → eq B0 →m eq (mon_of B0) → eq K`（论证）。找得到的：路的两半各有一步变大的。
    作者的、extended cong 的、concept 的规则都拼不出丢掉的这些样子（论证）。补救：声明合成的那条规则。
+
+   extended cong 12-09 实测确认了第 1、2 条的丢失（"两个峰"答 `No_Rule`；最便宜的路条件证不出时更贵的路不交回；`review_2b/REPORT_RUN.md`）。
+   它"选"规则时判断"严格盖过"用的是它自己按传递补全的结果，它评审过：补全留在它那边、不请引擎做，这两种丢失对"选"的影响由补全盖住，引擎不用改。
+
 3. **两个带未定变量的结果从不相遇**：路中间的 relation 必须能由它的一头单向匹配定下来。丢的：`g` 接 `g`；两条不同的一般的规则相接；
    中间的参数只有 unification 才定得下的链（`eq (A ?x ?z) ⟹ eq (B ?x ?y)` 再 `eq (B ?x ?y) ⟹ eq (C ?y)`）。补救：声明合成的那条规则。
 4. 别的不做的：
@@ -1226,7 +1250,8 @@ signature CONG_ENTAILMENT =
 sig
   (*registered relations*)
   val register_relation: (Proof.context -> conv) ->
-    {relation: term, reflexivity: thm, transitivity: thm} -> Context.generic -> Context.generic
+    {relation: term, reflexivity: thm, transitivity: thm, symmetry: thm option} ->
+    Context.generic -> Context.generic
   val has_relations: Proof.context -> bool   (*a relation other than ≡ is registered*)
   val read_statement: Proof.context -> term -> (term * (term * term)) option
     (*a proposition: the instance of the registered relation it states, and the two related
@@ -1239,10 +1264,14 @@ sig
   val reflexivity: Proof.context -> int -> term -> thm option
     (*maxidx of the term being simplified; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x, its conditions as premises*)
   val transitivity: Proof.context -> int -> term -> thm option
-    (*maxidx; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?y ⟹ V ?y ?z ⟹ V ?x ?z;
-      both: V, in beta-eta normal form, is matched by a registered pattern, as it was
-      registered or with its parameters in normal form, and the theorem is about V as given;
-      NONE: V is neither ≡ nor an instance of such a pattern*)
+    (*maxidx; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?y ⟹ V ?y ?z ⟹ V ?x ?z*)
+  val symmetry: Proof.context -> int -> term -> thm option
+    (*maxidx of the theorem to be turned; V ?x ?y ⟹ C_1 ⟹ … ⟹ C_k ⟹ V ?y ?x, the
+      premise of V first; NONE also where the registration that answers has none.
+      All three: the theorem's own variables lie above maxidx; V, in beta-eta normal form, is
+      matched by a registered pattern, as it was registered or with its parameters in normal
+      form; the latest such registration answers, and the theorem is about V as given; NONE:
+      V is neither ≡ nor an instance of such a pattern*)
   val entailment_of_reflexivity: cterm -> thm -> cterm * cterm -> thm
     (*R and  conds ⟹ R ?a ?a  (?a in neither R nor conds, as reflexivity returns it; conds may
       be discharged already) build the theorem once; the function returned gives
@@ -1390,7 +1419,7 @@ end;
   extended cong 照此实现（`91dd0bf`，12-07）：一个结点只用选出的那一条规则，合并的机制（`merge_plan`、`merge_round` 等）删了。
   此前的经过：12-03 05:21 他定"合并"（2.5）；extended cong 的 agent 小组裁定合并不经 `join`（`extended_cong_redesign_2026-12-01/round4/final.md`）；
   12-05 05:17 他令提交删 `join` 的改动（2.5），本会话 05:31 提交并推送 `5bd4c37`（第 7 节）。
-  **对引擎**：simplifier 只在一处问引擎，`entailed ctxt [B'] [A']`，一个成员、一个 `T`（"no path" 的回答它在自己那边按调用记住；本会话 12-07 在 `e3dd849` 查过）。
+  **对引擎**：simplifier 只在一处问引擎，`entailed ctxt [B'] [A']`，一个成员、一个 `T`（"no path" 的回答它在自己那边按调用记住；本会话 12-08 在 `82982bd` 查过，3.1）。
   所以"几个成员"与"一次问几个 `T`"在 Pure 里没有调用者。要不要把引擎收窄成一个成员、一个 `T`，是本会话的待办：
   等 extended cong 的新设计稳定之后再定（收窄是改引擎的设计与接口 4.8，要走评审；留着在运行时没有代价）。
   12-03 两种做法（"合并"与"逐条应用"）的测量、选"合并"的理由与代价、"组合"为何不做，都随 12-06 的决定成了过去，不再在这里重述；
@@ -1454,7 +1483,10 @@ end;
 - **heap image** 因缓存增大多少；子 session 改动父 heap 里的缓存时 Poly/ML 怎样处理（只影响速度）。
 - **计时还缺的**：第 7 节的数是一台 x86-64 机器上、单个线程的；别的机器、几个线程同时问时的花费没有量。
   第三遍后半变慢的原因、机器不安静时出现的几毫秒的一对是不是垃圾回收，没有查。
-- **自己就是蕴含的条件**（4.3.8）：那两条会无限嵌套的规则各一例，确认到 `simp_depth_limit` 停下（在 extended cong 那边测）。
+- **自己就是蕴含的条件**（4.3.8）：那两条会无限嵌套的规则，extended cong 12-09 测过了（`extended_cong_prototype/phase4_one_rule/review_2d/REPORT.md` 3.3）：
+  都停在 `simp_depth_limit`。它同时测出它那边的一个指数情形：引擎有路而条件证不出时它把条件再交给 prover，prover 的嵌套化简又问同一个蕴含，
+  深度上限 L 时试 2^L − 1 次（L = 16 时 35.5 秒，默认的 40 不返回）。它定的修法在它那边：引擎有路而条件此处证不出就到此为止，不交求解槽也不交 prover。
+  引擎不用改。
 - **真实的负载**：一个表的值每一代收到多少不同的问题（每个 class algebra 各算）；一个不声明规则的 session 并行构建时，
   它用的那个库的表的值每一代收到多少次插入、随线程数怎样变（4.3.1、4.6 第 12 项）；第一次问占多少；class algebra 在重复的问题之间变得多频繁；
   普通 locale 的 `lemma (in L)` 有多常见；几个兄弟 theory 轮流用同一条定理有多常见；一个问题的一头到得了多少 relation、每个上面有多少带变量的规则起作用；
@@ -1474,8 +1506,14 @@ end;
 
 ## 7. 做到哪里；材料在哪里
 
-**状态**（2026-12-07 07:35）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
+**状态**（2026-12-09 16:14）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
 等他定的只剩 6.1 的几件，眼下没有一件挡路。
+**对称定理（2.5、4.1、4.3.13、4.8）12-09 16:11 提交并推送了**：extended cong 的 `6e76a6b`，三个文件按路径一起（引擎、`simplifier.ML`、`raw_simplifier.ML`），
+提交说明里引擎部分是本会话给的文字；本会话 16:14 核对过：提交里的引擎文件 sha256 以 `0155d08b69f25a7f` 开头，与副本相同；origin、本机、cslh19 都在 `6e76a6b`。副本与材料：`ai-artifacts/cong_entailment_engine_tests/tools/symmetry_2026-12-09/`
+（`cong_entailment.ML`、`engine.patch`、原文件 `cong_entailment.orig.ML`、六个 mutant）。整套测试对着副本在 cslh19 上跑过，全部通过；
+五个 mutant 各失败在针对它的测试上；一个 Opus agent 审过，没有正确性问题，它提的注释与测试缺口已改（第六个 mutant 针对补上的测试）。
+记录类型变了，两边只能一起进，所以合成一个提交；作者 12-09 04:03 批准引擎的这一改随那个提交提交、推送（2.5）。
+它那边的验证：对称规则的探针 96 个全过，5 个变异都被抓到，完整回归与上一个提交没有一行不同（`extended_cong_prototype/phase4_one_rule/review_3c/REPORT_IMPL.md`）。
 引擎与缓存模块的两个文件 12-02 10:03 提交了（本节"代码"）；12-02 11:47 放进 Pure（`ba0dcc9`）；整套测试对着 Pure 里的引擎跑过，全部通过。
 **12-05 05:31 `join` 删了**：提交 `5bd4c37`（只有引擎的文件，同时补上"欠的一处文字"），已推送到 origin【作者 12-05 05:17 令的，2.5】；
 提交之前在 cslh19 的私有树里构建了 Pure 与 HOL、对着 Pure 里的引擎跑了整套测试，全部通过（05:25–05:30，排 `build.lock`，在 extended cong 的构建串之后）。
@@ -1715,9 +1753,11 @@ end;
    接口上的改动照 2.3 的规矩办。
 4. **提交**要作者下令，每次各请一次。本文件与缓存模块的方案 12-07 提交了（2.5）。两个源文件、`ROOT.ML` 的两行与 `attrib.ML` 的一行都已提交并推送；删 `join` 的 `5bd4c37` 也是（12-05）。
 5. **12-07 07:29 的交接**（作者令准备 compact）。代码这边没有正在做的事，没有正在跑的东西；等的与欠的：
-   - 私有树：origin、本机、cslh19 都在 extended cong 的提交之上；本会话最后的提交是 `5bd4c37`（删 `join`）。此后 extended cong 提交到 `e3dd849`（12-07），
-     都没有改引擎与缓存模块的文件（本会话 12-07 07:26 查的）。它没有发现引擎的缺陷。在私有树里提交之前先 `git fetch`，两个方向都查。
-   - extended cong 正照作者 12-06 的决定重写（一个结点只用一条 cong rule）；它的新设计稳定之后，本会话再定要不要把引擎收窄成一个成员、一个 `T`（6.1）。
+   - 私有树：origin、本机、cslh19 都在 `6e76a6b`（12-09）。引擎文件最后一次改是对称定理，在 extended cong 的那个合并提交里（`6e76a6b`）；
+     本会话自己最后的提交是 `5bd4c37`（删 `join`）。别的提交都没有改引擎与缓存模块的文件，也没有改 `ROOT.ML` 与 `attrib.ML` 里本会话的那三行
+     （本会话 12-08 14:18 查到 `82982bd`，12-09 16:14 查了 `6e76a6b`）。它没有发现引擎的缺陷。在私有树里提交之前先 `git fetch`，两个方向都查。
+   - extended cong 照作者 12-06 的决定重写了（一个结点只用一条 cong rule）；作者 12-08 签收了它新设计的代价（它的计划 1.6）。
+     它的新设计稳定之后，本会话再定要不要把引擎收窄成一个成员、一个 `T`（6.1）。
    - concept 会 rebase 到 extended_cong 上；concept D 往 concept 的私有树里打的 Pure 改动（读命题与语句、`Element.ctxt`、项的检查、`Local_Theory` 的别名钩子等）
      引擎与缓存模块都不用（本会话 12-07 查过：它们只用 `Syntax.string_of_term`、`Syntax.string_of_typ` 打印），rebase 时这边不会冲突。
      在 cslh19 的私有树里放本会话的文件，要在一次 `build.lock` 之内做（否则会打乱它正在跑的构建串），而且要等它本机的构建串的驱动进程退出。
