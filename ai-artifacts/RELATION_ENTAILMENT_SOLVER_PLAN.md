@@ -13,24 +13,22 @@
 - **体**（body）、**头**（head）与**参数**（parameter）：第 4.1 节。`eq G` 的头是 `Trueprop`、`eq`，参数是 `G`。
 - **pattern**：带 schematic variable 的 relation（`eq ?G`）；**instance**：把 pattern 的 schematic variable 换成具体的项得到的 relation（`eq G`）。
 - **形状**（shape）：把一个 relation 的每个参数都换成一个新的 schematic variable、它里面的 free type variable（参数与头的类型里的也算）也都换成 schematic 的，得到的 pattern。
-- **成员**（member）与**成员表**：一个位置的 relation 可以由若干个 relation 合起来给出，意思是包含它们每一个的最小的自反、传递的 relation
-  （它们的 join；没有成员时就是 `≡`）；这若干个 relation 是它的成员，写成一张成员表。
-  **没有表示 join 的常量**（第 5 节）：引擎与调用方手里都只有成员表，
-  所以任何一个 relation 的项都不是 join。成员表由调用方定（extended cong 用各条前提写出来的 relation，6.1），引擎不把它化成别的写法。
+- **没有 join**：一个位置的 relation 就是一个 relation（作者 12-06 定一个结点只用一条 cong rule 之后，6.1）；没有表示 join 的常量（第 5 节），
+  引擎也不接受几个 relation 合起来的位置。
 - **蕴含规则**：定理 `条件 ⟹ A x y ⟹ B x y`。最后一个前提 `A x y` 是它的**谓词前提**；`A` 是**前提 relation**，`B` 是**结论 relation**，
   合称它的**两端**（ends）；其余的前提是**条件**。至少有一个条件的规则是**带条件的规则**（conditional rule）。
   规则自己的被关联的两个 schematic variable 是它的**被关联的变量**。
 - **表**（table）：存着声明的蕴含规则的那个数据；**表的值**（table value）：某一时刻的表，是一个不可变的值；**登记表**（registry）：登记的 relation。
   **记录**（record）：表里的一条规则；**序号**（stamp）：记录在表里的先后，后存的大；**entry**：第 4.2.3 节。
-- **一次调用**：给位置的 relation 的各成员和一组 relation `T₁ … Tₙ`。**问题**（question）：其中一个 `Tᵢ` 连同各成员，问 `Tᵢ` 是否蕴含某个成员。
-  `Tᵢ` 与成员是这个问题的**两头**。问题里的 relation 自己带的 schematic variable（来自被化简的项）是**问题的变量**。
+- **问题**（question）：位置的 relation `S` 与一个 relation `T`，问 `T` 是否蕴含 `S`；**一次调用**问一个问题。
+  `S` 与 `T` 是这个问题的**两头**。问题里的 relation 自己带的 schematic variable（来自被化简的项）是**问题的变量**。
 - **路**（path）、**代价**（cost）、**键**（key）、**路的次序**、**第一条路**、**代价相同的路**（the paths that tie）：第 4.2.4 节。
   "键"单说时是一条路的键；"net 的键"是 Isabelle 的 `Net` 给一个项算出的检索用的键；**登记表的键**是登记表里给一条登记建索引用的命题（第 4.1 节）。
   **边**（edge）：第 4.3.4 节。
 - **步**（step）、**定下的**（settled：不含任何记录的变量，可以含问题的变量）、**带未定变量的结果**（unsettled result）、
   **变大**（enlarges）：第 4.3.3 节。
   这两个词的英文不用 closed、open：closed 已经是"闭项"的英文，open 在 Isabelle 里指带 loose bound variable（`Term.is_open`）；代码里用的就是 settled、unsettled。
-  **从成员出发的走**与**从 `Tᵢ` 出发的走**，合称**两头的走**（the two walks），"一头""另一头"指其中一个；**继续走的**（walked on）、
+  **从 `S` 出发的走**与**从 `T` 出发的走**，合称**两头的走**（the two walks），"一头""另一头"指其中一个；**继续走的**（walked on）、
   **只拿来比的**（compared only）、**取**（take）、**身份**（kind）、**来路**（way）：第 4.3.4 节。**走完了**（exhausted）：第 4.3.6 节。
   **会合**（arrival）：第 4.3.5 节。
 - **闭项**、**闭的 relation**：不含 loose bound variable 的项（可以含 schematic variable）。这与"定下的"是两回事。
@@ -53,9 +51,10 @@
 
 ## 1. 本质
 
-给一个位置的 relation `S`（以它的成员表给出，通常只有一个成员）和一组 relation `T₁ … Tₙ`，答哪些 `Tᵢ` 蕴含 `S`。
-"谁蕴含谁"由声明的蕴含规则给出。对每个 `Tᵢ`，回答要么是"没有规则"，要么是一条由规则首尾相接成的、从 `Tᵢ` 到 `S` 的某个成员的路，
-连同路上的条件和到用时才造的定理（给它被关联的两个项 `t`、`u`，得到 `条件 ⟹ Tᵢ t u ⟹ Sⱼ t u`）。
+给一个位置的 relation `S` 和一个 relation `T`，答 `T` 是否蕴含 `S`。
+"谁蕴含谁"由声明的蕴含规则给出。回答要么是"没有规则"，要么是一条由规则首尾相接成的、从 `T` 到 `S` 的路，
+连同路上的条件和到用时才造的定理（给它被关联的两个项 `t`、`u`，得到 `条件 ⟹ T t u ⟹ S t u`）。
+作者 11-29 给的任务是"一个带 join 的 `S` 与一组 `T`，答哪些 `Tᵢ ≤ S`"（2.1）；join 随他 12-06 的决定没有了，一组 `T` 收窄成一个是他 12-10 同意的（2.5）。
 
 - 引擎只看 relation 选路，自己不证条件【作者】：有好几条路时按一个固定的次序取最前的一条（带条件的规则少的在前，再比步数，再后声明的规则在前）；
   条件由 extended cong 去证，证不出时它再依次试代价完全相同的别的路【作者】。
@@ -149,7 +148,7 @@
 - **缓存的细节**（12-01 06:17「可接受。交给你自决」）。
 - **把他 11-30 12:44 的走法落实成确切规矩的六处**（12-01 06:28「我没看，我交给你了」）。本会话照小组的建议定为：
   带未定变量的结果只拿来比、不继续走；"新"按"以前没到过"算；比大小时项一样大就再比类型的大小；变大的结果只拿来比一次、不继续走；
-  另外从 `Tᵢ` 出发顺着规则走、两头的走会合；大小相同时不按头的定义先后比。
+  另外从 `T` 出发顺着规则走、两头的走会合；大小相同时不按头的定义先后比。
 - **分工**（12-01 06:30「交给你自决了」）：他 11-29 04:32 说引擎提供接口帮 extended cong 算出最强的那些 cong rule；本会话定为引擎只回答"哪些蕴含"，
   "取最强的那一层、证候选自己的条件"的循环在 extended cong 那边，它用这一问自己算（第 3 节）。
 - **评审（12-01）之后本会话打算改的十条**（12-01 08:09「> 我打算改的十条／不需要跟我讨论的我交给你了」）。各条是：
@@ -260,6 +259,16 @@
   extended cong 12-09 03:45 照 E2 向引擎提了六点，本会话没有异议、自己改（4.1、4.3.13、4.8）。这取代了他 11-29 11:05 的"simplifier 从不用对称规则"。
 - **对称定理那一改的提交与推送**（12-09 04:03；本会话此前对他说过：extended cong 提议合成一个提交，引擎文件进提交要他下令，改完、测完再问他）：
   「批准提交引擎的改动，可以随 extended cong 那个提交一起推」。范围是这一改随 extended cong 对称规则那一批的提交与推送。
+- **引擎收窄成一次问一个问题**（12-10 05:48；答本会话 05:35 报的"现在引擎的问法是：给一组位置上的 relation，再给一组要问的 relation，一次答一批……
+  '一组'这层通用性已经没人用，删掉后接口和代码都会简单些……做法：先向 extended cong 确认它不会再需要一次问一组；然后在副本上改，改测试，跑 mutant，
+  找 Opus 评审；最后请你下令提交"）：「好，但建议 compact 后继续」。
+  这改的是他 11-29 09:03 说的任务里"一组 atom relations T"那一半（2.1）；本会话 05:35 的话说了要删的正是这一组，但没有点明它出自他 11-29 的那句话，
+  报结果时点明。extended cong 12-10 06:03 确认以后不会成批地问（3.1）。提交仍要他下令。
+- **`entailed` 两个参数的先后**（12-10 11:59；答本会话问的"要不要把 `entailed` 改成 `T` 在前（`entailed ctxt T S`）"）：
+  「> entailed 的两个参数谁在前／交给你自决了」。本会话定为 `T` 在前（4.8；理由在第 5 节）。
+- **收窄那一改的提交与推送；本文件的提交**（12-10 13:03；答本会话问的"批准在私有树里把引擎文件和 extended cong 的两个文件合成一个提交，
+  并随它推送到 origin 吗？另外，引擎计划在 `669e8c59` 之后的改动，要不要也在 MLML 的 `main` 上提交（不推送）？"）：
+  「批准提交并推送，计划也可以提交」。范围是这一个合成的提交与它的推送，和本文件的这一次提交（不推送）。
 
 ## 3. 用它的一方（extended cong）
 
@@ -269,7 +278,7 @@
 标着"它 12-08"的，是本会话 12-08 14:18 在它 12-06 起的新计划 `EXTENDED_CONG_PLAN.md` 与它的代码（`82982bd`）里核对的】
 
 - 位置的 relation（它 12-08）：每个没有被冻结的位置恰好有一个 relation，`≡` 或登记过的 relation 的 instance。
-  作者 12-06 定一个结点只用一条 cong rule（6.1）之后，没有成员表，也没有 join。Pure 不认识 HOL 的 `bool` 与 `Trueprop`。
+  作者 12-06 定一个结点只用一条 cong rule（6.1）之后，没有几个 relation 合起来的位置，也没有 join。Pure 不认识 HOL 的 `bool` 与 `Trueprop`。
   它说的"relation 的参数"是 instance 里与登记的 pattern 的 schematic variable 对应的子项；pattern 的参数都是 schematic variable 时
   （theory 层登记的通常如此；locale 的解释重放出来的 pattern，参数是解释传进来的项，那时两种说法不同）与第 4.1 节的定义相同。
 - 它向引擎要的：
@@ -279,7 +288,10 @@
      给的定理也相同的什么也不改（4.1）。与已有的重叠的 pattern（已有 `eq ?S`，又登记 `eq G`）是新增；
      一个命题匹配好几项时用后登记的那一项（`Item_Net` 的先后，不用全局的序号）。locale 的重放和 theory 的合并会反复登记。
   2. **回答问题**（它 12-08）：一个 relation 蕴含不蕴含另一个，蕴含时要路与定理。
-     它只在一处调 `entailed`：`raw_simplifier.ML` 的 `engine_paths`，`entailed ctxt [B'] [A']`，一个成员、一个问题；"没有路"它按问题记住，不再问。
+     它只在一处调 `entailed`：`raw_simplifier.ML` 的 `engine_paths`，一次一个问题；"没有路"它按问题记住，不再问。
+     引擎收窄之前写作 `entailed ctxt [B'] [A']`，之后是 `entailed ctxt A' B'`（`T` 在前，第 5 节；这两行由它改，随引擎一起提交，第 7 节）。
+     它 12-10 06:03 确认：一个结点一条 cong rule、每个位置恰好一个 relation，不会一次问几个位置的 relation；选规则时一个一个地问、
+     结果确定了就不再问，不建"枚举所有补全"的表，也不会一次问几个 `T`；排着的事（concept 对接求解槽、激活时向前登记自反与传递）都不是成批的提问。
      调 `engine_paths` 的有三处：
      - 候选 cong rule 的结论 relation（实例化之后）蕴含不蕴含位置的 relation【作者 09:56】（它的缓存 `reaches`）；
      - 候选之间，一个的结论 relation 蕴含不蕴含另一个的，用来去掉结论 relation 被另一个可用候选严格盖过的（它的缓存 `entails`）；
@@ -294,14 +306,17 @@
   5. **读命题**：一个命题是哪个登记过的 relation 的命题，连同被关联的两个项。声明规则时用；化简时它也调
      （把一条定理做成规则的那一步、relation 的 solver、证条件的函数；它 12-01 的设计），所以这个函数只做一次查找和几次匹配，
      不化简、不证明（4.1）。它拿来读的多是规则与命题里写的样子，所以登记表两种样子都认（4.1）。
-  6. （取消）成员表的标准写法（引擎的 `join`）：它照它的第四轮裁定，位置的 relation 用各条前提写出来的 relation，不再要这一项；
-     `join` 12-05 从引擎里删了（6.1）。
+  6. （取消）几个 relation 合起来的位置的标准写法（引擎的 `join`）：它照它的第四轮裁定不再要这一项；`join` 12-05 从引擎里删了（6.1）。
   7. **除了 `≡` 还有没有登记过别的 relation**（`has_relations`；它 12-01 的设计）：一个也没有时它整个跳过新功能。
   8. **"这次声明是不是用户亲手写下的"的判断**（`written_by_user`；它 12-01 的设计）：它的 `[cong "R"]` 靠它与引擎在同样的地方报错、
      在同样的地方静默，免得两处各写一份。
   9. **对称定理**（它 12-09，2.5）：登记时它到 `[sym]` 里找 relation 的对称规则，找到就随登记一起给引擎；用 `symmetry` 取回，
      拿来在 `simp flip:` 里把 relation 的规则调头，以及在 stock 的 `reorient` 认为该调头时把假设 `l R r` 调头（`raw_simplifier.ML` 的 `turn_round`，`6e76a6b`）。
      同一次它把找传递规则也改成凭形状找：两条 relation 前提可以写在任何位置，交给引擎的仍是"条件在前、两条前提在后"，引擎看到的形状不变。
+  10. **一条定理读不读得成蕴含规则**（`reads_as_rule`；它 12-10 要的）：会话 TAT attribute 那边作者定了 agent 只把事实标成推理规则，
+     由 TAT 自己写 `[trans]`、`[sym]`、`[cong "R"]`、`[cong entailment]` 或 `[cong]`；它在 `simplifier.ML` 里写分类的函数，蕴含规则那一类问引擎，
+     不抄引擎读规则的那一段。本会话接了（照 2.3 的先例：`has_relations`、`written_by_user` 也是它要、本会话定名字的），名字与样子见 4.8。
+     告诉了它：对称定理 `R ?x ?y ⟹ R ?y ?x` 读得成蕴含规则（`λx y. R y x` 蕴含 `R`），所以它要先认 `[sym]` 再认 `[cong entailment]`。
 - 它的事实（照它的设计；没有实现，没有量过）：一个节点上的候选 cong rule 通常 0 或 1 条，偶尔 2 条；结论 relation 与位置的 relation 是同一个项的
   是绝大多数。只有一族 relation 的通常情形里，一次化简问引擎的不同的问题是"不同的 relation instance 的个数"那么多，不随节点数增长。
 - 问题里可能有被化简的项自己带的 schematic variable（如 `schematic_goal` 里的 `=⇘?G⇙`）；规则自己的 variable 在规则用上之前都已由它匹配定下。
@@ -353,7 +368,7 @@
 9. **化简开始时没有东西要调用**：没有计数器，没有维护；接口里没有任何关于缓存的函数。
 10. **`Not_Here` 取消**，它提过的"`Not_Here` 带上没证出的条件"也随之不需要：条件的缓存自己就做了这件事，它依赖的两条前提由设计保证。
 11. **自己就是蕴含的条件**（`⋀x y. A x y ⟹ B x y`）：它把证这样一个条件算作一层嵌套。动手之前像对别的条件一样查 `simp_depth_limit`，
-    超过就算证不出；然后以 `B` 为成员、`A` 为 `T` 问 `entailed`，**在深度加一的 context 里**（`inc_simp_depth ctxt`）证那个回答的条件，
+    超过就算证不出；然后以 `B` 为 `S`、`A` 为 `T` 问 `entailed`，**在深度加一的 context 里**（`inc_simp_depth ctxt`）证那个回答的条件，
     把它固定下来的 `x`、`y` 交给回答的 `thm`，消去条件，再用 `Thm.forall_intr` 收起来。
     不加这一层深度的话这条路上深度永远不涨，嵌套停不下来（4.3.11）。
     `A`、`B` 是规则的条件经匹配得来的，不保证是标准形式：它照第 3 项先用 `normal_form` 化它们再问，并把回答的定理改写回原来的 `A`、`B`。
@@ -361,8 +376,8 @@
     认形状用引擎的 `read_statement`（把 `x`、`y` 固定之后前提与结论各读出一个登记过的 relation 的 instance，被关联的项恰是 `x`、`y`）；
     一头是 `≡` 时它不问引擎。
 12. **`reflexivity`、`transitivity` 交回的定理把条件留作前提**，像别的条件一样由它证。引擎只管 `≡` 与登记过的 relation 的 instance
-    （匹配哪些形式见 4.3.13）。有几个成员的位置没有自己的自反、传递定理：它那里的结果是一串步骤，每一步是某一个成员的定理
-    【作者 12-01 15:09 对它定的】。
+    （匹配哪些形式见 4.3.13）。有几个 relation 合起来的位置那时没有自己的自反、传递定理【作者 12-01 15:09 对它定的】；
+    作者 12-06 定一个结点一条 cong rule 之后没有这样的位置。
 13. （取消）关于 `join` 的两条约定：`join` 12-05 从引擎里删了（6.1）。
 14. **记号的比较不问引擎**（它 12-01 的设计；3.1）。
 15. **性能的说法**改成第 4.3.12 节的数。
@@ -377,8 +392,8 @@
 
 - **第一轮**：缓存那份报告（`cong_entailment_cache_discussion_2026-12-01.md`）的小组第一轮的三个原型和它们量到的数（那份报告的第 4 节）。
 - **补跑**：之后在 cslh19 上做的三份运行 `s8_item1`、`s8_item23`、`s8_item4`（第 7 节）。
-- **原型的搜索**：各个原型共用的那个搜索（`Engine2.thy`）。它有 entry、成员处的查找、匹配之前按键筛、4.3.6 的各个停止条件；没有 4.3.7 的有界搜索。
-- **对照程序**：`s8_item4` 写的一个不调用引擎任何函数的程序，它列出从 `Tᵢ` 到成员的所有路，按设计的样子筛，取代价最小的全部，再与原型的搜索逐对比较。
+- **原型的搜索**：各个原型共用的那个搜索（`Engine2.thy`）。它有 entry、`S` 处的查找、匹配之前按键筛、4.3.6 的各个停止条件；没有 4.3.7 的有界搜索。
+- **对照程序**：`s8_item4` 写的一个不调用引擎任何函数的程序，它列出从 `T` 到 `S` 的所有路，按设计的样子筛，取代价最小的全部，再与原型的搜索逐对比较。
 - 一个 theory 的**阶段**：它在两条命令之间的样子；`instance` 之前与之后是同一个 theory 的两个阶段。
 
 ### 4.1 relation、规则、登记、声明
@@ -522,10 +537,10 @@
 每条存着的规则在每一步都是候选；一步的结果要不要继续走由那一步自己决定（4.3.4），从不由"规则的种类"决定。于是：
 
 - 作者说的 monotonic rule（`m`，他的 `x =⇘G⇙ y ⟹ x =⇘mon_of G⇙ y`）：逆着它，从任何 relation 得到的都是更小的 relation，
-  所以从成员出发的走可以用它任意多次；顺着它是变大。
+  所以从 `S` 出发的走可以用它任意多次；顺着它是变大。
 - 结论 relation 定不下前提 relation 的规则（`g`）：逆着它得到的是带未定变量的结果；它在两头的走会合的地方起作用，两端都匹配，每条路上一次。
 - 前提 relation 在每个 instance 上都更大的规则（`s`；concept 的子结构规则 `x =⇘sub.monoid ?M ?H⇙ y ⟹ x =⇘?M⇙ y`）：顺着它得到更小的 relation，
-  所以从 `Tᵢ` 出发的走可以用它任意多次。
+  所以从 `T` 出发的走可以用它任意多次。
 - 两端一样大的规则（`eq (p ?H ?K) ⟹ eq (p ?K ?H)`、`mon.eq ?M ⟹ mon.le ?M`、不带变量的规则 `eq A ⟹ eq B`）：在两头的走里都可以用任意多次，
   每个 relation 只到一次。
 
@@ -602,23 +617,23 @@
 
 #### 4.2.4 路、代价、键、路的次序
 
-- 从 `Tᵢ` 到成员 `Sⱼ` 的一条**路**是一串**边**（4.3.4），每条边由一条记录造出；没有边的路（`Tᵢ` 与 `Sⱼ` 是同一个项）是**恒等的路**。
+- 从 `T` 到 `S` 的一条**路**是一串**边**（4.3.4），每条边由一条记录造出；没有边的路（`T` 与 `S` 是同一个项）是**恒等的路**。
 - 一条路的**代价**是一对数（它的边里用了带条件的规则的条数，它的边数），按字典序比
   【作者 11-30 15:35：「N 条目 conditional rules 串联的 conditions 总是比 M 条 conditional rules 串联更优先，当 N < M」；第二个数是本会话定的】。
   一条规则用两次算两次。
-- 一条路的**键**是 `(c, s, q, j)`：`(c, s)` 是它的代价；`q` 是它各条边的记录的序号，从 `Sⱼ` 这一头往 `Tᵢ` 读；`j` 是成员的下标。
-- **路的次序**逐项比键：先 `c`，再 `s`，都是小的在前；再按字典序比 `q`，**序号大的在前**（后存的规则在前，紧挨着成员的那条规则先比）
-  【作者 11-30 15:42：「此时按后来的优先，或者别的什么稳定的规则都好」】；最后 `j`，小的在前。
+- 一条路的**键**是 `(c, s, q)`：`(c, s)` 是它的代价；`q` 是它各条边的记录的序号，从 `S` 这一头往 `T` 读。
+- **路的次序**逐项比键：先 `c`，再 `s`，都是小的在前；再按字典序比 `q`，**序号大的在前**（后存的规则在前，紧挨着 `S` 的那条规则先比）
+  【作者 11-30 15:42：「此时按后来的优先，或者别的什么稳定的规则都好」】。
 - 一个问题的**第一条路**是它的所有路里在这个次序下最前的一条。与一条路**代价相同的路**是代价恰好等于它的 `(c, s)` 的别的路，照路的次序排。
   带条件的规则一样多而步数更多的路不算代价相同【作者 12-01 06:29 批准；理由见第 5 节】。
 - 性质（论证）：
-  - *在一个问题的所有路上是全序。* 从成员出发的每一步匹配一个高阶 pattern，高阶 pattern 至多有一个匹配；从 `Tᵢ` 出发的每一步也一样；
-    所以成员加上规则的序列就定下了路，两条不同的路键不同。（量到：对照程序比过的每一对上，代价最小的路之间都是全序，`s8_item4`。）
-  - *一条路的首尾都可以接着延长而不乱序。* 若从成员到同一个 relation 的两种走法 `P < P′`，那么 `P` 再接一条边仍在 `P′` 再接同一条边之前：
-    `c`、`s` 同样地增长，`s` 相等时两个序号列表一样长，后面添同一个序号不改变先后。从 `Tᵢ` 那一头同理（序号添在前面）。
-    所以经过某个 relation 的最前的路，就是"成员那一半里最前的"接上"`Tᵢ` 那一半里最前的"；按键的先后取 relation 的搜索找到的就是第一条路
+  - *在一个问题的所有路上是全序。* 从 `S` 出发的每一步匹配一个高阶 pattern，高阶 pattern 至多有一个匹配；从 `T` 出发的每一步也一样；
+    所以规则的序列就定下了路，两条不同的路键不同。（量到：对照程序比过的每一对上，代价最小的路之间都是全序，`s8_item4`。）
+  - *一条路的首尾都可以接着延长而不乱序。* 若从 `S` 到同一个 relation 的两种走法 `P < P′`，那么 `P` 再接一条边仍在 `P′` 再接同一条边之前：
+    `c`、`s` 同样地增长，`s` 相等时两个序号列表一样长，后面添同一个序号不改变先后。从 `T` 那一头同理（序号添在前面）。
+    所以经过某个 relation 的最前的路，就是"`S` 那一半里最前的"接上"`T` 那一半里最前的"；按键的先后取 relation 的搜索找到的就是第一条路
     （Dijkstra 算法的论证）。
-  - *一条路的键不小于它的两半各自的键*（每一半从它自己的根起算键；`Tᵢ` 那一半的成员下标记 0）：`c`、`s` 只增不减，不增时另一半是空的。
+  - *一条路的键不小于它的两半各自的键*（每一半从它自己的根起算键）：`c`、`s` 只增不减，不增时另一半是空的。
     4.3.6 的停止条件靠这一条。
   - ***回答是两个 relation、表（它的记录与序号）、提问的 context 的 theory 的 class algebra 的函数***，与搜索的过程无关，与任何假设无关，
     与被化简的项的 `maxidx` 无关（4.3.2）。依据：`Pattern.match thy` 只用 theory 来匹配类型（`Pure/pattern.ML:283、376`），经 `Sign.typ_match`
@@ -635,10 +650,10 @@
 
 - **它是什么**：表的值的一部分（4.2.3），由那一个构造函数连同表的值一起造出。它是通用模块 `Generation_Cache`
   （`Pure/Concurrent/generation_cache.ML`；方案 `ai-artifacts/GENERAL_CACHE_MODULE_PLAN.md`，下称缓存模块的方案）的一个实例，在引擎里叫 `Answers`：
-  键是一个问题（各成员的列表，`Tᵢ`），依赖是 class algebra、用 `pointer_eq` 比，结果是缓存的回答，**上限**是 4096。
+  键是一个问题（`T`，`S`），依赖是 class algebra、用 `pointer_eq` 比，结果是缓存的回答，**上限**是 4096。
   机制是模块的，写在缓存模块的方案 5.3：一个指着不可变的**状态**的 `Unsynchronized.ref` 和一把**锁**；状态是 `{young, size, old}`，两张以问题为键的表，
   **新的一代**与**旧的一代**，`size` 是新的一代造出来之后插入的次数；读不加锁，写加锁。本节写引擎特有的，和这套机制在引擎上意味着什么。
-- **找问题用的次序**：先按字典序比成员的列表，再比 `Tᵢ`；两个项之间用引擎自己写的一遍扫过的次序：两个项是同一个对象时相等；
+- **找问题用的次序**：先比 `T`，再比 `S`；两个项之间用引擎自己写的一遍扫过的次序：两个项是同一个对象时相等；
   否则从左到右，种类不同的按种类（常量、free variable、schematic variable、bound variable、抽象、应用）排，
   应用先比函数再比 argument，抽象先比体再比类型，常量与 free variable 先比名字再比类型，schematic variable 先比 indexname 再比类型，
   bound variable 比下标。抽象的变量名不比，所以它说"相等"恰好就是 `aconv`。
@@ -651,12 +666,11 @@
   - 第一条路（作为一个 entailment，4.3.8），和一个放"代价相同的路"的 `Unsynchronized.ref`：第一次有人要之前是空的，之后是那些路的 entailment。
 
   一个"有"的缓存的回答还记着问题自己的最大 index `i`（4.3.2）。
-  它里面的每个 entailment 存着：它到达的成员；它的各条边，照从成员往 `Tᵢ` 的先后（每条带着记录和它的实例化，实例化写在记录自己的变量名上，4.3.2）；
+  它里面的每个 entailment 存着：它的各条边，照从 `S` 往 `T` 的先后（每条带着记录和它的实例化，实例化写在记录自己的变量名上，4.3.2）；
   它的条件；它的各条记录的假设；一个放一般的定理（4.3.9）的 `Unsynchronized.ref`（第一次造定理之前是空的，之后是最近造的那一条，trim 过，4.3.9）。
   搜索时规则的变量抬高了多少，不进缓存。
   所以缓存的回答里有项、类型、表里的记录、class algebra 对象、ref；**没有 context，没有 theory**；存着的定理 trim 过，只带着它的 theory 的标识。
-- **怎样找到一个问题的回答**：按传来的（各成员，`Tᵢ`）。extended cong 传来的 relation 都是标准形式，成员照标准写法的次序（4.3.2），
-  所以相同的问题是相同的项。问题的变量是项的一部分：`eq ?g` 里 `?g` 的 index 是 0 和是 1，是两个问题。
+- **怎样找到一个问题的回答**：按传来的（`T`，`S`）。extended cong 传来的 relation 都是标准形式（4.3.2），所以相同的问题是相同的项。问题的变量是项的一部分：`eq ?g` 里 `?g` 的 index 是 0 和是 1，是两个问题。
   在那张小表里，给提问的 context 的回答是 class algebra 与 `Sign.classes_of (Proof_Context.theory_of ctxt)` `pointer_eq` 的那一个（量到 15 纳秒）。
   不参与找回答的：表（缓存本来就属于它）；`maxidx`（4.3.2 使回答与它无关）；任何被假设的命题（条件不参与，4.3.8）；theory（只有它的 class algebra 有关，4.2.4）。
 - **为什么要分 class algebra，为什么比指针**：回答取决于 class algebra（4.2.4）。同一个 algebra 对象对谁都给同样的 `of_sort` 回答；
@@ -667,18 +681,13 @@
   比如一条较早的引理的 forked proof（实测它在较晚的引理之后才跑）。
   实测（`s8_item1`、`s8_item23`）：`instance` 前后两个阶段轮流问，各得各的正确回答，轮流问不落空；
   而一个不按 class algebra 分的缓存在 `instance` 之后仍答"没有规则"，反过来问时对较早的阶段答"有"，内核随后拒绝那个实例化。
-- **一次调用里，对每个不同的 `Tᵢ`**：
-  1. `Tᵢ` 与某个成员是同一个项：给恒等的路（4.3.6 第 1 点）；不缓存。
+- **一次调用**：
+  1. `T` 与 `S` 是同一个项：给恒等的路（4.3.6 第 1 点）；不缓存。
   2. 表里一条记录也没有：答"没有规则"；不缓存。
-  3. 否则查缓存（`Answers.lookup`；每个 `Tᵢ` 各读一次状态，直接读那个 ref，不加锁）：先在新的一代、再在旧的一代里找这个问题的小表，
+  3. 否则查缓存（`Answers.lookup`；读一次状态，直接读那个 ref，不加锁）：先在新的一代、再在旧的一代里找这个问题的小表，
      在里面找提问的 class algebra 之下的回答。在新的一代里找到：**命中**，什么也不写。只在旧的一代里找到：也是命中，模块把这一对（algebra，回答）抄进新的一代。
-  4. 两代里都没有：**落空**。这次调用里所有落空的 `Tᵢ` 一起做 4.3.2 至 4.3.6 的搜索（共用成员处的查找），搜索时不拿锁；
-     得到的各个回答由一次 `Answers.insert` 在一次加锁的改动里全部插入。
+  4. 两代里都没有：**落空**。做 4.3.2 至 4.3.6 的搜索，搜索时不拿锁；得到的回答由一次 `Answers.insert` 在一次加锁的改动里插入。
   5. 交回回答（4.3.8）。
-
-  同一次调用里后面的 `Tᵢ` 看到的状态可以比前面的新：它可以命中别的线程在这次调用开头之后才放进去的回答；
-  也可以落空，如果中间有一次交换把旧的一代丢掉了（这次调用自己的一次抄、或别的线程的插入引起的），那就再搜索一次；
-  开头时在新的一代里、中间被一次交换挪进旧的一代的回答，被找到时抄回新的一代。回答相同。
 - **插入、交换、过期**照模块（缓存模块的方案 5.3）：放一对时 `size` 已到上限就**交换**（新的一代变成旧的一代，原来旧的一代丢掉，新造的一代里只有这一对）；
   否则放进这个问题在新的一代里的小表，同一个 algebra 对象已有一对就换掉它，没有就放在最前面。
   一对在它最后一次进入新的一代（被插入，或只在旧的一代里时被找到而抄进来）之后的第二次交换时被丢掉；在新的一代里被找到不延长它的寿命。
@@ -720,23 +729,21 @@
   concept 的块不是 locale、不重放（6.2），所以 concept 的块里声明的规则落在上表"theory"的各行，不落在 `lemma (in L)` 那一行。
 - **trace**：`cong_entailment_trace` 开着时，落空打印一个问题该打印的东西（4.8）加 `kept in the cache`；
   命中打印问题、回答和 `answered from the cache`（读这个选项量到 27 纳秒）。这样，在后面的命令里才打开的 trace 仍然看得到每个问题。
-- **为什么缓存不改变任何回答**（论证）：一个缓存的回答是搜索对"与所问的成员和 `Tᵢ` 只差 bound variable 名字"的问题算出来的，
+- **为什么缓存不改变任何回答**（论证）：一个缓存的回答是搜索对"与所问的 `S` 和 `T` 只差 bound variable 名字"的问题算出来的，
   在这个缓存所属的表的值上，在与提问者同一个对象的 class algebra 之下；搜索的回答不取决于别的东西（4.2.4），也不取决于 `maxidx`（4.3.2）。
   后来填进 ref 的东西是在带着这个表的值和这个 class algebra 的 context 里算的（4.3.8）。所以一次命中交回的就是搜索会交回的。
   实测（`s8_item1`）：缓存的回答对照搜索，64,220 个有序对，0 处差异。
 
 #### 4.3.2 一次调用的输入；规则的变量抬高多少
 
-- **输入**：`ctxt`；位置的 relation 的成员表 `S₀ … Sₘ₋₁`（非空，通常只有一个成员），照标准写法的次序；一组 `T₁ … Tₙ`，可以有重复的。
-  **没有 `maxidx`。**
+- **输入**：`ctxt`；一个 relation `T`；位置的 relation `S`（`T` 在前，第 5 节）。**没有 `maxidx`。**
   它们都已是标准形式：extended cong 只传它用 `normal_form` 化过的 relation，引擎不再化。它们可以带问题的变量（项的与类型的）。
   **`entailed` 不看登记表**：一个 relation 是不是某个登记过的 pattern 的 instance 对它没有区别，它只按表回答
-  （没有规则碰得到的 relation 就是"没有规则"）。成员表是空的时候不要调它：`≡` 的位置 extended cong 不问引擎（3.1）。
-- **问题自己的最大 index** `i`：各成员与 `Tᵢ` 里 schematic variable（项的与类型的）的最大 index（`Term.maxidx_of_term`，量到每个 relation 55 纳秒），
+  （没有规则碰得到的 relation 就是"没有规则"）。`≡` 的位置 extended cong 不问引擎（3.1）。
+- **问题自己的最大 index** `i`：`S` 与 `T` 里 schematic variable（项的与类型的）的最大 index（`Term.maxidx_of_term`，量到每个 relation 55 纳秒），
   没有时是 `~1`。对落空的问题在搜索之前算，算出来之后记在缓存的回答里（4.3.1），造定理时给 `?x`、`?y` 定 index 用（4.3.9）；
   恒等的路不进缓存，它的 `i` 在造它的定理时算。
-- **抬高的量** `r` 只是一次搜索内部的东西。一次调用里所有落空的问题共用一个 `r`，是它们的 `i` 里最大的那个加一（都是 `~1` 时 `r` 是 0，不抬高）；
-  后来为一个缓存的回答找代价相同的路的那次搜索（4.3.7）自己取它的 `r`，是那个问题的 `i + 1`。
+- **抬高的量** `r` 只是一次搜索内部的东西：`i + 1`（`i` 是 `~1` 时 `r` 是 0，不抬高）；为一个缓存的回答找代价相同的路的那次搜索（4.3.7）也一样。
   搜索用到的每条带 schematic variable 的记录都抬高 `r`（`Logic.incr_indexes ([], r)`，项的变量与类型变量），抬高之后它的变量的 index 都不小于 `r`，
   而问题的变量的 index 都小于 `r`：匹配时两边的变量不会同名。
 - **`r` 不出搜索**：把一条路做成 entailment 时，每条边最终的匹配只在这里、从抬高过的匹配出发，写成一次**实例化**——`Thm.instantiate` 要的那种样子
@@ -758,39 +765,39 @@
   对象是问题里的 relation 或由它经匹配造出来的 relation（4.3.10）；能与记录的变量相遇的只有问题的变量。
   抬到更大的数只是给记录的变量换个名字，而这些变量全都被每条边的两次匹配绑定（不变式 3），写成实例化、回到记录自己的变量名之后连这个名字也不留；
   所以条件、路、代价、键、存下的实例化都一样，不论 `r` 是多少，不论被化简的项的 `maxidx` 是多少。于是一个缓存的回答给每个被化简的项用。
-- **一次调用里只做一次的事**：相同的 `Tᵢ` 得同一个回答；对缓存没有答的那些 `Tᵢ`，成员处的查找（4.3.6 第 2 点）只做一次、给它们每一个用，
-  它做出的各步也是每个搜索的头几步；这次调用用到的每条带 schematic variable 的记录只抬高一次
-  （存在这次调用的一张按序号查的表里；两端都有 entry 的记录从不抬高，不变式 3；抬高一条带一个条件的规则量到 305 纳秒）。
+- **一次搜索里只做一次的事**：`S` 处的查找（4.3.6 第 2 点）做出的各步也是从 `S` 出发的走的头几步，不再做一遍；
+  用到的每条带 schematic variable 的记录只抬高一次
+  （存在这次搜索的一张按序号查的表里；两端都有 entry 的记录从不抬高，不变式 3；抬高一条带一个条件的规则量到 305 纳秒）。
   每个搜索有一张"它遇到的 relation"的表：有 entry 的按 entry 的编号查（`Inttab`，量到一次 14 纳秒），别的按项查（`Termtab`，98 至 245 纳秒）；
   每个 relation 把它在两头的走里的状态并排记着，这样在一个 relation 处比较两头的走只是看一眼这个状态。
 
 #### 4.3.3 步
 
-- 一个 relation 是**定下的**：它不含任何记录的变量（可以含问题的变量）。成员与 `Tᵢ` 都是定下的。
-- 从一个定下的 relation `X` **逆着走的一步**（在从成员出发的走里）的候选有两个来源：
+- 一个 relation 是**定下的**：它不含任何记录的变量（可以含问题的变量）。`S` 与 `T` 都是定下的。
+- 从一个定下的 relation `X` **逆着走的一步**（在从 `S` 出发的走里）的候选有两个来源：
   - `X` 有 entry 时，进到它的各条记录：每条直接给出它的前提 relation，不查找、不匹配、不代换。那一端不带 schematic variable 时结果就是它的 entry；
     否则结果是抬高过的前提 relation，作为带未定变量的结果，匹配是空的。
   - "结论带变量的记录"不空时（`Item_Net.is_empty`），用 `X` 的体对它做一次 `Item_Net.retrieve_matching`，取到的各条记录：
     每条的抬高过的结论 relation 用 `Pattern.match` 从空的环境去匹配 `X`（在 `ctxt` 的 theory 里），得到 `θ`；匹配失败就没有这一步；
     结果是抬高过的前提 relation 作用 `θ`（`Envir.subst_term`，再 `Envir.beta_eta_contract`）。
     `θ` 只把记录的变量绑到 `X` 的子项上，所以不追着绑定链做的代换是准确的。
-- 从一个定下的 relation `Z` **顺着走的一步**（在从 `Tᵢ` 出发的走里）：同上，把前提与结论对调：从 `Z` 的 entry 出去的各条记录，
+- 从一个定下的 relation `Z` **顺着走的一步**（在从 `T` 出发的走里）：同上，把前提与结论对调：从 `Z` 的 entry 出去的各条记录，
   和对"前提带变量的记录"的一次查找。
 - 一步的结果不含它的记录的变量时（它的 `Term.maxidx_of_term` 小于 `r`，类型变量也算），它是定下的；
   一个定下的结果与某个有 entry 的 relation 是同一个项时，它就是那个 relation（一次 `Termtab` 查找）。
   否则它是一个**带未定变量的结果**，照这一步本身的样子留着：它的记录、`θ`、来处、键
   （逆着 `g` 从 `eq B` 得到的是 `(g, ?G := B, eq B)`；顺着 `g` 从 `eq A` 得到的是 `(g, ?H := A, eq A)`）。
 - 一步**变大**：它的结果是定下的，并且比来处大（4.2.1）。
-- **一步的结果的键**是来处的键添上这条记录：记录是带条件的规则时 `c` 加一，`s` 总是加一，序号在从成员出发的走里添在 `q` 的末尾、
-  在从 `Tᵢ` 出发的走里添在 `q` 的最前。它在做任何匹配之前就知道，所以**键不可能排到已找到的最好的路之前的那一步，不去匹配**（4.3.6）。
+- **一步的结果的键**是来处的键添上这条记录：记录是带条件的规则时 `c` 加一，`s` 总是加一，序号在从 `S` 出发的走里添在 `q` 的末尾、
+  在从 `T` 出发的走里添在 `q` 的最前。它在做任何匹配之前就知道，所以**键不可能排到已找到的最好的路之前的那一步，不去匹配**（4.3.6）。
 - 为什么按匹配去查 net 是不漏的筛选，为什么问题的变量只会遇到在那个位置上是变量的规则（读过 `Pure/net.ML:186–216`）：
   按匹配查时，查询里的 schematic variable 只对得上键里的变量，这与随后的匹配对它的处理一致；被关联的项是 loose 的 `Bound 1`、`Bound 0`，
   当作原子建键；一次匹配会接受的键不会被漏掉。
 
 #### 4.3.4 两头的走
 
-**从成员出发的走**以每个成员为根，`Sⱼ` 的键是 `(0, 0, [], j)`，由逆着走的步组成。对每个还没有回答的 `Tᵢ`，**从 `Tᵢ` 出发的走**以 `Tᵢ` 为根，
-键是 `(0, 0, [], 0)`，由顺着走的步组成。每头的走有一个队列，用 Pure 的 `Heap`（`Pure/General/heap.ML`），按键排，键相同的按进队列的先后。
+**从 `S` 出发的走**以 `S` 为根，由逆着走的步组成；**从 `T` 出发的走**以 `T` 为根，由顺着走的步组成；两个根的键都是 `(0, 0, [])`。
+每头的走有一个队列，用 Pure 的 `Heap`（`Pure/General/heap.ML`），按键排，键相同的按进队列的先后。
 从一个继续走的 relation 走一步，结果的去向：
 
 | 这一步的结果 | 它是 |
@@ -811,23 +818,23 @@
 
 **所以引擎找得到的路是这个样子**（论证；对照程序在十七万多个有序对上核对过搜索确实照它回答，`s8_item4`）：
 它的两半各从自己的根读起，是一串不变大的步，末尾可以有一步变大的；两半在一个定下的 relation 处相接，或由一条两端都匹配的规则接起来
-（这时做出那一步的那一半没有变大的步）。从 `Tᵢ` 读到 `Sⱼ`，各个 relation 先是一个比一个小或一样大，再是一个比一个大或一样大，
+（这时做出那一步的那一半没有变大的步）。从 `T` 读到 `S`，各个 relation 先是一个比一个小或一样大，再是一个比一个大或一样大，
 至多有一个 relation（两半相接处）比它两边的邻居都大。同一侧有两步变大的路不走（4.6 第 2 项）。
 
 **为什么是这个规矩**：它就是作者 11-30 12:44 的规矩（新到的 relation 只在更小、或一样大而且是新的时才接着走），加上本会话定的细节（2.2）：
 "新"按"以前没到过"算；变大的结果仍然拿去比一次。两头的走用的是同一条规矩；一头的走不分成先后几段，不必给 relation 标记它是在哪一段到的。它丢掉的路，作者的、extended cong 的、concept 的规则都拼不出来（4.6 第 2 项）。
-没有从 `Tᵢ` 出发的那一头的话，`s` 这种子结构规则只能用一层：`eq (sub (sub B K0) K1)` 对 `eq B` 会答"没有规则"。
+没有从 `T` 出发的那一头的话，`s` 这种子结构规则只能用一层：`eq (sub (sub B K0) K1)` 对 `eq B` 会答"没有规则"。
 
 #### 4.3.5 会合
 
-对一个还没有回答的 `Tᵢ`，一次**会合**把从成员出发的走取过的一样东西与从 `Tᵢ` 出发的走取过的一样东西接成一条路：
+一次**会合**把从 `S` 出发的走取过的一样东西与从 `T` 出发的走取过的一样东西接成一条路：
 
 1. **同一个定下的 relation**，在两头的走里各自或是继续走的、或是只拿来比的：后取到它的那一头在搜索的那张表里看一眼它的状态。
-   会合的键是把两个键接起来：`(c₁ + c₂, s₁ + s₂, q₁ @ q₂, j)`，成员那一半在前。它没有自己的边。
-2. **从成员出发的走里的一个带未定变量的结果** `(e, θ, X)`，与从 `Tᵢ` 出发的走取过的一个定下的 relation `Z`（继续走的或只拿来比的），
+   会合的键是把两个键接起来：`(c₁ + c₂, s₁ + s₂, q₁ @ q₂)`，`S` 那一半在前。它没有自己的边。
+2. **从 `S` 出发的走里的一个带未定变量的结果** `(e, θ, X)`，与从 `T` 出发的走取过的一个定下的 relation `Z`（继续走的或只拿来比的），
    并且记录 `e` 的抬高过的前提 relation 能**接着 `θ`** 匹配 `Z`（`Pattern.match` 以 `θ` 作初始环境；`e` 的已经绑定的变量用 `Envir.aeconv` 比较，
    不重新绑定，读过 `Pure/pattern.ML:21、304、357–358`）。它自己的边是 `Z → X`，由 `e` 造出，带着 `e` 的条件（作用最终的匹配）。
-3. **镜像**：从 `Tᵢ` 出发的走里的一个带未定变量的结果 `(e, θ, Z)`，与从成员出发的走取过的一个定下的 relation `X`，
+3. **镜像**：从 `T` 出发的走里的一个带未定变量的结果 `(e, θ, Z)`，与从 `S` 出发的走取过的一个定下的 relation `X`，
    `e` 的抬高过的结论 relation 接着 `θ` 匹配 `X`。它自己的边是 `Z → X`。
 
 - **第 2、3 种的候选从 net 里来**：每头的走留一个 `Net` 装它的带未定变量的结果（按未定的那一端的体建键），一个 `Net` 装它取过的定下的 relation 的体
@@ -837,28 +844,28 @@
   它不可能排到已找到的最好的路之前时就不去匹配。
 - **两个带未定变量的结果从不相遇**：那需要 unification，引擎不做（4.6 第 3 项）。问题的变量只出现在每次匹配的对象一侧，所以一个也不会被绑定。
   会合自己那条边的规则两端都匹配过了，所以它的条件不含规则的变量（不变式 3）：**条件里留着未定变量的路根本不会形成**；什么都不猜。
-- **一次会合的路**：从 `Tᵢ` 出发的走里从 `Tᵢ` 到它那里的 relation 的各条边（顺着记下的来路回到根），会合自己的边（如果有），
-  从成员出发的走里从它那里的 relation 到成员的各条边。它的键就是会合的键。
+- **一次会合的路**：从 `T` 出发的走里从 `T` 到它那里的 relation 的各条边（顺着记下的来路回到根），会合自己的边（如果有），
+  从 `S` 出发的走里从它那里的 relation 到 `S` 的各条边。它的键就是会合的键。
   一次会合的路与已经记下的某次会合的路是同一串边时，是同一条路（同一条路会在它经过的每个 relation 处与自己会合）。
-- 没有"`Tᵢ` 是 `≡`、靠某个登记过的 relation 的自反"的会合：extended cong 从不问 `≡` 是否蕴含 `S`（第 3 节）。
+- 没有"`T` 是 `≡`、靠某个登记过的 relation 的自反"的会合：extended cong 从不问 `≡` 是否蕴含 `S`（第 3 节）。
 
 #### 4.3.6 搜索，尽早停
 
-对一次调用里缓存没有答的每个不同的 `Tᵢ` 做一次搜索。记 `μ` 为到目前为止记下的最好的会合的键（起初没有）。
+缓存没有答的问题做一次搜索。记 `μ` 为到目前为止记下的最好的会合的键（起初没有）。
 
-1. **恒等。** `Tᵢ` 与某个成员是同一个项：给恒等的路，取第一个这样的成员。这在查缓存之前就定了（4.3.1），搜索不会从这里开始。
-2. **成员处的查找**（每次调用一次，这次调用里缓存没有答的各个 `Tᵢ` 共用）。做出每个成员的各步：进到它的 entry 的各条记录，
-   和对"结论带变量的记录"的一次查找。每个结果与每个还没有回答的 `Tᵢ` 本身比：定下的结果用 `aconv`；
-   带未定变量的结果用它的记录的前提 relation 接着它的 `θ` 去匹配 `Tᵢ`。这就是全部只有一条边的路
-   （一条边的路就是一条结论 relation 匹配某个成员、前提 relation 匹配 `Tᵢ` 的规则）。每一条都连同它的键记下。
-   - 有**不带条件**的一条边的路的 `Tᵢ` 当场就答：这样的路代价是 `(0, 1)`，只有恒等的路排在它前面；其中键最前的一条就是回答。
+1. **恒等。** `T` 与 `S` 是同一个项：给恒等的路。这在查缓存之前就定了（4.3.1），搜索不会从这里开始。
+2. **`S` 处的查找**。做出 `S` 的各步：进到它的 entry 的各条记录，和对"结论带变量的记录"的一次查找。每个结果与 `T` 本身比：
+   定下的结果用 `aconv`；带未定变量的结果用它的记录的前提 relation 接着它的 `θ` 去匹配 `T`。这就是全部只有一条边的路
+   （一条边的路就是一条结论 relation 匹配 `S`、前提 relation 匹配 `T` 的规则）。每一条都连同它的键记下，按键排好。
+   这些步也是从 `S` 出发的走的头几步（第 3 点）。
+   - 有**不带条件**的一条边的路时当场就答：这样的路代价是 `(0, 1)`，只有恒等的路排在它前面；其中键最前的一条就是回答。
      **一条不带条件的规则就连得上的问题，第一次问做的就只有这些。**
      （第 3 节说的"绝大多数"是两头是同一个项的情形，那在查缓存之前就答了；剩下的问题里一条规则就连得上的占多少，没有数据。）
    - 否则，带条件的一条边的路里最前的一条（如果有）在两头的走开始之前就成为 `μ`。一族旁边有 `g` 时这就是 `g` 的那条代价 `(1, 1)` 的路，
      从此这次搜索里任何带条件的规则的步都不再去匹配。
-3. **根。** 每个成员在从成员出发的走里被取，`Tᵢ` 在从 `Tᵢ` 出发的走里被取（各自与另一头比，所以 `Tᵢ` 与每个成员都比过），
-   这在看任何停止条件之前做完。成员的各步就是第 2 点做出的；`Tᵢ` 做一次顺着走的各步。
-4. **最前的先走。** 没有停止条件成立时，到目前为止取得少的那一头从它的队列里取键最小的一项（一样多时是从成员出发的走）。
+3. **根。** `S` 在从 `S` 出发的走里被取，`T` 在从 `T` 出发的走里被取（各自与另一头比），这在看任何停止条件之前做完。
+   `S` 的各步就是第 2 点做出的；`T` 做一次顺着走的各步。
+4. **最前的先走。** 没有停止条件成立时，到目前为止取得少的那一头从它的队列里取键最小的一项（一样多时是从 `S` 出发的走）。
    键不在 `μ` 之前的项丢掉；键不在 `μ` 之前的步不匹配、也不进队列；每次键在 `μ` 之前的会合成为最好的，`μ` 改成它的键。
 5. **停。** 一头的走**走完了**是指：它的队列里没有键在 `μ` 之前的项，并且它做出过的只拿来比的结果与带未定变量的结果里也没有键在 `μ` 之前的
    （还没有 `μ` 时：它的队列空了，并且它根本没做出过这两种结果）。有一头走完了，或两个队列里都没有键在 `μ` 之前的项，搜索就停。
@@ -872,9 +879,7 @@
     它的结果若是只拿来比的或带未定变量的，这一头就做出过一个键在 `μ` 之前的这种结果，与"走完了"矛盾；所以它是继续走的，
     并且被取过（队列里已经没有 `μ` 之前的项）。这样归纳下去，这一头沿着 `P` 一直走到底，到另一头的一个根；
     根是最先被取的（第 3 点），那里的会合已经连同 `P` 的键记下了。所以这样的 `P` 不存在。
-    **第 3 点正是让这一条在 `S` 有几个成员时成立的东西**：没有它，从 `Tᵢ` 出发的走可能在从成员出发的走取到第二个成员之前就走完，
-    到那个成员的路就丢了，会错答"没有规则"。
-  - *成员处的查找*：每条一条边的路都在它的结果里；代价 `(0, 1)` 的路只排在恒等的路之后。
+  - *`S` 处的查找*：每条一条边的路都在它的结果里；代价 `(0, 1)` 的路只排在恒等的路之后。
 - **为什么让取得少的那一头先走**：较小的那一头走完搜索就停，所以一个问题的花费大约是较小那一头的两倍
   （量到："没有，`S` 在根上"是 17.9 微秒，两头的走都走到底是 97.8 微秒）。
 
@@ -883,8 +888,8 @@
 它们在一个缓存的回答的 `ties ()` 第一次被调用时才去找，找到之后放进那个回答的 ref（4.3.8）。这只在第一条路的条件证不出时发生，
 所以只在第一条路至少用了一条带条件的规则时发生。记第一条路的代价为 `(c₀, s₀)`。
 
-- **`s₀ = 1` 时**（每个由一条规则给出的回答，`g` 给出的也在内）：代价相同的路就是成员处的查找找到的别的代价 `(c₀, 1)` 的一条边的路，按键排好。
-  只重做一次成员处的查找，不走。
+- **`s₀ = 1` 时**（每个由一条规则给出的回答，`g` 给出的也在内）：代价相同的路就是 `S` 处的查找找到的别的代价 `(c₀, 1)` 的一条边的路，按键排好。
+  只重做一次 `S` 处的查找，不走。
 - **否则**把 4.3.6 的搜索再做一次，改两处：一项、一步、一次会合，只要它的带条件的规则的条数超过 `c₀` **或**它的步数超过 `s₀`，就丢掉；
   每个 relation 对它的每种身份（继续走的、只拿来比的）记下到它的代价最小的**每一条**来路。停止条件读作"没有代价不超过 `(c₀, s₀)` 的东西了"。
   最后从记下的代价恰好是 `(c₀, s₀)` 的会合和那些来路读出每一条这个代价的路，同一串边的算一条，按键排好，去掉第一条路。
@@ -899,24 +904,23 @@
 
 #### 4.3.8 交回什么；用它的一方怎样用
 
-建两头的走、找会合、在会合之间选，都不看任何条件【作者 11-30 15:35、15:36；12-01 06:25】。对每个 `Tᵢ` 引擎交回：
+建两头的走、找会合、在会合之间选，都不看任何条件【作者 11-30 15:35、15:36；12-01 06:25】。引擎交回一个回答：
 
-- **`No_Rule`**：从 `Tᵢ` 到任何一个成员都没有 4.3.4 说的那种样子的路。它只取决于 relation、表、class algebra。
+- **`No_Rule`**：从 `T` 到 `S` 没有 4.3.4 说的那种样子的路。它只取决于 relation、表、class algebra。
 - **`Entails {first, ties}`**【作者 12-01 06:29】：`first` 是第一条路；`ties` 是一个函数 `unit -> entailment list`，调用它得到与第一条路代价相同的路，
   照路的次序（4.3.7）；通常是空的，通常从不被调用。它们到被要时才算【作者】，算过之后由缓存记着。
 
-回答的列表与传入的 `T₁ … Tₙ` 逐位对应：每个位置一个回答，相同的 `Tᵢ` 得到同一个回答。恒等的路的回答里 `ties ()` 是空表。
+恒等的路的回答里 `ties ()` 是空表。
 
-"entailment"有两个样子，是同一样东西的里外两面：缓存里存的是它存下的样子（4.3.1：成员、边、条件、假设、放一般的定理的 ref；没有 context）；
+"entailment"有两个样子，是同一样东西的里外两面：缓存里存的是它存下的样子（4.3.1：边、条件、假设、放一般的定理的 ref；没有 context）；
 交回的是 4.8 的那个 record，是每次交回时由存下的样子加上那个 context 做出来的。放"代价相同的路"的 ref 里是存下的样子。
 
 每条路是一个 **entailment**：
 
-- 它到达的成员的下标；
-- 它的**条件**：各条边的条件，照路上从成员往 `Tᵢ` 的先后，每条边的条件照它的定理的前提的先后，作用了那条边最终的匹配，β-η 范式，
+- 它的**条件**：各条边的条件，照路上从 `S` 往 `T` 的先后，每条边的条件照它的定理的前提的先后，作用了那条边最终的匹配，β-η 范式，
   不含规则的变量（可以含问题的变量，4.1）。在两条边上都出现的条件出现两次；调用方的条件缓存使第二次只是一次查找；
 - 它的各条记录的定理的假设；
-- 它的**定理**：一个函数 `cterm * cterm -> thm`，给它被关联的两个项 `t`、`u`，得到 `C₁ ⟹ … ⟹ Cₖ ⟹ Tᵢ t u ⟹ Sⱼ t u`：
+- 它的**定理**：一个函数 `cterm * cterm -> thm`，给它被关联的两个项 `t`、`u`，得到 `C₁ ⟹ … ⟹ Cₖ ⟹ T t u ⟹ S t u`：
   最后一个前提之前的前提恰好就是那些条件，说的正是传来的那两个 relation（回答出自缓存时，可以差在 bound variable 的名字上），
   `t`、`u` 原样不动（4.3.9）。调用方手里从来没有带着引擎内部的那一对变量的定理【extended cong 12-01 的建议，本会话采纳】：
   这样"不许抬高、不许按 resolution 相接、该用哪一种实例化、那两个变量的 index 是多少"都不必由调用方记着，用错的写法写不出来。
@@ -942,10 +946,10 @@
   不留引擎的回答，也不留引擎的定理：这两样引擎跨多次化简留着。假设变了时它只重证条件，从不需要再搜索一次。
 - **`Not_Here` 一点也不剩**：早先的 `Not_Here` 说的是"有路，但此处没有一条的条件证得出"；这现在是调用方自己在第 4 步得到的结果，
   而取决于假设的恰好就是每个条件的结果，由它的缓存留着。
-- **一族旁边有 `g` 时**，一个没有不带条件的路的问题得到的只是 `g`，代价 `(1, 1)`：调用方证一个条件 `subgroup Tᵢ S`（量到）。
+- **一族旁边有 `g` 时**，一个没有不带条件的路的问题得到的只是 `g`，代价 `(1, 1)`：调用方证一个条件 `subgroup T S`（量到）。
 - **自己就是蕴含的条件**（`(⋀x y. ?R x y ⟹ ?R' x y) ⟹ list_all2 ?R xs ys ⟹ list_all2 ?R' xs ys`）：像别的条件一样交回；这样的规则是带条件的规则；
   规则的两端都匹配之后这个条件不再含规则的变量，是 `⋀x y. A x y ⟹ B x y`。调用方这样证它，并把它算作一层嵌套：
-  动手之前像对别的条件一样查 `simp_depth_limit`，超过就算证不出；然后问 `entailed ctxt [B] [A]`（`A`、`B` 先由它化成标准形式，像别的问题一样），
+  动手之前像对别的条件一样查 `simp_depth_limit`，超过就算证不出；然后问 `entailed ctxt A B`（`A`、`B` 先由它化成标准形式，像别的问题一样），
   在深度加一的 context（`inc_simp_depth ctxt`）里证那个回答的条件，把它固定下来的 `x`、`y` 交给回答的 `thm`，消去条件，
   再用 `Thm.forall_intr` 收起来。
   **深度必须由调用方在这里加一**：这条路不启动化简，而 simplifier 只在 `rewrite_cterm` 里把深度加一（`Pure/raw_simplifier.ML:436、1468`），
@@ -957,20 +961,20 @@
 #### 4.3.9 定理
 
 调用一个 entailment 的 `thm (t, u)` 时造，在传给 `entailed` 的那个 context `ctxt` 里，只用内核推理。分两段：
-先得到一条**一般的定理** `C₁ ⟹ … ⟹ Cₖ ⟹ Tᵢ ?x ?y ⟹ Sⱼ ?x ?y`，里面 `?x`、`?y` 是引擎内部用的一对变量（调用方见不到）；
+先得到一条**一般的定理** `C₁ ⟹ … ⟹ Cₖ ⟹ T ?x ?y ⟹ S ?x ?y`，里面 `?x`、`?y` 是引擎内部用的一对变量（调用方见不到）；
 再把这一对变量换成 `t`、`u`。缓存里存的是一般的定理，所以它给每一对 `t`、`u` 用。
 
 - **先看 ref。** 这个 entailment 的 ref 里若有一条一般的定理，并且它的 theory 是 `ctxt` 的 theory 的 sub theory（对两个 theory 的标识用 `Context.subthy_id`），
   就把它 transfer 过来（`Thm.transfer`）用。否则照下面造，把造好的 trim 过（`Thm.trim_context`）放进 ref、换掉原有的，再用。
 - **最后一步：换成那两个项。** 对一般的定理做一次同时的 `Thm.instantiate`，把内部的 `?x`、`?y` 换成 `t`、`u`，交回。
-  那一对变量的类型是 `Tᵢ`（也就是 `Sⱼ`）关联的那个类型；**`t`、`u` 的类型必须恰是这个类型**（只是它的 instance 也不行，`Thm.instantiate` 会报
+  那一对变量的类型是 `T`（也就是 `S`）关联的那个类型；**`t`、`u` 的类型必须恰是这个类型**（只是它的 instance 也不行，`Thm.instantiate` 会报
   `instantiate: type conflict`）。extended cong 那里这一条自然成立：位置的 relation 关联的就是那个位置上的项的类型。
   用普通的 `Thm.instantiate`（不是 `Drule.instantiate_normalize`）：它不碰 `t`、`u` 自己，而 simplifier 不保证位置上的项是 η 范式，
   把它们一起规范化了反而与调用方手里的定理对不上。extended cong 登记的 relation 里被关联的项只作头的 argument，所以换进去不产生 β redex；
   哪天有 relation 把被关联的项作用到别的东西上，这里改用 `Thm.instantiate_beta`，只此一处。
   内部的那一对变量即使与 `t`、`u` 里的某个变量同名也不相干：一般的定理里除了这一对之外只有问题的变量（index 更小），而实例化是同时的。
   量到这一步约 0.6 微秒（第一轮）。
-- **造一般的定理。** 造它的是一个函数，引擎造的每条沿着路的定理都经它：它拿一串边（照从成员往 `Tᵢ` 的先后；每条带着记录和存下的实例化，4.3.2）、
+- **造一般的定理。** 造它的是一个函数，引擎造的每条沿着路的定理都经它：它拿一串边（照从 `S` 往 `T` 的先后；每条带着记录和存下的实例化，4.3.2）、
   路的尽头的那个 relation（没有边时要用它）和内部的那一对变量该用的 index。`entailed` 的回答用 `i + 1`，`i` 是缓存的回答记着的问题自己的最大 index
   （问题没有变量时 `i + 1` 是 0；恒等的路不进缓存，它的 `i` 就在这里算，4.3.2）。
   对每条边 `U → V`，从它的记录的定理出发：
@@ -992,11 +996,11 @@
      类型变量与项的变量都是同时换的，`Thm.instantiate_beta` 不给它拿到的定理的变量改名、也不抬高）。
      于是这条边的定理 `Cₑ ⟹ U ?x ?y ⟹ V ?x ?y` 里只有 `?x`、`?y` 和问题的变量。
      一条路上所有的 relation 都作用在同一对被关联的项上，所以同一种类型的一对变量给每条边用。
-  3. 从成员那一头起把各条边接起来：`th` := 进到 `Sⱼ` 的那条边；对往 `Tᵢ` 方向的下一条边 `e`，`th` :=
+  3. 从 `S` 那一头起把各条边接起来：`th` := 进到 `S` 的那条边；对往 `T` 方向的下一条边 `e`，`th` :=
      `Thm.bicompose NONE {flatten = false, match = false, incremented = true} (false, e, Thm.nprems_of e) (Thm.nprems_of th) th` 的唯一结果，
      它把 `e` 的各个前提放到 `th` 的最后一个前提的位置上。相接的两个命题是同一个项，两条定理里只有问题的变量和同一对 `?x`、`?y`，
      所以 unifier 是空的，**什么都不改名**（`Thm.bicompose` 自己从不给变量改名）。
-     于是条件在前，照从成员往 `Tᵢ` 的先后，最后一个前提是 `Tᵢ ?x ?y`。
+     于是条件在前，照从 `S` 往 `T` 的先后，最后一个前提是 `T ?x ?y`。
   4. 没有边时（恒等的路）是 `Thm.trivial`，作用在"那个 relation 作用到 `?x`、`?y` 上"的 β-η 范式
      （`Envir.beta_eta_contract`）上。
 
@@ -1077,25 +1081,25 @@
   一族旁边有 `g`、`m`、`s`、`q` 时远的"有" 22.6 至 23.3 微秒。每取一个 relation 约 0.75 微秒（不带变量的规则）、1.1 至 1.25 微秒（有 `s`、`q`）。
 - **第一次问超过 100 微秒的情形**：4.6 第 10 项。
 - **定理**：4.3.9。
-- **代价相同的路**：一个缓存的回答第一次被要时做 4.3.7（第一条路只有一条边时只是成员处的查找；否则是有界的搜索：没有原型，引擎量到第一次 12.9 微秒，第 7 节）；之后每次只读 ref。
+- **代价相同的路**：一个缓存的回答第一次被要时做 4.3.7（第一条路只有一条边时只是 `S` 处的查找；否则是有界的搜索：没有原型，引擎量到第一次 12.9 微秒，第 7 节）；之后每次只读 ref。
 - 一个问题里没有 unification，没有 conversion，没有证明；只在取定理时有内核推理。
 
 #### 4.3.13 `reflexivity`、`transitivity`、`symmetry`
 
-- **没有 `join`**：把一张成员表化成标准写法的函数 12-05 从引擎里删了（6.1）。extended cong 照它的第四轮裁定，位置的 relation 用各条前提写出来的
-  relation，不再调它；要用时 git 历史里有（提交 `bdb386a` 至删它之前的提交）。
+- **没有 `join`**：把几个 relation 合起来的位置化成标准写法的函数 12-05 从引擎里删了（6.1）。extended cong 照它的第四轮裁定不再调它；
+  要用时 git 历史里有（提交 `bdb386a` 至删它之前的提交）。
 - **`reflexivity`、`transitivity`**：只管 `≡` 与登记过的 relation 的 instance。对登记表里取到的各条登记，从后登记的起，
   先把登记时写的样子、有的话再把标准形式的样子匹配到给的 relation 上
   （这一条登记的定理的变量，pattern 的与被关联的，都抬到传来的 `maxidx` 之上）；
   第一个匹配上的定下结果：把那一种样子的那条定理照 4.3.9 第 2 步实例化，它的条件（只提到参数）留作前提，由调用方去证。
   交回的定理说的是**给的那个 relation 原样**（给的 relation 是 β-η 范式，4.1）。都匹配不上时交回 `NONE`，不抛异常。
-  它们带被化简的项的 `maxidx`（因为是为那个项造定理），不缓存。有几个成员的位置没有自己的自反、传递定理（3.2 第 12 项）。
+  它们带被化简的项的 `maxidx`（因为是为那个项造定理），不缓存。
 - **`symmetry`**：同样先定下答它的那一条登记的那一种样子，交回那一种样子的对称定理，照同样的办法实例化；`maxidx` 是要调头的那条定理的。
   那一种样子没有对称定理时交回 `NONE`，**不往更早的、也匹配的登记落**（extended cong 的要求）。`reflexivity`、`transitivity` 用同一个函数，
   它们的定理总在，行为不变。
 - **两种样子什么时候是同一个**：conversion 没有改动任何参数的时候——参数都是 schematic variable 时（通常如此），参数是 locale 固定的变量时，
   解释传进来的参数本来就是标准形式时。这时一条登记只有一个登记表的键，不是标准形式的 instance 也答
-  （登记了 `eq ?G`，`eq (fst (K, H))` 也答）；标准形式的成员自然也答。
+  （登记了 `eq ?G`，`eq (fst (K, H))` 也答）；标准形式的 instance 自然也答。
   两种样子不同时（登记 `eq (carrier_of ?G)`，标准形式是 `eq (carrier ?G)`）：写成前一种的、写成后一种的 instance 都答。
   答不出的只有 4.6 第 4 项那一种。
 
@@ -1104,7 +1108,6 @@
 - **标准形式**【作者的提问：头不动，用上下文的 simplifier】：把一个 relation 的每个参数各自单独交给调用方给的 conversion；
   含有被关联的项的 argument 往里走（里面的 `λ` 用 `Conv.abs_conv`）；头都不动，被关联的项的位置不动。
   做法：在体上做，把被关联的项当作两个新的 free variable，化完再把等式抽象回去，结果化成 β-η 范式；没有变化时交回 `NONE`。
-  一张成员表由调用方对它的各个成员分别化。
   **`normal_form ctxt conv R` 用哪个 context 调 `conv`**：化体的顶层的参数时，就是给的 `ctxt` 原样；
   只有走进体里面的 λ 时（某个 argument 是 `λz. u` 而 `u` 含被关联的项），是 `Conv.abs_conv` 给的、多固定了 `z` 的那个 context，
   与 simplifier 自己走进 λ 时一样。context 里 simplifier 的数据（此处的假设、深度）引擎不碰。
@@ -1167,9 +1170,8 @@
    中间的参数只有 unification 才定得下的链（`eq (A ?x ?z) ⟹ eq (B ?x ?y)` 再 `eq (B ?x ?y) ⟹ eq (C ?y)`）。补救：声明合成的那条规则。
 4. 别的不做的：
    - 两端不是高阶 pattern 的规则被拒绝【作者 11-30 08:44】；
-   - 走到的 relation 不再化成标准形式：走到 `eq (mon_of int.group)` 不会与写成 `eq int.monoid` 的 `Tᵢ` 相遇
+   - 走到的 relation 不再化成标准形式：走到 `eq (mon_of int.group)` 不会与写成 `eq int.monoid` 的 `T` 相遇
      （每一层没有自己的 relation 常量时，这只碰到写在视图上的规则；concept 的设计建议把它们写在标准形式上）；
-   - 一个 relation 蕴含一个有几个成员的位置的 relation，只在它蕴含某一个成员时答得出；
    - 头不动，所以 `eq c`（`c` 是有定义的常量）与 `c` 的定义给出的那个 relation 是两个不同的 relation；
    - 登记的 pattern 的参数不是单个 schematic variable（如 `eq (carrier_of ?G)`，标准形式是 `eq (carrier ?G)`）时，
      一个 instance 若既不是登记时写的样子、也不是标准形式的样子（例如化简得比标准形式的样子更远的：在局部的前提之下化的，
@@ -1288,42 +1290,50 @@ sig
     (*the term: a relation 'a ⇒ 'a ⇒ prop naming the conclusion relation;
       ERROR with text 1–4, 6–9, 12 or 13 where written_by_user holds, silent elsewhere;
       a rule that passes both passes of the checks is stored and walked, never refused afterwards*)
+  val reads_as_rule: Proof.context -> thm -> bool
+    (*th passes the first pass of the checks of declare_rule with no term, the
+      pass whose failure is the ERROR; the answer depends neither on visibility
+      nor on the rules declared; the second pass, after the normal form, may
+      still skip th silently.  A symmetry theorem R ?x ?y ⟹ R ?y ?x reads: the
+      converse of R entails R*)
   val delete_rule: thm -> Context.generic -> Context.generic
   val dest_rules: Context.generic -> thm list   (*the declared rules, as written, oldest first*)
 
-  (*questions: the members S_0 … S_m-1 of the relation of a position (at least one), then
-    T_1 … T_n; every relation in normal form; no maxidx.  The engine proves nothing and does
-    not consult the registry.  An answer depends only on the relations, the table and the
-    class algebra of the context's theory; it is kept in the cache of the context's table
-    value and handed back for the same question*)
+  (*questions: whether a relation T entails the relation S of a position; T
+    and S in normal form.  No maxidx is passed: the engine raises the variables
+    of its rules above those of T and S.  The engine proves nothing and does not
+    consult the registry.  An answer depends only on T, S, the table and the
+    class algebra of the context's theory; it is kept in the cache of the
+    context's table value and handed back for the same question*)
   type entailment =
-   {member: int,             (*the member the path ends at, from 0, in the list of members
-                               passed*)
-    conditions: term list,   (*exactly the premises of the theorem before the last, in order
-                               from the member; no variable of a rule, variables of the
-                               question may occur*)
-    hyps: term list,         (*the hypotheses of the theorems of the path's rules*)
-    thm: cterm * cterm -> thm}
-                             (*the two related terms t, u, exactly of the type that T relates, give
-                               C_1 ⟹ … ⟹ C_k ⟹ T t u ⟹ S_member t u, about T and S_member as
-                               passed, t and u left as they are; made in the context passed
-                               to entailed, from a kept general theorem when there is one;
-                               calling it cannot fail*)
+   {conditions: term list,
+      (*exactly the premises of the theorem before the last, in order from S;
+        no variable of a rule, variables of the question may occur*)
+    hyps: term list,
+      (*the hypotheses of the theorems of the path's rules*)
+    thm: cterm * cterm -> thm
+      (*the two related terms t, u, exactly of the type that T relates, give
+          C_1 ⟹ … ⟹ C_k ⟹ T t u ⟹ S t u,
+        about T and S as passed, t and u left as they are; made in the context
+        passed to entailed, from a kept general theorem when there is one;
+        calling it cannot fail*)}
   datatype answer =
-    No_Rule                  (*no path from T to a member*)
+    No_Rule   (*no path from T to S*)
   | Entails of
-     {first: entailment,                  (*the least path: fewest conditional rules, then fewest
-                                            steps, then the later stored rules from the member,
-                                            then the member of smaller index*)
-      ties: unit -> entailment list}      (*the other paths of the same cost, in the same order;
-                                            searched at the first call, kept in the cache*)
-  val entailed: Proof.context -> term list -> term list -> answer list
-    (*the members, then T_1 … T_n; the answers are aligned with the T_i: one answer per
-      position, equal T_i get the same answer*)
+     {first: entailment,
+        (*the least path: fewest conditional rules, then fewest steps, then the
+          later stored rules from S*)
+      ties: unit -> entailment list
+        (*the other paths of the same cost, in the same order; searched at the
+          first call, kept in the cache*)}
+  val entailed: Proof.context -> term -> term -> answer
+    (*T, then S; where T aconv S, the path of no rule: no condition, no ties,
+      not kept in the cache*)
   val trace: bool Config.T
-    (*"cong_entailment_trace": stores, silent refusals; for a question the lookup at the
-      members, what each walk takes, arrivals, the stop, the answer, and "kept in the cache";
-      for a hit the question, the answer and "answered from the cache"*)
+    (*"cong_entailment_trace": stores, silent refusals; for a question the
+      lookup at S, what each walk takes, arrivals, the stop, the answer, and
+      "kept in the cache"; for a hit the question, the answer and
+      "answered from the cache"*)
 end;
 ```
 
@@ -1333,9 +1343,14 @@ end;
   给的两个项的类型必须恰是那两个 relation 关联的类型。
 - `conditions` 是项；调用方在试一个条件时才 certify 它（量到两个条件 2.0 微秒）。
 - `declare_rule conv (SOME R) th`：`R` 是 `[cong entailment "…"]` 里写的那个 term；`NONE` 时由登记过的 relation 读出。
-- 引擎不认任何表示 join 的常量（没有这样的常量）：它见到的都是成员。
+- 引擎不认任何表示 join 的常量（没有这样的常量）：位置的 relation 就是一个 relation。
+- 12-10 之前是 `entailed: Proof.context -> term list -> term list -> answer list`（各成员，再一组 `T`），entailment 带 `member`；
+  收窄的理由在第 5 节"一次问一组 `T`"一条，作者的同意在 2.5。
 - `has_relations` 与 `written_by_user` 是 extended cong 12-01 要的（3.1）；`read_statement` 与 `has_relations` 在化简时被调用，
   所以都只是查找（`read_statement` 另加几次匹配，4.1）。
+- `reads_as_rule` 是 extended cong 12-10 要的（3.1 第 10 项）：就是 `declare_rule` 的第一遍检查（不指名 relation，4.1），
+  也就是不通过就报错的那一遍；回答与 context 可不可见无关，与这条定理是否已经声明过无关（`declare_rule` 对已经声明过的定理直接交回、不读，
+  这个函数照样读）；第二遍检查在标准形式之后，它不做，所以它答"读得成"的规则仍可能被静默地跳过。
 
 ## 5. 裁决过的，与没有选的（各带理由，免得重提）
 
@@ -1343,7 +1358,8 @@ end;
 
 - **join 是 Pure 里定义的一个常量**【作者 11-29 05:19 对 extended cong：「定义在 Pure 里」】。12-01 15:09 他对 extended cong 定了
   "有几个成员的位置上的结果留成一串步骤"，并把常量留不留交给它（「> 意见二／1. 采纳／2. Pure.join 这个常量留不留，交给你自决了」；
-  本会话在它的 transcript 里核对过）；它定为不留。于是没有 `Pure.join`，没有 `Pure/relation_join.ML`；位置的 relation 是一张成员表。
+  本会话在它的 transcript 里核对过）；它定为不留。于是没有 `Pure.join`，没有 `Pure/relation_join.ML`；
+  作者 12-06 定一个结点一条 cong rule 之后，位置的 relation 就是一个 relation。
   随它去掉的是检查 10 与文案第 10 句【文案是作者 11-29 逐字批的；去掉由他 12-02 交给本会话定，2.2】。第 10 句的原文：
   前提 `Bad entailment rule: its premise relation R is a join:`；结论 `Bad entailment rule: its conclusion relation R is a join:`；
   两端 `Bad entailment rule: both of its relations are joins:`。哪天又有了表示 join 的常量，这项检查连同这三句可以原样放回。
@@ -1358,7 +1374,7 @@ end;
     （第一次问 98.9、227.5 微秒）。
   - 以后要加的话它能装的是：两端都有 entry 的记录，靠项相等相接（不要 unification、不要 theory，所以能在数据的合并里建），
     每个有序对一条照 4.2.4 的次序最前的路（至多 `N²` 项，就是他原来说的 `O(N²)`），在声明、重放、合并时增量地建，删除时重建；
-    只在"`Tᵢ` 经不带变量的规则到得了的 relation 上没有带变量的规则能起作用"时才用它答（每个 entry 一个标记）；它放在缓存之前，接口不变。
+    只在"`T` 经不带变量的规则到得了的 relation 上没有带变量的规则能起作用"时才用它答（每个 entry 一个标记）；它放在缓存之前，接口不变。
     量到的价钱：80 条规则一条一条插入 237 至 627 微秒，272 条 5.39 毫秒。**要加它须先回到作者处。**
 - **两端能 unify 的规则报错**【作者 11-29 09:40:43、09:47:21 定；11-29 11:30:54 赞同把它也用到接出来的规则上，11:35 批准了那一句文案；
   11-30 10:05 取消】。文案第 5、11 两句因此不用（原文在改写之前的副本里）。
@@ -1374,7 +1390,13 @@ end;
 
 - **不用 concept_fact 换一张表，也不从它抽通用核心**【第一个小组裁决，作者确认】：在"不输出条件"的调用下它的内核退化成先进先出、遇到第一个解就停。
 - **规则不用 HOL 的 `≤` 表达，引擎不放在 HOL 上的 session 里**【作者 11-29 04:32】：simplifier 在 Pure 里，Pure 没有 `≤`。
-- **不把"两个 relation 之间问一次"当核心**【作者 11-29 09:03】：任务是一个 `S` 对一组 `T`。
+- **一次问一组 `T`**（作者 11-29 09:03 给的任务是一个带 join 的 `S` 对一组 `T`，2.1）：12-10 收窄成一次问一个 `S`、一个 `T`【作者 12-10 同意，2.5】。
+  join 随作者 12-06 的决定没有了；extended cong 选规则时有意一个一个地问、答案够用就停，从不成批地问（3.1），
+  成批只省下各个 `T` 共用的 `S` 处的查找，却要多一层对齐回答的接口。
+- **`entailed ctxt S T`（位置的 relation 在前）**：收窄之前的顺序（先一组成员、再一组 `T`），也是作者 11-29 那句话的说法。
+  12-10 定为 `entailed ctxt T S`（作者交给本会话定，2.5；评审提的）：别处都是 `T` 在前——定理 `T t u ⟹ S t u`、trace 的 `T <= S`、规则 `A ⟹ B`、
+  extended cong 的 `engine_paths run ctxt A' B'` 与 `entailment_staged run ctxt A B`、对照程序与测试；两个参数都是项，写反了类型检查不出，
+  会静静地答另一个问题。引擎内部的 `search`、`cached_answer`、`ties_of`、缓存的键也都改成 `T` 在前，免得在接口处倒一次。
 - **回答里的 `Not_Here`（"有路，但此处条件证不出"）**，以及 extended cong 提的"让它带上没证出的条件"：引擎不证条件之后，这是调用方自己的结果（4.3.8）。
 - **把带条件的规则一样少的路全都交回**（作者 11-30 15:42 那一问的字面意思）：一族旁边有 `g` 时量到一个问题要交回 35 条、甚至 86 条路，
   每条都带一个证不出的 `subgroup X Y`，调用方要在每一组假设之下逐个去证；这正是"引擎不证条件"要去掉的开销。
@@ -1419,9 +1441,9 @@ end;
   extended cong 照此实现（`91dd0bf`，12-07）：一个结点只用选出的那一条规则，合并的机制（`merge_plan`、`merge_round` 等）删了。
   此前的经过：12-03 05:21 他定"合并"（2.5）；extended cong 的 agent 小组裁定合并不经 `join`（`extended_cong_redesign_2026-12-01/round4/final.md`）；
   12-05 05:17 他令提交删 `join` 的改动（2.5），本会话 05:31 提交并推送 `5bd4c37`（第 7 节）。
-  **对引擎**：simplifier 只在一处问引擎，`entailed ctxt [B'] [A']`，一个成员、一个 `T`（"no path" 的回答它在自己那边按调用记住；本会话 12-08 在 `82982bd` 查过，3.1）。
-  所以"几个成员"与"一次问几个 `T`"在 Pure 里没有调用者。要不要把引擎收窄成一个成员、一个 `T`，是本会话的待办：
-  等 extended cong 的新设计稳定之后再定（收窄是改引擎的设计与接口 4.8，要走评审；留着在运行时没有代价）。
+  **对引擎**：simplifier 只在一处问引擎，一次一个问题（3.1）；"几个成员"与"一次问几个 `T`"在 Pure 里没有调用者。
+  于是引擎收窄成一次问一个 `S`、一个 `T`（作者 12-10 同意，2.5；extended cong 12-10 06:03 确认不会成批地问）。
+  本文件的设计已照收窄写；代码在副本上做完、测过、评审过，提交见第 7 节。
   12-03 两种做法（"合并"与"逐条应用"）的测量、选"合并"的理由与代价、"组合"为何不做，都随 12-06 的决定成了过去，不再在这里重述；
   材料在 `extended_cong_prototype/phase2_results/`（`r1` 至 `r9`，`data_digest.md`）与 `extended_cong_redesign_2026-12-01/round2` 至 `round4`。
   从中留下的、与引擎有关的一件事实：重复的问题必须在问的一侧按调用记住（"合并"曾因每结点重复问 9 次而慢约 1.5 倍）；引擎自己答一次命中约 0.3 到 0.5 微秒。
@@ -1463,7 +1485,7 @@ end;
   13:08 照代码答了：照现在的样子不能；挡路的不是登记表（声明时指名 relation、问问题都不用它），而是"一个 relation 恰好作用在一个类型的两个被关联的项上"
   （`body_of`、`related_type`、形状、读规则时的两个被关联的变量、`normal_form` 的两个 free、造定理的那一对变量、接口的 `thm: cterm * cterm -> thm`）；
   表、路的次序、两头的走、缓存都不依赖那一对。把"一对"推广成"任意长度、任意类型的一组被关联的变量"（可以是空的）是改 4.8 的接口，要作者定、要评审；
-  另外它那种用法还缺两样：自己的一张表（引擎现在只有一个数据槽），和"从想要的那个谓词出发列出哪些谓词给得出它"的函数（`entailed` 只回答给定的 `Tᵢ`）。
+  另外它那种用法还缺两样：自己的一张表（引擎现在只有一个数据槽），和"从想要的那个谓词出发列出哪些谓词给得出它"的函数（`entailed` 只回答给定的 `T`）。
   本会话 13:09 把这件事报给了作者，并说他若要引擎朝这个方向推广就在本会话里说。
   【作者 12-02 13:18，答这一条】「2. 不要」：**引擎不为谓词之间的蕴含作推广**，接口照 4.8 不动。他 13:16 还说不必理会这个问题；
   本会话不再就这件事与 concept B2 往来，它若再问，请它在自己的会话里问作者。
@@ -1473,7 +1495,7 @@ end;
 
 本节只列现在仍然没有跑过、没有量过的；已经有测试的各项在第 7 节"代码"里。
 
-- **对照程序没有覆盖的**（`s8_item4`）：带问题的变量的问题；有几个成员的成员表；一次调用问几个 `Tᵢ`；写在类型变量上的规则。
+- **对照程序没有覆盖的**（`s8_item4`）：带问题的变量的问题；写在类型变量上的规则。
   这几样各有单独的测试（第 7 节），但没有与列出所有路的对照程序逐对比过。
   对照程序跑过的各对里，有没有哪一对上一个 relation 以两种身份、同样的最小代价被到达，没有数过
   （4.3.7 说两种身份的来路都要留，针对的正是这种情形；这种情形有一例手工造的测试，第 7 节）。
@@ -1498,7 +1520,7 @@ end;
 - **搜索的几处细节**：`Pattern.match` 接着 `θ` 匹配、而 `θ` 绑到的项与对象共有问题的变量时的行为，只在少数几例上跑过（`S = eq ?g` 配 `g`）；
   键里带 loose 的 `Bound 1`、`Bound 0` 的 net 按匹配查，原型与引擎里一直在用，没有单独验过。
 - **造定理的测试要覆盖**：会合自己的带条件的边（两侧各一例；对照程序里 `pc` 的几种配置可能走到，没有确认）；
-  两条边以上、问题的变量只在进到成员的那条边里、不在中间的 relation 里（4.3.9 量过的那种；`Test_Theorems` 测的是变量在从 `Tᵢ` 出来的那条边里）。
+  两条边以上、问题的变量只在进到 `S` 的那条边里、不在中间的 relation 里（4.3.9 量过的那种；`Test_Theorems` 测的是变量在从 `T` 出来的那条边里）。
 - **"只在可见的 proof context 里报错"是否把每一种重放都挡在外面**：locale 的解释（声明之前、之后）与用户直接写下不合格的规则有测试（第 7 节的 `Test_Isar`）；
   `includes`、bundle 没有查。
 - 原型里重复声明一条已有的规则时 `declare` 交回的为什么不是输入的那个对象，没有查明（猜是 Poly/ML 把 record 参数拆开又重建）；
@@ -1506,8 +1528,36 @@ end;
 
 ## 7. 做到哪里；材料在哪里
 
-**状态**（2026-12-09 16:14）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
+**状态**（2026-12-10 12:05）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
 等他定的只剩 6.1 的几件，眼下没有一件挡路。
+**收窄成一次问一个问题（2.5、3.1、4.8）12-10 13:03 提交并推送了**：extended cong 的 `b5b3d8c`，三个文件按路径一起
+（引擎、`raw_simplifier.ML`、`simplifier.ML`），提交说明里引擎部分是本会话给的文字【作者 12-10 13:03 批的，2.5】；
+本会话核对过：提交里的引擎文件 sha256 以 `bf3da492d98eea80` 开头，与副本相同；origin、本机、cslh19 都在 `b5b3d8c`。
+做完、测过、评审过的经过与材料：副本与材料在 `ai-artifacts/cong_entailment_engine_tests/tools/narrow_2026-12-10/`
+（`cong_entailment.orig.ML` 是 `6e76a6b` 的引擎；`narrow.patch` 是收窄，`lines.patch` 是长行的清理（只改空白，脚本核对过：去掉空白后相同、每个字符串相同），
+`final/` 是这两样之后的；`REVIEW_opus_2026-12-10.md` 是一个 Opus agent 的评审；`round2/cong_entailment.ML` 是照评审改过的，现行的副本，
+1898 行，sha256 以 `4816c7151d76b503` 开头；`round2.patch` 是第二轮的改动，`total.patch` 是从 `6e76a6b` 起的全部改动；
+`tests.patch` 是第一轮测试的改动；`tests_orig/` 是改之前的测试；`mutants/`、`mutants2/`）。
+评审没有找到正确性问题。照它改的：一次搜索自己造它用的 `call`（`new_call` 删了）；根只取一次，删了不会成立的判断；
+两半的读出合成一个函数 `half`；签名里说明不传 `maxidx` 的意思与恒等的回答；补一例"表里没有规则时问恒等"；排版七处（只动空白与一个标题，脚本核对过代码不变）。
+没有照它改的：缓存模块的 `insert` 收一张表（它说现在每次只插一项）——那是通用模块的接口，成批插入本身合理，不为引擎的一种用法改；
+`entailed` 两个参数的先后（它建议 `T` 在前）是接口的事，报给了作者；他 11:59 交给本会话定，定为 `T` 在前（2.5、第 5 节）。
+整套测试对着 `round2/` 在 cslh19 上跑过，全部通过（对照程序 45 组配置 0 处差异，两个内置的错误对照被查出）；
+七个 mutant（`mutants2/`）各失败在针对它的测试上；"一条边的路不排序"那个起初没被抓到，为它在 `Test_Theorems` 末尾补了一例；
+"两半的边次序反了"那个是抛 `Option` 失败的，不是检查的文字。
+引擎里没有超过 80 列的行了（Isabelle 的符号如 `\<equiv>` 算一列）。
+12-10 11:09 照 extended cong 的请求在 `round2/` 里加了 `reads_as_rule`（3.1 第 10 项、4.8）；
+`Test_Basic` 加了它的各例（九条不合格的定理、五条规则、只指名才读得成的 `el`、只被第二遍跳过的、自反与传递、对称定理读得成），整套通过；
+两个 mutant（`mutants3/`：总答"是"、答反）都被抓到。
+照 2.3 的规矩，第一次评审之后的这些改动（第二轮的改动与 `reads_as_rule`）另做了一次短的评审（`REVIEW2_opus_2026-12-10.md`）：
+没有行为的改变、没有缺陷；它的五点都照改了：`call` 里没人读的 `note` 删了；`search` 自己从 `S`、`T` 算最大 index，不再由调用方传
+（`ties_of` 少一个参数，"传进来的 `maxidx` 恰是问题的"这条约定不再需要人记着）；`reads_as_rule` 的注释改准（与可见与否、是否已声明无关）；
+一处段落注释后的空行删了；补两例（不可见的 context 里同样答"读不成"；已经指名声明过的 `el` 仍答"读不成"、已声明的 `g` 仍答"读得成"）。
+它的裁决：不必再评审。11:20 整套对着 `round2/` 通过（对照程序 45 组配置 0 处差异）；`mutants4/` 的四个（不抬高、两半反了、总答"是"、
+用"声明一次看报不报错"代替）都被抓到。之后改成 `T` 在前（下面第 5 项）：`round2/cong_entailment.ML` 现 1907 行，
+sha256 以 `bf3da492d98eea80` 开头，没有超过 80 列的行。
+进树与提交照对称定理那次：extended cong 改 `engine_paths` 的两行，两边一起构建、合成一个提交；它要本会话等它说"p23 已提交"之后再把文件放进本机的私有树；
+提交要作者下令。
 **对称定理（2.5、4.1、4.3.13、4.8）12-09 16:11 提交并推送了**：extended cong 的 `6e76a6b`，三个文件按路径一起（引擎、`simplifier.ML`、`raw_simplifier.ML`），
 提交说明里引擎部分是本会话给的文字；本会话 16:14 核对过：提交里的引擎文件 sha256 以 `0155d08b69f25a7f` 开头，与副本相同；origin、本机、cslh19 都在 `6e76a6b`。副本与材料：`ai-artifacts/cong_entailment_engine_tests/tools/symmetry_2026-12-09/`
 （`cong_entailment.ML`、`engine.patch`、原文件 `cong_entailment.orig.ML`、六个 mutant）。整套测试对着副本在 cslh19 上跑过，全部通过；
@@ -1545,9 +1595,9 @@ end;
   - `Test_Basic`：登记、读命题、自反与传递、标准形式（含走进体里的 λ：conversion 拿到的 context 多固定一个变量、拿不到含那个变量的项）、
     声明与文案 1–4、6–9、12、13 各一句（6、7、8、12 的单复数与哪一端的写法没有都测）、第二遍检查的静默拒绝、
     "什么都没变就交回原来的 context"（重复声明、删除没声明的规则、重复登记）、
-    问题与定理（含 `s` 用两次、从 `Tᵢ` 出发：顺着走的步给出的边；`g` 配 `S = eq ?H`、`T = eq ?G`：两个变量互相绑到对方的名字）、
-    几个成员（由成员处的查找答的；两个成员同代价时成员下标定先后）、缓存的命中、代价相同的路、`entailment_of_reflexivity`
-    （测 `join` 的一段 12-05 随 `join` 删了）。
+    问题与定理（含 `s` 用两次、从 `T` 出发：顺着走的步给出的边；`g` 配 `S = eq ?H`、`T = eq ?G`：两个变量互相绑到对方的名字）、
+    缓存的命中、代价相同的路、`entailment_of_reflexivity`
+    （测 `join` 的一段 12-05 随 `join` 删了；测几个成员、一次问几个 `T` 的三例 12-10 随收窄删了）。
   - `Test_Oracle` 与 `Test_Oracle_Family`：把 `s8_item4` 的对照程序（不调用引擎、列出所有路）接到真的引擎上，逐对比较第一条路、
     代价相同的路与它们的次序、每条路的定理和假设。一族 50 个 relation、两个方向、八种配置，另加一种带变量的规则先于一族存入的配置，
     共 41,650 个有序对，0 处差异；两个故意做错的对照（引擎少一条规则；对照程序把序号反过来）都被查出。
@@ -1571,13 +1621,14 @@ end;
     第 1 至 3 例查交回的条件是预期的样子、定理的命题与承诺的 `aconv`（所以各个前提与交回的条件 `aconv`）；第 4 例查交回的定理说的是给的那个 relation 原样。
     把错的做法放回去时各例失败的情形在下面 04:12 那一条。
   - `Test_Theorems`：变量同名的各例（问题的变量与规则的被关联的变量同名同类型；给的两个项与内部那一对变量同名而且对调；
-    不是 β 范式的项、不是 η 范式的项、变量作头的项原样留着）、从不抬高的记录用在抬高的调用里、
-    一次调用问三个最大 index 不同的 `Tᵢ` 再逐个问（其中 `eq (sub A0 ?K.1)` 经 `s`、`ab` 两条边到 `eq B0`，问题的变量不在中间的 relation 里）、
+    不是 β 范式的项、不是 η 范式的项、变量作头的项原样留着）、从不抬高的记录（`ab`）用在抬高的调用里（`T` 带 `?K.5`）、
+    三个最大 index 不同的问题各问两遍、第二遍出自缓存（其中 `eq (sub A0 ?K.1)` 经 `s`、`ab` 两条边到 `eq B0`，问题的变量不在中间的 relation 里）、
     写在类型变量上的规则（带着规则自己的名字、也就是带着问题的类型变量问；在具体类型上问）、有界搜索找到的代价相同的路、
-    一个 relation 被从 `Tᵢ` 出发的走以两种身份、同样的代价取到时经第二次取的那条路也在"代价相同的路"里、
-    四个成员而只有最后一个答得出且要靠两头的走才答得出的一问（经两问被吸收的 `join` 那一段 12-05 随 `join` 删了）、
+    一个 relation 被从 `T` 出发的走以两种身份、同样的代价取到时经第二次取的那条路也在"代价相同的路"里、
     `entailment_of_reflexivity` 的同名各例（含自反定理用 `?y` 写的、relation 带着与引擎的引理同名同类型的变量的）、
-    标准形式带来的假设随记录交回。
+    标准形式带来的假设随记录交回、
+    两条不带条件的一条边的路（先存的一条在两个 entry 之间，带一个假设；后存的是带变量的 `m`）：后存的在前，先存的是代价相同的路，由假设分辨（12-10 加）。
+    测几个成员的一问 12-10 随收窄删了。
   - `Test_Isar`：一个顶替 extended cong 的 attribute 的 `cong_entailment`；locale 里声明的规则，声明之前与之后各两次解释
     （两端成了同一个 relation 的实例静默地不进表，解释不失败）；用户经 `Local_Theory.note` 写下不合格的规则时命令报错；
     从 `context fixes … begin … end` 导出时不再是高阶 pattern 的规则不在表里、仍然合格的留着；trace 开着跑一遍。通过。
@@ -1752,26 +1803,44 @@ end;
    它以后来消息时：它转述的作者的话要在它的会话的 transcript（`…/-home-qiyuan-Current-MLML/1b854805-5da6-4a43-bece-b6a919a69e27.jsonl`）里核对；
    接口上的改动照 2.3 的规矩办。
 4. **提交**要作者下令，每次各请一次。本文件与缓存模块的方案 12-07 提交了（2.5）。两个源文件、`ROOT.ML` 的两行与 `attrib.ML` 的一行都已提交并推送；删 `join` 的 `5bd4c37` 也是（12-05）。
-5. **12-07 07:29 的交接**（作者令准备 compact）。代码这边没有正在做的事，没有正在跑的东西；等的与欠的：
-   - 私有树：origin、本机、cslh19 都在 `6e76a6b`（12-09）。引擎文件最后一次改是对称定理，在 extended cong 的那个合并提交里（`6e76a6b`）；
-     本会话自己最后的提交是 `5bd4c37`（删 `join`）。别的提交都没有改引擎与缓存模块的文件，也没有改 `ROOT.ML` 与 `attrib.ML` 里本会话的那三行
-     （本会话 12-08 14:18 查到 `82982bd`，12-09 16:14 查了 `6e76a6b`）。它没有发现引擎的缺陷。在私有树里提交之前先 `git fetch`，两个方向都查。
+5. **12-10 的交接**。
+   **下一步**（本会话 12-10 05:35 报给作者，他 05:48 答「好，但建议 compact 后继续」）：
+   1. 把引擎收窄成"一次只问一个 relation"：12-10 06:37 在副本上做完、测过、评审过、照评审改过（本节开头的"状态"）；
+      06:25 已向作者点明这改的是他 11-29 09:03 那句话里"一组 T"的一半（2.5）。参数的先后他 11:59 交给本会话定，定为 `T` 在前（2.5、第 5 节）：
+      引擎、内部各函数、测试的调用处都改了（`order.patch`、`order_tests.patch`），12:03 整套通过，"`entailed` 里放回旧顺序"的 mutant 被抓到；
+      对这一改的一次很短的评审（`REVIEW3_order_2026-12-10.md`）没有找到问题：每处传参都对上了新顺序，注释与 trace 没有说错顺序，
+      测试的每处调用与测试自己的意图一致；extended cong 树里的两处调用（`engine_paths` 与它的一个测试）也已是新顺序。
+      它可选的一点（文件开头的说明里先说 `S` 后说 `T`）不改：那句话说的是概念，不是参数的先后，而文件已交出。
+      extended cong 的 p23 已提交并推送（`4214575`，没有碰本会话的四个文件）；12:04 本会话把 `round2/cong_entailment.ML` 放进本机的私有树
+      （sha256 以 `bf3da492d98eea80` 开头；只改了这一个文件；树里另有 extended cong 自己未提交的 `simplifier.ML`），告诉了它写法 `entailed ctxt A' B'`；
+      它改了 `engine_paths` 的两行，并加了用 `reads_as_rule` 的 `Simplifier.rule_kind`；它的 p24 在 cslh19 上对着这个引擎文件跑完（它 12-10 的消息；
+      它的测量，本会话没有核对）：两个测试 session 通过，共 1550 个检查（原 1527，加 `rule_kind` 的 23 个）；各组探针、回归、计数与 p23 没有一处不同。
+      作者 13:03 批准；它提交并推送为 `b5b3d8c`（本节开头的"状态"）。第 1 件做完了。
+   2. 长行的清理随第 1 件做完了（在同一个副本里）。
+   3. 再做 6.3 列的各项（造定理的测试缺的两种路、`includes` 与 bundle 的重放、`read_statement` 的计时）。
+   - 本文件 12-10 提交为 MLML 的 `669e8c59`；它已在 origin/main 上（别的会话推送时一起推了上去，本会话 12-10 12:54 查到）。
+     之后的改动（收窄、`reads_as_rule`、参数的先后、交接）在 `b5b3d8c` 之后再提交了一次【作者 13:03「计划也可以提交」，2.5】，不推送。
+   等的与欠的：
+   - 私有树：origin、本机、cslh19 都在 `b5b3d8c`（12-10 13:03）。引擎文件最后一次改是收窄与 `reads_as_rule`，在 extended cong 的合并提交 `b5b3d8c` 里；
+     之前一次是对称定理（`6e76a6b`）；本会话自己最后的提交是 `5bd4c37`（删 `join`）。别的提交都没有改引擎与缓存模块的文件，
+     也没有改 `ROOT.ML` 与 `attrib.ML` 里本会话的那三行（本会话 12-10 查了 `4214575`、`b5b3d8c`）。在私有树里提交之前先 `git fetch`，两个方向都查。
    - extended cong 照作者 12-06 的决定重写了（一个结点只用一条 cong rule）；作者 12-08 签收了它新设计的代价（它的计划 1.6）。
-     它的新设计稳定之后，本会话再定要不要把引擎收窄成一个成员、一个 `T`（6.1）。
+     它的方案 `EXTENDED_CONG_PLAN.md` 12-08 换成了自足的完整方案：与引擎有关的是 3.1（登记）、5.1（求解槽）、5.2（引擎）、5.3（缓存），代价清单在第 7 节。
    - concept 会 rebase 到 extended_cong 上；concept D 往 concept 的私有树里打的 Pure 改动（读命题与语句、`Element.ctxt`、项的检查、`Local_Theory` 的别名钩子等）
      引擎与缓存模块都不用（本会话 12-07 查过：它们只用 `Syntax.string_of_term`、`Syntax.string_of_typ` 打印），rebase 时这边不会冲突。
      在 cslh19 的私有树里放本会话的文件，要在一次 `build.lock` 之内做（否则会打乱它正在跑的构建串），而且要等它本机的构建串的驱动进程退出。
      它提醒：cslh19 上 12-03 04:30 起有 Chrome 在跑，跨轮比较绝对时间不可靠，要比同一轮内的比值。
-   - "欠的一处文字"做了（`5bd4c37`）：`reflexivity`、`transitivity` 的注释写明 `V` 是 β-η 范式（4.8 同改）。行为没有改：
-     给的 `V` 不是 β-η 范式在约定之外；extended cong 在造 relation 的 instance 的地方化成 β-η 范式（它的评审 `phase2_review_2.md` 第 3 节指出的）。
-   - 欠的小事：引擎里约 280 行超过 80 个字符（都不超过 100），没有改；6.3 列的各项。
+   - 给 `reflexivity`、`transitivity`、`symmetry` 的 `V` 不是 β-η 范式在约定之外；extended cong 在造 relation 的 instance 的地方化成 β-η 范式。
    - 本会话的理解、还没有被他否定的一件：他 02:31 对本会话说的「授权在 cslh19 上的 private tree 里进行任意构建与执行」仍然有效；
      `CLAUDE.md` 里 extended cong 加的那段常设授权（他 08:11 对它说的）只说它那个会话。10:30 把这个读法报给了他，他没有表态。
    - 工具（都不提交）：`cong_entailment_engine_tests/` 里的 `run_tests.sh`（共享树的小 session，平时用）、`run_tests_pure.sh`（私有树，对着 Pure 里的引擎）、
      `run_timing.sh`（安静时的计时）、`private_build.sh`（私有树里的构建，systemd scope、排 `build.lock`、避开 `TIMING`）；
      `cong_entailment_engine_tests/tools/` 里的 `make_mutants.py` 与 `run_mutants.sh`（28 个 mutant，结果摘要 `mutants_summary_2026-12-02.txt`；
      它们原在会话的临时目录里，路径要照新的位置改）、`owner_since.py`（从本会话的转录里按时刻列出作者的原话）；
-     `tools/remove_join_2026-12-03/`：删 `join` 的两个补丁，和那次在一次 `build.lock` 之内放文件、构建、测试的脚本 `verify_in_lock.sh`、`stage_pure.sh`（可照着再用）。
+     `tools/remove_join_2026-12-03/`：删 `join` 的两个补丁，和那次在一次 `build.lock` 之内放文件、构建、测试的脚本 `verify_in_lock.sh`、`stage_pure.sh`（可照着再用）；
+     `tools/symmetry_2026-12-09/`：对称定理那一改的副本、原文件、`engine.patch`、改之前的测试文件（`tests_orig/`）、六个 mutant（`mutants/`）。
+     测一份副本：`ENGINE=<副本的路径> run_tests.sh`。跑 mutant：`tools/run_mutants.sh <mutant 目录>`，目录里一个 `index` 列名字，
+     每个名字一个子目录，放改坏的 `cong_entailment.ML` 和写着要跑哪些 theory 的 `theories`。
 
 **第 4 节与两份报告的设计不同的地方**（报告是英文的；评审时对照用）：
 
