@@ -329,7 +329,10 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
   `value_equation` 只做代入与传递，不走 simplifier，不起搜索（那个 agent 读到底核过；实测十三个测试 theory 里填了 51 条、命中 62 次，没有一条数到步数）。
   旧设计里要记账，是因为那时填缓存的证明（`whole`、`commuting`）自己会运行 selector Simpset；这两种证明没有了。
   什么时候要把记账与名单加回来：填缓存的证明要走的步数该受调用处的上限管，或者它能起搜索（那就可能绕回来要同一个键）；加回来时连同测得出它的测试。
-  第 13 节"读一个字段要两步化简"那一问定下来时要对着这一条看：两种答法都不必让 `value_equation` 运行 selector Simpset。
+  按名字拿的等式右边再化简（下一条）是在 `named_equation` 里做的，不经 `value_equation`，所以不碰这一条。
+- **按名字拿的等式（attribute `concept_selector`，也就是 Sledgehammer 的 trigger 交出的名字）右边再由 selector Simpset 化简**，不另外假设什么，前提照留；
+  所以要化简几步才读到值的字段也是一条等式：`monoid.carrier (m.of ?G ?H) = ?H`，不是只到 `monoid.carrier (group.monoid (group.sub ?G ?H))`
+  【作者 2026-12-10 13:24:00 UTC「批准」；写法、理由与没有采用的做法在 A 区声明计划 3.5 第 2 种写法】。
 - **缓存也记"这个键没有值"**【concept A1 定，2026-12-02；concept E 量出来的，我在本机重量过】。
   本质：selector 读一个结构，读得出值时缓存存那条等式；读不出值时（如 `monoid.mult (group.monoid G)`，`G` 是变量）原来什么都不存，每次都把整条路重走一遍再发现没有值。现在把"没有"也存下。
   量到的（一次查找，本机，取 2000 次的平均）：有值的 14 到 19 微秒；没有值的原来 75 到 188 微秒，存下之后 5 到 12 微秒。视图上的这种项正是用户的 simp 最常碰到的范式。
@@ -622,7 +625,6 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
    第 3 处、这一处与"路上已有来源的不存"是同一个没有定的问题：一个节点有几条来源可用、条件不同时存哪一条。"存 selector Simpset 到得了的最强的那一条"定得下 `gw.p1`/`gw.p2`，定不下 `gw.p4`/`gw.p5`：一条不带条件、通到只是逐叶子相同的项，另一条带条件、通到参数自己，两条谁也不比谁强。节点的等式归 concept 0 定（第 7 节）。
 
 没有定、归本文件定的：
-- 读一个字段要两步化简时（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`），Sledgehammer 的 trigger 只交出第一步：让 trigger 交出合成后的等式，还是定义时存化简后的值（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 3 节第 5 项）。
 - 别的区向类型层要的两样查询（那两份设计 concept B2 管）。第一样有了：一个常量是不是某个 concept 的字段，`is_field`（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的），是不是视图由 `view_concept` 答。
   第二样还没有定：selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
   后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
@@ -679,8 +681,10 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 - family：成员接在提供最近节点的成员上；带参数时结构参数套上视图（`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`）；不定义常量、只核对的那种调用；
   `own_layer`、`covered_layer`；类型对不上时 6.2 的那一句，两种情形都逐字对上；给了与沿用的值不同的值时的那一句；`super` 取代所接的成员；
 - attribute `concept_selector` 的两种用法；缺字段、同一字段两个值、没有这个字段、类型不合的各一句。
+- 按名字拿的等式右边化到底：`m.of` 的 carrier 两步到 `H`，带前提的一条（`grp.res`）前提留着、右边化到底，trigger 交出的就是到值的那一条，`metis` 凭这一个名字证得出（`Instance_Test.thy`，`0229924`）。
 theory 合并时 family 的检查（节点与成员名字）后来试了：`Member_Table_Test.thy`（2026-12-10，`9fa8d15`）。
-这一段没有试的：Sledgehammer 的 trigger；带 qualifier 的视图下面再有 `super` 的子句。
+Sledgehammer 的 trigger 后来试了：交出的名字读得回它的等式（`edf6f72`），字段两步化简时交出到值的那一条（`0229924`），都在 `Instance_Test.thy`。
+这一段没有试的：带 qualifier 的视图下面再有 `super` 的子句。
 
 `others`、`名字: "t"`、节点的等式、`concept` 命令（同一个副本，构建通过，2026-12-02；`Instance_Test.thy`、`Family_Test.thy`、`Node_Test.thy`、`Command_Test.thy`、`Command_Errors_Test.thy`）试到的：
 - `others = t`：只给别处没给的叶子；最近的、叶子全都照 `t` 存的节点以 `t` 的那一部分为来源；每个叶子都写了时 `t` 不是来源；有一个叶子不同时也不是；

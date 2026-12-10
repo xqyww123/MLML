@@ -780,12 +780,16 @@ major 链上的名字不能在右边裸写：右边裸写的 `monoid` 仍只是�
 
 **凡是走 simproc 的等式都必须有对应的 fact trigger**【作者 2026-11-18「没错，任何走 simproc 的，都必须有 fact trigger 对应」】。这是一般的规矩：5.2 的 selector simproc 与它的 trigger（`concept_selector`）、节点的等式、实例的视图等于来源的等式都在内。
 
-**`concept_selector` 的三种写法**（都是按名字拿 selector simproc 合成的等式）：
+**`concept_selector` 的三种写法**（都是按名字拿 selector simproc 合成的等式，右边再由 selector Simpset 化简，见第 2 种）：
 1. 挂在 fact 上：`h[concept_selector f]`，意思是 `[[concept_selector "f t"]]`，`t` 是从 `h` 读出的结构项。
    `f` 的位置上可以写 major parent 的视图：`int.group[concept_selector group.monoid]` 给出 `group.monoid int.group = int.monoid`
    【concept A1 定，2026-12-02，照这种写法的意思读；此前这个位置上可以写截断，作者 2026-11-21 03:27「monoid.truncate 也是一个 selector」】。
 2. 把项直接写进去【已定，作者 2026-11-21 03:27「赞同新增"把项写进去"这种写法」】：`[[concept_selector "monoid.carrier (group.monoid (ring.add R))"]]`。
    它返回 selector Simpset 的 simproc 在这个项上给出的那条等式（连同它的 `concept _` 前提），写法与 `[[concept_fact "P"]]` 是同一种。结构项上没有现成的 concept fact 可挂时（`R` 是变量）用它。
+   - 等式的右边再由 selector Simpset 化简，不另外假设什么，前提照留；所以要化简几步才读到值的字段也是一条等式【作者 2026-12-10 13:24:00 UTC「批准」；类型层计划第 13 节原来的一问】。
+     例：`m.of G H` 整个取自 `group.sub G H`，`[[concept_selector "monoid.carrier (m.of G H)"]]` 给出 `monoid.carrier (m.of ?G ?H) = ?H`；只给 simproc 那一步时是 `… = monoid.carrier (group.monoid (group.sub ?G ?H))`。
+   - 理由：Sledgehammer 的 trigger 用这种名字交等式；只交那一步时，带参数的实例上第二步从来交不出（trigger 后几轮只把选择子直接套在新出现的实例上，配不出"选择子隔着视图套在实例上"的项；实测，2026-12-10）。
+     没有采用的：定义实例时存化简后的值（要改 C 区存值的地方，存下的只是那一刻的化简结果，带前提的"视图等于来源"那一步也接不上）；trigger 一步一步跟（每步一条 fact，各自过 MePo 的门槛、占名额，ATP 与 metis 还要自己接起来）。
    作者批这种写法时的例子是 `[[concept_selector "monoid.mult (monoid.truncate r)"]]`；截断没有了，例子换成上面这个。
 3. 把一个实例自己写进去，拿它与同类型的来源之间的等式【concept A1 定，2026-11-22 07:28 UTC，作者把它交给 concept A1 在讨论团队之后自定】：
    `[[concept_selector "sub.comm_monoid G H"]]` 给出 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`。
