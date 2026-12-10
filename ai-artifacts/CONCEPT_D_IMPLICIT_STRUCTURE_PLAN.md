@@ -27,7 +27,7 @@ notation 的来源以本文件为准；D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 
   本文件的设计里没有一处用到 concept extraction：读符号、读 concept 的 header（4.6）、打印（4.5）、自动插入视图的那一步（12.1）都只用写出来的标记、表与类型层的数据。
   这与作者 2026-12-01 对整个设计定的原则一致【14:53:52 UTC 在会话 concept B2「我们要尽量减少 concept extraction 的量，这个非常慢的！性能非常糟糕的！滥用的话最后就会像 locale 一样 don't scale!」，concept D 在它的转录里核过】。
   D 区旧文件里在项上拆假设的那几节（syntactic destruction；清单在第 8 节）已被本文件取代，不再是设计的一部分。
-- 共用一个 record 类型的 concept 对每个符号与短名不会悄悄不一致，不一致处用到时报歧义（第 6 节），所以带下标的写法在结构没有标记时按类型读也是准的。
+- 共用一个 record 类型的 concept 对每个符号与短名不会悄悄不一致，不一致处用到时报歧义（第 6 节），所以写了结构的写法在结构没有标记时按类型读也是准的。
 
 ## 2. 术语
 
@@ -36,7 +36,7 @@ notation 的来源以本文件为准；D 区文件 `CONCEPT_D_NOTATION_PLAN.md` 
 - **标记**：把一个结构声明为 implicit structure 的写法（第 3 节）。
 - **structure 子句**：语句头上以关键字 `structure` 开头的子句。
 - **注解**：写法 `t ⟦structure: C K⟧`，给项 `t` 套上标记 `C K`，只管 `t`（3.4）。
-- **带下标的写法**：`x *⇘K⇙ y`、`center⇘K⇙`（D 区文件里的 explicit form）。
+- **写了结构的写法**：`x *⇘K⇙ y`、`center⇘K⇙`（D 区文件里的 explicit form）。`x *⇩∅ y` 也带下标，但不是这种写法：它读成类型自带的那一条，不看任何结构（D 区文件 6.1"带下标的写法里的下标"）。
 - **拥有类型的 concept**、**refinement**：照 D 区文件 6.2 的用词，按拥有类型与否分（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 5 节）。
   refinement 不拥有类型，与它的 major parent 共用类型；不写 `(no_type_reuse)` 时就是不存新叶子的 concept：只加假设的；以代入了类型的 concept 作 major parent 而不加叶子的；视图的叶子全由 `where` 给出的。
 
@@ -307,7 +307,7 @@ term (structure "G" :: "'a group") "x * y"
 单独先检查标记会把它的类型提前定死（探针 4），所以不那样做。
 同一个结构项被放到几个符号旁边时，各份拷贝共用同一个推断参数（探针 14）。
 
-### 4.4 带下标的写法 `k⇘r⇙`
+### 4.4 写了结构的写法 `k⇘r⇙`
 
 【不看 fact：作者 2026-11-29；细则：自决，小组 `wf_181986a4-d2d`】
 1. `r` 写成 `C K`：按 `C` 读 `K`。
@@ -325,7 +325,7 @@ term (structure "G" :: "'a group") "x * y"
 
 ### 4.5 打印
 
-一个运算印成带下标的写法后读回去得到同一个项，就印成带下标的，不再要求结构有 concept fact。
+一个运算印成写了结构的写法后读回去得到同一个项，就这样印，不再要求结构有 concept fact。
 【作者 2026-11-29「批准打印不再要求有 concept fact」】
 `k⇘K⇙` 读不回去而 `k⇘C K⇙` 读得回去时印后者。不带下标的写法照旧只在读回去是它时才省。细则随 D 区文件 6.8 重写。
 
@@ -408,7 +408,7 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
 【作者 2026-11-30「好吧，保持」；他问过是否改成按类型、让这个类型的所有块都看得见】
 理由：按类型都看得见的话，一个 refinement 里新增的符号会悄悄改变别的块里已有写法的读法。
 例：按类型都看得见的话，`comm_monoid` 的块里把乘法也记作 `+`（新增 key，允许）之后，`context int.monoid` 里的 `(m::int) + n` 会从 Isabelle 的加法悄悄变成这个幺半群的乘法（D 区文件 6.6 的 R4）。
-带下标的写法 `k⇘r⇙` 没有"原来的意思"可被改变，所以它按类型读（6.3）。
+写了结构的写法 `k⇘r⇙` 没有"原来的意思"可被改变，所以它按类型读（6.3）。
 
 ### 6.3 建表与按类型读，用同一条先后
 
@@ -621,7 +621,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
 1. （已定，见 3.2：`assumes "C K" (structure)` 留着。）
 2. （已定，见 3.4：`t ⟦structure: C K⟧` 采纳。）
 3. （已定，见 4.1 末尾：带 `if` 的写法里照 Isabelle 读的次序，`if` 的标记在结论的标记之前。作者 2026-12-03。）
-4. （已定，见 4.4：带下标的写法读出歧义时不查 intro table。）
+4. （已定，见 4.4：写了结构的写法读出歧义时不查 intro table。）
 5. （已定，见 4.6：header 里整条是 `C K` 的假设都给 notation，不去找别的。）
 6. （已定，见 3.5 表下：`locale`、`experiment`、`class` 与 locale 表达式里管整条语句的标记报错，不为 locale 做支持。作者 2026-12-03。）
 7. （已定，见 3.3 末条：通道够不着的命令上写括号报错。作者 2026-12-03。）
@@ -753,7 +753,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   模型的藏法看的是已有的类型，所以 `units (g2m (id G))` 印成 `units (id G)`，只开那一步时读不回去（实测，`Hide_Check_Y.thy`）；这是模型偏离了规则，不是规则的问题。
 - D 区原型的 temporary placeholder check 在 coercion 打开时的已知缺口，此后在结构的位置上也会遇到；原型的测试要数出这种情形。
 
-带下标的写法与标记不受本节影响：`Units⇘G⇙`、`Units⇘monoid G⇙`、块里与标记下裸写的 `Units` 都经表与"两个 concept 之间的那串视图"读出，不靠插入。
+写了结构的写法与标记不受本节影响：`Units⇘G⇙`、`Units⇘monoid G⇙`、块里与标记下裸写的 `Units` 都经表与"两个 concept 之间的那串视图"读出，不靠插入。
 
 **D 区的那一步**【细则自决：设计小组四轮（出规格、对照实测评审、合并与独立核对、对"只对参数做一次推断"的安全性验证），文件在 `ai-artifacts/concept_D_step_design_team_2026-11-30/`；
 规格 `round6/SPEC_v4.md`，实现以它的第 3 节为准（它由 `round4/SPEC_v3.md` 加 `round6/DESIGN_v4.md` 第 3 部分、`round6/OPTIMIZE_v4.md` 第 1 部分合成，各处的出处在 `round6/CHANGES_v3_to_v4.md`）；
