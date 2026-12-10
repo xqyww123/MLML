@@ -56,7 +56,7 @@ Proved the concept fact
 ```
 
 ```
-Defined no new constant: comm_monoid has no fields beyond those of monoid, so the existing int.monoid is used.
+Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used.
 Proved the concept fact
   int.comm_monoid: comm_monoid int.monoid
 ```
