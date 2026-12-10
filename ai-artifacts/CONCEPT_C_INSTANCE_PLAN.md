@@ -1105,13 +1105,15 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     两个 theory 各自定义一个 `sub.comm_monoid`，被第三个 theory 一起导入时，Isabelle 自己不报错：两个常量的全名不同（`A.sub.comm_monoid` 与 `B.sub.comm_monoid`），写 `sub.comm_monoid` 悄悄取其中一个。
     同一个原因，"判断的先后"第 1 步（重复声明）对导入进来的同名成员也查不到：后一个 theory 再定义一次，新常量悄悄盖住旧的。
     做法：类型层在 family 的 theory 数据里再放一张表"成员的名字 ↦ 成员"，每个成员都登记，不论它提供不提供节点、有没有常量。
-    条目记着成员的全名（有常量的就是常量的全名）、写下的名字、它的 concept 的全名、定义所在的 theory、位置。两个条目是不是同一个成员，比全名。
-    条目另记着这个成员从别处取来的每个节点是怎样来的：路径只沿 major 链走的子句（连同它照写的文字）、`others = t`、`名字: "t"`，或所接的成员；"判断的先后"第 6、7 步据此选句子
-    【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；类型层的来源记录不带文字，文字放在这张表里】。
-    这张表类型层还没有做（排在搜索的移植第一步之后）；在那之前命令自己记一张同样的表，合并 theory 时不查。
+    键是写下的名字（family 的名字加 concept 的 base name），由类型层自己拼。
+    条目记着成员的 family、concept 的全名、它自己的常量或（不定义常量时）它所接的成员的常量、位置、定义所在的 theory。
+    两个条目是同一个成员：都有自己的常量且常量相同，或都不定义常量且定义在同一个 theory。
+    条目另记着这个成员的声明里路径只沿 major 链走的子句，连同照写的路径与项；"判断的先后"第 6 步据此选句子，经 `others = t`、`名字: "t"` 得来的节点走第 7 步，不用记
+    【concept A1 与 concept C 2026-12-02 约定，2026-12-09 定了接口；类型层的来源记录不带文字，文字放在这张表里】。
     第 1 步查这张表，所以看得见导入进来的成员，后一个 theory 再声明一次是报错【作者 2026-11-22 12:53 UTC：「2. 报"已经定义过"是报错对吗？若是，赞同报错」】；文案是 10.1 已批的"重复声明"那一句。
     合并时的规则与节点合成一句：每个 family 里，两个及以上 theory 都有的每个节点、每个成员名，在这几个 theory 里必须指同一个成员。
     名字的冲突与节点的冲突在同一条报错里列出（它们在同一份 theory 数据里；分在两份数据里的话 Isabelle 只会报先失败的那一份）。
+    名字的冲突按名字的字母序，排在节点的冲突之后【作者 2026-12-10 08:37:51 UTC「可以，按字母序写进计划」】。
     一处名字冲突若已经被某一处节点冲突完整地列出，并且那几个成员的类型都正是那个节点的类型，就不再单列：两个 theory 各自定义的 `nat.monoid` 仍只报 monoid 那一处。
     不带条件的 refinement 成员重复（两个 theory 各自在共用的 `int.monoid` 上写了 `concept_instance int: comm_monoid`）也算冲突
     【已定，作者 2026-11-22 09:19 UTC：「fact 本身可以放过，但 concept_instance int: comm_monoid 定义不能」】。
@@ -1607,12 +1609,12 @@ Cannot merge theories "A" and "B": they disagree on 2 parts of families and 2 na
   the monoid part of the family "nat" (common base: "nat.monoid")
     "A" uses "nat.monoid"⌂ defined in "Nat_A"
     "B" uses "nat.monoid"⌂ defined in "Nat_B"
-  "sub.comm_monoid"
-    "A" uses "sub.comm_monoid"⌂ defined in "A"
-    "B" uses "sub.comm_monoid"⌂ defined in "B"
   "sub.comm_group"
     "A" uses "sub.comm_group"⌂ defined in "A"
     "B" uses "sub.comm_group"⌂ defined in "B"
+  "sub.comm_monoid"
+    "A" uses "sub.comm_monoid"⌂ defined in "A"
+    "B" uses "sub.comm_monoid"⌂ defined in "B"
 You must define each common base, and each name only once, in a theory that both "A" and "B" import
 ```
 
