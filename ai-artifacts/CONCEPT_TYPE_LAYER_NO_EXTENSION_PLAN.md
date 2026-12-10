@@ -4,19 +4,19 @@
 依据：`CONCEPT_NO_EXTENSION_PLAN.md`（下面叫"设计"，引它时写节号）。
 代码的行号：`concept_type.ML` 的（`T:n`）在 `contrib/concept` 的 `05cb50c` 与 `96e1a22` 两个提交上相同；`concept_reasoner.ML` 的指 `96e1a22`。
 本文件接替 `CONCEPT_OWN_TYPE_PLAN.md`（下面叫"旧计划"）。旧计划冻结，不再改；它的哪一节还有效、哪一节由本文件接替、哪一节作废，见第 12 节。
-状态：方案评审 `wf_5f4d839d-62a`（2026-12-02）的裁定是"照所列各处改完即通过"，裁定里没有要作者定的；所列各处已改，改过的各节复看过一遍，复看查出的也已改。另有一件等作者，见第 13 节末。
+状态：方案评审 `wf_5f4d839d-62a`（2026-12-02）的裁定是"照所列各处改完即通过"，裁定里没有要作者定的；所列各处已改，改过的各节复看过一遍，复看查出的也已改。
 代码：第 15 节的第 1、2 步写出来并构建通过（工作副本 `ai-artifacts/concept_A_prototype/noext_work/`，第 14 节）；
 读取结构的代码、带匿名叶子的 `C.equality`、selector Simpset 的机制与缓存、带名字的叶子上的 simproc、第 8 节第 4 项的规则也写出来并构建通过；
 实例（6.1、6.2）、来源的表与"视图等于来源"的等式（6.3、6.4 的前六条）、`add_implication`、family、attribute `concept_selector` 与 Sledgehammer 的 trigger 也写出来并构建通过。
 `concept_package.ML` 已接到新类型层上并构建通过（`concept` 命令能声明带谓词的 concept；A 区声明计划）；`concept_reasoner.ML` 与它后面的各文件还没有接。
 `others = t` 与从它认出的来源、`名字: "t"` 的来源与入口、读 `rewrites` 时假设蕴含的入口（6.3、6.4）也写出来并构建通过。
 2026-12-09 照 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 8 节改了本文件（第 0 节的用词、2.1 造类型的条件、2.2、第 3 节合成名、第 5 节路径怎样走、6.2 至 6.4 的写法、第 7 节 `N_p` 与例子、第 10 节取哪一句、第 12、13 节的文案与用词、第 14 节的注）；代码还没有照它改，作者还没有下令实现。
-节点的等式（第 7 节）与 6.5 的各层来源也写出来并构建通过；6.5 试过一层的情形与路径穿过映射了叶子的视图的情形（第 14 节）。
+节点的等式（第 7 节）与 6.5 的各层来源也写出来并构建通过；6.5 试过一层、两层、三层的派生，与路径穿过映射了叶子的视图的情形（第 14 节）。
 代码评审 `wf_1eaf8c59-d15`（2026-12-02）的裁定是没有通过验收：成立的意见 11 条（裁定在 `ai-artifacts/concept_noext_code_review_2026-12-02_ruling.md`，不提交）。
 作者 2026-12-02 12:18:04 UTC 同意照所报的改法改（「1. 同意」）；缓存里的步数记账那一条他交给 concept A1 定，条件是说服一个 Opus agent（12:17:57 UTC，第 8 节）。
 十一条都在工作副本里改了，每条配了测试。复看 `wf_e1484876-ab2`（2026-12-02 13:56 UTC 裁定，`ai-artifacts/concept_noext_code_review2_2026-12-02_ruling.md`，不提交）：
 十一条里九条了结；1.7 了结而留下两处小的（没人读的 `surjective`、手写了两遍的平衡 tuple 拆分），已改；1.4 在送去复看的那一版里没有了结（派生来源按叶子证会失败，6.5），之后已改成由推理得出。
-复看新提的六条里五条归 concept A1，都已改完并测过（`noext52.log`，十三个 theory）；一条要作者定：派生来源怎样证、因而带什么条件（第 13 节末）。
+复看新提的六条里五条归 concept A1，都已改完并测过（`noext52.log`，十三个 theory）；一条是派生来源怎样证、因而带什么条件，作者交给研究小组定，已定（6.5）。
 裁定点名的变异跑过：三处各自被新加的测试抓住（`mut_i.log`、`mut_ii.log`、`mut_iii.log`）；它要的"值里带 β 可约式"的实验跑过，实例照常定义（读入时就 β 约掉了），那一条不成立。
 
 ## 0. 用词
@@ -295,7 +295,8 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 - 耗时（50 个实例，各量十二遍取中位数；对照是推理得出的那种做法）：三层 hom 塔的实例（每个 4 条派生来源）在默认的并行证明下声明占 384 ms，对照 455 ms；`parallel_proofs=0` 下 643 ms，对照 583 ms。
   `ee.of`（1 条派生来源）两种做法相差在噪声之内。拼装放在主线程里时并行证明下比对照慢一成到两成半，所以放进了后台的目标。
 - 6.5 的证法由研究小组比较了上面三种做法后定下（四份研究、两份反驳、一份裁定）。试过的（第 14 节）：一层的情形，`ee` 的各种（`K` 是实例、`K` 是参数、另有子句给了同一个叶子、一个叶子给了三次），
-  hom 塔上另有子句给了同一个叶子的情形，两层派生的两种（三层的 hom 塔；先穿过带 qualifier 的视图、再只穿过 major 链视图的一串），节点的等式的三种 header 形状。三层以上的派生没有试。
+  hom 塔上另有子句给了同一个叶子的情形，两层派生的两种（三层的 hom 塔；先穿过带 qualifier 的视图、再只穿过 major 链视图的一串），
+  三层派生（四层的塔，`K` 是参数与是全局实例各一），节点的等式的三种 header 形状。
 
 ## 7. header 的 `where` 与节点的等式
 
@@ -601,7 +602,7 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 ## 13. 没有核实的，没有定的
 
 没有核实的：
-1. 6.5 的各层来源：三层以上的派生没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
+1. 6.5 的各层来源：带条件的 `K` 的那一种设计的第六轮评审没有走过。
 2. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
 3. 第 11 节的行数是清点时的估计。
 4. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
@@ -735,6 +736,16 @@ Sledgehammer 的 trigger 后来试了：交出的名字读得回它的等式（`
   header 只认第一个视图的读法（`oh.of` 被拒绝）；同一个节点的两条派生来源都留下（`int.eo3` 的路径断言失败）。
 - 另跑过、没有留作测试的两个实验：值写成 beta redex 且写在给整个节点的子句之前（`ord.le = "(λf. f) (≤)"` 在 `ord = int.order` 之前）照样定义、`ordered_group.ord int.og9 = int.order` 证得出；
   `int.ee7`（第 13 节"还没有补的"第 1 处）。
+
+三层派生（`Node_Test`，2026-12-10；`parallel_proofs=0` 下九个测试会话都通过）：
+- 四层的塔：`o3_hom` 在 `og_hom` 上，`QA: og3 where ordered_group = OA`（`og3` 的 major parent 是 `ordered_group`）；
+  实例 `o3h.of G H` 写 `QA = G`、`QB = H`，另把底层的 `MA.mult` 再写一遍；全局实例 `int.o3h` 写 `QA = int.og3`、`QB = int.og3`；
+- 两个实例的来源都是八条，路径是 `[QA]`、`[QB]`，以及往下三层各两条（`[og_hom, OA]` 起，到 `[og_hom, group_hom, monoid_hom, MA]`、`[…, MB]`）；
+  `o3h.of` 上每一层的等式都带一个前提 `concept G`（或 `concept H`），simp 证得出，最底层的是
+  `concept G ⟹ monoid_hom.MA (group_hom.monoid_hom (og_hom.group_hom (o3_hom.og_hom (o3h.of G H)))) = group.monoid (ordered_group.group (og3.ordered_group G))`；
+  `int.o3h` 上最底层的等式不带前提。
+- 变异检查：不从"由派生来源再派生出的来源"上再派生（即只派生两层）的变异体，被这一段在最底层那条 simp 上抓到；
+  同一个变异体配上原来的 `Node_Test` 时，`Concept_Declaration_Test` 整个通过，原有的测试抓不到它。
 
 类型层自己面向用户的检查的报错（`Type_Layer_Errors_Test.thy`，与 `type_layer_errors.expected` 逐行对拍；构建通过，2026-12-02）试到的十六句：
 - `where` 的路径：没有这个字段的五种（视图下面、`super` 下面、叶子下面、没有 major parent 的 concept 的 `super`、节点有 major parent 时第二行带 `"super" stands for its … part` 的半句）；一个字段给了两次（整体与局部）；
