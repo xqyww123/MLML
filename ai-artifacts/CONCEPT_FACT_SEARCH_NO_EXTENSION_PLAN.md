@@ -438,7 +438,9 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
      归 concept A1，在那份计划第 13 节第 2 步做，量到的开销不论大小都报作者。
      discharge at the match 偏离"每个 concept 前提都作为目标提出"，作者 2026-12-05 11:30:19 UTC 在会话 concept A1 里批了（那份计划第 14 节第 1 项）：
      「所以我要批的是这个大方向本身是吗？若是，我批准」，concept A1 答是。落地之后并入第 4 节。
-   - 事后证出的"每个 `C` 都是 `D`"记成一条用户登记的 entailment，放在另一份 theory 数据里，只在匹配时"`N` 是否 entails `C`"那一处读；距离的函数归 concept A1。
+   - 事后证出的"每个 `C` 都是 `D`"记成一条用户登记的 entailment，放在另一份 theory 数据里；距离的函数归 concept A1。
+     哪些地方读它，以 B 区入口计划 3.5"各有各的读者"一条为准。搜索里读的有三处：匹配与 `concept_distance`；"前提的距离保持"；匹配时的 discharge。
+     后两处经 `steps_in_search` 读，那时这个函数换一个给行的函数（今天给行的是 `ancestor_names`）。
      最终定下之后并入第 2、3、5 节。
 2. **调用的缓存**（`WITH_CONCEPT_CACHE_PLAN.md`；已提交 `contrib/concept` `6d8054d`）：它去掉了一次调用里证出的事实的表（它的 4.12），4.3 里查那张表的两次查找随之没有了，
    4.6、4.8 与第 9 节里说到从表里取用的目标的句子也一样（这些句子还没有改写，并入时一起改）。
@@ -506,7 +508,10 @@ major parent 成了普通的视图，所以"`G` 自己就是幺半群"这回事�
   - `presupposed: theory -> term -> (string * term) list`：一个结构项照它的头预设的（concept，结构）各对，沿视图一层一层往下（5.1），只是直接的那一部分；
   - `given_along_parent_edges: (string -> string list) -> theory -> string * term -> term -> string list`：concept fact `C t` 沿 parent 边在项 `u`（`t` 外面套着视图）上给得出的各个 concept；不是这样的 `u` 时是空表。
     第一个参数给"一个 concept 在同一个结构上给得出哪些 concept"：声明时定下来的地方（标记、xOF）传只读定义给出的 entailment 的那一个；搜索里 5.2 与 5.3 两处用同一个取法，它在这里只起一次名字（`given_in_search`），不各写一遍【搜索的代码评审 2026-12-02 的裁定 G】。
-    今天它读的也是定义给出的 entailment。用户登记的 entailment 进来之后（第 7 节第 1 项）它读不读，随那一项定：那里现在写的是只在匹配"`N` 是否 entails `C`"处读，照那样的话 `given_in_search` 不变。函数本身不管 entailment 存在哪里。
+    今天它读的也是定义给出的 entailment。用户登记的 entailment 进来之后（第 7 节第 1 项），`given_in_search` 与它所用的 `steps_in_search` 要读它：
+    B 区入口计划 3.5"各有各的读者"把"前提的距离保持"与匹配时的 discharge 列在读的一边。函数本身不管 entailment 存在哪里。
+    `fill_concept_premise`（xOF 与 `of_concept` 填前提）也调 `steps_in_search`，同样读：xOF 与 `of_concept` 随用户登记的 entailment 走
+    【作者 2026-12-10 15:15:24 UTC 在会话 concept B2 里：「随着走」，concept A1 在转录里核过】，所以这个函数不拆。
     5.2 的那一处在 concept B1 的 `match_rule` 里，已经调它（`contrib/concept` `concept_reasoner.ML` 的 `match_rule`）。
     沿 parent 边的那一步现在只经 `steps_in_search` 与 `given_in_search` 导出；`steps_along_parent_edges` 2026-12-06 起不再导出（命令的代码评审 R4-1），
     "一个 concept 在同一个结构上给得出哪些 concept"由 `Concept_Package.ancestor_names` 给，不取 entailment 的定理。

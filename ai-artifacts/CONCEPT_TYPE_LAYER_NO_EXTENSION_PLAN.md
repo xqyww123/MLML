@@ -307,14 +307,20 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
   例：`group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`。
   右边的隐藏字段不是字面上的 `True` 时（右边是 `\<S>` 套着视图，或带条件的实例）没有这条等式，只按叶子接。
 - 它由 selector simproc 现场合成（与实例上"整个视图由一个项给出"同一种做法），有对应的 fact trigger【旧计划 0.1 第 67、75 项；作者 2026-11-18「任何走 simproc 的，都必须有 fact trigger 对应」】。
-  今天的 `whole`（T:2297-2330）只管头是实例的项；现在要添头是视图常量的一种。能不能这样合成没有试过（第 13 节）。
-  视图的条目记下它 header 的 `where` 里落在整节点上的各条（节点在视图下面的路径与右边的项 `r`），节点的等式由它合成；今天视图的条目只记逐叶子的 slot（T:146-148）。
+  写了，测试过（`Node_Test`：用户的 simp、selector Simpset、attribute `concept_selector` 三处都给出它）。
+  视图的条目记下它 header 的 `where` 里落在整节点上的各条（`nodes`：节点在视图下面的路径与右边的项 `r`），节点的等式由它合成。
+- **节点的等式在 `concept` 命令视图处的自动导入之前已经生效**：类型层的 `declare` 把它记在视图的条目里，selector simproc 直接从 theory 数据里读；
+  E 区的导入是包在 `define` 的末尾调 `Declared` 时才跑的。
+  测试：`Provided_Nodes_Test`。`nqc` 的一条规则说的是它 major parent 那个部分整体（`tag_nq (nqc.nqm \<S>)`），`nqd` 的 header 用 `v: "int nqc" where nqm = znq` 把这个部分给出；
+  视图 `v` 处做出的副本里是 `znq`，没有 `nqc.nqm`。去掉节点的等式的变异被这一条抓到（副本照样做出，里面还是 `nqc.nqm`）。
 - header 的 `where` 给一个叶子的值，是结构自己某个叶子的读法时，这个 slot 就是那个叶子，不论读法经过的是持有这个叶子的哪一个视图（`leaf_reads` 列出一个叶子的每一种读法）。
   三层的塔里 `OA: ordered_group where group = GA` 给 `OA.carrier` 的值是 `monoid.carrier (group.monoid (GA …))`，这是叶子 `MA.carrier` 经 `GA` 的读法，不是经第一个持有它的视图 `MA` 的读法。
   只认第一个视图的读法时，这个 slot 被当成"header 已经给了值"，实例写 `OA = G` 被拒绝（实测；`Corner_Test` 里 `ord3` 由 `order.le ord2` 给出的那一条因此一步读到 `order.le (og3.ord X)`）。
   一个视图在两个位置上持有同一个叶子时（`v: pair where a = x, b = x`），两个位置上的读法都算（代码评审查出第一版只列第一个位置，`u: pair where a = "pair.b v"` 之后实例写 `u = G` 被拒绝；`Corner_Test` 的 `dd2`）；
   有名字的叶子经持有它的视图的读法也算（`og6` 的 `o2: order where carrier = "order.carrier o1"`）。
-- 一个叶子被两条嵌套的 `where` 映射两次时类型层是否拒绝，没有核（第 13 节）。
+- 一个叶子被两条 `where` 给两次时被拒绝，两种都有测试（`Type_Layer_Errors_Test`，逐字比对 `type_layer_errors.expected`）：
+  同一个 `where` 里一条给整个节点、一条给它下面的叶子（`v: po where w = o1, w.le = …`），报 `The component "v.w.le" is specified twice: by "v.w" and by "v.w.le"`；
+  叶子已由 parent 自己的 header 给出（`fixed`），直接给或经节点给，报 `The component "v.w.carrier" is already specified by "fixed" itself as "UNIV"; it cannot be specified again`。
 
 ## 8. selector Simpset
 
@@ -577,7 +583,7 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 
 **3.11 的文案**【作者 2026-12-02 06:56:52 UTC 对 concept A1：「> 用户可见的文字 ／ 全部交给你自决」。
 下面各条里，"去掉的"各句随所说的东西没有了（6.1、第 11 节），"例子要换的"各句措辞不变、只是例子里的名字与印出的类型变了，都不用再批。
-改了措辞、或把一句批过的话用到新情形上的有两处，都在 A 区声明计划 10.1（parent 类型那一句；块里常量重名那一句）：他那句话管不管这一种，2026-12-02 已问他，等他一句话】：
+改了措辞、或把一句批过的话用到新情形上的有两处，都在 A 区声明计划 10.1（parent 类型那一句；块里常量重名那一句）：作者 2026-12-03 08:33:57 UTC 都批了（"> 两句还没批、但代码已经在印的 ／ 都批准"）】：
 - 不受影响的各条照旧计划 3.11 的原文，本文件不重抄。
 - 去掉的（说的东西没有了）：`Illegal concept name "ring_scheme": names ending with "_scheme" are reserved for the scheme types of concepts`；
   `Illegal concept name "foo": its scheme type needs the name "foo_scheme", but a type of that name already exists`；
@@ -595,13 +601,10 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 ## 13. 没有核实的，没有定的
 
 没有核实的：
-1. 节点的等式（第 7 节）：它是否在 `concept` 命令里视图处的自动导入之前就在 selector Simpset 里（自动导入的代码还没有接上）；嵌套的 `where` 把一个叶子映射两次时是否被拒绝。
-   前一问的一个旁证，concept A1 自己没有测：concept B1 2026-12-02 把它的 `concept_reasoner.ML`（草稿，没有经过代码评审）接在工作副本 18:45 的两个文件上，
-   在小 theory 上看到 `ring`、`module`、`module_hom` 与 hom 塔的激活列表的大小与清点报告相同（3、6、10；2、5、8、11），即造列表时节点的等式已经生效。
-2. 6.5 的各层来源：三层以上的派生没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
-3. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
-4. 第 11 节的行数是清点时的估计。
-5. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
+1. 6.5 的各层来源：三层以上的派生没有试；带条件的 `K` 的那一种设计的第六轮评审没有走过。
+2. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
+3. 第 11 节的行数是清点时的估计。
+4. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
    "叶子"指把作为部分的 concept 都摊平之后的普通字段。只有普通字段的 concept，类型层自己（`Concept_Type.declare`）：60 个叶子 0.47 秒，120 个 1.41 秒，240 个 9.54 秒，480 个 52.93 秒，介于叶子数的平方与立方之间。
    约五分之四在造叶子的类型（`add_type`：在平衡的元组上做 typedef，并给每个叶子一个 accessor），五分之一在视图的定义；包与 reasoner 的 hook 加起来不到 3 秒。
    240 个叶子那一次的 profile 里前 80 个函数没有 concept 自己的代码，时间在 `Term.subst_bound`、`Term.abstract_over` 这类把大的 abstraction 拆开再装回的操作上。
@@ -648,9 +651,6 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 
 没有定、不归本文件定的：
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
-
-要作者定的，一件：
-- 见第 12 节"3.11 的文案"开头：改他批过的句子的措辞、或把它用到新的情形上（A 区声明计划 10.1 的两处），算不算在他交给 concept A1 定的文案之内。
 
 ## 14. 探针与测试
 

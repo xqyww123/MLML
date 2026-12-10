@@ -976,7 +976,7 @@ The parent type "'a list" of concept "foo" must be a concept type, such as "'a g
 
 （major parent 处写的不是 concept 的类型名时报，用户自己的 `type_synonym` 在内；3.7 第 3 条。
 作者批的原句是 `The parent type "('a, 'm) group_scheme" of concept ordered_group must be a concept type without "_scheme", such as "'a group"`，它还管"写成 `C_scheme`"的情形；
-`C_scheme` 没有了，句子里说 `_scheme` 的半句去掉，concept 的名字照公共文件第 10 节加上双引号【concept A1 拟，2026-12-02；照设计 5.10 待作者批，批之前不算已定】。）
+`C_scheme` 没有了，句子里说 `_scheme` 的半句去掉，concept 的名字照公共文件第 10 节加上双引号【concept A1 拟，2026-12-02；已批，作者 2026-12-03 08:33:57 UTC 对 concept A1："> 两句还没批、但代码已经在印的 ／ 都批准"】。）
 
 ```
 The name "ambient" is reserved and cannot be used as the name of an assumption
