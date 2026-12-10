@@ -238,6 +238,13 @@
   - 出处：会话 concept B2 的转录；作者 2026-12-08 11:37:13 让写进本文件（「可以写入这一项目的 AGENT README.md」）。
 - 包内的证明不直接用系统的 simplifier：用固定规则的 rewrite（加 `rule`），或手动换掉规则集。
   作者「在书写 Isabelle/ML 的库的时候，直接使用系统库的 simlifier 是危险的！…」（`CONCEPT_OWN_TYPE_PLAN.md` 0.1 第 20 条 :284；公共文件 :277）。
+- 把项印成文字、之后要被读回的，一律用 Performant_Isabelle_ML 的 `Roundtrip_Syntax`，不用 `Syntax.string_of_term`、`Syntax.pretty_term` 这类系统打印器。
+  - 指的是：交给 Sledgehammer 的名字、生成的证明文字、存起来再解析的字符串。
+  - 原因：系统印出的文字可能读成另一个项，比如略去的类型、关掉 `show_question_marks` 后不带问号的 schematic 变量、被隐藏的常量。`Roundtrip_Syntax` 只交出它读回过、确实是同一个项的文字，没有就交回 `NONE`。
+  - 包里经类型层的 `Concept_Type.text_of`（印）与 `Concept_Type.read_text`（读）：都在 schematic mode 下，上下文绑定的变量改开下标，读时先用 `Roundtrip_Syntax` 的读法。`[[concept_fact "P"]]` 与 `[[concept_selector "t"]]` 都这样做（`contrib/concept` `edf6f72`）。
+  - 只给人看的报错不在此列。让用户照着写的提示要不要保证读回，由该区自己定（2026-12-10 的审查里，C 区的两处定为不改）。
+  - 起因：concept A1 的 Sledgehammer trigger 曾用系统打印器给 selector 等式起名，作者 2026-12-10 11:03:36「严重批评！类似的疏漏请派 an Opus agent 全面地查一下」；
+    11:57:33 让写进本文件：「此事项仅是特定于 the concept work 的，应该写到项目的 AGENT_README.md 里」。
 - 凡是走 simproc 的等式都必须有对应的 fact trigger：作者 2026-11-18 16:20「没错，任何走 simproc 的，都必须有 fact trigger 对应」。
   出处：`CONCEPT_A_DECLARATION_PLAN.md` :627；`CONCEPT_B_FACT_PLAN.md` :1890。日期另有一说，见第 9 节。
 - 一般情况下，建议优先考虑后向：一样东西若能等目标来时由搜索去用（后向），通常比在 fact 出现时就向前做出来、存下（前向：concept extraction、激活、向前用的规则）好。

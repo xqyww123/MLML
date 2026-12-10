@@ -205,6 +205,11 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
   所以来源那个节点下面的叶子照今天逐个取：实例在那里的每个叶子的值是"这个叶子的 accessor 作用在来源（外面套着到那个叶子所在节点的视图）上"。不把来源整个存作第一个分量：那样实例的隐藏字段就成了来源的。
 - family 的规则按节点说，内容不变【设计 2.7；作者 2026-11-30 09:31:53 UTC】：不得插入祖先；common base 必须有自己的常量；theory 合并时的检查；一条命令只定义一个常量。
   `own_layer`、`covered_layer`、`covering` 里的"层"读作"major 链上的节点"。
+- family 的成员名字的表【concept C 2026-12-02 要的，C 区计划 5.6"不占任何节点的成员也要查"；已提交，`contrib/concept` `9fa8d15`】：每个成员按名字 `a.D` 一项（`D` 取 base name），不占节点的成员也进。
+  每项记 family、concept、常量（有自己的常量 `c` 时是 `Own c`；不定义常量、接着常量为 `c` 的成员时是 `Continued c`）、位置，以及声明里只沿 major 链走的子句（路径与用户写的原文），供 C 区的命令选句子。
+  由 C 区的命令登记，`define` 是真是假都登记。
+  theory 合并时一个名字只能指一个成员：两项是同一个成员，当且仅当常量相同，或都不定义常量、在同一个 theory 里声明。
+  指不同成员的名字与节点上的冲突合成一条报错，文案在 C 区计划 10.1；一个名字的各个持有者已由某个节点的冲突在它们的类型那一层全部列出时，这个名字不再另列；各名字照字母序。
 
 ### 6.3 实例的记录里的来源
 
@@ -356,7 +361,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
   类型层交给包的是以 `concept ?x`、`concept ?y` 为前两个前提的那一条，包换成 `C ?x`、`C ?y`（今天 `concept_package.ML:490` 的做法）。
   证明里用"major parent 的部分整个作一个前提"的形式作中间步骤，它不交给用户。
 - **coercion**：major parent 的视图由类型层在 `declare` 里登记成 Isabelle 的 coercion（`Subtyping.add_coercion`）；`Concept.thy` 不打开 `coercion_enabled`【设计 5.4；作者 2026-11-30 08:16:12 UTC】。
-  要不要在会话 coercion 修好 Isabelle 的 coercion 机制之前就登记，没有定，归 concept D 向作者提（设计第 7 节末）。代码里这一步做成 `declare` 里可以单独关掉的一行。
+  第一版就登记，不等会话 coercion 修好 Isabelle 的 coercion 机制【作者 2026-12-02 12:31:46 UTC 在 concept D 的会话里「第一版就登记」；`contrib/coercion/ai-artifacts/COERCION_PLAN.md` 第 1 节第 7 条】。代码里这一步做成 `declare` 里可以单独关掉的一行。
 - **读取与打印**：读取时沿 major 链插入视图、打印时隐藏视图，是 D 区的事；类型层只给第 5 节的查询。类型照本名打印，今天的类型打印规则（`Printed`、`register_printed`、按模式找最合适的名字）整个去掉。
 - **header 的读取上下文**（`header_context`）：`\<S>` 的类型是 concept 自己的类型；继承来的字段名代表经 major 链视图读出来的项（`monoid.carrier (group.monoid \<S>)`）。
 - **代码生成**照旧只做两步，不做 `equal`，不做 quickcheck 的生成器；带参数的实例没有 code equation【旧计划 0.1 第 13、36 项】。constructor 是 code datatype 的构造子；每个类型上 `concept` 的定义是它的 code equation。
@@ -413,6 +418,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
     成员的那个参数是 concept 的类型时，是实例的参数套上到那个类型的视图，否则是参数自己。例：`sub.monoid` 的参数是幺半群，实例的参数 `G` 是群，交过去的是 `group.monoid G`。
     成员的参数个数与实例的不同时原样交回（类型对不上，由 `define_instance` 报错）。`define_instance` 自己也调它。
     命令做类型推断要的不带类型的项是"`covered_layer` 给的成员常量作用在 `passed_to` 给的各项上"，所以没有另添"连成员一起挑出来"的函数。
+- family 的成员名字的表（6.2）：类型 `member`（`head` 是 `Own` 或 `Continued`）、`member_name`、`add_member`、`get_member`、`members`。写了，测试过（`Member_Table_Test`），已提交，`9fa8d15`。
 - 定理"存的时候去掉 theory、用的时候再取"的抽象类型 `stored`（`store`、`stored_in`）：`concept_package.ML` 的三张表用它，与类型层自己的记录同一种存法。
 - selector Simpset 的 solver 是 `HOL_basic_ss` 的那两个，不是加载这个文件的 theory 的：后者里有线性算术，会把条件与事实顺手证掉
   （concept C 2026-12-02 实测：`concept_instance zint: monoid …` 的结合律与两条单位律在阶段一被算术证没了）。mksimps、subgoaler、同余规则照旧。
@@ -620,14 +626,8 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 - 别的区向类型层要的两样查询（那两份设计 concept B2 管）。第一样有了：一个常量是不是某个 concept 的字段，`is_field`（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的），是不是视图由 `view_concept` 答。
   第二样还没有定：selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
   后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
-- family 的成员名字的表（concept C 2026-12-02 要的，C 区计划 5.6"不占任何节点的成员也要查"）：每个成员一项，不占节点的成员（带条件的 refinement 成员有常量、不带条件的只有一条 fact）也进；
-  两种调用（`define` 是真是假）都登记；读它的两样：一个名字 `a.d` 是不是已经被占（要看得见导入来的成员）、一个 family 的各成员的名字；theory 合并时查一个名字只指一个成员。
-  concept A1 的意见（已告诉 concept C，写之前再读它的 5.6、把记录的形状先给它看）：每项记 family、concept、常量（如果有）、位置，以及这个成员从别处取来的每个节点是怎么来的
-  （一条只沿 major 链走的子句连同用户写的原文、`others = t`、`名字: "t"`、所接的成员），供它的第 6、7 步选句子；这些不放进 `source`（simproc 与证明读它，不该带文案），也不留在命令自己的表里（两张按同样的键的表要互相对得上）。
-  没有写；排在搜索移植的第一步之后。
 
 没有定、不归本文件定的：
-- major parent 的视图要不要在会话 coercion 修好之前就登记成 coercion：归 concept D 向作者提。
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
 
 要作者定的，一件：
@@ -679,7 +679,8 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 - family：成员接在提供最近节点的成员上；带参数时结构参数套上视图（`sub.group G H` 的来源是 `sub.monoid (group.monoid G) H`）；不定义常量、只核对的那种调用；
   `own_layer`、`covered_layer`；类型对不上时 6.2 的那一句，两种情形都逐字对上；给了与沿用的值不同的值时的那一句；`super` 取代所接的成员；
 - attribute `concept_selector` 的两种用法；缺字段、同一字段两个值、没有这个字段、类型不合的各一句。
-这一段没有试的：theory 合并时 family 的检查（`Families` 的合并函数照今天原样搬来）；Sledgehammer 的 trigger；带 qualifier 的视图下面再有 `super` 的子句。
+theory 合并时 family 的检查（节点与成员名字）后来试了：`Member_Table_Test.thy`（2026-12-10，`9fa8d15`）。
+这一段没有试的：Sledgehammer 的 trigger；带 qualifier 的视图下面再有 `super` 的子句。
 
 `others`、`名字: "t"`、节点的等式、`concept` 命令（同一个副本，构建通过，2026-12-02；`Instance_Test.thy`、`Family_Test.thy`、`Node_Test.thy`、`Command_Test.thy`、`Command_Errors_Test.thy`）试到的：
 - `others = t`：只给别处没给的叶子；最近的、叶子全都照 `t` 存的节点以 `t` 的那一部分为来源；每个叶子都写了时 `t` 不是来源；有一个叶子不同时也不是；

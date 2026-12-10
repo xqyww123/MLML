@@ -794,6 +794,10 @@ major 链上的名字不能在右边裸写：右边裸写的 `monoid` 仍只是�
    - 不限于 family：靠只沿 major 链走的子句取来源的实例同样；来源的类型更靠后代时，右边是套上视图的来源。
    - 类型比来源的节点更靠后代的成员，等式在它的视图上（`group.monoid (fx.group G H) = …`）；把成员自己单独写进去没有等式，报下面那一句。
    - 没有采用的：instance 命令为这条等式另绑一个 fact 名（C 区 5.2 规定命令不另绑名字）；不给名字（用户每次要用 `C.equality` 自己证，Sledgehammer 拿不到）。
+- **trigger 交给 Sledgehammer 的名字一律用第 2 种写法**（把项写进去），不用挂在 fact 上的第 1 种【作者 2026-12-10 11:03:36 UTC「赞同甲」；取代他 2026-11-17 03:14:06 UTC 批的 `int.group[concept_selector monoid.mult]` 这种名字】。
+  - 理由：第 2 种对每个候选项都写得出；第 1 种要先找到一条有名字、结论正好是这个结构项的 concept fact，经视图的项还要拼 parent 规则链，证明里固定的变量的假设没有名字时写不出。代价只是名字长一些。
+  - 项用 `Roundtrip_Syntax.string_of_term` 印，没有读得回来的文字时不交这条候选；attribute 读第 2、3 种写法里的项时先用 `Roundtrip_Syntax.read_term`，读不出再用系统的读法。
+  - 与 `[[concept_fact "P"]]` 同一种做法，两边共用类型层的 `text_of`（在 schematic mode 下印，上下文绑定的变量改开下标）与 `read_text`；这两个函数原是 `concept_fact.ML` 的 `name_of`、`read_prop` 里的代码，挪过来时 concept B1 同意。
 - simproc 在所给的项上什么都不给时的报错【已定，作者 2026-11-21 03:35「批准文案」】：`No selector equation for "monoid.mult G"`（引号里是用户写的那个项）。
 - 挂在 fact 上的写法从那条 fact 里读不出结构项时的报错【concept A1 定，2026-11-22 07:17 UTC】：两行，逐字在 10.1"`concept_selector` 挂在读不出结构项的 fact 上"一条。
 - 挂在 fact 上的写法里，selector 与那条 fact 的结构项类型对不上时【concept A1 定，2026-11-22 07:28 UTC】：不另设文案，也不借用 `No selector equation`，报的就是 Isabelle 自己的类型错误。
