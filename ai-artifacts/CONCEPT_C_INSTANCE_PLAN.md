@@ -291,9 +291,10 @@ end
       例：`fdc: domain ?R ⟹ finite (carrier ?R) ⟹ field ?R` 不是等价的，不带 `!` 登记，另一个结构上的义务 `field u` 照旧拆开。
       `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G` 带 `!` 登记时，另一个结构上的每条义务 `comm_group u` 都原样留给阶段二。
       `declare cringI [concept_intro!]` 之后，义务 `cring u` 原样留给阶段二：阶段二在生效距离 0 上证得出它的两个部分时，用户拿到 `cringI` 的那一条左分配律，证不出时 `cring u` 原样留下；
-      结论给出的较弱的 concept 上的义务也算有规则，如 `ring u` 也原样留给阶段二，用 `cringI` 证它要隔一层 concept，留条件的话生效距离不是 0，于是原样留下（照设计推的）。
+      结论给出的较弱的 concept 上的义务也算有规则，如 `ring u` 也原样留给阶段二，用 `cringI` 证它要隔一层 concept，留条件的话生效距离不是 0，于是原样留下。
       `cringI` 不带 `!` 登记时照旧拆开。
-      这一条等那份记录实现之后才测得到：今天结论讲任意结构的规则登记不进去，`[concept_intro]` 报 `A concept_intro rule cannot have a conclusion about an arbitrary "cring" structure`（2026-12-09 实测）。
+      这几句都已实测（contrib/concept `2c17fd0`，`tests/Search/Arbitrary_Structure_Test.thy` 末节，经 `concept_instance` 命令）：
+      `cring` 的两个部分证得出时只留左分配律（`k1`），证不出时 `cring` 原样留下（`k2`），较弱的 `ring` 原样留下（`k3`），`cgI` 带 `!` 时 `comm_group` 原样留下（`k4`），不带 `!` 时拆开（`kU`）。
       **规则的某条前提是阶段一此刻正在构造的目标时，这条规则不算可用**【concept C 定，2026-12-02，方案评审指出的缺陷；concept A1 同意并给入口：这一处的读法归它，作者 2026-11-20 17:16 UTC 的授权见下】。
       正在构造的目标指顶上的目标，以及从它到这条子目标一路上构造的各个目标。它是搜索里"规则的某条前提就是目标自己时不用这条规则"推到构造的路径上，只比项，不搜索。
       入口是 `has_applicable_rule: Proof.context -> term list -> term -> bool`，中间的参数是正在构造的目标的列表（形状 concept A1 定，随它重写搜索时加）；
@@ -699,10 +700,10 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
       - 一次填充是一个受限的单元；到达步数上限或失败的填充什么都不存，下一次访问重做（B 区文件 7.1；细节归类型层）。
     - 测试：两个兄弟 theory、两个处在不同阶段的并行证明，各自对同一实例 `simp` 同一 selector，都成功。
   - **用户没法点名用这些等式，只能写 `simp`**【作者 2026-11-17「接受用户没法点名用这些等式，只能写 simp」】。
-    - Sledgehammer 由一个 fact trigger 得到它们，名字表达式是 attribute `concept_selector`
-      【作者 2026-11-17「赞同 `int.group[concept_selector monoid.mult]`」；他批的时候 `monoid.mult` 直接作用在群上，现在 selector 与 fact 的结构项差着 major 链的视图时怎样补，归 concept A1（A 区文件 3.5）】。
-      trigger 现在印写项的形式：`[[concept_selector "group.inv int.group"]]`，读回的是 `group.inv int.group = uminus`
-      （concept A1 2026-11-21 16:25:51 UTC 报过；作者没有就它与 11-17 那种挂在 fact 上的写法的不同表态，concept A1 待报）。
+    - Sledgehammer 由一个 fact trigger 得到它们，名字表达式是 attribute `concept_selector`，**一律用写项的形式** `[[concept_selector "<项>"]]`，不挂在 fact 上，也不两种混用
+      【作者 2026-12-10 11:03:36 UTC 对 concept A1「赞同甲」（甲即"一律写项"；它取代 11-17 批的 `int.group[concept_selector monoid.mult]`，那种写法对视图项、未起名的假设写不出）；细节归 concept A1（A 区文件 3.5）】。
+      例：`[[concept_selector "group.inv int.group"]]`，读回的是 `group.inv int.group = uminus`。
+      trigger 照 `concept_fact` 的先例用 `Roundtrip_Syntax` 印这个项，attribute 读 `[[…]]` 里的项时先用它的读法，所以交出去的名字一定读回原来那条等式；读不回来的候选不交（concept A1 照作者同一条批准改，实现待提交）。
       实测（2026-12-09，`tests/Instance/Core_Test.thy`）：MePo 从 trigger 拿到的正是这个名字，`metis` 用它重放得出，不用它重放不出。
     - `concept_selector f` 作用在任何一条 concept fact `C t` 上：结构项 `t` 从它所作用的那条 fact 里读，带前提的实例的 iff 也算（它的左边是 `C t`）。
       视图项不需要新语法，用视图的 concept fact，即已有名字的字段的规则 `C.q`：`ordered_group.ord[OF int.og, concept_selector order.le]`、`group_hom.G[OF h, concept_selector monoid.carrier]`。
@@ -1276,8 +1277,9 @@ The component "carrier" of "int.group" has been defined as "UNIV", but here you 
 ```
 
 这一句用于有沿用来的值的字段，每个字段一行，一字不改；一个字段有几个不同的值时印书写在先的那一个。
-`has been defined as` 后面那个沿用来的值印成 selector Simpset 化简之后的样子，化简到达上限时照成员存着的样子印（实现约定，concept C 与 concept A1）。
-例：成员是用 `ord = int.order` 定义的，印的是 `"(≤)"`，不是 `"order.le int.order"`。
+`has been defined as` 后面那个沿用来的值：selector Simpset 改了它（不只是 beta、eta 化）时印化简之后的样子，否则照成员存着的样子印；化简到达上限时也照存着的样子印（实现约定，concept C 与 concept A1）。
+例：成员是用 `ord = int.order` 定义的，印的是 `"(≤)"`，不是 `"order.le int.order"`；成员存着 `{x. 0 ≤ x}` 时印 `"{x. 0 ≤ x}"`，不是 eta 化之后的 `"Collect ((≤) 0)"`。
+照原样印只对有打印翻译的写法起作用（如 `{x. …}`）；没有打印翻译的 λ 由 Isabelle 的打印器自己缩写，`f (λx. 0 ≤ x)` 总是印成 `f ((≤) 0)`。
 值不是由写在这个字段自己路径上的子句给的时，后面加一行说它从哪里来【已定，作者 2026-11-22 12:25 UTC「5. 批准」】。行里的第二句只在值是经映射来的时候印：
 
 ```
@@ -1307,7 +1309,7 @@ The value comes from "ord.carrier"⌂. The concept "ordered_group" itself specif
 
 **同一个字段的几个值不一致，而这个字段没有沿用来的值**（5.4"同一个字段经两条路给到时怎么比"）【已定，文案是作者 2026-11-22 12:20 UTC 给的；各行带位置标记是他 12:26 UTC「4. 好」】。
 用哪一句按字段分，不按"在不在 family 里"分：这个字段有沿用来的值，用上面那一句；没有（family 之外，或 family 里新成员自己那几个节点的字段），用这一段。
-一条命令里两种都有时，一个字段一段，各字段照它们在 concept 里的先后排。来自结构项的值印成 selector Simpset 化简之后的样子，用户写的值照原样印。
+一条命令里两种都有时，一个字段一段，各字段照它们在 concept 里的先后排。来自结构项的值照上面"字段值不一致"那一句的规则印（selector Simpset 改了它时印化简之后的样子），用户写的值照原样印。
 作者对 concept C 的草稿说：「这里需要明确地写出写错的字段，然后 heading 要更直接一点」，并给出下面四行（他的原稿各行不带 `⌂`）：
 
 ```
@@ -1318,10 +1320,10 @@ The specifications must be identical in term
 ```
 
 各行的标记指向用户写的那条子句；第二行的指向用户写的 `ord = int.order`。每一行是"通到这个字段的那条路径 = 值"。
-值是经整个节点带来的时候（用户写的是 `ord = int.order`），路径写到节点里的那个叶子（`ord.carrier`），值是在那个项上读出、化简之后的样子；用户直接写的值照原样印。
+值是经整个节点带来的时候（用户写的是 `ord = int.order`），路径写到节点里的那个叶子（`ord.carrier`），值是在那个项上读出的值，照同一条规则印；用户直接写的值照原样印。
 一个节点经两个被映射的叶子给到同一个字段时：`The same component "x" of "id.dd" is given different values`，两行是 `v.a = 1` 与 `v.b = 2`。
 两条子句直接给同一个字段而值不同时（`carrier = "UNIV"  carrier = "{x. True}"`）两行的路径相同。
-值来自 `名字: "t"` 时，那一行写字段自己的路径，标记指向那条 `名字: "t"` 子句，值是在 `t` 上读出、化简之后的样子；两条 `名字: "t"` 给出不同的值时两行的路径相同。
+值来自 `名字: "t"` 时，那一行写字段自己的路径，标记指向那条 `名字: "t"` 子句，值是在 `t` 上读出的值，照同一条规则印；两条 `名字: "t"` 给出不同的值时两行的路径相同。
 （`名字: "t"` 直接给每个叶子，名字不是路径，没有别的路径可写；concept C 与 concept A1 2026-12-02 的读法。）
 比的是化简之后的项，`{x. True}` 与 `UNIV` 在 HOL 里相等，照样算不同；末行说的就是这一点。
 例子里 `int.ordered_group` 是 family 的成员，接不到任何已有的节点上；family 之外印的是常量的名字 `int`。
@@ -1798,8 +1800,10 @@ instance group.sub
   例：`concept_instance (in group) sub: group where carrier = H  mult = mult … if closed: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H" … for H`，`H` 没写类型。
   必须读得通的部分里 `x * y` 有群的乘法与 Isabelle 的 `times` 两个候选，`H` 的类型要靠 `carrier = H` 那条线索才知道，所以这一部分单独读就报"类型未定"；
   于是每一条线索试的时候都读不通、都被放下，最后报的是"类型未定"，而这条声明本来读得出。把 `H` 的类型写明就没有这个问题。
-  - 做法：试每条线索的那些读入，用 D 区的"只问类型对不对得上的读入"（`CONCEPT_D_NOTATION_PLAN.md` 6.7 的 E1 (d)，concept D 应这一条的需要加的）：
-    它照常报类型相抵与"没有候选对得上"，不报"类型未定"与分不开的歧义。最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
+  - 做法：试每条线索的那些读入，改调 D 区的检查函数（`CONCEPT_D_NOTATION_PLAN.md` 6.7 的 E1 (d)，concept D 应这一条的需要加的；名字待定）：
+    它收一批项，只答"类型对不对得上"，不交回读出来的项；命令不再自己 `can (Syntax.check_terms ctxt) …`（今天 `concept_instance.ML` 第 1 步里那一处）。
+    算作对不上的：类型相抵、"没有候选对得上"、stage −200 当场的报错；算作对得上的："类型未定"与分不开的歧义。最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
+    这种试读里，类型推断之后的 check stage 不跑；别的 kind 有没定的 node 排在前面时（如点号写法开了以后），这条线索算对不上。"哪些线索留下"的规则不变。
     上面的例子里 `carrier = H`、`mult = mult` 两条线索因此都留下，最后一次读入时 `H :: 'a set`，`x * y` 是群的乘法。
   - 今天的原型里没有 D 区，这个问题不出现，也测不了。
 - **实例上下文里定义的常量的短名与 mixfix**：照分册第 1 节写进实例自己的表，那张表归 D 区，还没有。在它接上之前，实例上下文里 `definition foo (infixl "⊚" 70) …` 只得到长名 `group.sub.foo`，mixfix 不起作用，也不报 warning
