@@ -570,6 +570,9 @@ end
     与 Main 的常量同名的谓词印成带 theory 名的长名（A 区 2.6 已记）。
   - **family 里不定义常量的成员**（不带任何条件的 refinement 成员，5.6）只做其中几件：绑定它的 fact、登记这条规则、做激活、打印 A 区 2.2 的第三种结束提示
     （先一行 `Defined no new constant: …`，再是 `Proved the concept fact` 与这条 fact）。
+    第一行说的理由是共用类型：`Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used.`
+    【已定，作者 2026-12-09 16:47:34 UTC 对 concept C「好的，赞同」。原来的 `… has no components beyond those of monoid …` 在有了 `(no_type_reuse)` 之后理由不全：
+    没有多出 component 的 concept 也可能拥有类型、定义自己的常量。A 区 2.2 的例句由 concept A1 跟着改】
     它的 fact 挂 `[intro!]`【concept C 定，2026-12-02】：这种成员没有 `if` 子句（5.2"实例的 intro rule 挂哪个 classical attribute"）；
     fact 带着前提 `concept (a.P ?xs)` 时，这条前提由结论反推得出，与 5.2 的 (c) 类同理。
     不建类型层的记录，不交蕴含，不绑 `of_concept`，没有 destruction lemma，`a.P` 的记录不动（不绑 `of_concept` 与没有 destruction lemma 这两点是与 B 区之间的约定）。
@@ -1672,7 +1675,7 @@ Cannot define "sub.group"⌂: its monoid part must equal sub.monoid, but:
 Please check your type declarations
 ```
 
-**不再列的一个变体**【concept C 定，2026-12-02，方案评审的建议；它拿掉作者批过的一句，已报他】：被沿用的成员的类型比所接的节点深时，第一行与那个成员的一行写成 `the L part of Y` 的那个变体
+**不再列的一个变体**【concept C 2026-12-02 照方案评审的建议拿掉；作者 2026-12-10 03:58:18 UTC「同意，维持拿掉」】：被沿用的成员的类型比所接的节点深时，第一行与那个成员的一行写成 `the L part of Y` 的那个变体
 （作者 2026-11-21 对 concept C 报的"请你看的三处"答「批准」，2026-11-22 06:53 UTC 在 concept A1 的会话里「2. 按你建议来吧」）。
 经命令到不了它：common base 的规则先报错。只有 ML 层的调用者让一个更深的成员去提供浅的节点时才会走到，而 ML 层的调用方是可信的，不为他们另设文案。
 
@@ -1801,10 +1804,13 @@ instance group.sub
   【concept C 定，2026-12-05：缺口由 D 区补上，不为它另拟文案；concept A1 的 target 通知定义出常量的那个钩子将来带上"是谁的块"，D 区的实例表接在那里】。
 - 导入之后在 `context group.sub` 里写 `group.closed`，得到的是 `group.sub` 的那条副本，不是 group 的一般 lemma；分册第 1 节写着"group 的那条要写 `group.closed`"（作者 2026-11-12 确认）。
   这是副本命名的后果；查找链里的 qualifier 带不带 theory 名各文件说法不一。归 B 区与 E 区核对（E 区文件 11.5 记着同一件）。
-- `(in X)` 写在块里时是否保持 Isabelle 原来的"先离开这个块、跑完命令、再把块重新打开"，归作者，在 `NAMED_CONTEXT_IN_BLOCK_PLAN.md` 第 11 节；改了的话 5.1"`命令 (in N) …`"里"数据没有了"那一句随之变。
-- 10.1"不再列的一个变体"是 concept C 定的，拿掉的是作者批过的一句，2026-12-02 已报他；他另有说法时照他的。
 
 ### 11.5 已了结、留一句备查的
+
+- `(in X)` 写在块里时照 Isabelle 原来的做法：先离开这个块、跑完命令、再把块重新打开（5.1"`命令 (in N) …`"）。
+  要不要改它，是"在块里打开另一个有名字的 context"那个功能的问题之一（`NAMED_CONTEXT_IN_BLOCK_PLAN.md` 第 11 节 M4）；
+  那个功能初版不做（作者 2026-11-22，那份计划开头），并且长期搁置【作者 2026-12-10 03:51:16 UTC 对 concept C：「嵌套 contexts 我们近期不会做，可以先长期搁置」】；
+  这一问随它搁置，不用定。那个功能重新启动、又改了 `(in X)` 的话，5.1 里"数据没有了"那一句随之变。
 
 - 激活列表里不带标记的条改为 item rule（作者 2026-12-05 02:39:42 UTC 在会话 concept B2 里定），contrib/concept 2131ab4 落地；5.1 第 7 步"激活"一条已照它改写，命令的代码不变。
   item rule 用得上的义务在第一阶段原样留给第二阶段（item rule 计划第 14 节第 7 项，作者 2026-12-05 16:18:14 UTC 批了）。
