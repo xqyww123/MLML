@@ -406,7 +406,8 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - 给写了 `名字: "t"` 的实例（family 内外）交回 `concept X ⟹ concept (V t) ⟹ X = V t` 的入口（`whole_equation`，6.4）；
 - 读 `rewrites` 时给证明上下文加上实例将要交的蕴含的入口（`assume_implications`，6.4 末条）；
 - 一个视图常量下面有没有节点的等式（`has_node_equation: theory -> string -> bool`；读视图条目里的 `nodes`，不取定理）。写了，测试过（`Node_Test`、`Instance_Test`）。
-  激活的闸的第二个条件对被激活的结构项里每个视图常量问它，E 区 5.3 要同一个答案【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】。
+  原是给激活的闸的第二个条件用的【B 区 reasoner 计划的方案评审 2026-12-02 的裁定 3.1；名字与 concept B1 2026-12-02 定】；
+  那一条 2026-12-05 由预测取代（`contrib/concept` `9a279bc`），E 区计划也不再问它，今天文件外只有测试调它。
 - 一条 `where` 子句的路径所期望的类型（`clause_type: theory -> parent -> (string * Position.T) list -> typ`，`D` 的类型参数可以还是推断参数）。写了，测试过（`Instance_Test`）。
   实例命令读各条子句的右边时拿它作约束（C 区计划 5.1）。路径落在叶子上是叶子的类型，落在节点上是那个节点的 concept 的类型；
   路径什么都没指到、是 `others`、或指到一个不归这个节点给的叶子时交回 `dummyT`（不加约束），这些情形由定义实例的入口照已批的文案报错。
@@ -426,13 +427,12 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 - selector Simpset 的 solver 是 `HOL_basic_ss` 的那两个，不是加载这个文件的 theory 的：后者里有线性算术，会把条件与事实顺手证掉
   （concept C 2026-12-02 实测：`concept_instance zint: monoid …` 的结合律与两条单位律在阶段一被算术证没了）。mksimps、subgoaler、同余规则照旧。
   测试：`selector_simp_tac` 留下 `x < y ⟹ x ≤ y`，theory 的 simpset 证得出它；去掉这一改动的副本上这条测试失败（`mut_solver.log`）。
-别的区向类型层要、还没有定的查询见第 13 节。
 
 **不变的（34 项）**：`parent`、`fixing`、`closing_simpset`；`get_info`、`the_info`、`get_instance`、`instances`；`instantiation`、`certify`、`fix_schematics_except`、`fix_schematics`、`fixing`；
 `making_form`、`replaced_simpset`、`contextual_simpset`、`trace`、`restoring`、`with_restoring`；`selector_rewrite`、`selector_conv`、`selector_simp_tac`、`selector_simplify`、`map_selector_simpset`、`may_rewrite`；
 `closing_simpset`、`selector_simp_step_limit`、`condition_solver_step_limit`、`put_closing_simpset`、`closing_rewrite`；`holds`、`plural`、`commas_and`；`extra_type_variables`、`substitute`。
 新添两项。`selector_full_conv`：与 `selector_conv` 相同，但命题的前提也化简（不把前提当作已知）；搜索把条件读给用户时用它（搜索计划 4.11）。
-`is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（第 13 节）。
+`is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的）。是不是视图由 `view_concept` 答。
 `selector_simplify` 多一个参数（2026-12-05 应 concept E 之请，实现层面，concept A1 定）：`Proof.context -> simpset -> thm -> thm option`，这个 simpset 只在这一次调用里并进 selector Simpset（`merge_ss`，它在后），别处不受影响；不并东西时给 `Simplifier.empty_ss`。
 E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。已提交，`contrib/concept` `7a615fe`。
 再添两项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；第一项已提交，`7a615fe`；第二项还没有写）：
@@ -449,6 +449,22 @@ E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"
     多列会让导入丢行，少列只多出重复的副本。
   - 短评审 `concept_provided_nodes_review_2026-12-06/`。它查出：照 E 起初说的"以列出的路径为前缀的行一律排除"，带自己视图的 refinement（`cring` 的 `cm`）上会丢行。
     concept E 2026-12-06 答：那句是它说错了，与 E 区计划 5.3 原文不合；照原文，节点处只排除节点 concept 及其祖先的行，节点以下只排除节点 concept 声明的视图或实例上的行。不用作者定。
+
+又添四项，给激活的闸（B 区 reasoner 计划第 7 节；concept A1 写的，已提交，`contrib/concept` `9a279bc`，2026-12-05）：
+- 原来要的问法是"selector Simpset 里哪些头属于'不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量'的等式"；闸修过之后问的是下面几样，比原来的问法细，原来那一问不再有人要。
+- 四样读同一张表（`selector_heads`，不导出）：selector Simpset 里每条改写规则、simproc、同余规则的左边头上的常量，连同它在那里的类型与来处
+  （改写规则，带不带前提；那个常量自己的 selector simproc；别的 procedure；同余规则，化简一边时假设不假设另一边）；
+  另外每个不是 selector simproc 的左边里的常量，按头常量放（concept B2 的闸复审 G-1 要的，`concept_B_code_review_2026-12-05i/ruling.md`）。某个左边头上不是常量时没有表，各样都答"可能"。
+- 这张表是从 selector Simpset 本身读出来的，每个 selector Simpset 在第一次被问时做一次；所以 ML 用户经 `map_selector_simpset` 加的规则同样看得到，不用另走一个入口。
+  哪个 simproc 是 selector simproc，由加它的入口记下（`map_selector_simpset_own`，只有类型层自己用）；经 `map_selector_simpset` 加进来的 simproc 都算作别的 procedure。
+- `may_rewrite_at_head: Proof.context -> term -> bool`：有没有哪一条在项的头上改写它（参数照现在的样子）。闸的预测用它。
+  头是视图时照 selector simproc 自己的查找答（实例在这里有没有来源、有没有节点的等式），不看 simproc 登记在哪；头是有名字的叶子的 selector 时一律答"可能"。
+- `may_depend_on_context: Proof.context -> term -> bool`：selector Simpset 把项化成什么会不会随上下文变。
+  答"会"的：项里有带来源的实例（来源的等式带前提）；项里有常量在带前提的改写规则、别的 procedure、会假设的同余规则的左边头上。
+- `other_rule_within: Proof.context -> (string * typ) list -> bool`：selector simproc 以外，有没有哪一条的左边的常量全在给的常量里（类型是那里的实例）。快的那一步拿列表与结构项里的常量问它。
+- `skeleton_is_variable: theory -> term -> bool`：结构项的骨架是不是变量（既不是作用在全部参数上的实例，也不是作用在一个结构上的视图）。
+- 测试：`Gate_Heads_Test`（`8f74f86`），连同从外面加进去的三种：带前提的规则、头上是视图的规则、不是 selector simproc 的 procedure。
+- E 区导入前的预检（E 区计划 5.3，候选，第一版不做）若做，问的是同一类问题；它要在有名字的叶子上也答得准时，再在类型层加。
 
 另与 concept D 商定的一条约束（不是新添的函数）：类型层造的常量（字段的 accessor、视图，以及 D 区方案 `CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 的合成名，即一串 major 链的视图的合成名）
 一律在必选的 qualifier 之下，裸短名够不着（今天 `Sign.qualified_path true`）。
@@ -623,11 +639,6 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
    代价：做出来的来源的个数随通到一条路径的路线数增长，不随路径数。header 把两个节点用同一个节点给出的视图一层套一层套 k 层时，做出 2^(k+1) − 2 条、存 k 条，多出来的都在分叉出去的那一个目标里证。
    真有 header 显出这个代价时的办法（裁判认为成立、这次没有采纳）：做出来的来源也让位给同一路径上"项的隐藏字段是 `True`"的那一条。没有采纳是因为没有测试能钉住它，而且它把"选哪个项"分在 `known` 与 `kept` 两处。
    第 3 处、这一处与"路上已有来源的不存"是同一个没有定的问题：一个节点有几条来源可用、条件不同时存哪一条。"存 selector Simpset 到得了的最强的那一条"定得下 `gw.p1`/`gw.p2`，定不下 `gw.p4`/`gw.p5`：一条不带条件、通到只是逐叶子相同的项，另一条带条件、通到参数自己，两条谁也不比谁强。节点的等式归 concept 0 定（第 7 节）。
-
-没有定、归本文件定的：
-- 别的区向类型层要的两样查询（那两份设计 concept B2 管）。第一样有了：一个常量是不是某个 concept 的字段，`is_field`（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的），是不是视图由 `view_concept` 答。
-  第二样还没有定：selector Simpset 里哪些头属于"不是节点的等式、不是 selector 或视图的 simproc、左边没有实例常量"的等式（激活的闸与 E 区导入处的同一种判断要问它）。
-  后一样对类型层自己加进去的东西答得出；对 ML 用户经 `map_selector_simpset` 随手加的规则答不出，除非加规则改走一个记下左边的头的入口。
 
 没有定、不归本文件定的：
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。
