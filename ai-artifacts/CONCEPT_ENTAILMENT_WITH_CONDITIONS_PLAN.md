@@ -49,7 +49,8 @@
   下面写"第一个前提"、`C` 的地方，读作"`?S` 上的那个 concept 前提"。
   两种只在登记收哪些形状、基本的 warning（第 7 节第 2 项）上不同；搜索对它们一样（3.2）。
 - **concept 前提都写在视图上的引理**：结论是裸结构变量上的 concept fact `D ?S`；没有一个 concept 前提写在 `?S` 本身上（`concept ?S` 也没有）；
-  至少一个谓词不是 `concept` 的 concept 前提写在 `?S` 的视图上（`ring.add ?S`、`ring.monoid ?S`；major parent 的视图也算）；没有 concept 前提写在别的项上。
+  至少一个谓词不是 `concept` 的 concept 前提写在 `?S` 的视图上（`ring.add ?S`、`ring.monoid ?S`；major parent 的视图也算；
+  带下标的分量 `graded.comp ?S i` 也算，判据在 3.3）；没有 concept 前提写在别的项上。
   concept 前提包在 `⋀` 或 `⟹` 里面的也算（`⋀i. i ∈ graded.index ?S ⟹ comm_group (graded.comp ?S i)`；作者 2026-12-07 定，3.3）。
   例：移植来的 `ringI: comm_group (ring.add ?R) ⟹ monoid (ring.monoid ?R) ⟹ (两条分配律) ⟹ ring ?R` 与 `cringI`。它不算"这类引理"，做法在 3.3。
 - **两种 entailment**，照入口计划 3.5 的分法：定义给出的 entailment（concept 的声明写进 `concept_entailment` 的，如 `field` 到 `domain`），
@@ -166,11 +167,19 @@
 
 - 记录是一条条单独的引理，每条是一个 `Intro.entry`：concept 是 `D`，来源是用户，安全标记照 `[concept_intro]`（不安全；`[concept_intro!]` 是用户标安全），位置是声明处。
   它是 theory 的数据，合并时按命题取并；不存链，不存依赖 entailment 的索引。
+  同一命题有两条（先 `[concept_intro]` 后 `[concept_intro!]`，或两个 parent 各一条）时照 intro table 今天的并法（`join_entries`）：标记取强的，其余取第一条的
+  【concept B2 2026-12-10 定，concept B1 提的；与一条普通规则先后标两次时表里的做法一致】。
 - 不放进 intro table：表按结论的结构项的头取条目，这类引理的头是 schematic 变量，表在那样的键上什么都不存（`schematic_key`，372-378；`insert_by`，817-818）【读代码】。
 - 它与 entailment 的数据分开存：`concept_distance`、`qualifiers`、祖先的计算、声明 concept 时的激活、导入，都不读它。
 - `[concept_intro]` 与 `[concept_extraction]` 都收它、做同一件事：写进这份记录（作者定了，第 7 节第 3 项）。
-  这种登记今天的代码里没有：用户登记的 entailment 是批了而没有实现的设计（入口计划 3.5，"第一版可以不做"那一句）。
+  这种登记今天的代码里没有：用户登记的 entailment 是批了而没有实现的设计（入口计划 3.5 那一段与第 5 节"代码的状态"：细节大多定了，没有实现）。
 - 删除：`[concept_intro del]` 与 `[concept_extraction del]` 都删得掉它、都算找到了。
+- 局部上下文：记录里的引理只在 theory 里生效。locale 或 class target 的工作上下文里登记、证明里经 bundle 的 `include` 或 `interpret` 带进来时，
+  先认出形状，写的是 `[concept_intro]` 时印 `A concept_intro rule about an arbitrary structure⌂ cannot be added to a local context; it takes effect only in the theory`，
+  写的是 `[concept_extraction]` 时照今天印 `concept_extraction` 规则的那句（名词短语照第 7 节第 8 项两句报错各自的写法）；
+  证明里直接写的照第 7 节第 8 项报错【concept B2 2026-12-10 定，concept B1 提的】。
+  这句由两段批过的拼成：名词短语取第 7 节第 8 项那句报错的（`Cannot declare a concept_intro rule about an arbitrary structure inside a proof context`），
+  其余是 `warn_local_context` 已有的"只在 theory 里生效"那一句；不用"and in proofs"那一句，因为这种引理在证明里不生效。
 - 什么都不存、不向前做，所以声明得晚时没有要补全的。和每条规则一样，一次搜索证出什么取决于在它之前声明了哪些规则（例：声明实例时判断宿主前提要跑一次搜索）。
 - 导入（E 区）：块里的这类引理是 `C` 的表里的一行（E 计划约 180 行）；导入按已批的判据不声明它的副本，因为每个副本的结论都是 `D ?S` 的实例（约 303-314、365 行）；
   只有 `[concept_export]` 把一个有名字的副本放进 intro table，无害；导入不读这份记录。concept E 不用改什么。
@@ -183,11 +192,19 @@
 
 在搜索为目标 `G t` 造各步的地方（`steps`）【读代码】：
 1. 照今天造出取到的条目的各步。
-2. 这些步里有一步当场证完目标时（"当场证完"照第 0 节：不留目标、条件照写出来的样子都成立），不读记录。
-   这不改任何结果：不留条件的解包含在其余每个解里（search 9-19、733-736），这样的一步记下解之后，别的分支在告诉第一个目标之前就被丢掉
-   （`admitted_at`、`contains`、`course_of` 给 `Drop`，search 468、583-611、764-768）【读代码】。省的是匹配、discharge 的查找与匹配时的取值运行。
+2. 这些步里有一步当场证完目标时（"当场证完"照第 0 节：不留目标、条件照写出来的样子都成立），`steps` 只交回第一个这样的步，不读记录。
+   这是对任何目标的一条规矩，不只管记录：不读记录是它的推论【concept A1 采纳，2026-12-10；2026-12-09 方案评审裁决 B11 定它归 concept A1】。
+   - 这不改任何结果：不留条件的解包含在其余每个解里（search 9-19、733-736），这样的一步记下解之后，别的分支在告诉第一个目标之前就被丢掉
+     （`admitted_at`、`contains`、`course_of` 给 `Drop`，search 468、583-611、764-768）【读代码】。
+     concept A1 对着 `4286013` 的内核再核了一遍：这一步最先入队、最先出队，`Done` 把条目记成 settled，兄弟分支出队时由 S2 丢掉；两步都当场证完时后一个也被丢掉，不记并列的解。
+   - 取第一个：几个当场证完的步的 leap 不进生效距离，取哪个都一样；取第一个，推导里的规则与今天相同。
+   - 省掉的：记录的匹配、discharge 的查找与匹配时的取值运行；兄弟步里带目标的那些在 `apply` 里判的深度（记进缓存条目的深度）。
+     后者只来自从不展开的分支，去掉之后缓存条目的深度变小，在更多的起点上可用【concept A1，测过，第 8 节第 7 项】。
+     兄弟步不在 `apply` 里判 `Leaps`、不 `cut`：`steps` 造的步凡有条件都带 trying，这两件只在一步自己的 `Done` 处做，而兄弟步到不了 `Done`【读代码，concept A1】。
+   - 条目的各步仍全部造出来才判断（当场证完要 discharge 与匹配时的取值运行之后才知道），所以匹配时的取值运行与 mark 的登记照旧。
 3. 没有这样的一步时，记录里结论给出 `G` 的引理用 `match_rule` 对 `G t` 匹配（照常打 trace），经 `rule_steps` 变成步：
-   discharge at the match、给变量找值、晚试、3.4 的次序，都照条目的走；排在经 form 的那一步之前。
+   discharge at the match、给变量找值、晚试，都照条目的走。记录里的引理也可能当场证完目标：再找一次，有就只交回第一个；
+   还没有就照 3.4 的次序排，记录的步排在经 form 的那一步之前。
 4. 没有别的检查。前提就是目标的引理照每条规则由 `match_rule` 丢掉（`concept_reasoner.ML` 1312-1313）。
 5. 写出来的样子与 form 不同的目标、只经 form 去试的目标，都照条目办，不另设规矩。
    量到的：视图上的引理的材料里在这样的目标上读了 4 次记录，它们的 form 目标随后都没有当场证完；另三个造的库里没有这样的目标，自然材料上没有数【量的，2026-12-09，`port/b2lazy/REPORT_decided_shapes.md` 133-136】。
@@ -216,7 +233,10 @@
 那份专门规定的设计与测量在 `ai-artifacts/concept_view_premise_lemmas_design_2026-12-06/final.md` 与 `port/b2view/REPORT.md`。
 - **登记**：照 3.1 写进同一份记录，两个 attribute 做同一件事，`del` 写哪个都删得掉。分类只看项的形状，登记时做一次，只为决定收不收、出不出 warning：
   某个 concept 前提写在 `?S` 本身上的（`concept ?S` 也算）是"这类引理"；否则合第 0 节那几条的是本节的引理；其余照旧拒绝。搜索不读这个分类。
-- "写在视图上"：前提的结构项 `u` 不是 `?S`，而 `?S` 在 `u` 头上那些视图之下的项里（`Concept_Package.below_views`）。
+- "写在视图上"：前提的结构项 `u` 是 `?S` 的一个部分：`u` 不是 `?S`，从 `u` 往下，每一层是一个视图（`Concept_Type.dest_view`，major parent 的也算），
+  或一个带下标的分量（作用在结构与下标上的字段，如 `graded.comp ?S i`；下标里没有 `?S`），一直走到 `?S`。
+  【concept B2 2026-12-10 定：原来只认视图（`Concept_Package.below_views`），与第 0 节里作者 2026-12-07 定下要收的例子 `graded.comp ?S i` 对不上，
+  照那个例子放宽；concept B1 实现时指出】
 - 不收的只有证明里的声明，照第 7 节第 8 项的文案。
 - **concept 前提包在 `⋀` 或 `⟹` 里面的引理照收，不拒绝**【作者 2026-12-07 06:50:15 UTC「可以，一般地支持，所有规则一致」，第 7 节第 14 项】：
   照普通规则用，包起来的前提作为目标提出；搜索证得出带 `⋀` 与假设的目标：打开它，固定 `⋀` 的变量，假设当作已知
@@ -285,7 +305,8 @@
   - 另一个方向（试之前不被包含、试之后被包含）会发生，`Done` 第 4 步在试过的形式上再问。
 - **试过的形式**：帧里的规则换成取了值的、条件换成各自的结果，`tried := NONE`。
   帧在 `Done` 处换成试过的形式；记下的解存的是它；条目由 provisional 变成 settled 时，解换成 twin 的帧的试过的形式。凡是成为 settled 的，存的都是试过的形式。
-- **一个目标的各步的次序**：不留目标、条件照写出来的样子都成立的；别的不留目标的；留目标的；经 form 的那一步。
+- **一个目标的各步的次序**：有一步当场证完目标时，只有这一步（3.2 第 2 步）；否则：不留目标的；留目标的；经 form 的那一步。
+  `5d6c744` 里还是四段（当场证完的在最前，兄弟步照造）；3.2 做进去时改成这样。
   - "只搜一次"做进去时，它取代 item rule 计划第 5 节"当场关上目标的步排在前面"那一条（那里的窄划分与"宽的不取"的理由）。
     理由：在"只搜一次"之下，可以留条件的目标里一步不留目标、条件开着的步在它的 `Done` 处带着新的先后推回队列，那条理由说的带条件的并列解的次序两种划分下都会变；
     必须不留条件的目标里没有带条件的并列解。并列解次序的变化在第 6 节第 18 项。
@@ -608,7 +629,9 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
    它收窄他 2026-12-06 13:34:09 UTC 接受的写法（那时写的是有引理可用就留下，不看标记）】。
    理由：第二阶段证得出时，留给用户的是引理的条件，不是定义的公理。`fdc` 不等价，`u` 是无限域时留下的 `finite (carrier u)` 证不出，而域的公理证得出；
    所以不带 `!` 的 `fdc` 在声明实例时不起作用；普通证明里 `concept_fact`、`simp`、`auto` 照样用它。
-   - 3.2 的检查去掉之后（第 7 节第 22 项）：登记了 `cgI!`，另一个结构上的每条义务 `comm_group u` 都原样留下（有检查时，`u` 上到不了 `group` 的地方是拆开的）。
+   - 3.2 的检查去掉之后（第 7 节第 22 项）：登记了 `cgI!`，另一个结构上的每条义务 `comm_group u` 都原样留下。
+     有检查时也一样：义务自己的 item rule 总让义务的 concept 到得了，`group` 是它的祖先，所以老的检查也留下 `cgI`
+     【论证的；concept A1 2026-12-10 把老的第 4 步做成变异跑过，`cgI` 的例子不变；`concept_B_ewc32_code_review_2026-12-10/recheck.md` 第 3 节】。
    - 带 `!` 的引理在它的结论给出的较弱的 concept 的义务上也算（`cfI!` 或 3.3 的 `cringI!` 在义务 `ring u` 上）：`match_rule` 认结论给出目标的规则
      （`concept_reasoner.ML` 1302-1304）【读代码】；结论以常量开头的规则与 3.3 的引理本来就如此。
    - 第二阶段对 concept 子目标以生效距离 0 跑 `concept_fact`，只用安全的推理规则【作者 2026-12-09 02:23:11 UTC 在会话 concept C 里：
@@ -622,15 +645,35 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
 7. 两种做法里 `field R` 都不在手上：向前用时存下的是带条件的 `finite (carrier R) ⟹ field R`，在那个条件之下激活（入口计划 3.5 走一遍的例子）。
    差别很窄：`field` 的激活列表里没有一条已声明的规则够得着的那些条，向前用时带着条件存下了，倒着用时没有。
    跑出来的一例【公允的测量的检查 g】：`ufield` 的列表里的 `comm_group (units (ring.monoid R))`，向前用证得出，倒着用证不出。
-   item rule 做进去之后这一条有自己的规则，经它提出 `ufield R`、再经引理证出，这个差别就没有了【论证的】。
+   item rule 做进去之后这一条有自己的规则，经它提出 `ufield R`、再经引理证出，这个差别就没有了
+   【跑过：concept B1 2026-12-10 在 3.2 的实现上，构建 2693，证得出；测试照此钉住】。
+   剩下的一处：这一条在某个结构项上被 selector Simpset 改写、目标以改写后的样子到手时，item rule 对不上，仍证不出。
+   目标照写的样子（把视图写出来）证得出；那个 concept 的 fact 进了上下文、被激活之后也证得出。
+   例：实例 `Zr: domain`，`ring.monoid Zr` 化简成 `Zm`，登记了 `fdu`。`ufield Zr` 证得出；`comm_group (units Zm)` 证不出；
+   `comm_group (units (ring.monoid Zr))` 证得出；`ufield Zr` 在手上时两种写法都证得出
+   【跑过：concept B1 2026-12-10，`contrib/concept` `2c17fd0`，构建 2703，`port/probe_item_move/item_move_probe.out`；是探针，不在测试文件里】。
+   这一处作者没有签，也不请他签：他 12-06 接受这一项时，给他看的是"这个差别照论证会消失"；
+   照他 2026-12-10 定的规矩（第 7 节第 31 项），结论后面还有 concept extraction 要做的地方不走后向优化，这一处由设计去掉。
+   去掉之前，提交了的 3.2（`2c17fd0`）上它在；`contrib/concept` 在用户登记的 entailment 做完之前不发布（第 8 节第 6 项）。
 
 2026-12-06 定的范围与形状带来的（第 7 节第 2、第 4 项）：
 8. 前提换了位置的引理（`finite (carrier ?R) ⟹ domain ?R ⟹ field ?R`）标 `[concept_extraction]` 时，今天是普通的 extraction rule：
-   `finite (carrier R)` 这样的 fact 交给包时向前做出 `domain R ⟹ field R` 存下。之后不向前做，由搜索在 `field R` 处试，`finite (carrier R)` 由 solver 关或留给用户
-   【论证的，没有跑】。提交了的代码里行为变了的只有这一种形状；别的形状今天都被拒绝。
+   `finite (carrier R)` 这样的 fact 交给包时向前做出 `domain R ⟹ field R` 存下。之后不向前做，由搜索在 `field R` 处试，`finite (carrier R)` 由 solver 关或留给用户。
+   行为变了的不只这一个例子，是一类【3.2 的代码评审 2026-12-10 查出，裁决 `ai-artifacts/concept_B_ewc32_code_review_2026-12-10/ruling.md` reasoner-1；
+   原来这里写"只有这一种形状、别的今天都被拒绝"，不对】：introduction rule about an arbitrary structure（两种都算）标 `[concept_extraction]`、
+   第一个前提不是 concept fact 而过得了 `refuse_extraction`（含 `?S`，不是合取或量词，头上不是变量，不把变量作用在项上）的，
+   今天两种模式下都作为普通的 extraction rule 向前用；之后进记录，第一个前提向前给出的，改成在目标处的条件，由 solver 关或留给用户。
+   - 例：上面这条（测试里叫 `fdc_swapped`）；3.3 那种的
+     `ringI_q: q ?R ⟹ comm_group (ring.add ?R) ⟹ monoid (ring.monoid ?R) ⟹ ring ?R`。唯一的 concept 前提是 `concept ?S` 的，此后还出第 9 项那句 warning。
+   - 第一个前提作为目标的前提交进来时（`using` 交给方法的就是这样）关得上；没有东西给出它时 `concept_fact` 把它留下
+     【跑过这两例：concept B1 2026-12-10，构建 2702，`tests/Reasoner/Arbitrary_Structure_Rules_Test.thy` 末节；不登记引理时两个目标都证不出】。
+     第 10 项那处关不上不能照搬到这里：那里量的是 `⋀…` 形状的条件，这一类的第一个前提过得了 `refuse_extraction`，不会是量词。
+   - 作者都签了。12-06 接受的那一条写的是"前提换了位置的引理"、"行为变了的只有这一种形状"，例子是 `fdc_swapped`。
+     3.3 那种（`ringI_q`）也改成倒着用【作者 2026-12-10 07:30:55 UTC「签」，答的是
+     "concept 前提只写在部分上的那一种引理，标 `[concept_extraction]` 时也从向前用改成倒着用，可以吗"；第 7 节第 6 项】。
 9. 唯一的 concept 前提是结论的变量上的 `concept ?G` 的引理：收下之后几乎每个没有当场证完的 `D t` 目标上都试它、关它别的前提，慢；登记时有 warning（已批）。
 
-2026-12-07 定的 concept 前提都写在视图上的引理带来的（3.3，第 7 节第 14 项；今天提交了的代码里这种引理两个 attribute 都拒绝）【第 10 项、第 11 项的第一与第三处、第 14 项是量的，各处注明；其余论证的】
+2026-12-07 定的 concept 前提都写在视图上的引理带来的（3.3，第 7 节第 14 项；今天提交了的代码里这种引理 `[concept_intro]` 拒绝，`[concept_extraction]` 只收第一个前提不是 concept fact 的那些、向前用，见第 8 项）【第 10 项、第 11 项的第一与第三处、第 14 项是量的，各处注明；其余论证的】
 10. 可以登记了。各部分与那几条公理是语句的前提、或在上下文里时（`assumes`、`note`），`concept_fact`、`simp`、`auto` 证得出 `ring R`；
     只经 `using` 交给这次调用时，交过去的公理关不上，各种设置都失败【量的，`port/b2view/REPORT.md` 123、231，专门规定之下、条件在匹配时关】。
 11. 作者 2026-12-07 02:58:13 在专门规定之下签的三处做不到的情形（第 7 节第 14 项），照普通规则用之后：
@@ -696,7 +739,7 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
       - 距离的提示：句子不变，其中的 d 是一条各目标都解出了的分支的整个生效距离。今天只印距离提示的地方（例：`c ⟹ P ?x ⟹ G ?x`，`P` 证不出），
         改印"needs …, which was not proved automatically"，取代距离的提示，抬头也换成"has no solution"：那条分支走不到它的 `Done`，不调 `cut`。
 18. **别的看得见的变化：都接受**【Fable agent 受托定，第 7 节第 25 项】：
-    - `simp` 找到的是第一个核对通过的推导；并列的解谁在前可以变（各步的四段次序，3.4）。`concept_fact` 里变得出的有三样：备选的次序、用户要证的条件的次序、
+    - `simp` 找到的是第一个核对通过的推导；并列的解谁在前可以变（各步的次序，3.4）。`concept_fact` 里变得出的有三样：备选的次序、用户要证的条件的次序、
       `concept_fact_max_solution_number`（默认 10）截断时收进来的是哪些备选。作者的规矩是选取必须稳定（`CONCEPT_FACT_SEARCH_PLAN.md` 1082-1083），这里稳定（3.4 末条）。
       靠 `concept_fact` 留下的子目标的次序的证明脚本，落地时可能要改。
     - give-up 变少，两个方向：
@@ -711,6 +754,8 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
       （视图上的引理的材料：计数的那一轮 71 次这样的搜索，每次 3.8 变 10.4 个目标；计时的调用里 60 次，每次 0.58 变 1.58 毫秒【量的，2026-12-09，`REPORT_decided_shapes.md` 142-145】；
       那份材料多出的约 70 毫秒里约 60 在这里【论证的，由 `b2lazy/decided/d.times.md` 的量相减】）。
     - 缓存记下的嵌套搜索变少；搁下的分支留在内存里，到这次搜索返回为止，条数不超过造出的步数。
+    - 有一步当场证完目标时只留这一步（3.2 第 2 步）：缓存条目的深度变小，在更多的起点上可用
+      （例：在起点 0 记下的搜索，深度界 3 时在起点 1 也可用）。只在缓存命中上看得见，证出的不变。
 19. **谁先进入一个共用的条目会变，不在上限附近也可能有后果：接受，列为代价，不改设计**【Fable agent 受托定，第 7 节第 26 项；玩具跑过，2026-12-09】：
     - 机制：`tell` 在分支上另有同 form 的目标正在解时，把目标定成只经 form 去试；条目的各步只造一次，所以先进入共用条目的分支定了它的前提怎样试，对每条分支都如此。
       今天条件开着的一步在匹配时丢掉或加价，它的分支来得晚；晚试之后它到 `Done` 之前不花钱，可能先进入。进入的先后先看步数，步数相同才看各步的次序。
@@ -786,6 +831,8 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
    第 5 项（宿主前提取决于声明的先后）、第 8 项（前提换了位置的引理今天的行为变了）、第 7 项（对着向前用的那一处差别）】。
    其中第 4 项他 2026-12-07 04:47:28 UTC 收窄了：只有登记时带 `!` 的引理才让义务原样留下（那一项）。
    第 9 项随第 2 项定了。第 2、第 6 项不是代价。
+   第 8 项那句"只有这一种形状"漏了 3.3 那种（`ringI_q`；3.2 的代码评审 2026-12-10 查出）：这一种标 `[concept_extraction]` 时也从向前用改成倒着用
+   【作者 2026-12-10 07:30:55 UTC「签」】。没有找到这一种特有的损失：第一个前提由 `using` 交进来时关得上（第 6 节第 8 项，跑过）。
 7. **文案：都定了**。
    - 第 3 项去掉的那句 `fdc` 草稿不用换：两个 attribute 都收这类引理，没有要拒绝的。
    - 证明里的声明不收时的一句批了（第 8 项）；`concept ?G` 是唯一的 concept 前提时的 warning 批了（第 2 项）。
@@ -960,6 +1007,14 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
     - 第 2 项那条基本的 warning 一字不改，恰在它的句子字面成立时出：`concept ?G` 是引理唯一的 concept 前提。理由仍在：那一步不提目标，
       顶层与可以留条件的目标的 `Done` 处都要试它。
     - 代价：concept 前提有几条、全是谓词 `concept` 的少见形状（`concept ?G ⟹ concept (group.monoid ?G) ⟹ …`）行为同基本的形状，不再有 warning；接受。
+31. **记录里的引理倒着用是优化：结论后面还有 concept extraction 要做的地方，不走后向优化**
+    【已定，作者 2026-12-10 08:12:51 UTC「…是在 the rule's conclusion 没有后续的 concept extraction 操作时才会走后向优化的啊」；
+    09:18:12 UTC「是」，答的是"这条规矩同样用到 3.2 的引理和用户登记的 entailment 上，是不是你的意思"】。
+    - 规矩、它的出处与例子在入口计划 3.5 开头"后向是优化，不砍功能"一条。本文件第 3 节写的是后向的那一半，已提交（`2c17fd0`）；
+      另一半（有后续工作的地方照标准做法做）没有设计，设计归 concept B1，进计划前过评审、报作者。
+    - 它去掉第 6 节第 7 项剩下的那一处（实例的视图被改写时，结论的 concept 的列表里的条证不出）。
+    - 第 3 项（两个 attribute 做同一件事）、第 4 项（范围）、第 14 项（3.3 的引理与普通的 concept intro rule 一样用）、第 6 项里他签的各条不变：
+      它们说的是后向的那一半。
 
 ## 8. 测量、测试与施工的次序
 
@@ -993,7 +1048,12 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
    - 3.3 的引理照普通规则用：各部分是手上的 fact 时证得出；部分沿 parent 边给出时证得出；部分只经规则给出时也证得出（它的前提作为目标提出）；
      某个写在视图上的 concept 前提包在 `⋀i. i ∈ graded.index ?S ⟹` 里面、手上有带同样前提的那条 fact 时证得出；
      各部分在手、公理证不出时 `concept_fact` 留下公理、`simp` 失败；从整体绕回各部分的环不发散。
-6. 次序：用户登记的 entailment 在本文件之前或一起做；否则会有一段时间 `fd` 被拒绝而 `fdc` 被收下。
+6. 次序：3.2 先做；用户登记的 entailment 紧接着单独做，它做完之前 `contrib/concept` 不发布
+   【作者 2026-12-10 02:58:29 UTC「可以，照你的建议」】。
+   - 理由：它的设计（入口计划 3.5 那一段）是 2026-12-02 在旧的类型层上定的，还有几件"还是候选、不照着施工"；
+     从手上的 fact 找值（`given_on`）与声明时存下的、一个 concept 给得出的 concept 的集合（`contrib/concept` `4286013`）要不要读它，设计没有说。
+     所以先由 concept B2 带一个 Opus 小组对着当时的代码重核设计，能定的 concept B2 定，要作者定的逐条问他，再施工。
+   - 两步之间有一段时间 `fd` 被拒绝而 `fdc` 被收下（2026-12-06 方案评审指出的）；只在开发里看得见，因为其间不发布。
 7. **"只搜一次"的测试**（每条写明它要抓到的变异；逐条的清单、出处与预期在合成稿 `single_consolidated_spec.md` 的 A.16）：
    - 内核的测试（玩具问题加上逐个目标的 `unconditional` 与 trying）：没有 trying 被强制时与今天逐字相同；每个 trying 至多跑一次；
      顶层目标从不是 provisional；`Done` 在正在解的条目上什么都不记；停下的四问的次序；`on_solved` 每个目标调一次、在核对之后、带着试过的条件；
@@ -1004,6 +1064,9 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
    - 内核的测试（续）：随机的规则集上可以留条件的目标的条目从不是 provisional（变异：`port/concept.b2lazy_k5` 1385 去掉第二个子句）。
    - 取值运行：一条规则有一组带 concept 前提、匹配时取到值（于是两步）与一组不带的，在可以留条件的目标上，不带的那一组的运行只做一次（变异：每步的 trying 里各跑一次）。
      计数：匹配时的取值运行的次数、时间，其中有几次是在后来作废的分支上。
+   - 有一步当场证完目标时只留这一步（3.2 第 2 步）：缓存条目的深度变小（变异：照旧交回全部的步）。
+     测过【concept A1 2026-12-10，`Search_Cache_Nested_Test` 末尾一例】：X1 先在起点 0 单独做，再在 O1 的条件里在起点 1 被问，深度界 3；
+     新代码做 2 次搜索，变异做 3 次，与推的相同；开与不开缓存结果相同。已有九个测试 session 的 61 个输出在新旧代码上逐字相同（去掉路径、编号、计时）。
    - 搜索与玩具的测试：例 M 与它的对照；一串 k 步里最里一步开着时强制 k 次；测量里的各个玩具照量到的结果钉住；
      每个例子测试写明它要抓的变异（性质测试的变异就是性质的反面）。
    - mark：JR 5 的例子与它的对照（变异：登记的 mark 不确认就算）；第 6 项的例子 `f6`，只钉住包给出的结果；
@@ -1023,7 +1086,8 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
      活下来的只有"S3 在 S1、S2 之前问"：包里看不出差别，十万个随机问题的探针与手推的一例都没找到不同。
      "只读的那一种去读缓存"在代码里没有对应的地方（只读的那一种是 `known_subgoal` 读 `memo_at`），由 `Search_Toys_Test` 开与不开缓存各跑一遍守着。
 8. **施工的次序**：备忘再用（已提交，`41d86db`）；`concept_fact` 方法调用一份缓存（3.6，已提交，`6ddbc4f`）；"只搜一次"连同匹配时用备忘（concept A1，作者批了，已提交并推送，`5d6c744`；
-   内核先做了共用的部分：trying 作晚算的值、`Done` 的判断、mark 的确认）；接着是记录里的引理连同 3.2（concept B1 做记录与 reasoner 一侧，concept A1 做 `steps` 与 `has_applicable_rule`）；`auto` 一类的入口（缓存会话，已提交并推送，`394ade4`）；关条件的记录只凭计数再议（第 4 节第 13 项）。
+   内核先做了共用的部分：trying 作晚算的值、`Done` 的判断、mark 的确认）；接着是记录里的引理连同 3.2（concept B1 做记录与 reasoner 一侧，concept A1 做 `steps` 与 `has_applicable_rule`）；
+   然后是用户登记的 entailment，单独一步（第 6 项）；`auto` 一类的入口（缓存会话，已提交并推送，`394ade4`）；关条件的记录只凭计数再议（第 4 节第 13 项）。
 9. **还没有跑、要跑的**：
    测量的拷贝里推回队列的两处，实现时改成断言（3.4"两处走不到"一条）。
    测量的构建里留着的计数（第 7 节第 28、29 项）：可以留条件的目标的 `Done` 处强制的关条件，分"那一步在不在结果里"；
@@ -1053,7 +1117,3 @@ concept B2 同日定，依据都在 `ai-artifacts/concept_lazy_conditions_measur
 - concept 前提都写在视图上的引理（3.3）照普通规则用之后，专门规定的定稿第 9 节列的那些只是论证的各处不再需要。
   照普通规则用的代价只在造的材料与搬来的 HOL-Algebra 证明上量过（第 5 节）；那份自然材料里要靠搜索去用这种引理的调用只有 4 次。
 - item rule 做进去之后，前提只经 item rule 才得到的目标要有一条测试（第 8 节第 5 项）。
-- **一个更统一的提议，归 concept A1，没有定**：任何目标只要有一步当场证完它，就只留这一步（`steps` 只交回它）；记录在条目之后才读，于是不读记录成了它的推论，
-  3.2 第 2 步那条专门的规矩与 3.4 次序的第一组随之没有了。它不改证出的结果（不留条件的解包含在其余每个解里，别的分支在告诉目标之前就被丢掉）；
-  会变的是被省掉的兄弟步在 `apply` 里记的缓存的依赖与 `cut`（距离的提示），多半是改好【论证的，2026-12-09 方案评审裁决 B11】。
-  2026-12-09 03:13:06 UTC 交给了 concept A1，它 03:13:41 记下。它若采纳，3.2 第 2 步、3.4 的次序与 item rule 计划第 5 节照它改写；若不采纳，理由写进第 4 节。
