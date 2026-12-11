@@ -280,7 +280,8 @@
   范围是这一个合成的提交与它的推送，和本文件的这一次提交（不推送）。
 - **本文件 12-11 补测试之后的提交与推送**：（07:53，答"要把计划的这次更新提交到 MLML 的 main 吗（不推送）？"）「可以提交与推送」，
   提交为 `9a26bbce`，连同之前的 `b18718e8` 推送到 origin；（09:18，答"要把计划的这两轮更新提交并推送到 MLML 的 main 吗？"）「可以推送」，
-  提交为 `f63a973f`；（10:04，答"`f63a973f` 之后的这次计划更新也提交吗？推送时连同别的会话的 `b973a058` 一起推到 origin，可以吗？"）「都可以」。
+  提交为 `f63a973f`；（10:04，答"`f63a973f` 之后的这次计划更新也提交吗？推送时连同别的会话的 `b973a058` 一起推到 origin，可以吗？"）「都可以」，
+  提交为 `7f313464`；（11:04，答"要把计划的这次改正提交并推送到 MLML 的 main 吗？"）「可以提交与推送」。
 
 ## 3. 用它的一方（extended cong）
 
@@ -1535,7 +1536,7 @@ end;
 
 ## 7. 做到哪里；材料在哪里
 
-**状态**（2026-12-11 09:27）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
+**状态**（2026-12-11 11:02）：设计的各项都由作者定了、或由他交给本会话定了、或由本会话定了并报给了他（2.3）。
 等他定的只剩 6.1 的几件，眼下没有一件挡路。
 **6.3 原有的造定理与重放两项 12-11 补了测试，引擎没有改**（材料在 `ai-artifacts/cong_entailment_engine_tests/tools/paths_2026-12-11/`）：
 - `Test_Theorems` 加了两节。"一条带条件的规则自己接起两头的走"：这条规则（`r2`、`p2`）有一端定不下的变量，在一头的走里给出带未定变量的结果；
@@ -1544,7 +1545,9 @@ end;
 - "问题的变量只在进到 `S` 的那条边里"：两条边、三条边各一问，变量也在那条边的条件里，不在相接处的 relation 里（4.3.9）。
 - `Test_Isar` 加了一节重放。不合格的规则写在 bundle 里时，`bundle` 命令报错：它试着应用 attribute 的那个 context 是可见的（只是不 "really" 可见）。
   `unbundle`、`context includes`、`lemma includes`、`including`、`include`、proof 里的 `interpret`、import 一个不合格实例的 `locale`：都不报错，规则不进表。
-  测试用的 attribute 记下它在"不报错的地方"被应用过的定理，所以各处都查了规则确实在那里重放过；好的规则经 `includes` 进表，写下 bundle 本身不进表。
+  测试用的 attribute 记下它在"不报错的地方"被应用过的定理；每处先查这条定理在打开之前没有被记下，再查它在那里被记下了，所以各处都查了规则确实在那里重放过。
+  （这一先查是评审之后加的：原先 bundle 里的规则与上一节导出的 `under_f` 陈述相同，导出时就已记下，五处的"重放过"是空的。
+  改名之后把旧名字放回去的对照失败在这一查上。）好的规则经 `includes` 进表，写下 bundle 本身不进表。
   读过 `Pure/Isar/bundle.ML`：打开 bundle 的各种写法都经 `apply_bundle`，它先把 context 设成不可见。
 - 整套在 cslh19 上通过（06:22）。十一个 mutant 各失败在针对它的新测试上：会合那条边用第一次匹配的环境（两侧各一）、把它放在路的最前、
   读另一头的那一半时不看那个 relation 的身份（两侧各一）、四种取的先后各关掉一种、像 `Drule.comp_no_flatten` 那样抬高已接好的定理、只在 "really" 可见时报错。
@@ -1563,18 +1566,25 @@ end;
 - 6.3 第一项里的两样 12-11 接上了对照程序（新的 `Test_Oracle_Q`，整套 08:35 通过）：对照程序把规则的变量抬高 1000，于是问题可以带变量；
   闭的问题上它照旧（`Test_Oracle_P`、`_Ext`、`_Family` 的输出与改之前逐字相同）。问题是 `Test_Oracle_P` 的那些造出来的 relation
   里一个常量换成问题的变量，变量与规则自己的同名（`?G`、`?H`、`?K`、`?N`，index 0），另加裸的 `eq ?G`、`eq ?H`；
-  `Test_Oracle_P` 的六种配置加两种写在类型变量上的（`pc+m+s+q`、`g+p+m+s+q`），一族的两个方向，63,840 个有序对；
-  两种写在类型变量上的配置再比 `Test_Oracle_P` 的闭的问题，18,760 对；共 82,600 对，0 处差异。
+  `Test_Oracle_P` 的六种配置加两种写在类型变量上的（`pc+m+s+q`、`g+p+m+s+q`），一族的两个方向，91,872 个有序对（含下面 index 1 的那一份）；
+  两种写在类型变量上的配置再比 `Test_Oracle_P` 的闭的问题，18,760 对。
   两个 mutant 都被它抓到，旧的三个对照程序的 theory 都抓不到：记录从不抬高（`Test_Basic` 的一问也抓到）、
   记下路时规则的类型变量不加抬高的量去查（`Test_Theorems` 写在类型变量上的那一问也抓到）。
-  09:26 又加了带问题的类型变量的问题：带变量的那些 relation 把类型 `'s` 换成 schematic 的 `?'s`（与写在类型变量上的规则的类型变量同名），
-  只有写在类型变量上的两种配置到得了它们，15,960 对，0 处差异；`Test_Oracle_Q` 共 98,560 对。第三个 mutant（只抬高规则的项的变量、不抬高类型变量）
-  被它与 `Test_Theorems` 写在类型变量上的那一问抓到。整套的时间从 1 分 50 秒到 2 分 43 秒。
+  又加了带问题的类型变量的问题：把造出来的 relation 与带变量的那些 relation 的类型 `'s` 换成 schematic 的 `?'s`（与写在类型变量上的规则的类型变量同名；
+  造出来的那些因此只带类型变量），在它们之间成对，另加每个造出来的 relation 与它自己的 `?'s` 版本两个方向（问题的类型变量不能被实例化），
+  写在类型变量上的两种配置，16,408 对；带变量的那些另有变量在 index 1 的一份（`?G.1`，规则要抬到问题最大的 index 之上）。
+  现在 `Test_Oracle_Q` 共 127,040 对，0 处差异（10:58）。mutant 六个都被它抓到：上面两个；只抬高规则的项的变量、不抬高类型变量；
+  问题带变量时总是只抬高 1；算问题最大的 index 时不看类型变量；会合时第二次匹配丢掉 `θ` 的类型部分。后三个只有它抓得到。
+  对照比较在每一对上接住引擎的异常、记成一处差异；两个故意做错的对照要求有不是异常的差异。整套的时间从 1 分 50 秒到 2 分 29 秒。
 - 引擎不假设 HOL 的任何东西（作者 12-11 09:18 要本会话查）：两个源文件里提到的常量只有 `Pure.eq`、`Pure.all`，规则按 Pure 的 `⟹` 读，
   条件是任意的命题，judgment（如 `Trueprop`）只是 relation 这个项的一部分，引擎不认它，也不用 `Object_Logic`。
-  实测：只建在 Pure 上的 session（`cong_entailment_engine_tests/pure_only/`，09:22 通过）里，值就是命题的常量 `R`（relation `R G` 不是抽象）
-  与自己用 `judgment` 造的一个对象逻辑下的 `λx y. Tr (E G x y)`：登记、读命题、自反与传递、标准形式、用户写下不合格的规则时报错、
+  实测：只建在 Pure 上的 session（`Cong_Entailment_Pure_Only`，在 `cong_entailment_engine_tests/pure_only/`，10:58 通过）里，值就是命题的常量 `R`（relation `R G` 不是抽象）
+  与自己用 `judgment` 造的一个对象逻辑下的 `λx y. Tr (E G x y)`：登记、读命题、自反与传递（查结论说的是那个 relation）、标准形式、用户写下不合格的规则时报错、
   带条件与不带条件的问题和它们的定理，都对。
+- 这些测试的改动评审了两轮（Opus，xhigh；`tools/paths_2026-12-11/REVIEW_opus_2026-12-11_tests.md`、`REVIEW2_opus_2026-12-11_tests.md`）。
+  第一轮找到上面 `Test_Isar` 那处空的检查、抬高的量没有测试钉住、复制的代码等；照改之后第二轮确认都改了，另指出几处（计时脚本漏送新的公共文件、
+  只在 `?'s` 之间成对丢了 `θ` 的类型部分的检查、复用还不彻底、文字）；它的裁决：照改之后校读即可，条件是新的 mutant 被抓到、各输出不变。都做到了，本会话校读过。
+  通用的辅助函数（`check`、`only_path_at`、`no_path`、造定理应有的命题 `entailment_prop` 等）在 `Test_Helpers.ML` 里，两个 session 都加载它。
 **`reads_as_rule` 的关系参数；登记项不带对称定理（2.5、3.1 第 9 与 10 项、4.1、4.3.13、4.8）12-11 05:30 提交并推送了**：
 extended cong 的 `be184db`，三个文件按路径一起（引擎、`raw_simplifier.ML`、`simplifier.ML`），提交说明里引擎部分是本会话给的文字【作者 12-11 05:29 批的，2.5】；
 本会话核对过：提交里的引擎文件 sha256 以 `ea1cb4c460510728` 开头，与副本相同；origin、本机、cslh19 都在 `be184db`，工作区干净。
@@ -1665,8 +1675,8 @@ sha256 以 `bf3da492d98eea80` 开头，没有超过 80 列的行。
     共 41,650 个有序对，0 处差异；两个故意做错的对照（引擎少一条规则；对照程序把序号反过来）都被查出。
   - `Test_Oracle_Ext`、`Test_Oracle_P`：带变量的规则起作用的那些对（一族的 relation 加 35 个由 `mon_of`、`sub`、`quot` 造出来的，
     两个方向，共 28 种配置），131,320 个有序对，0 处差异。连同上一条共 172,970 对。
-  - `Test_Oracle_Q`（12-11 加）：带问题的项的变量与类型变量的问题、写在类型变量上的规则，98,560 个有序对，0 处差异（本节开头的"状态"）。
-  - `pure_only/`（12-11 加，另一个 session `Cong_Entailment_Pure_Only`，父 session 是 Pure）：引擎只建在 Pure 上时的各项（本节开头的"状态"）。
+  - `Test_Oracle_Q`（12-11 加）：带问题的项的变量与类型变量的问题、写在类型变量上的规则，127,040 个有序对，0 处差异（本节开头的"状态"）。
+  - `pure_only/`（12-11 加，同一个 `ROOT` 里的第二个 session `Cong_Entailment_Pure_Only`，父 session 是 Pure）：引擎只建在 Pure 上时的各项（本节开头的"状态"）。
   - `Test_Registry`：登记表两种样子的各例（测试里的常量是 `req`、`teq`、`rtr`）。
     - 登记 `req (carrier_of ?G)`、它的标准形式是 `req (carrier ?G)`：两种样子的 instance 都经 `read_statement`、`reflexivity`、`transitivity`
       和不带 term 的 `declare_rule` 读得出，自反与传递的定理说的是给的那个样子、条件只提到参数。
@@ -1910,9 +1920,9 @@ sha256 以 `bf3da492d98eea80` 开头，没有超过 80 列的行。
      `tools/shape_sym_2026-12-11/`：关系参数与去掉对称定理那一改的材料（本节开头的"状态"）；
      `tools/paths_2026-12-11/`：6.3 那几项测试的运行记录与 mutant（`make_mutants.py` 造 `mutants/` 的十个、加参数 `theta` 造 `mutants_theta/` 的四个，
      `mutants_replay/` 一个；`mutants_theta_first/` 配副本 `tests_theta_first/` 用：`TESTS=<副本> tools/run_mutants.sh <mutant 目录>`；
-     加参数 `question` 造 `mutants_question/` 的两个与 `mutants_question_q3/` 的一个；改对照程序之前的 `Test_Oracle*.orig.thy` 与它们的输出 `*.before.out`）。
-     跑另一个测试目录：`DIR=<目录> SESSION=<session> REMOTE=<cslh19 上的目录> run_tests.sh`（`pure_only/` 用
-     `SESSION=Cong_Entailment_Pure_Only REMOTE=/var/tmp/cong_entailment_proto/engine_pure`）。
+     加参数 `question` 造 Q1 至 Q6（评审之后的一轮在 `mutants_review/`、`mutants_q6/`）；`mutants_isar_control/` 配副本 `tests_isar_control/` 是 `Test_Isar` 的对照；
+     改对照程序之前的 `Test_Oracle*.orig.thy` 与它们的输出 `*.before.out`；评审之前的各文件在 `before_review/`；两份评审报告）。
+     `run_tests.sh` 建两个 session（`SESSIONS=` 可只选一个）；通用的辅助函数在 `Test_Helpers.ML`，`run_timing.sh`、`run_tests_pure.sh` 都把它一起送过去。
      测一份副本：`ENGINE=<副本的路径> run_tests.sh`；副本的文件名必须是 `cong_entailment.ML`（脚本按原名送到 cslh19，别的名字不会被加载，
      测的会是那边留着的旧文件），所以副本放在各自的目录里（如 `narrow_2026-12-10/round2/`）。跑 mutant：`tools/run_mutants.sh <mutant 目录>`，目录里一个 `index` 列名字，
      每个名字一个子目录，放改坏的 `cong_entailment.ML` 和写着要跑哪些 theory 的 `theories`。
