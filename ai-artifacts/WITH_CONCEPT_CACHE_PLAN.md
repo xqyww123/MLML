@@ -127,7 +127,7 @@
 - 不做的理由：量出来不同搜索之间重复的消条件，多半是同一个 `auto` 里不同 simp 调用重复做的一模一样的整次搜索，那是表的范围的事（4.10），不是这种记录的事；真实的材料上也省不出什么。
 - 重开的条件：在能开的最大范围下，数出"它的搜索没有从表里取到、消条件却能取到"的次数。真做时只在本来就要证条件的地方查（`close_subgoal` 真跑的那一半），不在匹配处查：在匹配处用别的搜索的结果丢掉一步做不成纯缓存。
 
-### 4.2 一次搜索从它所在的位置读什么 【实现；对着 `c82988f` 逐项核过；其后到 `834a9db` 的改动 2026-12-02、到 `9ca7614` 的改动 2026-12-07、到 `6d8054d` 的改动 2026-12-08、到 `69a99c5` 的改动 2026-12-09 核过并写进下面各项】
+### 4.2 一次搜索从它所在的位置读什么 【实现；对着 `c82988f` 逐项核过；其后到 `834a9db` 的改动 2026-12-02、到 `9ca7614` 的改动 2026-12-07、到 `6d8054d` 的改动 2026-12-08、到 `69a99c5` 的改动 2026-12-09、concept 的树换 base 为 extended_cong（`64ba2a0`）2026-12-11 核过并写进下面各项】
 
 除了目标和 context 一层的东西，一次搜索还读下面这些。4.3–4.7 逐项管住它们。
 
@@ -283,7 +283,7 @@
   - **为什么不直接比"表是不是同一个值"**（`pointer_eq`，不用清单，也就没有上面这些漏洞）：命中可能少到三分之一。
     用 2026-12-01 的测量数据算：能答的 171 次里，此前那次之后没有 handler 动过、或手里没有前提，因而表多半还是同一个值的，是 55 次。这是粗略的下限，别的 116 次里还有多少是同一个值，数据看不出。
   - 比整份清单，不只比这次搜索的局部前提里的那些：简单，而且准；清单里有一条对这次搜索不成立的前提时，只是少命中。
-- **context 一层的东西不进键** 【已定，第 3 节第 3 条】：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项。
+- **context 一层的东西不进键** 【已定，第 3 节第 3 条】：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项，extended_cong 在 simpset 之外登记的三样（4.13 末）。
   消条件里 HOL 的 unsafe solver 拿到的查找表（`with_facts_in_hand`）也属于这一层：查找表只由 `extract_concepts` 与 `hold_premises` 那次转换写（后者表已拿掉，4.11）。
 
 为什么前提要"相同"而不是"包含"：多一条前提，就多出条目与规则，搜索走的路和花费都可能不同。
@@ -631,9 +631,9 @@ val _ =
   - 搜索不在任何 simp 调用里起的（proof method、attribute、ML 调用）：最外面的搜索进门时、给第一个目标定形式之前，填 context 里的 simpset。
   - selector Simpset 的运行不在任何 simp 与搜索里起的（类型层自己用 `selector_conv`）：`put_selector_simpset`（`concept_type.ML`）在换上 selector Simpset 之前，把被换下的那个填进去。
     不这样的话，那里起的搜索会把 selector Simpset 当成这次 simp 调用进来时的 simpset，而它消条件用的是被换下的那个（`replaced_simpset`）。
-- **记下的值，加上第 5 项，定下消条件看到的规则的集合**（concept A1 在 `raw_simplifier.ML` 里核对过）：
+- **记下的值，加上第 5 项，连同本节末 context 一层登记的三样，定下消条件看到的规则的集合**（concept A1 在 `raw_simplifier.ML` 里核对过；extended_cong 合并之后 2026-12-11 重核，11.7）：
   simp 运行途中，simpset 里会变的只有：规则与前提（每假设一条前提，由 `mksimps` 做出它的规则加进去）、深度、solver 的清单。
-  同余规则、simproc、`mk_rews`、looper 从不变；simproc、solver、looper、subgoaler 拿到的 context 是个值，交不回去。
+  同余规则、simproc、`mk_rews`、looper 从不变；extended_cong 放进 simpset 的扩展同余规则与条件 solver 的槽也不变（只有声明写它们）。simproc、solver、looper、subgoaler 拿到的 context 是个值，交不回去。
   - **solver 的清单会变**，是 Pure 自己做的：解一条带条件的规则的条件、或一条同余规则的前提时，subgoaler 在 `set_solvers` 过的 context 上再起一次化简（`solve_all_tac`）。
     经 `simp_thm`、`simp_cterm` 进来的（`simplify`、`rewrite` 各种变体，Minilang 的 `full_rewrite`、`simp_conv`），里外两层的 unsafe solver 次序正好相反；
     而消条件用的 simpset 取自搜索所在处运行中的 simpset，连同它的 solver。所以在主化简里起的搜索与在 subgoaler 里起的搜索，消条件时试 solver 的次序可以不同，结果也就可以不同。
@@ -664,7 +664,12 @@ val _ =
     Minilang 的 agent 化简（`Agent/agent.ML`，经 `SIMPLIFY_GOAL_AND_PREMISES`，6.1 第 2 处）用同样的 simproc，同样会这样。
     作者定：两处都接受这处例外，不改代码（第 3 节第 21 条）。
 - **仍然靠前提的**（第 3 节第 3 条）：context 的假设、intro table 里由 context 的事实得来的部分、查找表、各个选项。这些在一次 tactic 调用里本来就不变。
-  simp 规则不再靠前提："谁换了 simp 规则谁新开一张表"由键自动做到。
+  simpset 里的 simp 规则不再靠前提："谁换了 simp 规则谁新开一张表"由键自动做到。
+- **extended_cong 在 simpset 之外登记的三样，也靠前提**（2026-12-11 重核得出，11.7）：它们改变 simp 由前提做出的规则与关系那几步，却不改变 simpset 这个值，所以键的第 6 项管不到。
+  - 关系的登记：由前提做规则时读它，登记过的关系的命题另做成关系的规则。
+  - 声明为 `[sym]` 的规则（`Calculation.get_sym_rules`）：由前提做规则时，用它把前提倒过来。
+  - `[cong entailment]` 的规则（`Cong_Entailment.Data`）：它们决定关系那几步怎样走、选哪条扩展的同余规则。
+  这三样都只由声明写，一次 tactic 调用里不会变，与 context 的事实同属一层。
 
 **为什么不用"大小两级缓存"**（作者 2026-11-29 11:54 的提议：大的只存证得出的、套大范围，小的只存证不出的、套在 simp 入口；他 11:58 同意换成上面的做法）：
 
@@ -760,7 +765,7 @@ val _ =
 **并行**：一次搜索得到什么与表里此刻有没有某一条无关，所以与别的任务的快慢无关。线程数是 1 还是更多没有差别。
 
 **前提被违反时**（context 一层的东西在一张表活着的期间变了）：可能取到在另一个 context 下得到的答案，后果由调用方承担（第 3 节第 3 条）。
-本方案选的调用点都守着前提（第 6 节）；本包自己改 context 的几处把表拿掉（4.11）。simp 规则不在前提之内，由键管；仍要靠前提的两种与规则有关的情形写在 4.13。
+本方案选的调用点都守着前提（第 6 节）；本包自己改 context 的几处把表拿掉（4.11）。simpset 里的规则不在前提之内，由键管；仍要靠前提的两种与规则有关的情形，与 extended_cong 在 simpset 之外登记的三样，写在 4.13。
 
 ## 6. 调用方
 
@@ -792,11 +797,14 @@ Minilang import auto_sledgehammer，所以适配只做一份，放在 auto_sledg
 
 - 用的是 `ML_Context.eval_source`，不是先例（`Isa-Mini/Minilang.thy` 的 `probe`）用的 `eval_source_in`：前者把新的声明写进当前命令的 context，后面的 ML 文件看得见；后者写进一个随后丢掉的 context，只适合往引用里赋值。
 - 探针（2026-11-28，共享树上的 HOL，交互方式，`with_concept_cache_review/probe/Probe_Poly_Struct.thy`）：重新声明之后，后面的 ML 块用到的是新的那个，并且能在两个不同的类型上用；
-  试编译失败时原来的结构原样留着，没有任何输出。批量构建里实现时再确认一次。
+  试编译失败时原来的结构原样留着，没有任何输出。批量构建里也是这样（见下面"做了"那一条）。
 - 没有 patch，或 `Concept` 结构里没有这个函数（light_locale 的 patch 也有一个 `src/Pure/concept.ML`）：试编译失败，行为与今天完全相同。
 - 调用处不直接用它，用 `Phi_Sledgehammer_Solver.with_concept_cache: (Proof.context -> 'a -> 'b) -> Proof.context -> 'a -> 'b`（`sledgehammer_solver.ML`，导出给 Minilang）：
   被包的函数拿到带着表的 context；交回的 context 不要（每一处都不往外交 context），所以类型比作者给的那个简单。
-- **做了**（2026-12-08，auto_sledgehammer `ecc0b91`、Isa-Mini `4b7e655`，已推送；concept 的树上的测试见 8.3）：在共享树上（没有 concept 的 patch）用 isabelle-mcp 从源码装载 Minilang 与 `Minilang_AoA`：试编译失败、没有输出（交互方式；批量构建里还没看），包装恒等（断言 `with_concept_cache (fn _ => fn x => x + 1) ctxt 1 = 2`），`SIMP`、`fast_mepo` 照常证出。
+- **做了**（2026-12-08，auto_sledgehammer `ecc0b91`、Isa-Mini `4b7e655`，已推送；concept 的树上的测试见 8.3）：在共享树上（没有 concept 的 patch）用 isabelle-mcp 从源码装载 Minilang 与 `Minilang_AoA`：试编译失败、没有输出（交互方式），包装恒等（断言 `with_concept_cache (fn _ => fn x => x + 1) ctxt 1 = 2`），`SIMP`、`fast_mepo` 照常证出。
+- 批量构建也看了（2026-12-09，共享树，作者下令）：Auto_Sledgehammer 构建通过。
+  这个 theory 存在会话数据库里的全部消息（`isabelle build_log -v`）中，试编译那一段（`Auto_Sledgehammer.thy` 第 56–63 行）一条也没有；
+  第 49 行的后备结构照常打出它的签名；20 条警告都出自 `library` 下的旧代码，没有一条出自 `ecc0b91`。
 - AoA 现在跑的树 `contrib/Isabelle2026` 上没有 concept 的 patch；concept 进入那棵树之前，这层包装在 AoA 里不起作用。
 
 ### 6.1 Minilang 【已定，第 3 节第 1、11 条】
@@ -1189,6 +1197,19 @@ functor `Bounded_Count` 的 `meter`、`room`、`charge`、`count`（`Simp_Steps`
 - item rules 只在 concept 声明的钩子里登记到 theory（`register_item_rules`，经 `Concept_Package.Declared`），tactic 调用之内从不登记；它们是 context 一层的东西（第 2 节已补）。搜索照普通的反向规则读它们。
 - 拆前提留下的东西变了（够得着 item rule 的项改记成 `Context_Facts` 里派生的事实），handler 的三种待遇没变；都只经拿掉表或不带表的几条路发生，由键的第 7 项管。
 - 改了的说法：4.2 第 4 项（两种待遇的差别；`instantiations` 也读激活清单）、第 13 项、4.11（`concept_intro`、`[extract_concepts]` 自己拿掉表；没有前提时用 `tactic_entry`）、文件头与 4.2 的标题、第 2 节。
+
+### 11.7 对着 extended_cong 的合并 `64ba2a0` 的重核（一个只读的 Opus agent，2026-12-11；下面列的几处本会话自己读过；没有运行）
+
+- concept 的树换了 base（concept A1 2026-12-11 合并），simplifier 改动很大。没有找到漏洞：有没有缓存，结果仍然相同。
+- 现在的 Pure 与 HOL 里没有登记任何关系、扩展的同余规则或条件 solver，本包也不用 extended_cong 的接口；所以下面几条要在用户登记了这些之后才起作用。
+- 本会话读过：两处 `Concept.simp_entry` 与 `clasimp.ML` 的 `tactic_entry` 都还在；一批前提倒过来放进 simpset 的那一行还在（`raw_simplifier.ML:4815`），`add_prems` 仍是唯一写前提列表的地方；
+  扩展同余规则与条件 solver 的槽是 simpset 的字段（`raw_simplifier.ML:578–597`），运行中的 `map_ss2` 原样传过，只有声明写它们（`:1329–1346`）；
+  关系的 solver 解条件时用运行中的 context 的 `simp_prover`（`simplifier.ML:1136–1155`），所以那里另起的化简用的是同一套规则；`[sym]` 规则从 context 读（`simplifier.ML:1210–1222`）。
+- agent 读出、本会话没有逐行读的：extended_cong 自己的两种缓存都不改变结果。
+  一种是 `Generation_Cache`，只给关系之间的蕴含存路径，不证条件、不化简；另一种是每次 `rewrite_cterm` 新造的那份（条件的证明、正规形等），只活在那一次调用里。
+  本包的缓存命中跳过一次搜索，只省下这两种缓存本来会记的东西，之后要用时照样算出相同的结果。
+- 不再准确、已改的说法：4.13 的"记下的值加上第 5 项定下规则的集合"（还要加上 extended_cong 在 simpset 之外登记的三样）、"仍然靠前提的"一条、4.3 末、第 5 节末。
+  那三样是关系的登记、`[sym]` 规则、`[cong entailment]` 的规则。它们只由声明写，属于第 3 节第 3 条"当时登记的规则在缓存期间不变"的前提。
 ## 12. 做到哪里
 
 - 2026-11-29 06:19：第三版写成；06:23 提交（MLML `aeceea74`）。
