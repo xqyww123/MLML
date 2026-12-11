@@ -206,11 +206,11 @@
   - 怎样做到【已定，作者 2026-12-01】：每个 concept 有一张表，记着导入它时要搬的规则（体内 fact 登记表，见下面"这张表只为导入而设"一条）。
     视图处做出的副本记进有这个视图的 concept 的表，成为它的一行。
     以后导入这个 concept，就是把它与它查找链上各 concept 的表读一遍，每行在导入处的结构项上做一份副本；不沿视图往下走，视图的视图靠这些行一层层带到。
-  - 读哪些表：这个 concept 与它查找链上各 concept 的表（查找链是 concept 声明时定下的祖先），还有用户登记的 entailment `C ?S ⟹ D ?S`（B 区的 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5）带到的 concept 的表：
-    C 的实例 `t` 上也读 D（和 D 的查找链）的表，D 的规则在 `t` 上照判据得到副本；每种导入处都一样，entailment 登记得比导入处晚时，已有的导入处要补上
-    【作者 2026-12-11 09:19:11 UTC 在 concept B2 的会话里「好的，赞同你的建议」，答 B2 问的"导入也像激活那样，随用户登记的 entailment 走吗？我建议随着走"（09:16 他先问「"随着走" 是要传导激活，是吗？」）；
-    改了作者 2026-12-01 的"导入这个 concept，就是把它与它查找链上各 concept 的表读一遍"；concept E 与 concept B2 原先都建议不随着走，B2 问之前向作者讲过；原话 concept E 在 B2 的转录里核过】。
-    怎样做还没有设计，见 11.5"要设计的"。在那之前代码仍只读查找链上的表，要 D 的规则在 `t` 上的形式时写 `declare D.r[of_concept "D t"] [simp]`（证明里 `use_concept "D t"`）。
+  - 读哪些表由查找链定，也就是 concept 声明时定下的祖先（作者 2026-12-01 的"导入这个 concept，就是把它与它查找链上各 concept 的表读一遍"）。
+    用户登记的 entailment `C ?S ⟹ D ?S`（B 区的 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5）只管激活（哪些 concept fact 成立），不添表、不引起导入：C 的实例 `t` 上没有 D 的规则的副本。
+    要 D 的规则在 `t` 上的形式时，theory 层写 `declare D.r[of_concept "D t"] [simp]`，证明里写 `use_concept "D t"`。这条功能上的代价还要作者签（11.5"等作者的"）。
+    【作者 2026-12-11 09:19:11 UTC 在 concept B2 的会话里曾同意"导入随这种 entailment 走"；10:12:54 UTC 他说「我当时回答的是什么问题？当时我没仔细想，没仔细看，你是不是也把哪里搞砸了？」，
+    10:15:27 UTC 对"随着走：包自动在 Z7 上做一份改写过的副本"问「这不就是 import 吗？你现在搞得连激活都走 import 了？？」；concept B2 据此撤回，回到 12-01 的设计；原话 concept E 在 B2 的转录里核过】
   - 视图处做出的副本不论在视图处通没通过判据，都记进表；判据只管这一行在这一处声明不声明【已定，作者 2026-12-01】。
     例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的视图 `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，这一处不声明，但记进 ordered_group 的表。
     ordered_group 的实例 `N`（`ord.le = myle`）导入 ordered_group 时读到这一行，做出 `myle x x`，在这一处通过判据并声明。不记的话 `N` 得不到它。
@@ -1351,19 +1351,16 @@ A 区文件 11.5"自实现表示定稿后回写"一条里有 5.3 的一处：cas
 - concept E 的构建只在 cslh19 上 concept 的私有树里（2026-12-08 起在 origin/Isabelle2026/concept 的 `08cd16b`）。
 
 **等作者的**（都还没有得到他的表态。哪一项什么时候向他报过，记在工作记录 `concept_plan_split_worklog_2026-11-19.md` 里，这里不重复）
-- 现在没有。
-
-**要设计的**
-- 导入随用户登记的 entailment 走（5.3"读哪些表"一条，作者 2026-12-11 定）。concept E 出设计、走方案评审；时间上的代价做出来量过之后给作者签。
-  要定的几件（concept B2 转来的 Fable agent 报告与它的核对，`ai-artifacts/concept_B2_fable_decisions_2026-12-10/imports_and_block_names.md`、`checks/imports_and_block_names_check.md`，不提交）：
-  读哪些表（`Concept_Package.along_parent_edges` 只走 `ancestor_names`，不只是 `group_terms` 一处）；经视图成圈时怎样停（例：`hd: grp ?G ⟹ has_derived ?G`，`has_derived` 的视图 `derived` 是 `grp`；
-  "保持最新"里"沿视图传的规则从先声明的 concept 到后声明的"那条理由在这里不成立；作者 2026-12-01 13:50:25「…而不会递归导入」与 2026-12-02 08:03:18 的先例）；登记时的触发（已有 `Intro_Rule_Changed`）；
-  一组规则由哪条路取、结果随先后变（`by_one_way`、`Groups`、`blocked`）；`path_theorem` 按名字解析路径；有名字的副本的短名先后；删掉一条 entailment。
-  要写进本文件的功能上的影响：登记一条 entailment 会不出声地改变导入它的各 theory 里已有实例上 `simp` 的行为；entailment 删掉之后做出的副本留着；已有实例的名字下面会多出新的 fact 名字。
-  用户登记的 entailment 本身还没有做（B 区 concept B1 的前向一半计划与 concept A1 的存储），设计可以等它们的数据形状定了再细化。
+- 导入不随用户登记的 entailment 走的功能代价（5.3"读哪些表"一条）：C 的实例上 D 的被改写的规则要用户写 `of_concept` 或 `use_concept` 才有。
+  作者 2026-12-11 09:19 的同意已由 concept B2 撤回（同一条里的原话），回到 12-01 的设计；这条代价由 concept B2 在它发起的审计之后拿给作者签（它 2026-12-11 告知）。
 
 **在做的**
 - 现在没有。5.3"判据"里"对上了还要看对到的是不是这一处的结构"一条已实现，在 `contrib/concept` 的 `d022f35`（两轮代码评审与一次复查之后，作者 2026-12-11 10:03:52 UTC「提交吧」）。
+
+**候选（没有做，量过再定）**
+- 只带 `[concept_intro]` 声明、结论落在第一条前提的结构变量上的行（`C ?S ⟹ … ⟹ D ?S`）：判据总把它的副本丢掉，可以按形状不做副本（标了 `[concept_export]` 的除外）。
+  每处每行省一次做副本（中位约 0.12 ms）；代价是判据旁边多一条要与它一致的规则。这种行多起来（作者 2026-12-11 10:39 在 B 区定 `[concept_intro]` 与 `[concept_extraction]` 对这种规则做同样的事）再量
+  【concept B1 2026-12-11 转来的读码报告 `concept_B1_forward_half_2026-12-10/import_reuse_design.md` 3.4；concept E 定先不做】。
 
 **随别的设计要改、还没有写进本文件的**
 - xOF 与 `of_concept` 跟着用户登记的 entailment 走（concept B2 转告：作者 2026-12-10 15:15:24 UTC 在它的会话里「随着走」；原话 concept E 没有核）：填前提时用到才算，经与搜索相同的那一步。
