@@ -1830,18 +1830,19 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 
 ## 13. 还没有实现的部分
 
-- D 区的 notation 与 mark 现在是原型，在一个单独的开发用的 session 里，还没有并进 session `Concept`；
-  A 区与 C 区的命令因此还调不到它（声明处的检查、读 header 的那几步、试线索的读法；C 区文件第 18 节）。
-- 设计已定、原型里还没有做的：
+- D 区的 notation 与 mark 由 theory `Concept` 加载；C 区的两个钩子（实例的名字在证明之前查、试线索的读法；C 区文件第 18 节）已由 D 区填上。
+- A 区的命令还调不到的：
+  - 读 header 的那几步：header 用的表、认出第 2 类与第 4 类的假设并检查（第 6 节）；
+  - header 里 field 的 mixfix：A 区读完即丢，D 区没有拿到 template，所以这样的符号还读不出（7.7）；块里的 `notation` 与定义的 mixfix 可用；
+  - 一个 `assumes` 子句的检查：D 区的子句标记与 `for` 变量上 `(structure)` 的共用拒绝已有，A 区调它们的两个钩子还没有（第 6 节）。
+- 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
   - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - composite name 的读入（stage −200 的展开）与打印（7.3）；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - 打印的几处（下标里省 view 的两种情形、binder 的 template 在报错里的样子）、`show_concepts`、符号列表与它的两句（8.6、8.7、12.7）；
-    读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）；
-  - header 的假设按子句、`where` 的右边逐条检查（第 6 节；A 区那一半）；D 区读 A 区设的子句标记、把子句里每条命题当单独的语句读，
-    与 header 的 `for` 变量上的 `(structure)` 的拒绝（第 6 节）。
+    读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）。
 - 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
   换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子，都已经实现；三个钩子现在按块的结构登记。
   还没有的：mark 到"提供者"记录的转换，所以语句、括号与项里写的 mark 还不提供类型短名，

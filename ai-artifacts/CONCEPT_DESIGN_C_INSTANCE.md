@@ -16,7 +16,7 @@
 - 证明结束后，命令绑定实例的 fact、destruction lemma 与 `of_concept`，存下 `rewrites` 等式，登记实例的 intro rule 并对实例的 fact 做 activation；
   不带参数的 global concept instance 自动导入（只带条件、常量是多态的那一种除外，9.6）。
 - 每个实例有一个 instance context：与 concept 的块同一种 named target，不是 locale，证明结束后用 `context x begin … end` 打开。
-- structure term 写在命题位置时读作它的 concept 谓词（现在只有 `名字: "t"` 的条件这样读，第 18 节）。
+- structure term 写在命题位置时读作它的 concept 谓词（第 12 节）。
 
 ## 1. 用词
 
@@ -94,8 +94,6 @@ concept_instance (in group) normal: group
   if conj: "⋀x h. x ∈ carrier ⟹ h ∈ N ⟹ x * h * inv x ∈ N"
   for N :: "'a set"
 ```
-
-  （例子照 D 区接上之后的写法；现在要写长名，第 18 节）
 
 - `where` 给出的值不登记成等式；读 field 的等式由 selector simproc 现场合成（6.4）。
 
@@ -203,7 +201,7 @@ concept_instance (in ordered_group) subog: ordered_group
     - 这些试读里，类型推断之后的检查那一段不跑；别的 node kind 的 node 先定不下时（如 dot syntax 启用之后），这条线索算读不通
       （D 区文件 5.9，那里标着【未签】）。
     - 最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
-    - 这一条还没有实现：在那之前，试读的任何失败都算读不通（第 18 节）。
+    - 除最后那一次以外，带线索的读入都在 hook `Concept_Instance.Link_Reading` 给的上下文里读，D 区在那里挂上它的读法。
 - 条件里出现不是参数的自由变量时不另查：内核拒绝那个定义。
 
 ## 5. 同一个 field 经几条路给到时
@@ -374,7 +372,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - refinement 里的实例名只能是新名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝
   （group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝）。
 - 一个名字在某个 structure term 上指哪一个，由 mark、所在的块与 structure term 的类型定，不看关于这个 structure term 的 fact。
-- 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。还没有实现（第 18 节）。
+- 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。命令调 hook `Concept_Instance.Defined`，D 区在那里挂上这项检查。
   - 先定义常量再查：查的就是之后写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
   - 【未签】一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
 - 同一个 concept 在同一个 theory 里把同一个名字声明两次：Isabelle 自己拒绝（两个常量全名相同，定义常量时报 `Duplicate constant declaration`，在 D 区的检查之前）。
@@ -663,7 +661,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   前提里的变量在化简后的结论里不出现的照样进（`P ?a ⟹ lattice int.order`）。
 - 实例的 intro rule 写进 intro table 的 static part（系统给的安全，不算用户登记的），与 activation 一起做；规则本身不做 activation。
 - 用 `[concept_extraction]` 登记的规则声明时的检查不看实例；`concept_instance` 不因这种规则的回环报错。
-- 名字在证明之前已过 D 区的声明处的检查（7.2；还没有实现，第 18 节），这里不再查；这里只把它作为名字类 key 写进 static notation table（还没有实现，第 18 节）；
+- 名字在证明之前已过 D 区的声明处的检查（7.2），这里不再查；这里只把它作为名字类 key 写进 static notation table；
   printing table 不由命令写，由表算出（D 区文件）。
 - 后来的声明不重做早先 fact 的 activation；intro table 由补全保持完整（B 区文件）。
 
@@ -880,7 +878,6 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   （只用到 H 时是 `group.sub.foo ?H`；global 实例同理，是 `for` 变量里右边用到的；`int.group.foo` 没有参数）。
 - lemma 导出为 `group.sub.bar : concept (group.sub ?G ?H) ⟹ …`，只有这一条 concept 前提；`rule`、`concept_fact` 照旧可用。
 - `definition`、`abbreviation`、`notation` 写的是这个实例自己的 notation table，不写 ambient structure 的 concept 的；printing table 由它算出（D 区文件）。
-  实例的 notation table 还没有实现（第 18 节）。
   - 实例的表只添 key：不能把 structure term 的类型上已有意思的 key 绑到别的项上，否则那条命令被拒绝。
     例：`context group.sub begin notation foo (infixl "⊚" 70) end` 接受，里面的 `x ⊚ y` 是 `group.sub.foo \<S> H x y`；
     `notation smul (infixl "*" 70)` 与 `definition inv …` 被拒绝。检查是 D 区的，写下之前调。
@@ -962,7 +959,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 11.7 notation
 
 - 不写下标的符号与名字先读实例的 structure term，再读 ambient structure；这两个 implicit structure 都是块自己的 structure term，不从 fact 读出，不做任何 destruction。
-  本节靠 D 区的读入，还没有实现（第 18 节）。
+  本节靠 D 区的读入。
 - 一个 implicit structure 是一个 structure term 加读它用的 concept：`context group.sub` 里依次是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`；
   `context ring.units` 里是 `(ring.units \<S>, group)` 与 `(\<S>, ring)`；global 实例没有 ambient structure，`context int.group` 里只有 `(int.group, group)`。
   ambient structure 的 concept 取自声明里的 `(in C)`。语句里写的 mark 排在这两个之前。
@@ -985,7 +982,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ## 12. structure term 写在命题位置
 
-- 本节靠 D 区读入时的一步，还没有实现；现在只有 `名字: "t"` 的条件由命令自己这样读出（第 18 节）。
+- 本节靠 D 区读入时的一步（D 区文件 5.10）；`名字: "t"` 的条件由命令自己照同一个规则读出。
 - `Trueprop e` 里 e 的头是 `concept_instance` 定义出的常量或 view 的常量时，e 读作 `C e`：C 是定义这个头常量的那条 `concept_instance` 里写的 concept；
   头是 view 的常量时，C 是这个 view 所投到的 concept（`ordered_group.ord G` 读作 `order (ordered_group.ord G)`）。
   例：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`；`int.monoid` 上后来又声明了不定义常量的成员 `int.comm_monoid`，`Trueprop int.monoid` 仍读作 `monoid int.monoid`。
@@ -1540,18 +1537,9 @@ instance group.sub
 
 ## 18. 还没有实现的部分
 
-- D 区的 notation 还没有载入 session `Concept`，下面几处因此还没有接上：
-  - structure term 写在命题位置读作它的 concept 谓词（第 12 节）：现在只有 `名字: "t"` 的条件由命令自己读出；`if` 子句里的以 Trueprop 的类型错误结束。
-  - 名字的声明处的检查（7.2、9.5）：命令在定义常量之后调 hook `Concept_Instance.Defined`，D 区还没有把检查挂上去。
-  - instance context 里的 notation：定义写进实例的 notation table（11.2），不写下标的符号与名字先读实例的、再读 ambient structure 的（11.7）。
-  - 试线索时用 D 区的检查（第 4 节）：除最后一次以外带线索的读入都在 hook `Concept_Instance.Link_Reading` 给的上下文里读，
-    D 区还没有把它的读法挂上去；在那之前试读的任何失败都算读不通。
-  - ambient structure 一侧不写长名的写法（3.1、3.2、第 4 节、8.4、第 15 节的例子都这样写）：
-    - nested concept instance 的 `where`、`if` 里 field 的短名与 field 的 mixfix（3.1 的 `carrier`、`inv`、`*`）；
-    - 块里定义的常量与 nested concept instance 的短名（3.1 的 `sub N`、3.2 的 `sub H`）；
-    - 读入时补 view（第 4 节：`sub H` 读成 `group.sub (ordered_group.group \<S>) H`；交进去的后代类型的 structure term 套上 view）；
-    - nested concept instance 的名字也还没有写进 static notation table（7.2、9.5）；
-    - 在那之前写长名与 view（`group.sub \<S> N`、`monoid.mult (group.monoid \<S>) x y`）。
+- header 里 field 的 mixfix 给的符号（3.1 例子里的 `*`）还读不到：A 区读 header 时把 field 的 mixfix 丢了（A 区文件第 13 节），
+  D 区收不到它的 template；由 A 区在 header 的那几步里交给 D 区。在那之前这样的运算写 field 的短名（`mult x h`）或长名；
+  块里用 `notation` 声明的符号与块里 `definition`、`abbreviation` 的 mixfix 读得到。
 
 ## 待定
 

@@ -385,9 +385,9 @@
 ## 8. 取消 record extension 之后会变的规则
 
 - 状态：方向与 `CONCEPT_NO_EXTENSION_PLAN.md` 第 1 节是作者定的；第 2 节的设计里，类型层、reasoner、搜索与 `concept_instance` 命令已实现、2026-12-04 合入 `contrib/concept`，E 区的导入第一版 2026-12-07 合入（`7328b05`），item rule 2026-12-09 合入（`2131ab4`、`69a99c5`）；
-  D 区读取的那一步在原型文件 `concept_notation.ML` 里提交了（`e73dc90`），还没有被 session `Concept` 加载；之后的提交见该文件第 6 节第 1 条。
+  D 区读取的那一步在 `concept_notation.ML` 里，2026-12-13 起由 session `Concept` 加载（`contrib/concept` `96845a0`）；此后新加的测试要在加载了 D 区的情况下通过。
   2026-12-09 起 `where` 左边用 major 链上 concept 的名字、`super` 取消，另有命名规则 R1 至 R5 与 `concept (no_type_reuse)`（该文件 1.22；专题计划 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`，concept E 维护）；已实现（`contrib/concept` `7c30518`，2026-12-10）。
-  补不补的问题以 concept B2 的补全方案 `CONCEPT_COMPLETION_PLAN.md` 为准（该文件 1.23；作者 2026-12-12 签了它的代价），还没有实现。
+  补不补的问题以 concept B2 的补全方案 `CONCEPT_COMPLETION_PLAN.md` 为准（该文件 1.23；作者 2026-12-12 签了它的代价），实施的进度见那份方案第 4 节与类型层最终文件第 15 节。
   那份文件 2026-12-02 经方案评审通过（六轮评审、两次只读的复核，见它的文件头）；它作为整体通不通过由方案评审定【作者 2026-12-01 13:34:31 UTC「不是我来批准而是方案评审」】。
   作者 2026-11-29 16:59:53「我现在倾向于除了 concept 全部取消 extension」，17:06:18「确认方向与第三节」（该文件 1.1）。
 - 它通过之后，各计划文件由它的维护会话照它的第 7 节改，改之前各自报作者；代码照第 7 节的次序改，类型层的重写由 concept A1 写（作者 2026-12-02 07:02:36 UTC 对 concept A1「类型层由谁你来写」；该文件的文件头与第 7 节）。

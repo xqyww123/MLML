@@ -146,11 +146,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   写在一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件）。【未签：代价见 D 区文件】
 - 一个 `assumes` 子句的各条命题一起做一次类型检查，每个 `where` 的右边各查各的：
   子句的 `for` 变量在检查时固定，检查之后在每条命题里各自封闭；没有声明的变量在检查之前各自封闭，所以对它们推出的类型与逐条查相同。
-  - 检查一个子句时 A 区在上下文里设一个标记（D 区的接口定义它），D 区的检查据此把子句里的每条语句当作单独检查时的样子；
+  - 检查一个子句时，上下文里有一个标记（D 区的接口定义它，经 A 区的一个钩子在检查子句时设上），D 区的检查据此把子句里的每条语句当作单独检查时的样子；
     子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
   - 同一个子句里共用的 `for` 变量只有一个类型，所以一条命题的读法（包括它的 mark 带来的读法）可以经这个类型改变同一子句里别的命题的读法；
     mark 本身不进别的命题（与 `lemma … for x` 相同；D 区文件第 6 节）。【未签】
-  - 在 D 区接上之前也是一个子句一次类型检查，没有 mark。
+  - 在这个标记接上之前也是一个子句一次类型检查，子句里的 mark 管整个子句（第 13 节）。
 - 假设里写了正在声明的 concept 自己的名字时报错（12.21），否则它会被悄悄封闭成一个变量。
 - 不是 concept 的类型参数的类型变量，在定义谓词之前报出：
   - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：报类型层的 `Extra type variable …` 一句（12.21）。
@@ -1219,16 +1219,18 @@ Locales are disabled and replaced by the concept command
 
 ## 13. 还没有实现的部分
 
-- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：A 区的部分已在；D 区的部分（检查一个子句时设的那个标记、`for` 上 `(structure)` 的共用检查）随 D 区接进 session `Concept` 一起做，
-  在那之前 `(structure)` 由 A 区的一个小函数用 D 区 12.4 的文案拒绝。
-- D 区的 notation 与 mark 还没有并进 session `Concept`（D 区文件"还没有实现的部分"；块与 instance context 里的类型的短名、局部上下文的 warning 已经在）。
-  本文件里交给 D 区做的步骤因此都还不在：
-  - 读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）：现在要自己写出 view；
-  - 打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）：现在 view 照印；
-  - 块里定义的常量的短名与它们的 mixfix、header 里普通的 field 的 mixfix（7.7）：现在读完即丢；
-  - 块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；target 的三行之后的符号列表（7.12）；
-  - header 的 notation 与 mark、header 的项里的类型看得见这个 concept 将来的表、每条假设与每个 `where` 的右边各查各的（2.1、2.2）；
-  - structure term 直接写成命题（1.4）；header 里继承来的名字不固定成变量、经表读（2.1）。
+- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：A 区的部分已在；D 区的部分（检查一个子句时设的那个标记、`for` 上 `(structure)` 的共用检查）
+  在 D 区接进 session `Concept` 的第 3 步做：A 区在 `concept_package.ML` 里设两个钩子，D 区填上。
+  在那之前 `(structure)` 由 A 区的一个小函数用 D 区 12.4 的文案拒绝，一个子句里的 mark 管整个子句。
+- D 区的 notation 与 mark 已经并进 session `Concept`。本文件里交给 D 区做的步骤，已经在的：
+  读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）；打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）；
+  块里定义的常量的短名与它们的 mixfix（7.7）；块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；
+  一般的语句里直接写成命题的 structure term。还没有的（D 区文件"还没有实现的部分"）：
+  - header 里普通的 field 的 mixfix（7.7）：现在读完即丢；
+  - target 的三行之后的符号列表（7.12）；
+  - header 的 notation（整条就是 `C K` 的 header 假设与写成命题的 structure term 都还不给 notation，1.4、2.1）；
+    header 的项里的类型看得见这个 concept 将来的表（2.2）；
+  - header 里继承来的名字不固定成变量、经表读（2.1）：现在仍固定成变量。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - lookup chain 的第一步放宽成"上下文自己的名字或别名"，与 bundle、attribute、method 的短名照 lookup chain 读（7.4）：
   已提交在 feature `default_fact_qualifiers` 里，还没有经 `global_form`、`generic_mksimps`、`extended_cong` 一层层并进 concept；
