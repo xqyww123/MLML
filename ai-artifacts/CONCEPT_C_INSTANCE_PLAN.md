@@ -256,8 +256,8 @@ end
       `concept_fact` 的代码不改，经它现有的接口调用；`warn_goal_limit` 照作者 2026-11-24 的决定开着，不带条件的搜索不出 warning，到上限时这一步就当没试。
     - 证不出：照下面的做法构造，与没有这一步时完全一样；这一步从不留下子目标，也不打印任何东西。
     - "有可用的规则"就是搜索在 `D s` 上能用的规则，`has_applicable_rule` 读的那一份：挂在 `s` 上的规则（`s` 自己的 fact 与规则、视图的规则等），
-      加上用户登记的、关于任意结构的带条件的引理（`C ?S ⟹ … ⟹ D ?S`，记在 intro table 旁边的一份记录里），哪些算与下面"其他 `obj`"一样（`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3）。
-      refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：它既不在 intro table 里，也不在那份记录里；
+      加上用户登记的、关于任意结构的带条件的引理（`C ?S ⟹ … ⟹ D ?S`，intro table 里一个单独的键下的条目，contrib/concept `5ff5163`），哪些算与下面"其他 `obj`"一样（`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3）。
+      refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不算：它不在 intro table 里；
       refinement 只经 `s` 自己身上更强的 concept 的 fact 才算（有 `acg s` 时 `comm_group s` 有可用的规则）。所以没有用 `[concept_intro!]` 登记那种引理时，多数"把已有实例加强成更强的 concept"的声明不试这一步。
     - 结果（原型实测，2026-12-06，测试在 `Core_Test.thy`、`Core_Test2.thy`、`Core_Test_Reasoner.thy`）：
       什么都不留的：`zg3: group = zg`、`zm2: monoid = zg`、`copy: group = G if G: "'a group"`、`zcm: comm_monoid where monoid = m.monoid`、`zcm2: comm_monoid = m.monoid`、
@@ -282,7 +282,7 @@ end
   - 对每条 concept 子目标 `P obj`，看 `obj` 是什么：
     - `obj` 是本次实例 `X` 外面套着一串视图（major 链的视图在内）：改写之后仍是这个形式就再对它作用 `P` 的 construction rule；变成了别的结构项，照下一种处理。
     - 其他 `obj`：按搜索计划有可用的规则就留给阶段二，没有就构造（搜索的入口 `Concept_Search.has_applicable_rule`：照写出来的样子对得上，或化成 selector-normalized form 之后对得上，`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 9 节）。
-      intro table 旁边那份记录里的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3，两种一样）只有用 `[concept_intro!]` 登记的才算可用的规则：
+      intro table 那个单独的键下的引理（结论讲任意结构，`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.1 至 3.3，两种一样）只有用 `[concept_intro!]` 登记的才算可用的规则：
       `match_rule` 对得上、它的 concept 前提没有一条是正在构造的目标（下面一条），不做别的检查
       【作者 2026-12-06 13:34:09 UTC「都接受」（记录里的引理照"有规则可用就不拆"算）；2026-12-07 04:45:34 UTC「好的，赞同只考虑带 ! 的」、04:47:28 UTC「按你建议来」（两种都只认带 `!` 的）；
       别的检查不做，是 Fable agent 受托定的（那份计划 3.2、第 7 节第 22 项；作者 2026-12-09 02:44:34 UTC 交托：「这些问题全部交给一个或多个 Fable agent 去决策。不需要再知会我」）】。
@@ -541,8 +541,12 @@ end
     `fact_context` 也导出给命令用：`context x` 打开实例上下文时取它交回的定理，再自己假设剩下的至多一条前提 `concept t`（不经钩子，分册第 1 节），两处就不会走样；
     固定下来的变量名要正好是实例上下文要的（宿主叫 `\<S>`，`for` 变量用原名），这取决于 `of_concept` 里的变量名，原型时核。
     激活做的事：把实例所属 concept 的激活列表（header 里说别的结构项的假设拆出的 concept fact）对这个实例实例化、用 selector Simpset 化简。
-    用的不只是实例自己那个 concept 的列表：经用户登记的 entailment（`C ?S ⟹ D ?S` 形状、挂了 `[concept_intro]` 或 `[concept_extraction]` 的 lemma）够得着的 concept 的列表也用；
-    这样的 entailment 声明在实例之后时，对已声明的实例补做【concept B2 2026-12-02 定，在作者给它的委托之下；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5，以那里为准】。
+    用的不只是实例自己那个 concept 的列表：经用户登记的 entailment（`C ?S ⟹ D ?S` 形状、挂了 `[concept_intro]` 或 `[concept_extraction]` 的 lemma）够得着的 concept 的列表也用
+    【声明实例时用：concept B2 2026-12-02 定，在作者的委托之下（05:22:07 UTC「交给你自决。但一定要考虑性能」）】。
+    用的是那张列表里多出的条（`CONCEPT_ENTAILMENT_WITH_CONDITIONS_FORWARD_HALF_PLAN.md` 的词），只在结论后面还有 concept extraction 要做的地方
+    （作者 2026-12-10 07:52:00 UTC「我认为需要传导。…」、09:18:12 UTC「是」；做法在那份计划第 2、3 节，是 concept B1 的设计稿，在计划评审中，作者没有批）。
+    这样的 entailment 声明在实例之后时，对已声明的实例补做【作者 2026-12-10 14:34:29 UTC 在会话 concept B1 里「确认」；怎样补是那份计划第 8 节的设计稿】。
+    这几件都以 B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 3.5 为准。
     这都在 B 区的那一个函数里，命令的做法不变。
     作者 2026-11-20 15:52 UTC 对 concept A1 的"theory 数据那部分也要做激活"答：「是的，在定义 concept_instance 时候做」。
     激活出的条目不起名，条目本身留在 intro table【已定，作者 2026-11-21 02:48 UTC 对 concept B：「赞同声明实例时激活出的条目不起名，条目本身留在 intro table」】；用户要用时自己拿 concept 的 `X.q` 和实例的规则拼。
@@ -685,7 +689,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     用户要 `concept t` 时靠 `concept_fact`（7.1）：对象是变量或全局实例时沿规则证完；对象是带 qualifier 的视图项时用 7.3 第 (2) 类那条不带前提的 fact `concept (C.q ?c)`，无条件证完；
     对象是带参数的实例 `group.sub G H` 而上下文里没有 `group (group.sub G H)` 时，`apply concept_fact` 用实例的 intro rule，concept 前提递归去证，各条不是 concept fact 的条件留作子目标；作为 simproc 时它要么全证掉、要么不动，不会把目标展开。
   - **右边含模式匹配 λ 的字段**【作者 2026-11-10 收窄】：原形（`mul (prod \<S> H) = (λ(x1, x2) (y1, y2). …)`）不给，否则会把目标里的 `x *⇘P⇙ y` 展成 case 汤；
-    simproc 只在参数写成显式元组时给分解归约形式 `mul (prod \<S> H) (x1, x2) (y1, y2) = (x1 * y1, x2 *⇘H⇙ y2)`（5.3 的 case 分解），其余情形不动。原始等式只作定义等式保留，不进 simp。
+    simproc 只在参数写成显式元组时给分解归约形式 `mul (prod \<S> H) (x1, x2) (y1, y2) = (x1 * y1, x2 *⇘H⇙ y2)`（类型层的 `select_applied`），其余情形不动。
+    导入做副本时与用户的 simp 里一样，显式元组由这个 simproc 化开，导入自己不做 case 分解（E 区文件 5.3"改写里的 case 分解：不做"，作者 2026-12-12 03:48:09 UTC 对 concept E「方案一」）。原始等式只作定义等式保留，不进 simp。
   - **缓存**：合成结果按 (selector, 实例) 缓存在该实例的 ML 记录里，用 `Unsynchronized.weak_ref`，GC 时失效、不进 heap【作者 2026-11-17「其实 Unsynchronized.weak_ref 也很好呀，在 GC 时失效不是很好吗？」】。
     - 每个 simp 调用里每个 selector 应用都会先查一次表；作者接受，并允许「积极地 shortcut」。
     - 带参数的实例缓存的是参数为 schematic 变量的那一条，用时实例化；各种等式挂在哪条记录上、key 是什么，见下面规矩 (2)。
@@ -703,13 +708,14 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     - Sledgehammer 由一个 fact trigger 得到它们，名字表达式是 attribute `concept_selector`，**一律用写项的形式** `[[concept_selector "<项>"]]`，不挂在 fact 上，也不两种混用
       【作者 2026-12-10 11:03:36 UTC 对 concept A1「赞同甲」（甲即"一律写项"；它取代 11-17 批的 `int.group[concept_selector monoid.mult]`，那种写法对视图项、未起名的假设写不出）；细节归 concept A1（A 区文件 3.5）】。
       例：`[[concept_selector "group.inv int.group"]]`，读回的是 `group.inv int.group = uminus`。
-      trigger 照 `concept_fact` 的先例用 `Roundtrip_Syntax` 印这个项，attribute 读 `[[…]]` 里的项时先用它的读法，所以交出去的名字一定读回原来那条等式；读不回来的候选不交（concept A1 照作者同一条批准改，实现待提交）。
+      trigger 照 `concept_fact` 的先例用 `Roundtrip_Syntax` 印这个项，attribute 读 `[[…]]` 里的项时先用它的读法，所以交出去的名字一定读回原来那条等式；读不回来的候选不交（concept A1 照作者同一条批准改，contrib/concept `edf6f72`；包里的规则见 `CONCEPT_AGENT_README.md` 第 5 节）。
       实测（2026-12-09，`tests/Instance/Core_Test.thy`）：MePo 从 trigger 拿到的正是这个名字，`metis` 用它重放得出，不用它重放不出。
     - `concept_selector f` 作用在任何一条 concept fact `C t` 上：结构项 `t` 从它所作用的那条 fact 里读，带前提的实例的 iff 也算（它的左边是 `C t`）。
       视图项不需要新语法，用视图的 concept fact，即已有名字的字段的规则 `C.q`：`ordered_group.ord[OF int.og, concept_selector order.le]`、`group_hom.G[OF h, concept_selector monoid.carrier]`。
       这样拼出的表达式能原样重放：`metis group.monoid[OF zg, concept_selector monoid.carrier]` 证得出 `monoid.carrier (group.monoid zg) = UNIV`（2026-12-09，同一测试文件）。
     - **第二种写法 `[[concept_selector "<项>"]]`：把项直接写进去**【已定，作者 2026-11-21 03:27 UTC 对 concept A1：「赞同新增"把项写进去"这种写法」；细节在 A 区文件 3.5，由 concept A1 维护】。
-      它返回 selector Simpset 的 simproc 在这个项上给出的那条等式，连同它的 `concept _` 前提；simproc 什么都不给时报错。写法与 `[[concept_fact "P"]]` 同一种。
+      它返回 selector Simpset 的 simproc 在这个项上给出的那条等式，右边再由 selector Simpset 化简下去，不另外假设什么，`concept _` 前提照留；simproc 什么都不给时报错。写法与 `[[concept_fact "P"]]` 同一种。
+      所以要化简几步才读到值的字段也是一条等式（WHERE 文件第 3 节第 5 项；作者 2026-12-10 13:24:00 UTC 对 concept A1「批准 两件都批」，contrib/concept `0229924`）。
       它管没有现成 fact 可挂的等式：隔着视图读字段 `[[concept_selector "monoid.mult (group.monoid int.group)"]]`，实例的视图等于来源 `[[concept_selector "group.monoid int.group"]]`。
       作用在 fact 上的写法 `h[concept_selector f]` 的意思就是 `[[concept_selector "f t"]]`，`t` 从 `h` 里读；`f` 与 `t` 类型对不上时，用户看到的是 Isabelle 自己的类型错误。
       `h` 里读不出结构项时报两行的 `Not a concept fact: …`（文案在 A 区 10.1）。

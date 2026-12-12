@@ -144,8 +144,10 @@ concept_instance (in group) normal: group
    - `P = t`、`others = t`、`= t` 与"接在 family 的成员上"这几种来源不引出这一步，照 C 区 5.1 第 4 步"取自来源的那一部分，怎样不必重证公理"与 5.6 的流程。
      它们给出同类型的来源 `s` 时，顶上的目标先照 C 区 5.1 第 4 步"顶上的目标取自同类型的来源"试一次：`D s` 证得出就由它关掉，什么都不留（`zg8: group = zg`）。
    - 讨论小组主张的更一般的"阶段一加一步"没有采用，记在 C 区 11.5。
-5. **读一个字段要两步化简**（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`）：Sledgehammer 的 trigger 只会交出第一步。
-   让 trigger 交出合成后的等式，或定义时存化简后的值，归类型层（concept A1），还没有定。
+5. **读一个字段要两步化简**（`carrier (G.normal N)` 先成 `carrier (G.sub N)` 再成 `N`）：按名字拿到的等式是一条，直接到 `N`。
+   `[[concept_selector "t"]]` 与 `h[concept_selector f]` 给出 selector simproc 在 `t` 上的那条等式，右边再由 selector Simpset 化简下去；不另外假设什么，等式的 `concept _` 前提照留。
+   Sledgehammer 的 trigger 交出的就是这一条【已定，作者 2026-12-10 13:24:00 UTC 对 concept A1「批准 两件都批」；写法、理由与没采用的做法在 A 区文件 3.5 `concept_selector` 的第 2 种写法，由 concept A1 维护】。
+   例（contrib/concept `tests/Declaration/Instance_Test.thy`）：`m.of G H` 整个取自 `group.sub G H`，`[[concept_selector "monoid.carrier (m.of G H)"]]` 是 `monoid.carrier (m.of ?G ?H) = ?H`。
 6. `where subgroup: "sub N"` 与 `if subgroup: "sub N"` 只差一个关键字，后者只加条件、不给字段；写错成后者时会报"字段没给全"，能发现。
 
 ## 4. 例子
