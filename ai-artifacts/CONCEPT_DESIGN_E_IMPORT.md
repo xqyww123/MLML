@@ -268,7 +268,7 @@
 - 一行的声明都没有 handler、又没标 `[concept_export]` 时，这一行在这一处不做副本。
 - handler 只从 ML 登记，不加 Isar 语法，没有用户可见的文案。它有两个函数：
   - `needed`：这条声明在这个 import site 要不要。它在 theory 自己的上下文里跑，收到：
-    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行；
+    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行、这一处是不是 view；
     - 判据"对到的是不是这一处的结构"那一步要的三样：这一处的变量还固定着的副本、填进去的那个 fact 的 structure term、问一条 concept fact 在这一处证不证得出的函数。
   - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置。
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
@@ -315,7 +315,7 @@
   - 带标记的规则不与 nested concept instance 的声明一起补，代值的一步与照现在的样子改写的一步都不走；
   - concept 的等式、global concept instance 的等式、向前作用的规则照样作用在它上面，得出的仍带标记；
   - 补出来的规则与向前的产物继承标记；用 nested concept instance 的声明补出来的规则也带上标记。
-- 这一条分两步实现，view 处在前、实例处在后，各有打开的门槛（第 14 节）；在那之前这两种地方照旧做副本。
+- 这一条分两步实现，view 处在前、实例处在后，各有打开的门槛（第 14 节）：view 处已经不做副本；实例处在第二步之前照旧做副本。
 
 ### 4.4 其余七个
 - `simp`、`iff`、`intro`、`elim`、`dest`：判法照第 5 节；`declare` 是默认的。
@@ -988,12 +988,15 @@ Bad syntax⌂. The correct syntax of import_concept is:
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
 4. `[concept_intro]` 的 handler 在 view 处与实例处不再做副本（4.3），分两步，每一步之前做下面的对照检查：
-   - 第一步，view 处：B 区把 node 的等式与映射的 leaf 的等式喂进补全、默认打开之后。
+   - 第一步，view 处：已经做了（`needed` 在 view 处为假），对照检查的结果见第 5 项。
    - 第二步，实例处：B 区把实例的 source 等式喂进补全、并且"selector 在实例上的值"那一项的检查做完之后。
    - 第二步之前，theory 层的 `[concept_intro]` 规则与它们的删除走另一个入口成行（标了 `[concept_export]` 的规则上的 `[concept_intro]` 也是，不在标记的行上），只收更窄的形状：
      第一条前提是 `C ?x`，结论的 structure term 里有 `?x` 的一部分、而且那一部分上面还套着别的东西（如 `ring R ⟹ group (units (ring.monoid R))`）；
-     这种行在每个 import site 都做副本。第二步时这个入口拿掉，改走 3.7 的钩子。
-5. 对照检查（concept E 做）。它比的是证得出的目标，不比表里有哪些规则。【待定：结果】
+     这种行在 view 处不做副本，在别的 import site 都做。第二步时这个入口拿掉，改走 3.7 的钩子。
+5. 对照检查（concept E 做）。它比的是证得出的目标，不比表里有哪些规则。
+   - 第一步的结果：通过。handler 在 view 处关掉的那一遍，测试材料里 intro table 少的只有 handler 在 view 处做的副本，`concept_fact` 都证得出；
+     同时关掉补全的那一遍少得多、有证不出的，所以检查看得见丢失。测试的输出只有钉住 view 处副本的那条检查变了；净时间在测试材料上量不出差别。
+   - 第二步的结果【待定：结果】
    1. handler 开着的那一遍里，intro table 的 static part 里每一条 concept intro rule（连同拆开导入的副本存下的），把变量固定、前提作假设，
       在 handler 关掉的那一遍里由 `concept_fact` 在默认界限下证出；只试关掉的那一遍里没有这个命题的就够。
    2. 九个测试 session 的输出不变（B 区的深度规则带来的测试改动除外）。
@@ -1044,7 +1047,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 1. `concept_import_simp` 默认一批的具体名单（6.6）。
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-4. 对照检查的结果，与写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
+4. 第二步（实例处）的对照检查的结果，与写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
 
 ## 已知、暂未签收的代价
