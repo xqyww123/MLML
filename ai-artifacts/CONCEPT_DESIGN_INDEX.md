@@ -473,7 +473,8 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
   `concept (no_type_reuse)` 与它的后果（major parent 的一个结构要经一个实例才成为它的结构）。
 - agent 的说明里写清已有的库照常能用的两种写法：`lemma (in Group.group) "x ⊗ 𝟭 = x"`，与把结构写出来的 `x ⊗⇘G⇙ 𝟭⇘G⇙ = x`；
   新声明带 `\<index>` 的记号没有替代的写法，改用 concept。
-- TAT 不收写在 agent 的项里的 `⟦structure⟧`，让 agent 写成一条说"哪个结构、按哪个 concept"的前提（`CONCEPT_TAT_NOTES.md`）。
+- TAT 不收写在 agent 的项里的 `⟦structure⟧`，让 agent 写成一条说"哪个结构、按哪个 concept"的前提：结构形式的前提
+  `{"structure": "G", "concept": "'a group"}` 假设 `group G` 并作标记（`CONCEPT_TAT_NOTES.md`）。7.2 的 notice 给的改法就是把那条前提写成这个形式。
 
 ### 7.2 回显与提示
 

@@ -273,6 +273,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 3. 第 3、4、5 类只补还没有的 key，先并的胜；次序是类型是 concept 的 field、说别的结构的假设、块里的导入，各按自己的次序（从左到右、书写的先后、build position）。
    例：ring 的 `*` 是乘法，field `add` 的 `*` 补不进来；加法写 `x *⇘add⇙ y`，或块里另给 `+`。
    例：`assumes q1: "group (quotient N)" and q2: "group (quotient M)"`：`A * B` 读成 q1 的陪集乘法。
+   concept 自己声明的 key 也算已有的，拥有类型的 concept 与 refinement 都一样：这三类说的是别的结构，`\<S>` 自己的 entry 在它们之前。
+   例：refinement `rp` 的块里先声明集合上的 `⊙`，再 `import_concept prp`（`prp` 是 `rp` 在集合上的实例）：
+   `A ⊙ B` 读 rp 自己的，实例上的写 `A ⊙⇘prp⇙ B`，不报。
 4. 同一个 key 同一个项只留一条。
 5. 任何合并都不印 warning；交互模式下在 mark 生效的命令处打印符号列表（8.7）。12.5 的两种 warning 不在此列。
 6. 第 4 类的后果：块里可以同时有元素上的 `*` 与集合上的 `*`；元素的类型没被别处定下的 `x * y` 有三个候选，要写类型或 `x ∈ carrier`。
@@ -300,6 +303,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 3.6 `import_concept`、`use_concept` 与表
 
 - 块里对不带参数的 nested concept instance `import_concept opp`：加第 5 类 entry（只补还没有的符号）；它的名字写 `carrier⇘opp⇙`。
+  块里已经声明的符号算已有的（3.3 第 3 条）。
 - 带参数的 `import_concept sub` 不往表里加 entry（写 `x *⇘sub H⇙ y`）；全局的 `import_concept int.group` 不加 entry。
 - `use_concept K: "C t"` 自己不给 notation；它的语句里写了 mark 时，mark 管这条语句、它的证明，以及它后面直到证明块结束的证明文本。
 
@@ -329,10 +333,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     例：`cm` 是 `'a monoid` 上的 refinement、声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"`；`'a group` 上不相干的 `r2` 也声明 `k`：
     不论先后都接受，`k⇘G⇙` 报歧义。
   - 一个 refinement"拿到的"，指它在自己的类型参数上的 entry，不论经哪条路来（major parent、view、header 的假设、块里的导入）；新 entry 自己的类型变量不实例化。
+    经它自己块里的导入拿到的，只是导入补进来的那些：它自己已经声明的 key 导入不补（3.3 第 3 条）。
+    所以先导入、后声明，拒绝；先声明、后导入，不拒绝也不报；别的 concept 的声明经这个导入落到它已经声明的 key 上，也不拒绝。【未签】
   - instance context 里的 key 与按类型读在实例的结构的类型上给出的候选比。
   - header 的 field 与类型是 concept 的 field 的名字不调它：经它们带来的冲突是不由命令写下的冲突，在用到处报（下一条）。
-- 不由命令写下的冲突（经 major parent、说 `\<S>` 的假设、类型是 concept 的 field、导入带进来的，或 theory 合并之后才出现的）不在声明时或导入时拒绝，
-  在读到两个意思的地方报歧义。
+- 不由命令写下的冲突（经 major parent、说 `\<S>` 的假设、类型是 concept 的 field、导入带进来的 entry 之间的，或 theory 合并之后才出现的）
+  不在声明时或导入时拒绝；一次读法碰到两个意思的地方报歧义，只碰到一个意思的读法不受影响。
+- refinement 自己声明的 entry 与它拿到的不同的 entry 落在同一个 key 上时（major parent 或 header 的假设所说的 concept 的块里后来的导入、theory 合并），
+  它的表里只留它自己的：它的块里与点名它的 mark 下读它自己的；按类型读、或一条 implicit structure 的几个 concept 一起读时，两条都是候选（5.2、5.4）。【未签】
 - 同一个 concept 在同一个 theory 里把同一个名字声明两次：报错。header 的 field 与继承的名字同名：A 区报错。
 - 后果：一个类型的名字空间里也包括包生成的常量；上游后来给拥有类型的 concept 加了名字、而下游共用类型的 concept 已有同名的定义时，下游报错。
 - 声明处的检查的时间：量过，不随 refinement 的个数涨。【未签】
@@ -526,7 +534,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - `r` 的类型是 concept 的类型、owner concept 是 O：O 建好的表有 key 名 `k` 时（从 header 的假设拿到的也算），候选就是这些 entry 作用到 `r`；
   否则是这个类型上每个 refinement（含 major parent 带具体类型的 refinement，如 `natm = "nat monoid" + …`）的 entry，不排先后，带类型的项相同的给出同一个读法。
 - 名字按类型读到时，照它的类型挑，与符号完全一样。
-- theory 合并之后，这个类型上的 refinement 自己的 `k` 改绑了它拿到的 O 的那条时也是候选：两个都对得上出现处的类型时报歧义，只有一个对得上时读成它。
+- theory 合并之后，或 O 的块里后来的导入带来 `k` 之后，这个类型上的 refinement 自己的 `k` 改绑了它拿到的 O 的那条时也是候选：两个都对得上出现处的类型时报歧义，只有一个对得上时读成它。
 - 只有 `r` 自己的类型上的 concept 是候选；上面的类型上的要写出来（`order_of⇘fin_monoid G⇙`）。
   符号按 key 名：O 有某个 pattern 的 `k` 时，refinement 在另一个 pattern 上新增的 `k` 按类型读不到（用 mark 或 `k⇘C r⇙`）。
 - `r` 的类型不是 concept 的类型：候选是被 displace 的 indexed 常量里 key 为 `k`、结构的类型对得上的作用到 `r`；没有时报 "no concept with the type" 那一句。
@@ -1823,7 +1831,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 设计已定、原型里还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
-  - 表的第 2、4、5 类（3.2），连同"几个 concept 带来一个 key"的报错；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
+  - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - composite name 的读入（stage −200 的展开）与打印（7.3）；
   - 实例的表的 entry 的身份与取代、instance context 里按类型读的 entry、几张实例的表之间按 lookup chain 的查找（3.5、3.8）；
     实例的表的打印行还缺槽位与"完全实例化"的检查；类型要推断才知道的结构上，还没有按写出来的 structure term 的形状查实例的表；
@@ -1951,4 +1959,7 @@ view 的插入：
     这样一条导入（不在 `x` 的 concept 自己的块里）在建好的表里填了一个符号 key、而排在它后面的类型是 concept 的 field 或第 4 类假设也有这个 key 时，
     经导入读到的是后者的项，`x` 的 concept 自己的块读的是前者的，不出声。
     第 2 类假设同理：建好的表里被这个 key 名挡住的那一条，经导入读得到；与导入的项并存、在 `x` 的 concept 的块里报歧义的，经导入只读到一条。
+22. theory 合并之后，refinement 自己声明的 entry 与它拿到的不同的 entry 落在同一个 key 上时，表里只留它自己的（3.7）：
+    它的块里与点名它的 mark 下不报，另一支里原来读成拿到的那一条的写法悄悄改读；那一条是它自己块里的导入带来的时，按类型读也不报。
+    refinement 先声明一个 key、后来它自己块里的导入带来这个 key 的另一个项时，不拒绝也不报（3.7）。
 

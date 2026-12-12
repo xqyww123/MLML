@@ -107,7 +107,8 @@
 - 没标 `[concept_export]`、也不带这几种声明的 lemma 什么都不导。
 
 ### 3.2 `[concept_export]` 与有名字的副本
-- 只有标了 `[concept_export]` 的 lemma 得到有名字的副本。每个 import site 都给它绑一个，不看判据，原规则的全部声明照旧挂到副本上。
+- 只有标了 `[concept_export]` 的 lemma 得到有名字的副本。每个 import site 都给它绑一个，不看判据；与标记一起写的声明照旧挂到副本上，也不看判据。
+  别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
 - 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上，参数里的项换成 import site 的写法。
 - 所以这种 lemma 上的 `[concept_intro]` 在每个 import site 都照挂，作为系统登记的 concept intro rule 进 intro table；extended cong 的 `cong` 被拒收时静默；别的照字面挂，报错照旧。
 - 声明照字面全挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
@@ -704,7 +705,7 @@
   `use_concept "ring (int_mod 5)"` 先声明 `r_one` 的副本、再把它删掉，与 `interpret` 重放这两条 note 的结果一样。
 - `[concept_intro del]` 在证明里不起作用：concept 里已经删掉的 `[concept_intro]` 规则，它的副本在这个证明块里留到块结束。
 - 名字：证出的 fact 像 `have` 的结果一样留在上下文里；写了前缀 `K` 时它叫 `K`，标了 `[concept_export]` 的 lemma 的副本叫 `K.foo`
-  （不看判据，原规则的声明全挂），按处理到的组绑：被跳过的组里的 lemma 不绑，一组都没有处理时只绑 `K`。
+  （不看判据，与标记一起写的声明全挂，3.2），按处理到的组绑：被跳过的组里的 lemma 不绑，一组都没有处理时只绑 `K`。
   不写前缀时什么都不起名，`[concept_export]` 的 lemma 与别的规则一样看判据；要按名字引用一条副本写 `r[of_concept "P"]`。
   - 例外：这次调用照常搬了某一行、而 theory 层的那个 import site 也存着同一条规则的副本时，`r[of_concept …]` 交回的是那一处存着的副本，不是这次调用声明的那条。
     这出在四种情形：这一行有几条声明而那一处只声明了其中几条；那一处声明的是这条规则的另一行；这一行带删除；带前缀的调用里标了 `[concept_export]` 的行。

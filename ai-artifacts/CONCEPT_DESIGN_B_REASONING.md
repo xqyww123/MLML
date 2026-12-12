@@ -141,7 +141,7 @@
   - 结论必须是 concept fact。
   - 结论的 structure term 不得是变量，除非某个前提是同一个变量上的 concept fact，或所有 concept 前提都写在这个变量的 view 或部分上（`ringI` 那种形状；第 29 节）。
     这样的规则就是 introduction rule about an arbitrary structure；它倒着用时与普通的 introduction rule 一样匹配，另有几处不同（第二部分）：
-    只在 theory 里收；登记时不拆它的结论；`concept_instance` 的 stage one 只认写了 `!` 的。
+    只在 theory 里收；登记时不拆它的结论；`concept_instance` 的 stage one 只认写了 `!`、concept 距离是 0 的（7.4）。
   - structure term 的头是 schematic 变量（如 `P ?x ⟹ grp (?F ?x)`）的拒绝；头是固定变量的可以。
   - 在 major chain 的 view 下面是作用在项上的 schematic 变量的拒绝。
   - 前提的形状不限、登记时不查；搜索的上限让它停下。
@@ -1401,7 +1401,8 @@ assumption destruction：
   - 匹配时消前提不为包着的前提加宽：只按写法匹配前提，只读不带前提的规则。
   - 安全标记与距离：不带 `!` 的不安全、leap `d′+1`；带 `!` 的由用户担保安全、leap `d′`；第一条前提沿用目标的距离；系统不检查 `!`。
 - 内核里一项的三种状态、停下的判断、试不过时的收回与放弃的登记见 5.5，对每个必须不留条件地解出的目标都一样。
-- `concept_instance`：stage one 只把登记时带 `!`、对得上、concept 前提里没有正在构造的目标的这种规则算作"有规则可用"；不带 `!` 的照旧把 obligation 拆成定义的公理；
+- `concept_instance`：stage one 只把登记时带 `!`、concept 距离是 0、对得上、concept 前提里没有正在构造的目标的这种规则算作"有规则可用"（7.4）；
+  不带 `!` 的照旧把 obligation 拆成定义的公理；
   `ringI!`、`cringI!` 时另一个结构上的 obligation 原样留给 stage two。
 - trace：这些规则不另印一行；失败时印 15.2 的那几行，只在 `concept_fact` 里印，simp、auto 里不印。
 - 标 `[concept_extraction]`、第一条前提不是 concept fact 的这种形状（`ringI_q`）也后向用；结论还要接着做 assumption destruction 的地方由向前的那一半做。
@@ -1442,7 +1443,7 @@ assumption destruction：
   与经定义给出的 entailment 对得上的一样；entailment 登记时写没写 `!` 不论。
   例：登记了 `fd` 之后，`mkfd: P ?x ⟹ fin_domain (mk ?x)` 在 obligation `field (mk a)` 上算可用；登记了 `cc` 之后，fact `cyc Z7` 让 obligation `comm_group Z7` 有可用的规则。
   "只算写了 `!`、concept 距离是 0 的"（7.4）说的是对上 obligation 的那条规则自己是 introduction rule about an arbitrary structure 的情形，不说 entailment；
-  所以经一条 entailment（定义给出的或用户登记的）才对得上的这种规则，距离大于 0，不算。
+  所以经一条 entailment（定义给出的或用户登记的）才对得上、而规则的 concept 又不是 obligation 的项 presuppose 的那一个的这种规则，距离大于 0，不算。
   后果：登记了 `fd` 之后，`P a` 关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理；哪些 obligation 原样留下随 entailment 是否先于实例登记而变【未签】。
 - 给目标的 schematic variable 找值时不沿它走（8.2、31.7 第 4 项）。
 
@@ -1988,7 +1989,10 @@ assumption destruction：
    - 都不行时退回：这一步关掉，导入在 view 处照做副本，作为两条路报给作者。
 2. simp 规则进 simpset 之前先化（concept A1），与第 1 步并行（类型层文件）。
 3. theory 层的工具规则记成 concept 的表里的行的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
-4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能与目标合一的全部规则、次序照旧）。
+4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能匹配目标的全部规则、次序照旧；匹配照 5.1：只实例化规则的变量，目标自己的 schematic variable 固定）。
+   - 索引是每个键里与表并存的一个 Pure `Net`，按 structure term 存；读的时候先把目标的 structure term 化成 β、η 范式，再在网里取能匹配的，
+     对缩短了的表照今天的代码走，结果与次序不变；`concept_fact_trace` 打开时整键照今天读，15.2 那几行照旧印。【未签：代价见文末第 27、28 项】
+   - 建的时候：step 0 提交之后；第 1 步的门槛过不了时在第 1 步打开之前，否则最迟在这一步打开之前。
    - 在 38.3 的材料上量 38.3 的门槛，也量实例的 source 的等式与 selector 的值；过 38.4 第三项里 300 个实例的那一半。
    - 然后导入那边的对照检查决定 selector 在实例上的值喂不喂（33.1）；然后导入在实例处不再做 concept intro rule 的副本。
    - 报告：整张 import 图上 theory 开头的总时间；一条规则从一个声明得到的最多补全条数。
@@ -2177,4 +2181,15 @@ fact 怎样进来、item rule：
     `P a` 关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理；哪些 obligation 原样留下随 entailment 是否先于实例登记而变（第 30 节）。
 26. Define 自己跑的两个 method 不另交 fact：只有关系 fact 才关得掉的条件留着，method 失败、目标交给 AoA；
     method 里每次 simp 在嵌套的上限 50 之下重拆前提（第 22 节；第 16 节第 18 项）。
+27. 键里的索引（38.2 第 4 步），都是估计，量了再报：
+   - 证明里每读一次键，多在网里走一遍（先把目标的 structure term 化成 β、η 范式）；整键都是候选时交回原表，估计远小于 1 微秒。
+     一个目标读键的次数：1，加上每条对上的规则的每个不带变量的 concept 前提各 1、再加这个前提头上叠的 view 数。
+   - 只筛掉很少几条的键（30 条 `view ?G` 上的规则加几条在那个位置写了常量的补全）仍要拼一张几乎是整键的表。
+   - 每条新进键的规则多一次插入、离开的多一次删除，估计几微秒（补全一条 0.12–0.25 毫秒）；theory 合并时，变了的键走较小的一边，每条新的插入一次；
+     证明里每条新的上下文 entry 多一次插入；step 0 用完即扔的表（`pass_entries`、`register_theory`）也建网。
+   - 内存每条估计几百字节，算进 38.3 静态部分那一行。
+   - 只在类型上不同、或只在 λ 里面不同的规则（如载体 `{x. x < c_i}`）分不开，挤满这种规则的键不变快；
+     后一种在网的同一处，插入与删除要扫一遍，n 条要 n² 的时间。
+   - 只能合一、不能匹配的规则不交回：以后若让规则给目标的变量取值，要改回合一，`comm_group (units ?X)` 这样的目标在挤的键上又是每次 1.5–3 毫秒。
+28. 第 4 步打开之后，`concept_fact_trace` 下挤的键上的一个目标，每条为别的实例补出的规则印一行"对不上"，1000 个实例时约一千行（15.2）。
 

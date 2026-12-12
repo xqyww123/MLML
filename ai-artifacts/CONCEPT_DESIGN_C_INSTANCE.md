@@ -1513,7 +1513,6 @@ instance group.sub
     - 读入时补 view（第 4 节：`sub H` 读成 `group.sub (ordered_group.group \<S>) H`；交进去的后代类型的 structure term 套上 view）；
     - nested concept instance 的名字也还没有写进 static notation table（7.2、9.5）；
     - 在那之前写长名与 view（`group.sub \<S> N`、`monoid.mult (group.monoid \<S>) x y`）。
-- stage one 里写了 `!` 的 introduction rule about an arbitrary structure 只在 concept 距离为 0 时算可用（8.4）：代码还没有改。
 
 ## 待定
 
