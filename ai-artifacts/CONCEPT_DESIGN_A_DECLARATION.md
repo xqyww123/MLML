@@ -335,8 +335,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 假设写成 meta 层的等式（`≡`、`&&&`）时，先化成 HOL 的公式，得到的规则与写成 `=` 时相同。
 - 第三个条件的理由：`concept 'a fz = c :: "'a set" + assumes fu: "finite (UNIV :: 'a set)"` 若加规则，左边会对上任何类型的 `finite UNIV`。
 - 包不给 header 假设自动加 `[intro]`；要的人自己写。
-- 实例上这条规则的副本由导入做；左边认不出是哪个实例的副本不标 simp；用户用 `declare (in C) a [simp del]` 关掉（E 区文件）。
-  等式、否定、合取的假设另见 E 区文件（这种 header 行关不掉）。
+- 实例上这条规则的副本由导入做；左边认不出是哪个实例的副本不标 simp。
+  关掉这条规则连同副本：假设是关系时写 `declare (in C) a [simp del]`；
+  等式、否定、合取这类 `[simp]` 另作处理的假设写 `declare (in C) a[THEN eqTrueI, simp del]`（`eqTrueI`：`P ⟹ P = True`；这个写法对哪种形状都管用，E 区文件 3.6）。
 
 ### 4.6 activation list
 

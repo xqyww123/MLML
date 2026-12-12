@@ -169,13 +169,15 @@
 ### 3.6 header 行
 - 包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 是 C 的表里的一行，行上的声明是 `simp`。包已在一般形式上声明过它，导入不再声明一般形式。
 - header 行带一个标记，由它做出的行（view 处的、块里 `import_concept` 的）继承这个标记；判据对带这个标记的行的副本多做一次检查（第 5 节）。
-- 关掉它：对那条 header 假设写 `[simp del]`。写在块里（如 `declare (in C) a [simp del]`）与写在 theory 层（`declare C.a [simp del]`）都删到它在各处的副本。
+- 关掉它：对一条 simplifier 会由它做出包加的那条规则的 fact 写 `[simp del]`。写在块里与写在 theory 层都删到它在各处的副本。
+  - 哪种形状的假设都行的写法，是把假设写成等于 `True` 的等式再删：块里 `declare (in C) a[THEN eqTrueI, simp del]`，theory 层 `declare C.a[THEN eqTrueI, simp del]`（`eqTrueI` 是 HOL 的 `P ⟹ P = True`）。
+    simplifier 由 `C ?S ⟹ A = True` 做出的 rewrite rule 就是包加的 `C ?S ⟹ A ≡ True`，变量的编号也相同。
+  - 假设是一条关系时，simplifier 由假设本身做出的也是这一条，也可以直接写 `declare (in C) a [simp del]` 或 `declare C.a [simp del]`。
 - header 行在删除上不另设规矩：它是 concept 自己的行，删除照 3.7 的"删除"找到它。
   simplifier 由被删的规则做出的 rewrite rule 里有包加的那一条时（这条假设本身，或变量名相同的重述），这次删除给 header 行记一条删除行，到它在各处的副本；`iff del` 也是。
   `rule del` 认不出 header 行，不给它记删除行。变量名不同的重述，simplifier 当成另一条规则：一般形式删不掉，副本也不动。
-- 假设是等式、否定、合取这类 `mksimps` 另作处理的形状时不是同一条规则：`simp del` 连一般形式也删不掉，副本也不动。
-  删包加的那条本身也不行：包加的规则的变量照 `RS` 留下的编号，`declare C.a[THEN Eq_TrueI, simp del]` 存下时变量重新编号，simplifier 认作另一条规则。
-  这种 header 行关不掉。【未签：第 10 项】
+- 假设是等式、否定、合取这类 `mksimps` 另作处理的形状时，simplifier 由假设本身做出的不是包加的那一条：对假设本身写 `[simp del]`，一般形式删不掉，副本也不动；要用上面等于 `True` 的写法。【未签：第 10 项】
+  写 meta 层的 `[THEN Eq_TrueI, simp del]` 也对不上：存下的定理结论已经是 `≡`，simplifier 原样拿它去比；它的变量存下时重新编号，与包加的那条（照 `RS` 留下的编号）不同。
 
 ### 3.7 theory 层写的规则
 - 要解决的：写在 theory 层的库（TAT、AoA 写的就是这样），simp 与 classical 规则到不了实例与 view。
@@ -1060,5 +1062,5 @@ Bad syntax⌂. The correct syntax of import_concept is:
 8. 祖先的行取在 major parent 的 view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 view，参数换成有 source 的实例之后，
    `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。
 9. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
-10. header 假设是等式、否定、合取时，它的 header 行关不掉（3.6）：对假设写 `[simp del]` 删的是另一条规则，对 `a[THEN Eq_TrueI]` 写的存下时变量重新编号，也对不上。
+10. header 假设是等式、否定、合取时，对假设本身写 `[simp del]` 关不掉它的 header 行（删的是另一条规则），要写 `[THEN eqTrueI, simp del]`（3.6）；写 `[THEN Eq_TrueI, simp del]` 也对不上。
 11. theory 层写的 `[concept_export]` 只把有 handler 的声明带到有名字的副本上，`cases`、`induct` 等不带，也不出声（3.2）；要带它们，标记写在块里。

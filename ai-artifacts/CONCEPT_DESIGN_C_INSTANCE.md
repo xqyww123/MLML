@@ -374,8 +374,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - refinement 里的实例名只能是新名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝
   （group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝）。
 - 一个名字在某个 structure term 上指哪一个，由 mark、所在的块与 structure term 的类型定，不看关于这个 structure term 的 fact。
-- 读入时命令调 D 区的"声明处的检查"；它拒绝时在定义常量之前报错（文案在 D 区文件）。还没有实现（第 18 节）。
-- 同一个 concept 在同一个 theory 里把同一个名字声明两次：Isabelle 自己拒绝。
+- 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。还没有实现（第 18 节）。
+  - 先定义常量再查：查的就是之后写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
+  - 【未签】一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
+- 同一个 concept 在同一个 theory 里把同一个名字声明两次：Isabelle 自己拒绝（两个常量全名相同，定义常量时报 `Duplicate constant declaration`，在 D 区的检查之前）。
 - 在后来的 theory 里再声明同一个名字：新的取代旧的，此后短名与长名指新的常量；
   ambient structure 的 concept 自己的 component（field 的 accessor、field 的 view）不在此列，照下面的名字检查报常量重名。
   例：group 的块在 theory T1 里定义了 `foo`，后来的 theory 里 `definition (in group) foo` 也接受，此后 `foo` 与 `group.foo` 指新的常量。
@@ -648,7 +650,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   前提里的变量在化简后的结论里不出现的照样进（`P ?a ⟹ lattice int.order`）。
 - 实例的 intro rule 写进 intro table 的 static part（系统给的安全，不算用户登记的），与 activation 一起做；规则本身不做 activation。
 - 用 `[concept_extraction]` 登记的规则声明时的检查不看实例；`concept_instance` 不因这种规则的回环报错。
-- 名字在读入时已过 D 区的声明处的检查（7.2；还没有实现，第 18 节）；这里只把它作为名字类 key 写进 static notation table（还没有实现，第 18 节）；
+- 名字在证明之前已过 D 区的声明处的检查（7.2；还没有实现，第 18 节），这里不再查；这里只把它作为名字类 key 写进 static notation table（还没有实现，第 18 节）；
   printing table 不由命令写，由表算出（D 区文件）。
 - 后来的声明不重做早先 fact 的 activation；intro table 由补全保持完整（B 区文件）。
 
@@ -731,6 +733,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
        路径所指的 node 没有自己的常量时总是报错。
        判"给的正是它"比的是照写的项、在类型检查之前、不先化简：头是那个常量，各参数依次是本成员的参数，
        参数外面写不写 major chain 的 view 都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`）。
+       这次比较不问 D 区一个短名有哪些候选，D 区的 notation 载入前后结果相同：比较看的名字，D 区都不改它的读法（D 区文件 2.4）。
+       那个常量是 family 的成员：成员只定义在 theory 层（7.1），常量在 family 的 qualifier 之下，名字恒带着这个 qualifier（`sub.monoid`）；
+       它不是名字类 key，裸写的短名读不到它。参数是固定的变量；major parent 的 view 不是名字类 key，写的是它的长名（`group.monoid`）。
+       头写成裸写的短名时它不是那个常量，照旧报 16.6 的那一句，那一句里写着该写的项。
+       不写那个常量的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation，D 区又把这个写法读成 trigger shape 时，也报那一句。【未签】
      - 4d. 类型：隐含的 `P = a.P 参数` 通得过类型检查（10.4）。
      - 4e. 每个有两个及以上值的 leaf，各个值相同（第 5 节）。
   5. L 还没有任何成员（只有 refinement 的成员走到这一步）：报"family 里还没有 `a.P`"。
@@ -1504,9 +1511,10 @@ instance group.sub
 
 - D 区的 notation 还没有载入 session `Concept`，下面几处因此还没有接上：
   - structure term 写在命题位置读作它的 concept 谓词（第 12 节）：现在只有 `名字: "t"` 的条件由命令自己读出；`if` 子句里的以 Trueprop 的类型错误结束。
-  - 名字的声明处的检查（7.2、9.5）：命令现在不调它。
+  - 名字的声明处的检查（7.2、9.5）：命令在定义常量之后调 hook `Concept_Instance.Defined`，D 区还没有把检查挂上去。
   - instance context 里的 notation：定义写进实例的 notation table（11.2），不写下标的符号与名字先读实例的、再读 ambient structure 的（11.7）。
-  - 试线索时用 D 区的检查（第 4 节）：在那之前试读的任何失败都算读不通。
+  - 试线索时用 D 区的检查（第 4 节）：除最后一次以外带线索的读入都在 hook `Concept_Instance.Link_Reading` 给的上下文里读，
+    D 区还没有把它的读法挂上去；在那之前试读的任何失败都算读不通。
   - ambient structure 一侧不写长名的写法（3.1、3.2、第 4 节、8.4、第 15 节的例子都这样写）：
     - nested concept instance 的 `where`、`if` 里 field 的短名与 field 的 mixfix（3.1 的 `carrier`、`inv`、`*`）；
     - 块里定义的常量与 nested concept instance 的短名（3.1 的 `sub N`、3.2 的 `sub H`）；
@@ -1533,3 +1541,10 @@ instance group.sub
    - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过；
    - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component；
    - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
+3. nested concept instance 的名字在定义常量之后、证明之前查（7.2）带来的：
+   - 一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；
+   - 被拒绝时定义常量所做的工作白做。
+4. family 成员的、路径只沿 major chain 走的子句里，那个 node 自己的常量不写它的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation：
+   D 区把这个写法读成 trigger shape 时（那个名字是某个 concept 的名字类 key，或那个符号的产生式被某个 concept 的 template displace 了，D 区文件 2.6），
+   命令认不出这条子句给的正是那个常量，报 16.6 的"… must be …"那一句；D 区的 notation 载入之前这样写是接受的。
+   出路：写常量的名字（10.3 的 4b）。
