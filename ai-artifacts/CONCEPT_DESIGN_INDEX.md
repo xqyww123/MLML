@@ -201,6 +201,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - header 的一条假设把 concept fact 写在合取里面（D 区文件）。
   - import 了 `Concept` 的 theory 里新写 Isabelle 原有的三种写法：不是 concept 的类型的变量上写 `(structure)`；新声明带 `\<index>` 的 mixfix；
     新写类型里有 `index` 的 `syntax`。这三样在 flex mode 下块外给 warning、块里报错（D 区文件）。
+- assumption destruction 探测到循环的提示与撞上限的那一行不随模式变，两种模式下都是 warning：循环是登记的规则合起来的性质，
+  在第一条碰到这些规则的 fact 上才看得出，那条声明本身没有错；会循环的规则里最常见的形状，strict mode 已在规则自己的声明处拒绝（B 区文件第 28 节）。
 - TAT 与在 TAT 里跑的 AoA 在 strict mode 下工作（第 7 节）。
 
 ### 3.5 structure term 写在命题的位置
@@ -366,7 +368,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - feature 叫 `concept`：repository `contrib/concept`，conda 包 `isabelle-concept`，session `Concept`。它在依赖图里完全取代 light_locale。
 - 次序：`sledgehammer_fact_trigger` → `default_fact_qualifiers` → `global_form` → `generic_mksimps` → `extended_cong` → `search_visibility` → `concept`
   → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
-  concept 建在 `search_visibility` 上；`search_visibility` 的表与 `find_theorems` 那一边已经做出，语义检索那一边还没有（A 区文件）。
+  concept 建在 `search_visibility` 上；`search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
   D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 concept 的第二个 base。
 - concept 的 solver 接不接进 extended cong 的 solver slot（关系的 entailment 的文件第 1 节）、何时接，还没有下令；接进之后的细则在 B 区文件。【待定】
 - 块里声明的类型的短名并在 concept 里，没有单独的 feature。
@@ -502,7 +504,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
   这两条 warning 不交给 agent：TAT 不把 Isabelle 的 warning 通道上的任何东西交给 agent（TAT 的 `COMPILATION.md`），AoA 在证明里同样看不到。
   人在 PIDE 与构建日志里照常看到，要细查时开 `concept_extraction_trace`。
   所以 agent 的规则做出循环、或一条 fact 撞上上限时，agent 得不到一句话：后面几轮的 concept fact 不出声地少了，要它自己写出那条 fact。【未签】
-  【待定：strict mode 下循环的提示是否变成报错】
+  strict mode 下这两条仍是 warning，不变成报错（3.4）。
 
 ### 7.4 登记规则、strict mode、导入
 
@@ -541,12 +543,11 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 ## 待定
 
 1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（2.1；A 区文件）。
-2. strict mode 下 assumption destruction 的循环的提示是否变成报错（7.3）。
-3. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
-4. concept 的 solver 接不接进 extended cong 的 solver slot、何时接（5.3；B 区文件）。
-5. selector 在实例上的值喂不喂进补全（2.4；B 区文件）。
-6. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
-7. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
+2. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
+3. concept 的 solver 接不接进 extended cong 的 solver slot、何时接（5.3；B 区文件）。
+4. selector 在实例上的值喂不喂进补全（2.4；B 区文件）。
+5. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
+6. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
 
 ## 已知、暂未签收的代价
 
@@ -557,6 +558,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
    在隐藏了 locale 的 theory 里它们只能写全名，检索不给出（A 区文件 10.2、10.3、10.7）。
 4. `rewrite` 方法的补丁上游收下之前，concept 的 Isabelle 树带着自己的 `rewrite.ML`，每次移植多合并一个文件（5.2）。
 5. TAT 的 notice 也给名字：库的常量本来就是想要的、按 concept 读也说得通时也给；每次求值多跑一次判断，没有量（7.2）。
-6. assumption destruction 的循环与上限的 warning 不交给 agent：后面几轮的 concept fact 不出声地少了，agent 要自己写出那条 fact（7.3）。
+6. assumption destruction 的循环与上限的 warning 不交给 agent，strict mode 下它们也仍是 warning：后面几轮的 concept fact 不出声地少了，
+   agent 要自己写出那条 fact（7.3）。
 7. 闭条件的 notice：合理的闭条件每次求值都给；带类型变量、不提参数的条件不给（7.4）。
 8. 各区的在各区文件的这一节。

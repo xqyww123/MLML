@@ -337,7 +337,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 包不给 header 假设自动加 `[intro]`；要的人自己写。
 - 实例上这条规则的副本由导入做；左边认不出是哪个实例的副本不标 simp。
   关掉这条规则连同副本：假设是关系时写 `declare (in C) a [simp del]`；
-  等式、否定、合取这类 `[simp]` 另作处理的假设写 `declare (in C) a[THEN eqTrueI, simp del]`（`eqTrueI`：`P ⟹ P = True`；这个写法对哪种形状都管用，E 区文件 3.6）。
+  等式、否定、合取这类 `[simp]` 另作处理的假设写 `declare (in C) a[THEN eqTrueI, simp del]`（`eqTrueI`：`P ⟹ P = True`；假设写成 HOL 的公式时这个写法对哪种形状都管用；
+  写成 meta 层的 `≡`、`&&&` 时先 `unfolded atomize_eq atomize_conj`，E 区文件 3.6）。
 
 ### 4.6 activation list
 
@@ -861,7 +862,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `storing_target_facts: theory -> bool`：包往 theory 存一个 target 的 fact 的那一段里为真。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
-  变量的编号不归零，所以 `simp del: C.a` 删得掉它。
+  变量的编号不归零，所以 `simp del: C.a` 删得掉它（假设是关系时；各种形状都可写 `simp del: C.a[THEN Eq_TrueI]`）。
 - `left_shows_instance: thm -> bool`：判 header 那一行的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
@@ -1227,7 +1228,7 @@ Locales are disabled and replaced by the concept command
 - 块在自己的结构变量上的那一次导入，与 theory 层的工具规则记成 concept 的表里的行（7.5、11.1）：在补全的施工次序的第 3 步（B 区文件、E 区文件）。
 - 块里的 `record`：等 `localized_record`。
 - 隐藏 locale（第 10 节）：还没有代码。
-- feature `search_visibility`：表与 find_theorems 一侧已实现，concept 已建在它上面；语义检索一侧（Semantic_Embedding）还没有实现。
+- feature `search_visibility`：表、find_theorems 一侧与语义检索一侧（Semantic_Embedding `530c832`）都已实现，concept 已建在它上面。
 
 ## 14. 已接受的代价
 
@@ -1307,7 +1308,8 @@ Locales are disabled and replaced by the concept command
      `for` 后面直接写 `begin` 报 `Outer syntax error⌂: name expected, but keyword begin⌂ was found`。
    - `for` 之后接着写假设（`… for x and b: "Q x"`）时，`⌂` 指在 `b` 后面的 `:` 上，不在 `and` 上：`b` 先被读成第二个变量。
    - header 的 `for` 变量上不能写 `(structure)`；要一个 mark 管一个子句的每条命题，就在要它的命题里各写一次。
-   - 每个子句一次类型检查，有 `for` 的子句多固定一次变量；预计每个子句远小于 1 ms（一次声明约 170 至 200 ms），没有量。
+   - 每个子句一次类型检查，有 `for` 的子句多固定一次变量。量到的（同样的 16 条假设写成 16 个子句对 1 个子句，一次声明约 210 至 230 ms）：
+     不带 `for` 时差在波动之内；每个子句都带 `for` 时每多一个子句约 0.9 ms，16 个子句多 6%。
    - 一条命题的 mark 可以经共用的 `for` 变量的类型改变同一子句里别的命题的读法：
      `a: "… x ⊗ y …" and b: "… x * x …" for x` 里 `a` 的 mark 定下 `x :: 'a`，`b` 里裸写的 `*` 就照这个类型读。
    - 加一个 `for` 可能改变两个 mark 里哪个起作用：`"group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ x * y = y * x"`（`H` 没有声明）里，

@@ -560,11 +560,9 @@ family 的成员与被沿用的成员类型对不上：由类型层印，全文�
 步数上限的 trace（只在 `concept_fact_trace` 开着时印；数是选项的值，单复数照数算；第二行印这次运行当时在化简的项或命题）：
 
 ```
-the selector Simpset stopped: it reached its bound of 150 simplifier steps.
+the selector Simpset stopped: it reached its bound of 150 simplifier steps
   simplifying: monoid.mult (f G)
 ```
-
-这一行行末仍是句号，去掉句号后的文字等作者逐字批【待定】（与 B 区文件 15.2 同一项）。
 
 ## 13. 原则
 
@@ -613,7 +611,6 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps.
 
 1. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错：方向已定，文案等作者逐字批；在那之前照收（C 区文件）。
 2. simp 规则先化：证明里带假设的 fact 那一支收不收（第 15 节）。
-3. selector Simpset 步数上限那一行去掉行末句号后的文字等作者逐字批（第 12 节；B 区文件 15.2 也列了这一项）。
 
 ## 已知、暂未签收的代价
 

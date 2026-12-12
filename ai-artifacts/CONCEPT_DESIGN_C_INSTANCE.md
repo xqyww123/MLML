@@ -733,10 +733,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
        路径所指的 node 没有自己的常量时总是报错。
        判"给的正是它"比的是照写的项、在类型检查之前、不先化简：头是那个常量，各参数依次是本成员的参数，
        参数外面写不写 major chain 的 view 都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`）。
-       这次比较不问 D 区一个短名有哪些候选，D 区的 notation 载入前后结果相同：比较看的名字，D 区都不改它的读法（D 区文件 2.4）。
+       这次比较不问 D 区一个短名有哪些候选。照常写那个常量的名字时，D 区的 notation 载入前后结果相同：比较看的名字，D 区都不改它的读法（D 区文件 2.4）。
        那个常量是 family 的成员：成员只定义在 theory 层（7.1），常量在 family 的 qualifier 之下，名字恒带着这个 qualifier（`sub.monoid`）；
        它不是名字类 key，裸写的短名读不到它。参数是固定的变量；major parent 的 view 不是名字类 key，写的是它的长名（`group.monoid`）。
-       头写成裸写的短名时它不是那个常量，照旧报 16.6 的那一句，那一句里写着该写的项。
+       头写成裸写的短名时，它不是那个常量的名字，照旧报 16.6 的那一句，那一句里写着该写的项。
        不写那个常量的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation，D 区又把这个写法读成 trigger shape 时，也报那一句。【未签】
      - 4d. 类型：隐含的 `P = a.P 参数` 通得过类型检查（10.4）。
      - 4e. 每个有两个及以上值的 leaf，各个值相同（第 5 节）。

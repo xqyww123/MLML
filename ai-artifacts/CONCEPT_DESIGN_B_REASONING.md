@@ -900,13 +900,13 @@
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 1 instantiation is found: "?G := H1" from the fact "group H1"`
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 2 instantiations are found, in this order: "?G := H2" from the fact "group H2"; "?G := H1" from the fact "group H1"`
   - 两组值之间用 `; `，一组里的几个变量之间用 `, `。
-- 关条件（只印结果里的条件）。下面引的这几行与 selector Simpset 那一行行末仍是句号；去掉句号后的文字等作者逐字批【待定】：
+- 关条件（只印结果里的条件）：
   - 每个关掉的条件一条：`a condition was closed by NAME:` 下一行 `  condition: C`；现成的 solver 的 NAME 是 `the simplifier`。
-  - 到了上限的化简，同一种上限的条件合成一组印：`the simplification of a condition stopped: it reached its bound of N simplifier steps.`，
-    几个条件时开头是 `the simplification of ‹k› conditions stopped: …`；下面每个条件一行 `  simplifying: C`（N 是 1 时 `1 simplifier step.`）。
-  - 目标数的上限同样：`the simplification of a condition stopped: it reached its bound of N goals.`（`1 goal.`），下面每个条件一行 `  simplifying: C`。
+  - 到了上限的化简，同一种上限的条件合成一组印：`the simplification of a condition stopped: it reached its bound of N simplifier steps`，
+    几个条件时开头是 `the simplification of ‹k› conditions stopped: …`；下面每个条件一行 `  simplifying: C`（N 是 1 时 `1 simplifier step`）。
+  - 目标数的上限同样：`the simplification of a condition stopped: it reached its bound of N goals`（`1 goal`），下面每个条件一行 `  simplifying: C`。
 - selector Simpset 的任何一次有步数上限的运行到了上限、而 `concept_fact_trace` 开着时（不只是最外层的搜索）：
-  `the selector Simpset stopped: it reached its bound of N simplifier steps.` 下一行 `  simplifying: t`。
+  `the selector Simpset stopped: it reached its bound of N simplifier steps` 下一行 `  simplifying: t`。
 - 每条用到的规则（系统的或用户的）印一行：目标、规则（命题，知道位置时连同位置）与剩下的条件；失败的原因也印【待定：这一行的文字没有拟，也没有批】。
 
 ### 15.3 assumption destruction 的 warning
@@ -933,7 +933,7 @@ concept extraction stopped a loop of rules after one round: repeated, the round 
 - 只在类型里变大的一圈：`in general` 那一行下面，每个改了的类型变量一行，如 `    the type "?'a" becomes "?'a list"`。
 - 同一次运行既探测到循环又撞了上限：两条各印各的。每条 fact 至多一条循环的提示。
 - 何时印：fact 由命令进入证明时与声明处作为 warning；simp、proof method 内部与判 ambient structure 的前提处只在开着 `concept_extraction_trace` 时印。
-  TAT 与 AoA 不把这两条 warning 交给 agent（公共文件 7.3）；strict mode 下循环的提示是否变成报错【待定】（公共文件 7.3）。
+  TAT 与 AoA 不把这两条 warning 交给 agent（公共文件 7.3）；strict mode 下这两条仍是 warning（公共文件 3.4、7.3）。
   除了改规则没有开关。不印不再作用的规则，也不印怎样得到下一圈。
   warning 里不另印一段讲 assumption destruction 怎样工作的话（那些话在选项说明里，15.6）【待定】。
 - 句子里的命题加双引号，单独成行的不加；规则照 Isabelle 印 fact 名的样子印名字，没有名字的印成加引号的命题；concept 的名字在句子里加双引号。
@@ -1438,7 +1438,8 @@ assumption destruction：
   - 两个 attribute、flex mode 与 strict mode 都一样；warning 只在登记作用到看得见的 theory 时印。
   - 这个判断不随登记与合并的先后变：定义给出的 entailment 在声明 concept 时定下，以后不变。
   - 用户不能靠直接登记缩短定义给出的 concept 距离；这条 warning 在 theory 每次看得见地处理时都印，直到去掉 attribute【未签】。
-  - warning 的文字【待定：等作者逐字批】。
+  - warning 的文字：`The concept_intro rule "group ?S ⟹ monoid ?S"⌂ is redundant and thus ignored`；用 `[concept_extraction]` 登记时
+    把 `concept_intro` 换成 `concept_extraction`。引号里是定理的命题，`⌂` 是 attribute 的位置。
 - `concept_instance` 的 stage one 问"有没有规则可用"时照搜索的匹配读 entailment：结论只经 user-registered entailment 才对得上 obligation 的规则也算可用，
   与经定义给出的 entailment 对得上的一样；entailment 登记时写没写 `!` 不论。
   例：登记了 `fd` 之后，`mkfd: P ?x ⟹ fin_domain (mk ?x)` 在 obligation `field (mk a)` 上算可用；登记了 `cc` 之后，fact `cyc Z7` 让 obligation `comm_group Z7` 有可用的规则。
@@ -2113,26 +2114,25 @@ fact 怎样进来、item rule：
 6. `[[concept_fact "P" key]]` 的 key 的格式（第 9 节）。
 7. activation list 那一阶段被上限拦下的工作怎样接到 theory 层（13.3、第 34 节）：没有设计。
 8. theory 开头补的那一遍用哪个上限值、warning 印在哪里：晚声明的向前作用的规则的那一遍，与拆实例的声明补出来的规则的那一次（13.4、32.4、32.5）。
-9. 文字：15.2 关条件与 selector Simpset 那几行去掉行末句号后的文字；超过 100 个字符的命题的截断与 100 这个数（15.3）；
+9. 文字：超过 100 个字符的命题的截断与 100 这个数（15.3）；
    simp、proof method 内部与判 ambient structure 的前提那一处上限那一行的写法（15.3）；每用一条规则那一行 trace 的文字（15.2）；
    选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
-10. strict mode 下循环的提示是否变成报错（15.3；公共文件 7.3 的【待定】）。
-11. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
+10. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
     外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
-12. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
-13. 嵌套的搜索在条件化简途中放弃时整次关条件什么都不交回：改不改，量过再定。
-14. activation list 里被补强顶替的条的候选筛选：若取，要作者批。
+11. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
+12. 嵌套的搜索在条件化简途中放弃时整次关条件什么都不交回：改不改，量过再定。
+13. activation list 里被补强顶替的条的候选筛选：若取，要作者批。
 
 第二部分：
-15. item rule 给目标找值时的展开做不做成每行惰性算出的（第 26 节）：量过再定。
-16. 向前用的规则在 item rule 的结论上的产物：规则先于 concept 声明时，是不是在登记 item rule 时就做出来（第 26 节）。
-17. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
-18. 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示（第 28 节）：文字没有批。
-19. user-registered entailment：登记一条定义已经给出的那句 warning 的文字没有批；局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
-20. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
-21. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
-22. selector 在实例上的值喂不喂进补全（33.1）：由对照检查定。
-23. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错的文字（33.5）：`where P = t` 给出同一条等式（带前提的一种除外），等作者批文字。
+14. item rule 给目标找值时的展开做不做成每行惰性算出的（第 26 节）：量过再定。
+15. 向前用的规则在 item rule 的结论上的产物：规则先于 concept 声明时，是不是在登记 item rule 时就做出来（第 26 节）。
+16. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
+17. 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示（第 28 节）：文字没有批。
+18. user-registered entailment：局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
+19. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
+20. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
+21. selector 在实例上的值喂不喂进补全（33.1）：由对照检查定。
+22. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错的文字（33.5）：`where P = t` 给出同一条等式（带前提的一种除外），等作者批文字。
 
 ## 已知、暂未签收的代价
 

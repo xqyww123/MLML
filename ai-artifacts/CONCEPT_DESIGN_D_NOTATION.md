@@ -326,7 +326,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   只有被同一个 concept 在后来的 theory 里取代的 entry 才要写带 theory 的全名。
 - key 属于 concept，不属于类型：comm_group 自己的 key 只在 comm_group 与它的后代的块里、以及标为它们的结构上能裸写。
 - D 区提供一个声明处的检查函数，A 区与 C 区的命令在每处写下一条绑定时调它
-  （块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；nested concept instance 的名字；instance context 里的同类声明）；
+  （块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；
+  nested concept instance 的名字，在定义了实例的常量之后、证明之前查，证明之后才写进表；instance context 里的同类声明）；
   违反不变式的命令被拒绝。
   - 它比三样：同一个类型上别的 concept 自己的声明；这个 refinement 拿到的 entry；会因这条声明多拿到一条、自己又声明过这个 key 的别的 refinement。
     同一个类型上不相干的另一个 concept，只是经它的 header 从别的类型拿到、自己没有声明的 entry 不比（第一样与第三样都不算它）；那样的冲突在用到处报。
