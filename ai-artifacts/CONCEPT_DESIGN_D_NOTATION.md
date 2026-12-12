@@ -1833,10 +1833,10 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - D 区的 notation 与 mark 由 theory `Concept` 加载；C 区的两个钩子（实例的名字在证明之前查、试线索的读法；C 区文件第 18 节）已由 D 区填上。
 - A 区的命令还调不到的：
   - 读 header 的那几步：header 用的表、认出第 2 类与第 4 类的假设并检查（第 6 节）；
-  - header 里 field 的 mixfix：A 区读完即丢，D 区没有拿到 template，所以这样的符号还读不出（7.7）；块里的 `notation` 与定义的 mixfix 可用；
-  - 一个 `assumes` 子句的检查：D 区的子句标记与 `for` 变量上 `(structure)` 的共用拒绝已有，A 区调它们的两个钩子还没有（第 6 节）。
+  - header 里 field 的 mixfix：A 区读完即丢，D 区没有拿到 template，所以这样的符号还读不出（7.7）；块里的 `notation` 与定义的 mixfix 可用。
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
+    插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
   - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - composite name 的读入（stage −200 的展开）与打印（7.3）；

@@ -150,7 +150,6 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
   - 同一个子句里共用的 `for` 变量只有一个类型，所以一条命题的读法（包括它的 mark 带来的读法）可以经这个类型改变同一子句里别的命题的读法；
     mark 本身不进别的命题（与 `lemma … for x` 相同；D 区文件第 6 节）。【未签】
-  - 在这个标记接上之前也是一个子句一次类型检查，子句里的 mark 管整个子句（第 13 节）。
 - 假设里写了正在声明的 concept 自己的名字时报错（12.21），否则它会被悄悄封闭成一个变量。
 - 不是 concept 的类型参数的类型变量，在定义谓词之前报出：
   - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：报类型层的 `Extra type variable …` 一句（12.21）。
@@ -866,6 +865,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
   导入在这里记行、处理各个 import site，并做块在自己的结构变量上的那一次导入。
 - `Defined`：见 7.7。
+- `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
+- `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
 - `storing_target_facts: theory -> bool`：包往 theory 存一个 target 的 fact 的那一段里为真。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
@@ -1219,9 +1220,6 @@ Locales are disabled and replaced by the concept command
 
 ## 13. 还没有实现的部分
 
-- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：A 区的部分已在；D 区的部分（检查一个子句时设的那个标记、`for` 上 `(structure)` 的共用检查）
-  在 D 区接进 session `Concept` 的第 3 步做：A 区在 `concept_package.ML` 里设两个钩子，D 区填上。
-  在那之前 `(structure)` 由 A 区的一个小函数用 D 区 12.4 的文案拒绝，一个子句里的 mark 管整个子句。
 - D 区的 notation 与 mark 已经并进 session `Concept`。本文件里交给 D 区做的步骤，已经在的：
   读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）；打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）；
   块里定义的常量的短名与它们的 mixfix（7.7）；块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；
