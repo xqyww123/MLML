@@ -1235,7 +1235,6 @@ Locales are disabled and replaced by the concept command
 - lookup chain 的第一步放宽成"上下文自己的名字或别名"，与 bundle、attribute、method 的短名照 lookup chain 读（7.4）：
   已提交在 feature `default_fact_qualifiers` 里，还没有经 `global_form`、`generic_mksimps`、`extended_cong` 一层层并进 concept；
   并进之前，块里起的 bundle、attribute、method 的短名只在声明它们的那个块里读得到。块打开时记前缀那一步已经提交。
-- 块在自己的结构变量上的那一次导入，与 theory 层的工具规则记成 concept 的表里的行（7.5、11.1）：在补全的施工次序的第 3 步（B 区文件、E 区文件）。
 - 块里的 `record`：等 `localized_record`。
 
 ## 14. 已接受的代价

@@ -973,17 +973,16 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件已经定了，还没有实现；concept E 做。两处要改 concept 的 Isabelle 树，要构建。
+下面几件是 concept E 做的。第 1 至 3 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），只剩在第一个移植的库上量的结果；第 4 项做了第一步；其余还没有实现。
 
-1. `through_body` 标记随副本交给 intro table（4.3、7.2）。要赶在 node 的等式喂进补全之前交出，因为 nested concept instance 的 `rewrites` 等式今天已经进补全。
-2. theory 层写的规则记成行（3.7）：钩子加在 Isabelle 树里（约 8 行）。每条记行的命令的时间分成扫表与做副本两部分看：
+1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
+2. theory 层写的规则记成行（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记行的命令的时间分成扫表与做副本两部分看：
    - 扫表超过约 10 ms 时先给每个 import site 加一个游标，或加"表到读它的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
    - 做副本的时间：有三个打开的 parameterized 的 import site 时每条合适的声明多 1.6 至 3.7 ms，作为未签的代价列在文末"已知、暂未签收的代价"第 4 项。
    - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。【待定：结果】
-   - theory 层写的、形状合适的规则上的 `[concept_export]` 也记在行上（3.2），随这一项一起做。
-   - 块里写的删除也照 3.7 的"找哪些行"找行，header 行不另设规矩（3.6）：用的是这一项的找行，随这一项一起做。
-     在那之前块里的删除只另找 header 行：按变量名不计的命题比，被删的规则的 rewrite rule 里有包加的那一条时，把这一行的全部删除（`rule del` 在内）记到 header 行上。
-3. 块在 concept 自己的结构变量上导入（3.9）：`iff` 的 classical 一半要 Isabelle 树导出一个函数；
+   - theory 层写的、形状合适的规则上的 `[concept_export]` 也记在行上（3.2）。
+   - 块里写的删除也照 3.7 的"找哪些行"找行，header 行不另设规矩（3.6）：用的是这一项的找行。
+3. 块在 concept 自己的结构变量上导入（3.9）：已经实现。`iff` 的 classical 一半由 Isabelle 树导出一个函数；
    挑出要改写的行用类型层随"simp 规则先化成下层的写法"一起给出的那道不改写的检查；改写经做副本的那一个函数（6.1），不另开一条路。
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】

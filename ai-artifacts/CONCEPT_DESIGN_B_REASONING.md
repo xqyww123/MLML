@@ -1979,7 +1979,7 @@ assumption destruction：
   （预计登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment；32.7）。
 - item rule 一侧"带前提的 fact 上被改写的条"的存法（第 26 节）：已提交的代码仍带着 fact 的前提存，要照改。
 - 带别的前提的 item rule（第 27 节）。
-- 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1 步；其余照 38.2。
+- 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3 步；其余照 38.2。
 - Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
 - 缓存的键里搜索读的 concept 选项的值（37.1）：要测两次搜索在同一个选项的不同值下不共用记录，过代码评审。
@@ -2005,6 +2005,7 @@ assumption destruction：
    - 这一步已默认打开并提交，没有开关。导入那边的对照检查与"导入在 view 处不再做 concept intro rule 的副本"由导入那边做（E 区文件"还没有实现的部分"）。
 2. simp 规则进 simpset 之前先化（concept A1），与第 1 步并行（类型层文件）。
 3. theory 层的工具规则记成 concept 的表里的行的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
+   - 这一步已提交；剩下的只有 E 区文件第 14 节里在第一个移植过来的库上量的那几项，随第 5 步。
 4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能匹配目标的全部规则、次序照旧；匹配照 5.1：只实例化规则的变量，目标自己的 schematic variable 固定）。
    - 索引是每个键里与表并存的一个 Pure `Net`，按 structure term 存；读的时候先把目标的 structure term 化成 β、η 范式，再在网里取能匹配的，
      对缩短了的表照今天的代码走，结果与次序不变；`concept_fact_trace` 打开时整键照今天读，15.2 那几行照旧印。【未签：代价见文末第 27、28 项】
