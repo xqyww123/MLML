@@ -1,4 +1,4 @@
-# concept 设计计划，C 区：实例
+# concept 设计计划，C 区：实例【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_C_INSTANCE.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件记 C 区的设计：实例的声明（`concept_instance`）、family、命名、用已有实例给出一部分字段。它由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出，节号沿用主计划的，所以在一个文件里不连续；别的节在哪个文件，查 `CONCEPT_PLAN_INDEX.md` 开头的表。
 
@@ -8,7 +8,7 @@
 - 本文件照专题计划 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`（下文叫"major 链名字计划"）写：`where` 左边用节点 major 链上 concept 的名字指节点里那个 concept 那部分，取代原来的 `super`；命名规则 R1 至 R5；`concept (no_type_reuse)`
   【已定，作者 2026-12-09 在 concept E 的会话里定，14:29:47 UTC 令各区照它改计划，concept C 在它的转录里核过】。
   `P = t` 的词义照类型设计第 0 节（如群的节点上 `monoid = t`）；"路径只沿 major 链走的子句"指路径的每一段都是这样的名字的子句，`P = t` 与 `group.monoid = t` 都是（major 链名字计划第 3 节第 3 条）。
-  代码与测试里今天还写 `super`，等作者下令实现时一起改（major 链名字计划第 9 节第 2、4 条）；本文件引的实测结果是用 `super` 写着测的，换成名字意思不变。
+  代码已改用名字（contrib/concept `7c30518`），`super` 不再认，写了报"has no component named "super""；本文件引的 12-09 以前的实测结果是用 `super` 写着测的，换成名字意思不变。
 - 每条标 **【已定】**（作者已批，后面引他的原话）或 **【concept C 定】**（作者授权之下由本会话定，后面引授权的原话）。"作者"指项目所有者。时刻都是 UTC。词义以 `CONCEPT_PLAN_INDEX.md` 第 0 节的术语表与类型设计第 0 节为准。
 - 标"作者 2026-11-22 06:59 UTC 授权"的各条出自他那天的话：「我的时间不多了，可能得麻烦你进行更多的设计，希望你好好表现。你可以随时 run Opus agent team 来讨论
   1-17 按你建议来，建议单独 run Opus agent team 讨论，讨论后自主决定。我的意思是每个问题开一个 agent team」。
@@ -53,6 +53,7 @@
     例：group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝。
   - 一个名字在某个结构项上指哪一个，由标记、所在的块与结构项的类型定，不看关于这个结构项的 fact（D 区文件 6.3.8、6.3.9）。
   - **声明体内实例时，命令调 D 区的"声明处的检查"**（D 区文件 6.16）：实例名这条绑定破坏上面的规则时，这条命令报错。报错的文案由 D 区拟，待作者批。
+    状态：D 区的 notation 还没装进 session，命令今天不调这个检查（第 1 步与第 7 步写表之前的两处都是），等 D 区接上。
     另一种错照旧：同一个 concept 在同一个 theory 里把同一个名字声明两次（两处是同一个全名，Isabelle 自己拒绝）。
   - **命令在读入声明时、证明之前，调 A 区的三个名字检查**（规则与文案在 A 区文件 2.6、10.1，以那里为准）：
     不是 family 成员的实例（在 concept 里外都算），照写的名字是任何一个 concept 的名字时被拒绝，`(in comm_group) group`、`(in comm_group) monoid` 都是；
@@ -211,7 +212,7 @@ end
     这些假设经 assumption destruction 进 intro table（分册第 2 节）。
     它们像 Isar 的 `assume` 引入的 fact 那样可以按命题取到（`by fact`、`‹命题›`），有名字的还可以按名字取【concept C 定，2026-12-02】；
     不定义常量的成员的那条假设 `concept (a.P 参数)`（下面）没有名字，用户在证明里要用它时只能这样取。
-    拆它们时照证明里的规则：上限是配置项 `concept_extraction_limit`，默认 300【作者 2026-11-23 05:27 UTC 对 concept B：「我建议的默认值是 300」】，每条 fact 各有一个计数。
+    拆它们时照证明里的规则：上限是配置项 `concept_extraction_limit`，默认 100（B 区的默认值，`concept_reasoner.ML` 里这个配置项的说明；作者 2026-11-23 05:27 UTC 起初建议 300），每条 fact 各有一个计数。
     声明实例时做的拆（第 7 步的激活）在 theory 层，同样到这个上限为止【作者 2026-11-29 06:21:29 UTC 对 concept B1，对"theory 层四处是否也用上限"：「按你建议来」】。
     两处撞上限时都出一行 warning，声明处每个声明至多一行；怎样数、文案、谁印，以 B 区 `CONCEPT_DESTRUCTION_ENDING_PLAN.md` 第 2、4、7 节为准，命令不另拟文案。
     搜索的目标数上限 `concept_fact_goal_limit` 是另一个上限，碰到它的 warning 见第 5 步。
@@ -221,7 +222,8 @@ end
   - **多余的 `rewrites` 等式：发 warning 并忽略**【已定的是"发 warning、忽略"与文案，作者 2026-11-30 10:44:45 UTC：「建议 The rewriting "Units int.ring = Units int.monoid" is redundant and thus ignored」「然后不报错，而是报警上述，然后直接忽略」；类型设计 5.12；文案在 10.1】。
     判法（类型设计 2.8、5.12）：等式两边头上那个常量的各个参数都用有上限的 selector Simpset 化过之后，左右两边是同一个项。它在这一步读等式时判，所以被忽略的等式没有证明义务。
     【concept C 定，类型设计 5.12】化参数时用的是本实例的视图等式在第 7 步存下时的那种形式：
-    有蕴含交给类型层的实例（family 的成员、`名字: "t"`、体内实例的 `P = \<S>`）是只带 `concept X` 一个条件的形式（`concept X` 已在上下文里），别的来源（`P = t` 而 `t` 不是宿主、`others = t`、`= t`）是两边各带条件的形式；
+    有蕴含交给类型层的来源（family 的成员、`名字: "t"`、体内实例的 `P = \<S>`、给 major 链节点的、实例的某条条件说了它的 concept 的参数，第 7 步）是只带 `concept X` 一个条件的形式（`concept X` 已在上下文里），
+    别的来源（其余的 `P = t`、`others = t`、`= t`）是两边各带条件的形式；带 qualifier 的视图由参数给出时仍带 `concept K`（5.4 的 `id_hom`）；
     用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个。这样判的结果与第 7 步存下的形式一致，一条等式多余与否只看 theory 与这一条等式自己。
     只带一个条件的形式在这一步怎样得到（蕴含要到第 7 步才证出、才交给类型层）【concept A1 与 concept C 2026-12-02 约定，是两个会话之间的接口；类型层计划 `CONCEPT_TYPE_LAYER_NO_EXTENSION_PLAN.md` 6.4 末条】：
     命令在读 `rewrites` 子句之前，把第 7 步要交的各条蕴含的命题交给类型层的一个入口（`Concept_Type.assume_implications: term list -> Proof.context -> Proof.context`）；
@@ -344,7 +346,7 @@ end
     例：`normal: group where subgroup: "sub N"` 的目标 `group (sub N)` 正是假设 `subgroup`，阶段二关掉，证明只写一个 `.`。
     `concept_instance m: monoid where h: "group.sub G H" for G H` 的目标 `monoid (group.monoid (group.sub G H))` 由视图的规则接到 `group (group.sub G H)`，就是假设 `h`，证明同样只写 `.`。
   - **最底下那一项实际的形状与关法**：拆到底得到的是 `concept (V X)`（`V` 是一串 major 链的视图），逐叶子给的带 qualifier 的视图拆到底是 `concept (C.q X)`。
-    它们由 selector Simpset 里那个针对 `concept _` 的 simproc 关掉（5.3，作者 2026-11-17 定）：major 链的视图不动隐藏字段，`concept (V X)` 化成 `concept X`（类型设计 2.8 第 4 项），再交给 `concept_fact`。
+    它们由 selector Simpset 关掉（5.3，作者 2026-11-17 定）：major 链的视图不动隐藏字段，`concept (V X)` 化成 `concept X`（类型设计 2.8 第 4 项），再由 selector Simpset 的 solver `concept_condition` 证掉。
     `concept X` 是第 3 步记进上下文的 fact，`concept (C.q X)` 是 7.3 第 (2) 类那条不带前提的 fact。用户因此看不到含 `concept` 的子目标。
   - 要保住的一条性质：把新实例的一部分改写成别的结构项 `t` 的等式（整个视图由一个项给出的等式、视图等于来源的等式），`t` 不是已证的实例时都带条件 `concept t`，由同一个针对 `concept _` 的 simproc 查表消掉。
     所以字段取自一个没人知道性质的结构项时（`where ord = some_order`），义务里出现 `order some_order` 当且仅当 `concept some_order` 在上下文里查得到，之后拆到底的那一项同样关得掉；
@@ -354,9 +356,9 @@ end
     【作者 2026-12-06 13:31:46 UTC「接受」】。所以给一个带条件的实例起别名而不假设那个条件时（`others = zmod_ring n` 而没写 `prime n`），视图那部分成了目标 `monoid (C.q u)`，
     阶段二关不掉或把它化成那个条件，可能证不出，而逐叶子拆出的公理也许证得出；这种情形少见，后果只是证明变难，不另加机制。用户要避开时把这个视图的叶子（与外层共用的在内）都明写出来，类型层就不认它的来源。
     不留子目标的步骤除外：顶上的目标取自同类型的来源那一步的 `concept u` 由它要证的 `D s` 给出，证不出就整步不做。
-  - `concept_fact` 在阶段一里出现在两处：selector Simpset 里针对 `concept _` 的 simproc；顶上的目标取自同类型的来源时那一次不带条件的调用。下面说前一处。
+  - `concept_fact` 在阶段一里出现在两处：selector Simpset 的 solver `concept_condition`；顶上的目标取自同类型的来源时那一次不带条件的调用。下面说前一处。
     它既关最底下那一项，也证带条件的等式的 `concept _` 前提（由 simplifier 的 prover 调到它，5.2"带条件的 selector 等式"、5.3；例见 5.4 的 `id_hom`、5.6）。
-  - **selector Simpset 里的 solver 只有 `HOL_basic_ss` 的那两个**（按假设、按自反、按 `True` 关掉子目标），没有线性算术之类的判定过程：阶段一不证公理。
+  - **selector Simpset 里的 solver 只有 `HOL_basic_ss` 的那两个**（按假设、按自反、按 `True` 关掉子目标）**与只证 `concept _` 的 `concept_condition`**，没有线性算术之类的判定过程：阶段一不证公理。
     用户拿到哪几条义务因此只看声明怎么写，不看某个判定过程证不证得出，每条子目标也不为它多花时间。
     【concept C 2026-12-02 实测后提，concept A1 接受，改在类型层；concept B1 实测它那边的测试结果不变。
     起因：那个 Simpset 是从 Main 的 simpset 清掉规则得到的，Main 的 solver 留在里面，整数加法的结合律、单位元、逆元几条公理在阶段一被线性算术关掉了。】
@@ -487,7 +489,7 @@ end
     `t` 的隐藏字段是 `True` 时这条前提当场消掉，等式照原样存。判法与视图等式、不定义常量的成员的 fact 相同，都看隐藏字段。
     例：`concept (group.sub ?G ?H) ⟹ 等式`；`int.group` 的没有前提。
     这一条定理同时是绑在名字上的、登记成 simp 的、导入时用的那一条。命令在证明结束时用各条 destruction lemma 从 `concept t` 取回各条假设来造它，只用内核的推理。
-    在用户的 simp 里它是一条普通的带条件的规则，条件由 `concept_fact` 的 simproc 去证；证不出就不改写，不报错。
+    在用户的 simp 里它是一条普通的带条件的规则，条件由 solver `concept_fact` 去证；证不出就不改写，不报错。
     命令加在最前面的 `concept t` 总是单独一条前提，从不与用户写的前提并成合取。
     用户自己把等式的一条前提写成合取、其中一个合取支是 concept fact 时（`"concept u ∧ P x ⟹ 左 = 右"`）：flex mode 报警、等式照写的存下，不拆开；strict mode 报错
     【已定，作者 2026-12-03 08:12:31 UTC：「合取前提要改成 flex 报警、strict 报错」；它改掉他同日 07:36:53 UTC 的「照写的存下、不管它」里"不管它"那一半，
@@ -739,8 +741,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     - 它返回的等式上，只有类型层由声明推出的定理消得掉的前提才被消掉。现在有两种（是例子，不是封闭的清单）：结构项的隐藏字段是 `True`；前提由等式的另一条前提经类型层存着的蕴含推出。
       它从不查它所在的证明上下文里的 concept fact（intro table 与 simp 的本地假设）。
     - 其余的前提都留在返回的等式上，由 simplifier 的 prover 去证，与任何条件改写规则一样。
-      在用户的 `simp`、`auto` 里，证 `concept _` 前提的是一般的 `concept_fact` simproc，它跑完整的搜索；用户自己有一条左边匹配 `concept t` 的规则时，那条规则先改写前提。
-      在 selector Simpset 里，证它的是那里针对 `concept _` 的 simproc（5.3）。它与别的 concept 目标用同一个搜索、同样的上限，推导留条件时交回 `R₁ ⟹ … ⟹ (concept t ≡ True)`，条件由 simplifier 去证，证不出就不改写
+      在用户的 `simp`、`auto` 里，证 `concept _` 前提的是 theory 的 simpset 里的 solver `concept_fact`，它跑完整的搜索；用户自己有一条左边匹配 `concept t` 的规则时，那条规则先改写前提。
+      在 selector Simpset 里，证它的是那里的 solver `concept_condition`（5.3）：它跑不留条件的搜索，搜索用到的规则自己的条件由 simplifier 在它的步数之内证；证不出时这个前提不关，那条等式就不用。它不改写任何东西
       【作者 2026-11-27 03:20 UTC 对 concept B：「赞同允许条件，不另设 0 的限制」；B 区文件 `CONCEPT_FACT_ENTRY_PLAN.md` 3.2】。
       C 区靠它消 `concept _` 条件的几处（5.1 第 4 步，5.6"命令怎么用它"第 4 步）都不靠它拒绝带条件的推导：结论不变，只在 simplifier 证得出所留条件时多消掉一些。
       两处的搜索看到的，都是前提被当时生效的 simpset 改写之后的样子。
@@ -770,7 +772,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     - 代价【作者 2026-12-12 09:16:45 UTC 在会话 B3 里签收：「第 6, 8, 9, 10 条签收」，第 6 条是它】：判断按声明那一刻 theory 里已有的内容做，所以同一段声明在不同 theory 里可能一个带宿主谓词、一个不带。
       两种都推得出 `C ?G`：`ambient` 在两种下都有，名字与内容不变。差别只在 iff 里多不多这一项、`xOF` 填前提时多不多一个位置；声明之后不再变。
     - 用户写的每条条件照写的先后各作为一次拆，由 `Thm.assume` 交进去，不经 `note_thmss`；然后对 `C \<S>` 跑从不展开带条件规则的那个搜索
-      （与 selector Simpset 里针对 `concept _` 的 simproc 不同，这里只用不留条件的推导，B 区为它留着那个入口；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3，concept B 照授权定，写进计划是作者 2026-11-22 17:14 UTC 准的：「可以把停机方案写进计划」）。
+      （与 selector Simpset 的 solver `concept_condition` 是同一个不留条件的搜索，B 区为它留着那个入口；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3，concept B 照授权定，写进计划是作者 2026-11-22 17:14 UTC 准的：「可以把停机方案写进计划」）。
     - 这几次拆的上限固定为 50【已定，作者 2026-11-23。先对 concept A1 定为 30：11:56 UTC「建议仅在此处，固定 the 宽度 limit 为 30，这样对于用户（默认 300）会更加安全」，12:11 UTC「定」；
       14:35 UTC 对 concept B 改成 50：「那里的 limit 我原本说的是 30，现在也建议调整到 50」】。
       数的东西与 `concept_extraction_limit` 相同，每条条件各自算；它不可配置；到了就停，不报错、不出 warning（怎样数归 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3）。
@@ -861,12 +863,12 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
         `clarify` 用三种 safe rule：不带前提的，恰好产生一个子目标的，产生两个子目标而其中一个当场关掉的（`classical.ML:601-623`），(a)(b)(c) 三类都在其中；
         实测：`clarify` 把 `V 5` 变成 `Q3 5`，`safe`、`blast` 证完 `V 0`；
         视图的规则仍不进 classical reasoner，`monoid (group.monoid (group.sub G H))` 照旧靠 `concept_fact`（2.3）。
-    - **和 `concept_fact` simproc 的先后**（作者问「auto 中会先调用我们的 simproc，之后再这些 intro rules 是吗？」，是）：`auto` 最先对所有目标跑 simp，各条 `if` 条件都能由 simp 证掉时目标在那里就证完，这些规则不出场；
-      simproc 证不出目标有两种原因：某条 `if` 条件要靠 simp 之外的推理，或者 `concept_fact` 推不出规则里的 concept 前提（宿主前提，或用户写的 concept 条件）；这些规则补的就是这一部分。
+    - **和 solver `concept_fact` 的先后**（作者问「auto 中会先调用我们的 simproc，之后再这些 intro rules 是吗？」，是；它现在是 solver，不是 simproc）：`auto` 最先对所有目标跑 simp，各条 `if` 条件都能由 simp 证掉时目标在那里就证完，这些规则不出场；
+      simp 证不出目标有两种原因：某条 `if` 条件要靠 simp 之外的推理，或者 `concept_fact` 推不出规则里的 concept 前提（宿主前提，或用户写的 concept 条件）；这些规则补的就是这一部分。
       `auto` 的搜索阶段先试 `blast`（不跑 simp，拆出的 concept 前提只能靠 `⟹` 左边的前提、`[intro!]` 的 fact 和这些规则自己证）。
-      `blast` 不成再试一种深度搜索：先把 safe 步骤走完，之后每个普通步骤先试 simp，回溯时再试普通规则（`addss` 是 `addbefore`，即 `simp APPEND' 普通步骤`，`clasimp.ML:50-53`、`:136-141`）；simp 那一支里 simproc 能经视图的规则证这些 concept 前提。
+      `blast` 不成再试一种深度搜索：先把 safe 步骤走完，之后每个普通步骤先试 simp，回溯时再试普通规则（`addss` 是 `addbefore`，即 `simp APPEND' 普通步骤`，`clasimp.ML:50-53`、`:136-141`）；simp 那一支里 solver `concept_fact` 能经视图的规则证这些 concept 前提。
       直接写 `blast`、`fast` 时从头到尾不跑 simp，只有这些规则与 `[intro!]` 的 fact 可用。
-  - simp 一侧统一由 `concept_fact` simproc 经 intro rule 加条件改写推出（7.1）。
+  - simp 一侧统一由 solver `concept_fact` 经 intro rule 加条件改写推出（7.1）。
 - 隐藏字段不拆分【已定，作者 2026-11-11】：它的用途是让 `group (group.sub G H)` 推出每条 `if`。它存实例的前提表里各条的合取（本节"判为推得出之后改什么"）；表空时（全局不带条件的实例）是 `True`。
   在祖先的带参数实例上接着建时用 `P = t` "分开写"（3.6）：新实例的隐藏字段是它自己的前提表的合取、不沿用 `t` 的，所以一个字段够。
 - `concept_instance x: concept` 不再有：没有共同的 base 类型，`concept` 不是一个有类型的 concept（类型设计 2.1）。
@@ -1183,7 +1185,7 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     3. 命令陈述两条命题：第一条是 `monoid s ⟹ group (sub.group G H)`，第二条是"祖先实例成立"本身，`monoid s`。
        "祖先实例成立"还没证，只能留作第一条的 `⟹` 前提；**不用 focus 把它移进上下文**【作者 2026-11-17「不建议用 focus，因为对 schematic variables 的支持不好」】。
     4. 第一条：套 group 的 construction rule，得 `monoid (group.monoid (sub.group G H))` 与 group 的公理；用 selector Simpset 化简，前提 `monoid s` 成为 simp 的本地假设。
-       视图等式的两个条件都由 5.3 那个针对 `concept _` 的 simproc 查表消掉：第一个 `concept (sub.group G H)` 是第 2 步记进上下文的 fact；
+       视图等式的两个条件都由 selector Simpset 的 solver `concept_condition`（5.3）消掉：第一个 `concept (sub.group G H)` 是第 2 步记进上下文的 fact；
        第二个 `concept s` 由那条本地假设推出，`concept_fact` 看得到 simp 的本地假设【作者 2026-11-17「能看到。这些代码正在实现中」，机制是会话 `generic mksimps` 做的通用 mksimps，concept 的 handler 要在 selector Simpset 里也生效，5.3】。
        这条前提是 selector Simpset 这一次化简自己收进来的，在它的 `Simplifier.prems_of` 里，所以 generic mksimps 要求上下文登记配的 mask（`simproc_can_use_thm`，那份计划 4.4）判它可用；
        这一步因此用收前提的化简方式（`asm_full_simp_tac` 一类），经 selector Simpset 带步数上限的入口里收前提的那一种（到达上限时这个子目标原样留下）。
@@ -1410,6 +1412,12 @@ These components of "int.group"⌂ are not specified:
 ```
 This component of "int.group"⌂ is not specified:
   mult :: "int ⇒ int ⇒ int"
+```
+
+**`where` 给了 header 定死的字段**（`og2` 的 header 定死了 `ord.carrier`，实例又给它，直接或经整个节点）【已定，A 区文件 10.1：作者 2026-12-06 02:18:13 UTC 对 concept A1「2. 赞同你的建议」，第 2 点建议的就是实例里保留 `of`、不合成（concept C 在 A1 的转录里核过）；句子由类型层印】：
+
+```
+The component "ord.carrier"⌂ of "int.group" is already specified by "og2" itself as "UNIV"; it cannot be specified again
 ```
 
 **`where` 里写了两个 `others`**（`= 项` 之后又在 `where` 里写 `others = …` 也算）【已定，文案是作者 2026-11-22 12:25 UTC 给的】：

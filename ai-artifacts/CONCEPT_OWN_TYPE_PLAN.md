@@ -1,4 +1,4 @@
-# concept 类型：concept 的 record 这一层，用 typedef 自己实现（计划 rev 6）
+# concept 类型：concept 的 record 这一层，用 typedef 自己实现（计划 rev 6）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 - rev 1（2026-11-11）：初稿。
 - rev 2：吸收第一轮评审（`wf_b66390b4-e61`，修改后通过）。

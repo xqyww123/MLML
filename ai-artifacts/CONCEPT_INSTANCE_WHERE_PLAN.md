@@ -1,4 +1,4 @@
-# concept：`concept_instance … where` 里的 `others` 与 `名字: "项"`（专题文件）
+# concept：`concept_instance … where` 里的 `others` 与 `名字: "项"`（专题文件）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_C_INSTANCE.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件记 `concept_instance` 的 `where` 子句里几种写法的规则：`P = t`、`others = t` 与它的短写 `= t`、`名字: "项"`。
 `P = t` 的词义照类型设计第 0 节：`P` 是节点 major 链上一个 concept 的名字（群的节点上 `monoid = t`），取代原来的 `super = t`
@@ -10,8 +10,8 @@
 - 2026-11-20 的几条是作者在 concept B 的会话里说的（原话导出在 `ai-artifacts/concept_unary_partition_B_owner_messages_2026-11-19_after_fork.md`，不提交），2026-11-22 的是在 concept C 的会话里说的。
 - 本文件只写现行的规则；怎样走到这里的经过在讨论记录 `ai-artifacts/concept_unary_C_probes/ancestor_constants_discussion_2026-11-21.md`，
   2026-12-02 照类型设计重写之前的全文在同一目录的 `CONCEPT_INSTANCE_WHERE_PLAN_before_no_extension_2026-12-02.md`（都不提交）。
-- 这里的写法都实现了：`others = t`、`= t`、`名字: "t"`，以及写成 `super = t` 的 `P = t`，都有测试（`contrib/concept/tests/Instance/`）。
-  代码与测试里今天还写 `super`，改用名字等作者下令实现（major 链名字计划第 9 节）。
+- 这里的写法都实现了：`others = t`、`= t`、`名字: "t"`、`P = t`，都有测试（`contrib/concept/tests/Instance/`）。
+  `P = t` 用 major 链上的名字写（contrib/concept `7c30518`），`super` 不再认。
   第 2 节第 8、9 项的测试在 `Core_Test2.thy` 的 complaints 一节（2026-12-09）：路径里的 `others`（`part.others = zint`）与 header 里的 `others` 报类型层那一句
   `The component part: "int monoid" of concept "holder" has no component named "others"⌂`；`others` 作字段名报 `Illegal component name "others" in concept "fo": this name is reserved`。
 
@@ -135,7 +135,9 @@ concept_instance (in group) normal: group
 3. **等式**（类型设计 2.5）。来源在比新实例浅的节点上时是"视图等于来源"，在 selector Simpset 里；来源与新实例同一个类型时是 `X = 来源`，不登记成改写规则，simp 不用它，搜索也不沿它走。
    - `名字: "t"`（family 之外）：证明结束之后是 `concept X ⟹ X = V t`，只带一个条件（`t` 成立是 `X` 的条件里的一项；命令由第一条 `名字` 条件做出交给类型层的蕴含，C 区 5.1 第 7 步）。
      证义务时蕴含还没有交，类型层交回的是 `concept X ⟹ concept (V t) ⟹ X = V t`；family 的成员写了 `名字: "t"` 时也是这个形状（它的来源仍是所接的成员）。
-   - `P = t` 而 `t` 不是宿主、`others = t`、`= t`：两边各带各的条件，`concept X ⟹ concept 来源 ⟹ …`；某一边的隐藏字段字面上是 `True` 时那一边没有条件。
+   - `P = t` 而 `t` 不是宿主、也不是实例的某条条件说了它的 concept 的参数，以及 `others = t`、`= t`：两边各带各的条件，`concept X ⟹ concept 来源 ⟹ …`；某一边的隐藏字段字面上是 `True` 时那一边没有条件。
+     `t` 是这样的参数、给的是 major 链上的节点时只带实例一个条件，因为命令交了"实例成立则这个参数成立"的蕴含（C 区 5.1 第 7 步的 `at_one`）；
+     给的是带 qualifier 的视图时仍带 `concept t`，因为那一侧的隐藏字段字面上是 `True`，类型层不拿实例的条件去换它（C 区 5.4 的 `id_hom`）。
    - 另几种来源的等式写在 C 区：接在 family 的成员上（5.6"继承规则"里"新成员的视图等于来源"）、体内实例的 `P = \<S>`（5.1 第 7 步，只带实例一个条件）、整个带 qualifier 的视图由 `q = t` 给出（5.4）。
 4. **证明义务**【已定，作者 2026-11-22 12:40「赞同 名字: "项" 的实例先把目标里的新实例换成那个项」；此前他就这一块说过「这里我交给你去自主设计了」（10:43）】。
    - `名字: "t"` 的实例：命令在阶段一开始之前先用 `concept X ⟹ concept (V t) ⟹ X = V t` 把目标里的新实例换成 `V t`（两个条件都在义务的上下文里消掉：`concept X` 记在上下文里，`concept (V t)` 由假设着的 `名字` 条件推出），然后照常走阶段一。

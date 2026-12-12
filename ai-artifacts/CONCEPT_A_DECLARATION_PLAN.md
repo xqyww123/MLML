@@ -1,4 +1,4 @@
-# concept 设计计划，A 区：concept 的声明
+# concept 设计计划，A 区：concept 的声明【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_A_DECLARATION.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出（2026-11-19，作者下令拆分），只记 A 区的设计：第 2 节、3.1 至 3.5、3.7、4.1、4.2、第 8 节，以及第 10、11 节里属于 A 区的条目。
 
@@ -84,6 +84,11 @@ concept ('a, 'b) C = "'a Base"
   这取代作者 2026-11-21 02:55 对 concept A1「是的」的规矩（整个视图由一个项给出时，项的类型要与视图的类型相同，转换由用户自己写）；`q = t` 的这一种由 concept 0 在作者 2026-12-01 15:20:44 UTC 的委托之下定（设计 5.16）。
   整个节点被给出时，每个叶子 ℓ 取 `P.ℓ` 作用在套上视图之后的项上，直接用 selector 读【已定，作者 2026-11-16「那其实我们甚至不套也行，反正最后都是各个 selector 去读取对吗？」；他说的"不套"指不套截断，现在后代类型的项先由类型那一层套上视图】。例：`cm: "'a comm_monoid" where monoid = \<S>`，就是 `monoid = ring.monoid \<S>`。major 链上的名字不是项，只是 LHS 的路径段（3.5）。
 - `assumes`、attribute 写法同 locale（`fixes` 已并入 `+` 项），只有一处不同：**header 的 `assumes` 一律必须有名字**【已定，作者 2026-11-16「定下」；与 4.1"`if` 子句必须命名"一致】，不写名字由语法拦下、报"Bad syntax"（10.1）。代价：不能再写只要 attribute、不要名字的 `assumes [simp]: "…"`。重名报 10.1 那句。`assumes` 里可以直接写结构项作命题（`assumes sub: "\<S>.sub H"` 读作 `group (\<S>.sub H)`），并自动展开该实例的 `if` 子句（`sub.closed` …），见 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 2、3 节。
+- **每个 `assumes` 子句可以带自己的 `for`**【已定，作者 2026-12-12 09:16:45 UTC 在 B3 的会话里「第 2 条就这么定了」；
+  答的是 B3 的问话：加上可选的 `for`、没声明的变量照旧当作"对所有的"（B3 的建议），还是没声明就报错；B3 已把这个读法告诉作者】：
+  - header 可以有几个 `assumes` 子句；一个子句末尾可以写 `for`：`assumes a: "P x" and b: "Q x" for x :: 'a`，这个子句各条命题里的 `x` 是同一个变量、同一个类型。
+  - `for` 可写可不写。没声明的变量照旧在各条命题里各自全称封闭，所以两条命题里同名的未声明变量各自推断类型；locale 里是一起推断的。要同一个类型就写 `for`。
+  - 还没有定、由 concept A1 拟稿过评审后报作者的：语法（`for x and y` 的 `and` 与命题之间的 `and`；几个 `assumes` 子句怎样连）、`Bad syntax` 的文案与例子。排在完成计划 concept A1 的几步之后。
 - 【已定，作者 2026-11-16「批准"不提供给 major parent 的字段改名的 syntax"」】major parent 的字段名原样继承，header 不提供给它们改名的 syntax（stock locale 的 `locale add_monoid = monoid add zero for add … and zero …` 那种写法没有对应物）。想要别的符号就在体内用 `notation` 命令加（2.5），标识符仍是原来的字段名。理由（我的分析）：只换名字的子 concept 是 refinement，与 parent 共用类型，dot_syntax 按类型选字段，新名字会对 parent 的每个结构都合法；同一个常量有两个名字，打印时印哪个要看上下文；最需要加法名字的 ring 的加法是视图 `add`，用不着改名。
 
 - 【已定，作者 [4112]】`ord: 'a order where carrier = carrier` 是一个优先级更高的整体：`where` 比 `+` 结合得紧。
@@ -102,6 +107,7 @@ concept ('a, 'b) C = "'a Base"
 - **类型**【已定；设计 2.1，作者 2026-11-29、2026-11-30】：`'a ordered_group` 是一个自己的类型，由类型那一层做一次 `typedef` 得到（类型层计划 2.1）。它的一个值是一个 `'a group` 加上自己的叶子；这里自己的叶子只有 order 没被映射的那个（`le`）。
   拥有类型的 concept 才有新类型：存新叶子的、没有 major parent 的、写了 `(no_type_reuse)` 的（3.7 第 1 条）。有 major parent、没有新叶子（只加假设，或 non-major parent 全部叶子都被映射）又没写 `(no_type_reuse)` 的是 refinement，沿用 major parent 的类型，名字是它的类型缩写（见 2.4）。
   写了 `(no_type_reuse)` 的：表示类型只有 major parent 的值这一个分量，类型照本名打印（`'a topology`）；有 major parent 的视图常量与 `C.equality`，它的实例定义自己的常量（`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 5 节第 3 条）。
+  代价：major parent 的一个结构不能直接当它的结构用，要经 `concept_instance` 声明一个实例【作者 2026-12-12 09:12:14 UTC 在 B3 的会话里签收，B3 第 5 组第 4 条】。
 - **谓词**【已定；2026-11-17 作者定 concept 不注册成 locale，A1】：concept 命令自己定义谓词，不经过 stock 的 locale 机制，也不登记进 Locale 表：
 
   ```
@@ -289,6 +295,7 @@ concept ('a, 'b) C = "'a Base"
 - 单变量 concept 的谓词收的是这个 concept 的类型的值，不能写 `assumes "finite_set carrier"` 去断言字段性质；对值断言性质用 definition。
 
 - 【已定，作者 [2226]】concept 不能以 stock locale 作 parent（「这个 concept 无法打开已有的 locale」）。
+  反过来 locale 也不能以 concept 作 parent。两样都是代价，作者 2026-12-12 09:12:14 UTC 在 B3 的会话里签收（B3 第 5 组第 1 条）。
 
 ### 2.5 体内声明 【已定】
 
@@ -348,7 +355,8 @@ concept ('a, 'b) C = "'a Base"
 
 **语法**（讨论 T1）【concept A1 定】
 - `assumes` 前的 `+` 必须写。2.4 里 `group_hom` 的例子少写了这个 `+`，是笔误。
-- 只有一段 `assumes`，在最后；各条用 `and` 连。它后面只能是 `begin`。
+- 现在的代码只认一段 `assumes`，在最后；各条用 `and` 连。它后面只能是 `begin`。
+  作者 2026-12-12 已定可以有几段、每段带自己的 `for`（2.1"每个 `assumes` 子句可以带自己的 `for`"一条）；语法待 concept A1 拟稿过评审。
 - 2.1 说 `where` 的列表"遇到 `assumes` 结束"，那是 `concept_instance` 的情形；header 里 `where` 之后要先有 `+`。
 - 只有一个 major parent、别的都没有的 header 合法：`concept 'a C = "'a group"` 得到 `C_def: C ?\<S> ≡ group ?\<S>` 与 parent 规则 `C.group`，不造新的一层（不写 `(no_type_reuse)` 时；写了它就造一层，2.1）。
 - 没有 `=` 的 header、`=` 后面直接写 `assumes` 的 header 都是 Bad syntax。
@@ -465,7 +473,10 @@ concept ('a, 'b) C = "'a Base"
   parent 边在这里是 major parent（拥有类型的 concept 经它的视图，refinement 直接）与是 parent 边的 `assumes`（说 `\<S>` 自己的与套着 major 链视图的都算）；带 qualifier 的视图不算，谓词 `concept` 不算。
   它不从 `concept_entailment` 读：那张表只有同一个结构项上的 entailment（`CONCEPT_FACT_SEARCH_NO_EXTENSION_PLAN.md` 第 2 节第 4 项），群到幺半群不在里面，而群的块里要读得到 `monoid` 的 lemma 的短名【concept A1 定，2026-12-02】。
 - 查找链里放的是带 theory 名的完整前缀，不放裸的 qualifier。否则块里的短名会抓到 stock locale 的同名 fact（`monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）。
-- 链上每个 concept 放的是"存过它的 fact 的各个前缀"，由命令在存的时候记下：别的 theory 里重开的块证的 lemma，全名带那个 theory 的名字（`T2.monoid.foo`）。
+- 链上每个 concept 放的是"声明它、开过它的块的各个前缀"，由命令记下：concept 声明时，块一打开时（不论块里存的是 fact、bundle、attribute 还是 method）。
+  实例另在自己的名字下记它存 fact 的前缀（声明结束时），供实例的上下文的查找链用；它不往所声明的 concept 名下记。
+  别的 theory 里重开的块存的东西，全名带那个 theory 的名字（`T2.monoid.foo`）
+  【块打开时记：concept B3 的 `contrib/default_fact_qualifiers/ai-artifacts/BUNDLE_ATTRIBUTE_METHOD_NAMES_PLAN.md` 第 7 步，作者 2026-12-12 05:23:54 UTC 把它交给 B3 自决；原先只在块存 fact 时记，只存 bundle 或 `named_theorems` 的块因此不进后来的块的查找链】。
   不采用"一律挂在 concept 的全名下"：两个互不 import 的 theory 各证一条同名的 lemma 时，合并会报重复。一个 concept 的各个前缀的先后：
   - 当前这个块的前缀恒在、恒在最前，不等它存下第一条 fact（否则别的 theory 里第一次打开的块读不到自己刚证的 lemma；一个 theory 在两种 naming 下都存过时，也不会读到另一个前缀下的同名旧 lemma）；
   - 其余的，存它的 theory 的 ancestor 多的在前（这个数在存前缀时一并记下），再按名字（互不 import 的 theory 之间没有别的先后）。
@@ -506,7 +517,7 @@ concept ('a, 'b) C = "'a Base"
   bundle 的名字同样只在定义的块里按短名认，别处写 `C.b`【作者 16:16 UTC：「赞同同样接受，不另做处理」】。
 - **块里按名字取到的仍是全局形式，短名长名都一样**（2.3）。要本地形式时用户手写 `foo[of_concept _]`（E 区的 attribute，`_` 指块自己的结构）
   【作者 2026-11-22 16:06 UTC「我建议取消 in_concept 改为 `of_concept _`」，16:08 UTC「我提议取消短名自动 of_concept 而是要求用户手写 of_concept / 短名还是走 global form」】。
-  xOF 填 concept 前提时也做 case 分解，与 `of_concept` 一致；xOF 与 `of_concept` 完全一样（作者 2026-11-23 16:14 至 16:23 UTC）。
+  xOF 与 `of_concept` 完全一样（作者 2026-11-23 16:14 至 16:23 UTC）；两者都不做 case 分解：导入不做【作者 2026-12-12 03:48:09 UTC 在 concept E 的会话里选方案一，E 区计划 5.3】，用模式写的字段值在结果里原样留着。
   `of_concept` 的参数是一个 concept fact 的项：作者 2026-11-23 16:30 UTC 对 concept E：「没错，r[of_concept "P"] 就是：先用 concept_fact 证出 P，再照 xOF 的做法用这条 fact 去填 r 的第一条 concept 前提」
   （细节在 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 与 E 区文件 5.3）。
 - **函数包的数据只在定义函数的块里可用，而且中间不能隔带 `(in …)` 的命令**（带 `(in …)` 的命令会让块从 theory 重建；`CONCEPT_BLOCK_NOTES_PLAN.md` 6.2）：
@@ -516,12 +527,12 @@ concept ('a, 'b) C = "'a Base"
   - **`fun_cases` 离开定义函数的块对块里的每个函数都不能用**，不用 `\<S>` 的也是（实测）；用到 `\<S>` 的函数在定义的块里也不能用（stock 的 locale 同样）。
     【作者 2026-11-23 02:21 UTC：「接受 fun_cases 的限制比我说的大」】
 - `declare [[…]]` 走的是 `notes`，对整个 theory 生效，块关了还在。
-- 接受并写进文档的一处：块里 `lemma foo` 证完时 Isar 印的是本地的陈述，`thm foo` 给的是全局形式（改它要动 Pure 的 `specification.ML`）。
+- 接受并写进文档的一处：块里 `lemma foo` 证完时 Isar 印的是本地的陈述，`thm foo` 给的是全局形式（改它要动 Pure 的 `specification.ML`）【作者 2026-12-12 05:15:28 UTC 在 B3 的会话里签收】。
 - 不做（2026-11-22 定，`CONCEPT_BLOCK_NOTES_PLAN.md` 第 11 节）："待存的定理第一条前提正好是块的假设时，先把它消掉再导出"。
   它管的只是两种少见的写法（用户自己把 `C \<S>` 写进陈述；`[OF …]` 里用全局形式），这两种各有不用它的写法；重开的块里的 `termination` 已定为不支持。
 
 **填 concept 前提的那一步**（xOF、`of_concept`、导入共用；`rule_attributes.ML` 还没有写进 `contrib/concept`，整个文件归 concept A1，concept B1 2026-12-09 确认它那边不调用它）。concept A1 与 concept B、concept E 对过的约定：
-  - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式，再做 case 分解）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
+  - xOF 填完 concept 前提之后的那一段（用 selector Simpset 改写、含 `rewrites` 等式）不另写，调 E 区"做副本的函数"；改写经类型层的入口 `Concept_Type.selector_simplify`。
   - 那个函数由 E 区提供，收的是规则与用来填的那条 concept fact，不是填完之后的定理：它自己填、再改写。
     xOF 交给它的规则是其余位置都已填好的那一条（用户只给这一条 concept fact 时就是原规则），所以改写只在最后做一次（公共文件第 9 节"几条 fact 一起给时怎样填"，2026-12-09）。
   - 那个函数先查登记表，有存着的副本时可能交回存着的那条，别的情形现做；什么时候交回存着的，归 E 区定，在 E 区文件 5.3"`of_concept` 的细节"第 2 步
@@ -625,7 +636,7 @@ concept ('a, 'b) C = "'a Base"
   【句首的 "Please"：作者 2026-12-05 05:43:42 UTC 对 concept A1 的清单「批准 "Please"清单其余 5 句」，照公共文件第 10 节"叫用户去做什么的那句以 "Please" 开头"】。
 - **块里的 `simproc_setup` 尚不支持**【已定，作者 2026-11-22 15:56 UTC：「明确写为 concept 尚不支持」】，文档里明确写。
   concept A1 的读法（等作者纠正）：与 `interpretation` 那条、嵌套 context 一样，代码里不检查、不报错。
-- stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在 concept 的块里都按"两者都不是"；其中 `time_fun`（`HOL/Library/time_commands.ML`）在块里不能用，记作已知的限制。
+- stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在 concept 的块里都按"两者都不是"；其中 `time_fun`（`HOL/Library/time_commands.ML`）在块里不能用，记作已知的限制，写在块外可用【作者 2026-12-12 05:24:10 UTC 在 B3 的会话里签收】。
 - 块里别的要自己开块的命令（`instantiation`、`class`、`locale`、嵌套的 `concept`、有名字的 `context D begin`）得到 stock 的 `Bad context for command`。
 - 块里的 `typedef` 不被支持（2.5，作者 2026-11-23），下面是写了之后的又一个后果，不另作处理。
   它存下的 `type_definition_w` 照 stock 的导出带着块的假设当前提，所以接着要原样的 `type_definition` 的包用不了：`setup_lifting type_definition_w` 报 "Unsupported type of a theorem. Only Quotient or type_definition are supported"
@@ -663,7 +674,7 @@ concept ('a, 'b) C = "'a Base"
   记前缀用的键、`place`、打印的关键字、查不查 concept 的登记表，都由 `whose` 推出，不另给，所以写不出自相矛盾的 record（短复看 `concept_block_target_short_look_2026-12-05/short_look.md` 第 2 条）。块自己的前缀（本 theory 里的那一个，再是记在它名下的）由 target 放在最前面。
   假设与块的 fact 两种：concept 的块照原样，把 `C_axiom` 当 statement 的 fact 假设进来、拆开；实例上下文给一条规则，至多一个前提：有前提时把前提当假设、不拆，规则的结论当块的 fact 记下、拆开；先 declare 规则的命题，没有参数的实例的类型变量因此在上下文里固定。每个块都有它的 fact。
   另导出 `parent_chain`（沿 parent 边到达的 concept，每个排在它所有祖先之前，见上面"查找链上有哪些 concept"）与 `recorded_prefixes`（记在某个 concept 或实例名下的前缀），实例上下文的前缀链要用；
-  以及唯一的写入处 `record_prefix`（在本 theory 的 naming 下按名字记一段路径的前缀）：concept 声明、块的 notes 都经它记，`concept_instance` 存实例的 fact 时也经它记（concept C 2026-12-05 查出原先实例声明时存的 fact 不记前缀，后来的 theory 里 `context group.sub` 的 `closed` 会解析成 `monoid.closed`）。
+  以及唯一的写入处 `record_prefix`（在本 theory 的 naming 下按名字记一段路径的前缀）：concept 声明、块打开时（target 的 `setup`）都经它记，`concept_instance` 存实例的 fact 时也经它记（concept C 2026-12-05 查出原先实例声明时存的 fact 不记前缀，后来的 theory 里 `context group.sub` 的 `closed` 会解析成 `monoid.closed`）。
   测试：`Command_Errors_Test` 末两节钉 concept 块里两句报错与块打印出来的样子（在改之前的字节上也得同样几行）。
   只有 concept 的块（`whose` 是 `Concept_Block`）查 fact 名与常量名（`registered`）。两种块都调 `Defined`，带着 `whose`；听的一方按它分开，实例上下文的常量记进 D 区的实例表。
   所以实例上下文分册第 1 节"实例上下文不写 concept 的登记表"由听的一方保证【concept C 2026-12-05 定钩子带上"是谁的块"；作者 2026-12-07「等我自己那个小测试过了，可以提交」】。
@@ -957,6 +968,7 @@ major 链上的名字不能在右边裸写：右边裸写的 `monoid` 仍只是�
 - 【已定】selector 的 concept 名限定强制：自实现表示下带名字的叶子声明为常量 `C.f`，`Sign.qualified_path true`（3.4）；不再碰 `record.ML:2062`。6.5 里"record 自己的 selector 由 record 包登记到 dot_syntax"不再成立，带名字的叶子由类型那一层在声明时登记到 dot_syntax 的字段登记表（2026-11-16 起，第 9 节）；谓词 `concept` 不登记（作者 2026-11-17，4.1）。
   一个字段只登记在拥有它的那个 concept 的类型上；后代的结构上写点号要按类型沿 major 链去找（设计 2.10，归 D 区）。
 - 【2026-11-11】表示改为 typedef 自实现（3.4），本节的"要求"变成对那套实现的要求：构造子、update、make、`(| |)` 这个 notation 根本不生成；`Abs`、`Rep`、typedef 的全部 fact、每个 concept 的 constructor、`concept` 在每个类型上的定义式以受限 binding（`Binding.restricted`，新 scope）彻底解析不到（代价：打印成 `??.` 开头的全名，作者已接受；2026-11-16 起实例常量与视图常量的定义式也封掉，正常使用中不再因展开定义式而看到它，第 9 节）；typedef 自动登记的 `Abs_cases`、`Abs_induct` 用 `Induct.cases_del`、`induct_del` 撤掉（已定，`CONCEPT_OWN_TYPE_PLAN.md` 0.1 第 10 条）；record 包的 equality 和 Ctr_Sugar 都不涉及 concept 类型，5.3 case 分解里"因 `hide_const` 自动排除"的理由改为"concept 类型从不登记到 Ctr_Sugar"。另：不做代码生成设置时 quickcheck 对 concept 变量不可用（缺 `full_exhaustive` 实例），nitpick 正常；实例的代码生成已定：全局实例给 code equation，带参数的实例不给（4.1，2026-11-16）。
+  quickcheck 不可用（目标里有 concept 类型的变量时报 `No type arity … :: full_exhaustive`）是代价，作者 2026-12-12 09:12:14 UTC 在 B3 的会话里签收（B3 第 5 组第 3 条）。
 - 【已定，作者 2026-11-14；2026-11-16 改】封死清单上的东西（构造子、`Abs`、`Rep` 等）在 typedef 自实现下由类型那一层以 `Binding.restricted` 让它们解析不到，不加 term check。系统自己在 ML 里构造不受影响。
 
 ---

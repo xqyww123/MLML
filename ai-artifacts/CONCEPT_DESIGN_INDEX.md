@@ -1,0 +1,561 @@
+# concept：公共设计（入口、术语表、跨区的规则、文案的通用规则）
+
+本文件是 concept 设计的入口。它只写不属于单个区的设计：concept 是什么、设计原则、名字与 activation 与导入与补全四件机制的分工、跨区的规则、术语表、
+代码的架构、用户可见的文案的通用规则、与 TAT、AoA 及语义检索的接口。
+词义以第 4 节的术语表为准；各区文件给出更细的定义，不得与它矛盾。
+没有定的地方标【待定】，作者没有签的代价标【未签】，并在文末"待定"与"已知、暂未签收的代价"两节里各列一次。
+维护：concept B2。
+
+## 0. 各区与它们的文件
+
+| 区 | 文件 | 管什么 |
+|---|---|---|
+| A 区 | `CONCEPT_DESIGN_A_DECLARATION.md` | `concept` 命令与 header、声明的生成物、名字的规则、concept 的块、lookup chain、块里的定理怎样存、填 concept 前提、隐藏已有的 locale |
+| 类型层 | `CONCEPT_DESIGN_T_TYPE_LAYER.md` | concept 的类型与值、view、node 与 leaf、source、selector simproc 与 selector Simpset、`C.equality` |
+| B 区 | `CONCEPT_DESIGN_B_REASONING.md` | `concept_fact` 的搜索、intro table、条件的关闭、assumption destruction 与 activation、item rule、各种规则怎样进表、补全、缓存 |
+| C 区 | `CONCEPT_DESIGN_C_INSTANCE.md` | `concept_instance`、instance context、family |
+| D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、view 的自动插入、类型的短名、局部上下文里的 warning |
+| E 区 | `CONCEPT_DESIGN_E_IMPORT.md` | 导入：`import_concept`、`use_concept`、`of_concept`、`[concept_export]` |
+| 关系的 entailment | `CONCEPT_DESIGN_R_RELATION_ENTAILMENT.md` | feature `extended_cong` 里关系之间的 entailment 的引擎（不属于 concept 包，concept 建在它上面） |
+
+## 1. concept 是什么
+
+### 1.1 本质
+
+- concept 是一元的结构定义：一个 concept 的全部参数装进一个值，这个值的类型是 concept 的类型（refinement 用它的 major parent 的类型，1.3）；
+  块里只有一个固定的变量 `\<S>`，就是这个值。
+- concept predicate `C` 只收这一个值；`C t` 读作"`t` 是一个 `C`"。
+- 所以导出的 lemma 里，concept 的机制引入的 schematic 变量只有 `?\<S>`（连同它的类型里的类型变量），
+  而 `?\<S>` 只出现在常量的参数的位置（selector、view、块里定义的常量、concept predicate），从不在项的头上。
+  - 例：结合律导出为 `monoid ?\<S> ⟹ monoid.mult ?\<S> (monoid.mult ?\<S> ?x ?y) ?z = monoid.mult ?\<S> ?x (monoid.mult ?\<S> ?y ?z)`，
+    左边的头是常量 `monoid.mult`，不是 schematic 变量。
+  - 导出的 lemma 都是 first-order 的，可以放心挂 `simp`、`intro`、`elim`；消掉前提 `C ?\<S>` 是 first-order 的匹配。
+- 这是 HOL-Algebra 手工做的那一套（`'a monoid_scheme` 加 `(structure)`）的自动化。
+- concept 不是 locale：谓词由 `concept` 命令自己定义；块由 concept 自己那种命名的 target 打开（5.1）。
+- 一切 fact 只有 global form（`C ?S ⟹ …`），块里也一样：块里 `by (rule assoc)` 之后留下子目标 `C \<S>`，要写成 `by (rule assoc) (rule C_axiom)` 这样。
+
+### 1.2 值从哪里来
+
+- 用户只用 `concept_instance` 造实例；构造子与 `Abs` 对用户封死。
+- 带具体内容的值只有两个来历：`concept_instance` 定义出的常量（及其应用），与 view。
+- 用户的文本里的 structure term 可以是任何类型为 concept 的类型的项（变量、实例、view 的项、`if`、`SOME`、用户的函数的值），但它们的值都来自上面两处。
+- `concept_fact` 只处理变量、`concept_instance` 定义出的常量及其应用、view 这几种形状；其余的形状由用户自己证。
+- notation 与结构分开：notation 只按用户写出的 mark 与所在的块读到具体的结构（3.2，D 区文件）。
+- proof method 不猜结构：没有一个 proof method 自己消掉 concept 前提，也没有一个自己实例化结构变量；
+  `rule`、`erule`、`drule`、`frule`、`OF` 把规则的每条 concept 前提都留成新的子目标。
+  例外只有 `concept_fact`：它默认从证明里已有的 concept fact 给目标的 schematic variable 取值（参数 `no_inst` 关掉；B 区文件）。
+
+### 1.3 类型
+
+- 除了 concept 本身，没有 record extension。
+- 每个拥有类型的 concept（存新 leaf 的、没有 major parent 的、或写了 `concept (no_type_reuse)` 的）有自己的类型构造子，是 type class `concept` 的实例；
+  这个 class 唯一的运算是谓词 `concept`，它读的是值里的 hidden field。
+- refinement 是不拥有类型的 concept：没写 `(no_type_reuse)`、又不存新 leaf 的（只加假设，或它的 field 全由 `where` 给出）；它与它的 major parent 共用类型。
+- 结构的各部分经 view 取：major parent 的 view 用 parent 的名字（`group.monoid`）；类型是 concept 的 field 的 view 用 field 的名字（`ordered_group.ord`）。
+- 每个拥有类型的 concept 绑一条 `C.equality`（各 component 相等则结构相等），挂 `[intro?]`。
+- 细节在类型层文件。
+
+### 1.4 两条硬性要求
+
+- 像 `string` 这样的类型要能成为加法的 concept 的实例。例：先 `instantiation string :: plus`，再用 `concept_instance` 把加法那个 field 设成 `plus`；
+  `+` 本身仍是 stock 的 `plus`，selector 的等式把两边接起来。
+- ring 的加法群要能重用 group 的证明。
+
+### 1.5 设计原则
+
+- Isabelle/ML 层的用户可信：调用 `global_form` 的包、往 intro table 登记规则的代码、调用 assumption destruction 的接口的代码，都假定遵守文档写明的契约。
+  不加运行时的防御性的检查；违约的后果由内核兜底，不会不健全。
+- 假设用户的行为合理，不为故意配置出的问题场景设计。
+- 不在 concept 的系统设计上做 hack；不属于 concept 的逻辑的写法检查放到 TAT。
+- 不过度设计：只为提前报错而加的检查不加；错误到证明里才暴露是可以接受的。
+- "少做"不是设计上的理由。
+- 一般情况下，后向（等目标来时由搜索去用）比前向（fact 出现时就做出来、存下）好；选前向要有充分的理由（B 区文件）。
+- 不给单条规则的使用计数来剪枝；每次运行由总的上限 `concept_extraction_limit` 结束，维持停机的责任在写规则的人，规则最好从设计上就不会回环（B 区文件）。
+- 包内的证明不直接用系统的 simplifier：用固定规则的 rewrite 加 `rule`，或换掉规则集。
+- 凡是由 simproc 给出的等式，都有对应的 Sledgehammer 的 fact trigger
+  （fact trigger：Sledgehammer 的一个扩展，目标里出现某种项时现场产出候选 fact；与 D 区的 trigger shape、trigger payload 无关）。
+- 印成文字、之后要被读回的（交给 Sledgehammer 的名字、生成的证明文字、存起来再解析的字符串），只用读回过、确实是同一个项的文字：
+  一律经 Performant_Isabelle_ML 的 `Roundtrip_Syntax`（包里经类型层的 `Concept_Type.text_of` 印、`Concept_Type.read_text` 读），不直接用系统的 printer。
+  只给人看的报错不在此列。
+
+## 2. 名字、activation、导入、补全：四件分开的机制
+
+一句话：块里的短名怎样读（名字）、一条 concept fact 交给包之后拆出的每条 concept fact 怎样放进 intro table（activation，2.2）、
+一个 concept 的规则怎样在一个实例上得到副本（导入）、表里已有的规则碰上后来的声明时补什么（补全），是四件分开的事。它们各有各的触发、各读各的表：
+activation 不打开名字空间，也不触发导入；user-registered entailment 不改变短名，也不引起导入；导入不递归；补全不重做已做过的 activation。
+它们相接的地方：导入做出的副本、实例的等式补出来的规则进 intro table 时，与任何登记一样拆、做 activation（2.2、2.4）；
+向前作用的规则晚声明时，补全的那一遍做的是 activation 的工作（B 区文件）；导入读哪些 concept 的表，照名字用的那条 lookup chain（2.3）。
+
+### 2.1 名字
+
+- fact、bundle、attribute、method 的短名只经名字空间读：上下文带一串前缀（feature `default_fact_qualifiers`），这一串叫 lookup chain。
+  - 短名 `x` 先照上下文自己的名字读（它本地的名字，或它做的别名），再按 lookup chain 的次序试 `q.x`；第一个命中的就用，不报歧义、不出 warning；
+    都没有时照 Isabelle 平常的规矩。
+    （第一步放宽到"上下文做的别名"，与 bundle、attribute、method 的短名照这条链读：已提交在 feature `default_fact_qualifiers` 里，还没有并进 concept；
+    并进之前，块里起的这几种短名只在声明它们的块里读得到；A 区文件。）
+  - 不复制任何 fact。
+- lookup chain 由 target 打开时放上：
+  - concept 的块（声明时的块与重开的块相同）：这个 concept，然后是沿 parent 边到得了的各个 concept
+    （major parent，与形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view）；次序与前缀在 A 区文件。
+  - 类型是 concept 的 field 的名字：在 `ring` 的块里写 `add.x`，照这条链读成 `ring.add.x`。
+    【待定：找不到时是不是再读成这个 field 的 concept 的 `comm_group.x`】
+  - instance context：实例自己的在前，后面排上：
+    global concept instance 排所声明的 concept 的 lookup chain（`context int.group` 是 `[int.group, group, monoid, …]`）；
+    nested concept instance 排 ambient structure 的 concept 的 lookup chain（`context group.sub` 是 `[group.sub, group, monoid, …]`）；
+    family 里不定义常量的成员先排它所接的成员，与同样接在那个成员上、concept 是它祖先的成员（近的在前），再排所声明的 concept 的 lookup chain
+    （`context int.comm_monoid` 是 `[int.comm_monoid, int.monoid, comm_monoid, monoid, …]`）。细则在 C 区文件。
+- 例：`context ordered_group begin` 里写 `rule mono` 找到 `ordered_group.mono`，写 `rule assoc` 找到 `monoid.assoc`。
+- 块里证的 lemma 只存一次，照 stock 的导出存成 `C.foo: C ?\<S> ⟹ …`；块里不留本地的副本，块的各层也不用任何名字再记它；
+  声明性的 attribute 作用在存下的 global form 上，theory 一次、块的每一层各一次；短名经 lookup chain 读到 `C.foo`（A 区文件）。
+- assumption destruction 不绑任何名字。要某一条拆出的条件时写全局的 destruction lemma，
+  如 `group.sub.closed[xOF s]`、`group.sub.closed[of_concept "group (group.sub G H)"]`。
+- activation 从不打开名字空间；user-registered entailment 不改变任何短名。
+- 项里的短名（field、块里定义的常量、类型是 concept 的 field 的名字、实例名）不是 fact 的名字：它们是 D 区的 static notation table 里的名字类 key。
+  同一个常量上可以挂几张实例的表（family 里不定义常量的成员用它所接的成员的常量，如 `int.comm_monoid` 用 `int.monoid`）：
+  在 instance context 里照这个上下文的 lookup chain 的先后，第一张有这个 key 的表胜出；
+  instance context 之外两张表给出不同的项时，在用到处报歧义，要写全名（D 区文件）。
+
+### 2.2 activation
+
+- 一条 concept fact `C t` 交给包时做的整件事叫 assumption destruction，分两段：
+  - 拆：用实例的 destruction lemma 与用 `[concept_extraction]` 登记的规则，从进来的命题里取出它推得出的 concept fact。
+  - activation：对走到的每条 concept fact `C t`，把 `C` 的 activation list 在 `t` 上实例化，化成 selector-normalized form，放进 intro table；
+    表里已有一模一样的就不放。列表里能由一条声明时登记的规则倒着够到的条（带标记的条）由闸决定跳不跳过，多数情形跳过。
+    放进去的不挂 `[intro!]`、不给 notation、不起名。
+- `C` 经 user-registered entailment 与 introduction rule about an arbitrary structure 够得着的 concept，它们的 activation list 里多出的条也一起用（向前的那一半，B 区文件）。
+- 进 intro table 的各条路都照同一套规矩拆、做 activation，如声明实例时、用户用 `[concept_intro]` 登记规则时、导入做出副本时、
+  证明里的 fact 交给包时、实例的等式补出来的规则进表时；全部的路在 B 区文件第 21 节。
+  登记时不拆结论的：item rule、introduction rule about an arbitrary structure、concept 的等式补出来的规则、
+  introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时存下的多出的条（B 区文件 31.2）。
+- 证明里得到的 concept fact 默认不交给包（选项 `auto_concept_extraction` 默认关）。交给包的办法：打开这个选项，在 fact 上写 `[extract_concepts]`，
+  或由代码调 `extract_concepts`（Minilang 在得到 fact 的每条命令之后调）。
+- activation 只往 intro table 里放规则；它不打开名字空间，也不触发导入。
+
+### 2.3 导入
+
+- 导入把一个 concept 的规则在一个 import site 上做成副本，并用 selector Simpset（含各实例的 `rewrites` 等式）改写成用户在那里写的样子。
+- import site：类型是 concept 的 field 的 view（major parent 的 view 不是）；参数表为空的 global concept instance，声明时自动导入
+  （只带条件、常量是多态的那一种不自动导入，要用户写 `import_concept`）；
+  不定义常量的 family 成员随它所接的成员；parameterized concept instance 由用户写 `import_concept`；
+  块里用 `import_concept` 打开的 nested concept instance 处；在 instance context 里打开的。证明里用 `use_concept K: "D t"`，它不留 import site。
+- 一次导入只读这个 concept 与它 lookup chain 上的 concept 的表；导入进来的东西不再递归地触发别的导入。
+- 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走：
+  一个只经这两种规则才是 `D` 的结构上，没有 `D` 的规则的副本；要用时写 `use_concept "D t"` 或 `r[of_concept "D t"]`。
+  例：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 `cyc` 的实例：`concept_fact` 证得出 `comm_group Z7`，但 `comm_group` 的规则在 `Z7` 上的副本不会自动做出。
+- 导入的是有登记过的 handler 的那些声明：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只为 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`，
+  连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本不起名，只在不导入就用不上时才做；
+  标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的全部声明重挂到副本上。
+- 导入不做 case 分解：用模式写的 field 的值在副本里原样留着。
+- 细节在 E 区文件。
+
+### 2.4 补全
+
+- intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
+  会改变它的声明：五种等式（node 的等式、header 的 `where` 映射的 leaf 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
+  【待定：selector 在实例上的值喂不喂进补全（B 区文件）】
+- 只加，不重做：不重做已做过的 activation，activation list 不变，搜索不倒着用等式。证明里不补。
+- 补出来的规则怎样进表，按声明的种类分：实例的等式（source 的等式、selector 在实例上的值、`rewrites` 等式）补出来的，照登记的规矩拆、做 activation；
+  concept 的等式补出来的只存它自己。两边各自要过的对照与门槛在 B 区文件，丢了目标的那一种照旧拆。
+- 向前用的规则（如 `pg`）不论先声明还是后声明，它向前用出的结论都拆，受 `concept_extraction_limit` 管（B 区文件 28、32.4）。
+- 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
+  - concept 自己的行（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
+    在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
+    这一步不是 import site（E 区文件）。
+  - simp 规则进 simpset 之前先化成下层的写法（类型层文件）。
+- theory 层写的这类规则，恰有一条 concept 前提 `C ?x`、`?x` 是 schematic 变量、并出现在工具拿去匹配的那一部分里时，
+  也记成 `C` 的表里的一行，在各 import site 得到副本（E 区文件）。
+- 补全做起来之后，导入不再给 concept intro rule 做副本，只在块里打开的 nested concept instance 处、instance context 里与 `use_concept` 保留。
+- 细则、深度的规则、仍不补的例外与施工的次序在 B 区文件。
+
+## 3. 跨区的规则
+
+### 3.1 一个类型上一个意思
+
+- 共用一个类型的所有 concept 里，一个 key（符号连同 type pattern；名字只看名字）只指一个项；由一条命令写下的冲突在声明处报错。
+- 不由命令写下的冲突（经 header 带进来的，或 theory 合并之后才出现的）两边都留着，在用到处报歧义。
+- refinement 与拥有类型的 concept 共用类型，所以 refinement 不能给继承来的符号或短名另绑一个项。
+- 细则与文案在 D 区文件。
+
+### 3.2 notation 从哪里来
+
+- 不写结构的符号或名字指哪个结构的运算，只由三样决定：用户写出的 mark，如 `fixes G :: "'a group" (structure)`（类型是 concept 的类型时）、
+  `structure "K" :: "T"`、`assumes "C K" (structure)`；所在的块的结构；读 concept 的 header 时，header 里整条是"concept predicate 作用在一个 structure term 上"的假设。
+  块外另有 Isabelle 的默认结构，只为已有的库里被 displace 的 indexed 常量给候选。
+- 没有 mark 的 concept 假设不给 notation；concept fact 从不给 notation；assumption destruction 与 notation 无关。
+- 没有 mark 时，`x * y`、`x + y` 读作 Isabelle 自己的运算，Isabelle 这一层不出 warning（提醒由 TAT 做，第 7 节）。
+- 有几个候选时按类型挑，在类型推断里做：经 feature coercion 加进 Pure 的 deferred node 接口（D 区文件）。
+
+### 3.3 dot syntax 现在不启用
+
+- 结构与 component 一律写成普通的常量：`group.sub G H`、`carrier_struct.carrier K`；块里说块自己的结构时照常裸写（`carrier`、`sub H`、`x * y`）。
+- dot 写法的设计保留，启用时再做（D 区文件）。
+
+### 3.4 `concept_strict_mode`
+
+- 配置选项 `concept_strict_mode`，默认 `false`。
+- flex mode（默认）下，下面几种情形给 warning、照旧收下；strict mode 下报错、拒绝：
+  - 不该标 `[concept_extraction]` 的引理标了（B 区文件）。
+  - 后来的 theory 里重开的块里，lemma 或 nested concept instance 的名字盖住这个 concept 声明时造出的 fact
+    （parent rule、field 的规则、`equality`、header 里用户写的假设；A 区文件）。
+  - `rewrites` 等式的前提是合取、其中一支是 concept fact（C 区文件）。
+  - header 的一条假设把 concept fact 写在合取里面（D 区文件）。
+  - import 了 `Concept` 的 theory 里新写 Isabelle 原有的三种写法：不是 concept 的类型的变量上写 `(structure)`；新声明带 `\<index>` 的 mixfix；
+    新写类型里有 `index` 的 `syntax`。这三样在 flex mode 下块外给 warning、块里报错（D 区文件）。
+- TAT 与在 TAT 里跑的 AoA 在 strict mode 下工作（第 7 节）。
+
+### 3.5 structure term 写在命题的位置
+
+- 命题的位置上写的项，头是 `concept_instance` 定义出的常量或 view 的常量时，读作它的 concept fact：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`。
+  只看头，变量不读（`assumes "K"` 要写 `group K`）。`if subgroup: "sub H"` 带上的条件因此是 `sub H` 的 concept fact。
+- 这一步靠 D 区读入时的一步，还没有实现；现在只有 `where 名字: "t"` 的条件由命令自己这样读出（C 区文件第 12 节）。
+
+## 4. 术语表
+
+每个术语固定一个写法；代码、注释、英文的文档一律用英文的那一个。
+
+### 4.1 concept、值、类型
+
+- **concept**：一元的结构定义（1.1）。
+- **concept predicate**：每个 concept 的谓词 `C`，由 `concept` 命令定义。
+- **concept fact**：形如 `C t` 的命题，`C` 是 concept predicate 或谓词 `concept`。
+- **structure term**：类型是某个 concept 的类型的项；写出它不需要任何 concept fact。
+- **concept instance**：concept 的具体实例，不按来历限定：`concept_instance` 定义的、view、上下文里有 concept fact 的 structure term 都是。
+- **`concept_instance` 定义出的常量、view 的常量**：不设术语，就这样直说。
+- **parameterized concept instance**：参数表不空的实例；`for` 的变量与 `if x: "类型"` 引入的参数都算，nested concept instance 都算。
+- **nested concept instance**：在 concept `C` 的块里（或用 `(in C)`）定义的；常量是 `C.x`，第一个参数是 ambient structure。
+- **global concept instance**：在 theory 层定义、不属于任何 concept 的块的。
+- **ambient structure**：nested concept instance 所在的那个 concept 的结构 `\<S>`；
+  nested concept instance 推出 ambient structure 的 concept fact 的那条 destruction lemma 叫 `C.x.ambient`（`ambient` 是 `if` 子句的保留名）。
+- **destruction lemma**：实例的每条条件一条、从 `concept (实例的 structure term)` 推出那条条件的引理，名字是实例名加条件名
+  （`group.sub.closed : concept (group.sub ?G ?H) ⟹ …`）；nested concept instance 另有 `C.x.ambient`（C 区文件）。
+- **拥有类型的 concept、refinement**：1.3。
+- **owner concept**：拥有一个类型的那个 concept。
+- **type class `concept`、谓词 `concept`**：每个拥有类型的 concept 的类型都是这个 class 的实例；谓词 `concept` 是它唯一的运算，读 hidden field。
+- **hidden field**：把实例成立的条件数据化的那个 `bool` 的分量，存的是实例的 premise list 的合取；premise list 为空时是字面的 `True`。
+- **premise list**：一个实例的条件照先后排成的表；nested concept instance 的在这些条件推不出 `C \<S>` 时以 `C \<S>` 打头
+  （所以没有条件的 nested concept instance 存的是 `C \<S>`，没有条件的 global concept instance 存的是 `True`）。
+- **`C.equality`**：1.3。
+
+### 4.2 header 与 view
+
+- **parent**：只指 major parent，即 header 里第一个不带名字的项；每个 concept 至多一个。**major chain**：沿 major parent 一路往上的那串 concept。
+- **parent 边**：major parent，以及形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view。
+- **field**：header 里带名字的项，不论类型是普通的类型（`norm :: "'a ⇒ real"`）还是 concept（`ord: "'a order" where …`）。
+  单指后一种时说"类型是 concept 的 field"。用户可见的文字里这个词是 component（第 6 节）。
+- **view**：内部的词，指 major parent 或类型是 concept 的 field 的投影常量（`group.monoid`、`ordered_group.ord`）；用户可见的文字里不出现。
+- **selector**：带名字的 leaf 的 accessor（`monoid.mult`）；view 不是 selector（类型层文件）。
+- **composite name**：major chain 上两个及以上 view 连成的一个名字（`group.semigroup`）。
+- **node**：一个结构里对应某个 parent 或某个类型是 concept 的 field 的那一部分，一层层往下也算，整个结构自己也算。
+- **leaf**：结构里存着的一项数据。
+- **mapping**：`where` 里的一条 `路径 = 项`，把一个 node 或 leaf 等同于那个项；被映射的部分不另存。
+- **source**：实例的一个 node 整个取自一个已有的项时，这个项是那个 node 的 source。
+- **mark**：用户写出的"把 structure term `K` 按 concept `C` 读"的声明。**implicit structure**：mark 或所在的块给出的、不写下标时可用的结构。
+
+### 4.3 规则与表
+
+- **`concept_fact`**：倒着证 concept fact 的搜索（B 区文件）；以 proof method、simp 的 solver 与 attribute `[[concept_fact "P"]]` 三种入口出现。
+- **intro table**：`concept_fact` 的搜索去匹配目标的那张表，里面存的全是 concept intro rule；分 static part（theory 的数据）与 contextual part（证明上下文的数据）。
+  表里另有只给 activation 读的规则，存在只给 activation 读的键下（concept 名下；第一条前提是关系的规则在关系谓词名下），搜索不读这些键（B 区文件 31.6）。
+- **concept intro rule**：结论是 concept fact 的规则，前提可以是零条（表里的一条 concept fact 也是）。
+  有四个来历：实例自己的规则；声明 concept 时生成的规则（parent rule、field 的规则、header 假设的规则、`C.q.concept`、item rule）；
+  用户用 `[concept_intro]` 登记的规则，以及用 `[concept_extraction]` 登记的 introduction rule about an arbitrary structure；
+  activation、补强、补全与导入放进来的。
+  - 系统在声明时生成的都有名字；每个 concept 通往谓词 `concept` 的那一行是 `concept_entailment` 的行，不在这几种之内，不起名（A 区文件 4.2）；用户的可以没有名字；
+    activation、补强、补全得到的不起名；导入的副本不起名，`[concept_export]` 的副本除外（2.3）。
+  - 实例的裸名上绑一条 fact：没有前提的实例绑它的规则本身（`int.group : group int.group`）；有前提的实例绑它的 iff 的形式
+    （`group.sub : group (group.sub ?G ?H) ⟷ …`），分开前提的那条只在 intro table 里。没有 `.intro`、`.iff`。
+- **construction rule**：由 concept predicate 的定义式得到的 intro 方向的规则，不绑名字，只用于证明新实例满足 concept。
+- **parent rule**：只指 major parent 的那条，名字是 `C.⟨parent 的 concept 名⟩`（`ordered_group.group`）。
+  类型是 concept 的 field 的那条叫"field `q` 的规则"，名字 `C.q`。是 parent 边的 header 假设的规则用假设的名字。不绑 `.axioms`。
+- **用 `[concept_intro]` 登记的规则**；`[concept_intro!]` 登记的是安全的（对它自己的结论是当且仅当）。
+  标记定这条规则的 leap，所以它影响 `concept_fact` 在几个解里取哪个、在距离与 leap 的上限之内找不找得到解，
+  也影响 `concept_instance` 的 stage two 用不用它；对 introduction rule about an arbitrary structure，还决定 stage one 认不认它
+  （要写 `!`、并且 concept 距离是 0；user-registered entailment 写不写 `!` 都一样；B 区文件 7.4、第 30 节，C 区文件）。
+- **用 `[concept_extraction]` 登记的规则**，按形状分：
+  - **普通的 extraction rule**：第一条前提不是 concept fact、又不是 introduction rule about an arbitrary structure 的（`mp`、`bspec`、`sub C G H ⟹ C G`）；拆 fact 时用。
+  - **向前用的规则**：第一条前提是 concept fact、又不能后向用的（`pg: group (prod ?G ?H) ⟹ group ?G`）。
+- **introduction rule about an arbitrary structure**：结论是裸的结构变量上的 concept fact `D ?S`、并且 concept 前提写在结构本身上
+  （某条前提是同一个变量上的 `C ?S`），或都写在它的部分上（`?S` 的 view，或带别的参数的 field 作用在 `?S` 上取出的部分，如 `graded.comp ?S i`）的用户规则，不论用哪个 attribute 登记都这样叫；
+  恰好是 `C ?S ⟹ D ?S`、对所有类型成立的除外；把构造拆开的（`pg`）不算（B 区文件）。
+- **user-registered entailment**：恰好是 `C ?S ⟹ D ?S`、对所有类型成立的引理，用 `[concept_intro]` 或 `[concept_extraction]` 登记；只在 theory 里收。
+  - 单说 entailment，只指 concept fact 之间的：定义给出的（refinement 到它的 major parent、同类型的 header 假设、每个 concept 到谓词 `concept`）与 user-registered 的。
+    关系之间的蕴含（`normal N G ⟹ subgroup N G`）不是 entailment；extended cong 那边的叫 entailment rule（关系的 entailment 的文件）。
+  - 搜索沿两种 entailment 走；xOF 与 `of_concept` 填 concept 前提时也沿两种走，跨类型时还经 major parent 的 view（A 区文件第 8 节）；
+    导入读哪些表、怎样分组，与短名一样，只沿 parent 边（lookup chain，2.1），不随 user-registered entailment 走；
+    导入判断一条规则要不要做副本时靠搜索，搜索随两种 entailment 走（B 区文件第 30 节）。
+- **`concept_entailment`**：concept 声明时写下的、定义给出的 entailment 的表；user-registered entailment 不在里面（B 区文件）。
+- **向前作用的规则**：introduction rule about an arbitrary structure、user-registered entailment 与向前用的规则，合起来说。
+- **向前的那一半**：introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时做的向前的工作。**标准做法**：把一条规则在每条对得上的 fact 上向前用一次、结论照常拆与 activation；它是比功能的标准。
+- **presuppose**：structure term `t` presuppose concept fact `F`：证关于 `t` 的目标时，`F` 算作目标本来带着的要求，不算规则多要的。
+- **selector-normalized form**（简作 form）：一个命题经 selector Simpset 化简之后的样子；intro table 里的规则与搜索的目标都按它存、按它比。
+- **assumption destruction**：一条 concept fact 交给包时做的整件事：拆，然后 activation（2.2）。
+  选项与 attribute 的名字里说 concept extraction（`auto_concept_extraction`、`concept_extraction_limit`、`[extract_concepts]`），指的是同一件事。
+- **activation**：assumption destruction 的第二段（2.2）。不指给 lemma 造本地的副本，也与 Isabelle 的 locale 把存着的声明再施加一次无关。
+- **activation list**：每个 concept 在声明时算好的一个定理的列表，元素形如 `C ?S ⟹ D (…?S…)`，有的另带别的前提（B 区文件第 27 节）；元素叫"activation list 里的一条"。
+- **带标记的条、闸**：列表里能由一条声明时登记的规则倒着够到的条带标记；闸决定一次 activation 里它跳不跳过（B 区文件）。
+- **item rule**：声明 concept 时由 activation list 里不带标记的条登记成的后向的规则；与某条 header 假设陈述相同的叫 `C.a`，其余合成一个 fact `C.item_rules`。
+- **补强**：一条结论为 `C (V u)` 的规则进表（`V` 是零层或几层 major chain 的 view，`u` 是按 `D` 声明的实例的 structure term），
+  而 `C (V u)` 沿 parent 边给不出 `D u` 时，表里另放一条前提相同、结论为 `D u` 的规则；它何时顶替原规则在 B 区文件。
+  例：`P ?H ⟹ monoid (group.monoid (group.sub G ?H))` 进表时成为 `P ?H ⟹ group (group.sub G ?H)`（新规则顶替原规则，B 区文件 3.6）。
+- **补全**：给表里已经存下的规则补做一遍，只往表里加，不重做 activation（2.4）。
+  **concept 的等式**：node 的等式与映射的 leaf 的等式。**实例的等式**：source 的等式、selector 在实例上的值、`rewrites` 等式。
+- **查找表**：证明上下文里记着已交来的 fact、供关条件时查的那张表（B 区文件）。
+- **strict mode、flex mode**：3.4。
+
+### 4.4 名字空间与导入
+
+- **lookup chain**：2.1；feature `default_fact_qualifiers`。
+- **块**：`concept C … begin … end`，以及之后的 `context C begin … end` 与 `(in C)`。
+- **global form、local form**：theory 里存的 `C ?\<S> ⟹ P ?\<S>`；`\<S>` 固定、开头的 concept 前提已消掉的 `P \<S>`。
+- **`global_form`**：Pure 的一个通用的开关：它之下存定理、做定义、做声明的结果照 theory 的 target 的方式存。
+  concept 的块与 instance context 里，`definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 六个命令走它
+  （`record` 在 `localized_record` 做好之后加入）；`fun`、`function`、`inductive`、`typedef` 等不走，存下的定理带 `C ?S`（A 区文件）。
+- **导入、import site、副本**：2.3。对已有的 import site 补上新规则叫"保持最新"。**concept 的表、行**：导入读的、每个 concept 一张的规则的表，表里的一条叫一行。
+  **handler**：一种声明登记给导入的、说"这种声明的副本怎样做"的处理函数。
+- **`[concept_export]`**：2.3；没有反面的标记。
+- **`of_concept`**：`r[of_concept "P"]` 先用 `concept_fact` 证出 `P`，再照 xOF 的做法用它填 `r` 的第一条 concept 前提。
+  每个有自己常量的实例另存定理 `x.of_concept : concept (x…) ⟹ D (x…)`（family 里不定义常量的成员没有）；`of_concept` 也是 `if` 子句的保留名。
+- **`use_concept`**：证明里的导入命令，`use_concept K: "D t"`，`K` 是可省的前缀。
+- **`rewrites`**：每个实例把 `rewrites` 子句里留下的等式（多余的被忽略，C 区文件）绑成的 fact（`int.group.rewrites`），这些等式都登记为 `simp`；`rewrites` 是实例的名字空间里的保留名。
+- **selector simproc、`concept_selector`**：每个 selector 与每个 view 常量各一个 simproc，按参数的头现场合成"它作用在一个结构上等于什么"的等式；
+  交给 Sledgehammer 的名字一律写成 `[[concept_selector "t"]]`，用户还可以写挂在 fact 上的 `h[concept_selector f]`（A 区文件、类型层文件）。
+- **selector Simpset**：类型层维护的内部的 simpset：selector simproc、关 `concept _` 条件的 solver `concept_condition`、各实例的 `rewrites` 等式；
+  导入、assumption destruction、notation table 的规范化、`concept_instance` 都只用它。
+- **family**：`concept_family a` 声明的 qualifier；其下 `concept_instance a: D` 定义 `a.D`（C 区文件）。
+  新成员 `a.C` 有可接的成员时，接在 family 里已有的一个成员 `a.P` 上（`a.P` 叫它所接的成员），沿用 `a.P` 的 field；
+  `C` 是 refinement、新成员不带条件时，它不定义自己的常量，用 `a.P` 的；带条件的 refinement 成员定义自己的常量（C 区文件）。
+- **instance context**：每个 `concept_instance` 证完之后用 `context x begin … end` 打开的上下文，`x` 是实例的名字
+  （nested concept instance 的是 `C.x`，family 的成员是 `a.D`），与 concept 的块是同一种命名的 target（C 区文件）。
+- **`others`**：`concept_instance` 的 `where` 里的保留名：`others = t` 让别处都没给到的 component 取自 `t`（C 区文件）。
+
+### 4.5 notation
+
+- notation 的术语（notation constant、trigger shape、trigger head、trigger payload、implicit form、explicit form、∅ index、template、original constant、
+  displace、key、名字类 key、type pattern、static notation table、实例的表、entry、placeholder、deferred node、printing table、`show_concepts`）以 D 区文件为准。
+- "concept 的表"只指导入读的那张表（4.4），不指 static notation table。
+- fact trigger 是 Sledgehammer 那边的东西（1.5），与 trigger shape、trigger payload 无关。
+
+## 5. 架构
+
+### 5.1 Pure 一侧
+
+- concept 只在 HOL 上做；Pure 只留通用的接口，Pure 不认识 concept。
+- Pure 里放的只有：
+  - 通用的 `Hooks` functor；concept 在 Pure 里的钩子都是它的实例。
+  - `Named_Target` 的通用的扩展点：外部的包登记另一种命名的 target；名字解析先问一个钩子，没人认领再找 locale。
+  - 结构 `Concept`：一张表，每个 concept predicate 记着它的 concept；认出 concept 前提；Minilang 依赖的接口；xOF 用的三个钩子；缓存的入口。
+  - 用它认出、挪动 concept 前提的 proof method 的改动（B 区文件）。
+  - 各区列出的几处通用的导出与钩子（D 区的读入与打印的钩子、局部上下文的那个值、导入用的两处、重新登记定理的标记等）。
+- concept 自己的机制不改 `locale.ML`；隐藏已有的 locale（A 区文件第 10 节）要改它与相关的几个文件，在 concept 的 Isabelle 树里，只露出 ML 接口，没有 Isar 命令。
+- 不改任何 `.thy` 文件（Pure 与 HOL 的 stock 的 theory 都算）；Pure 的新代码作为新的 ML 文件加载。目的：语义数据库里 theory 的键不变。
+- Pure 的用户可见的文字不提 concept；例外有两处：D 区文件里没有加载 `Concept` 时读到 mark 的三句；
+  调用过 `Locale.hide_all` 的 theory 及它的后代里，`locale`、`experiment`、`statespace` 报的 `Locales are disabled and replaced by the concept command`（A 区文件第 10 节）。
+
+### 5.2 HOL 一侧
+
+- session `Concept`，入口 theory `Concept`。
+- `concept`、`concept_instance`、`import_concept`、notation 的检查阶段、`concept_fact` 的搜索都在 HOL。
+- 文件少、structure 大；文件名与结构名可以随实现调整。xOF 在结构 `Rule_Attributes` 里，以后同类的 attribute 也放那里。
+- "类型没定下来"的检查是一个可复用的接口，不依赖类型层（A 区文件）。
+- concept 给 HOL 的 `rewrite` 方法打一个补丁，使 trigger payload 的 binder 的名字不破坏它（D 区文件）；这个补丁已定，还没有写。
+  这个补丁在 concept 第一次公开发布之后、作为一个单独的小补丁提给 Isabelle 的开发者；何时提、由谁发，届时由作者下令，在那之前不联系任何人。
+  上游收下之前（或不收），concept 的 Isabelle 树一直带着它，每次移植到新的 Isabelle 版本都多合并一个文件。【未签】
+
+### 5.3 feature 与依赖
+
+- feature 叫 `concept`：repository `contrib/concept`，conda 包 `isabelle-concept`，session `Concept`。它在依赖图里完全取代 light_locale。
+- 次序：`sledgehammer_fact_trigger` → `default_fact_qualifiers` → `global_form` → `generic_mksimps` → `extended_cong` → `search_visibility` → `concept`
+  → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
+  concept 建在 `search_visibility` 上；`search_visibility` 的表与 `find_theorems` 那一边已经做出，语义检索那一边还没有（A 区文件）。
+  D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 concept 的第二个 base。
+- concept 的 solver 接不接进 extended cong 的 solver slot（关系的 entailment 的文件第 1 节）、何时接，还没有下令；接进之后的细则在 B 区文件。【待定】
+- 块里声明的类型的短名并在 concept 里，没有单独的 feature。
+- concept 用到 `generic_mksimps` 的机制与数化简步数的部分；lookup chain 用 `default_fact_qualifiers`；`global_form` 的六个入口属于 `global_form` 这个 feature。
+- session `Concept` 依赖 Performant_Isabelle_ML（`Roundtrip_Syntax`，读得回来的打印，1.5）。
+
+### 5.4 xOF
+
+- attribute 名就叫 `xOF`，在 `rule_attributes.ML`（结构 `Rule_Attributes`）里。Minilang 那边要放这个文件逐字节相同的另一份，还没有放：现在 Minilang 用它自己的 xOF。
+  两边不同的地方（填不上与 fact 太多时的报错、concept 的四个函数、Minilang 自己的命令用的证前提的那一步）都作为参数传进来；
+  两边的 attribute 都不给证前提的那一步，所以两份填出的定理相同，报错不同。
+  【待定：Minilang 那一份以后怎样收】
+- 像 `OF` 一样按位置用给定的 fact 填规则的前提，`_` 跳过。另外：
+  - iff 规则 `A ⟷ B ∧ C ∧ D` 当作 `B ⟹ C ⟹ D ⟹ A` 用；`≡` 的定义式同样（所以 `C_def[xOF …]` 顶替不绑的 `C.intro`）。
+    加载了 session `Concept` 时位置的个数由 concept 给：实例的 iff 照它的 premise list，`C_def` 照 concept 的声明的条数；把每个合取都拆开只是没有 concept 时的做法。
+  - 拆出合取的各支之后，把里面的 `∀`、`⟶` 变成 `⋀`、`⟹`。
+  - 填 concept 前提时接受任何推得出它的 concept fact：只走后代填祖先这一个方向，沿定义给出的 entailment 与 user-registered entailment
+    （后一半随 user-registered entailment 的登记一起做，还没有实现）；
+    跨类型时沿 major parent 的 view 填（`monoid.assoc[xOF g]`，`g: group G`，填进 `?S := group.monoid G`）；
+    前提的谓词是变量（`?C ?G`）时照 `OF` 合一。
+  - 填上 concept fact 之后照 E 区做副本的函数改写一次（不做 case 分解）；几条 fact 一起给时，别的先照 `OF` 填，最左边一个 concept 的位置最后填。
+    所以只给一条 concept fact 时 `r[xOF th]` 与 `r[of_concept "P"]` 是同一条定理。
+- 只想把条件留成子目标时，用 `unfolding`，不靠 xOF。
+- 与 concept 有关的几步都经 Pure 的三个钩子；没有登记时照 `OF` 原样做。
+
+### 5.5 Minilang 依赖的稳定的接口
+
+- 下面这些的名字与类型不变：
+  - Pure 里的结构名 `Concept`。
+  - xOF 用的四个函数：`Concept.is_concept_prop: Proof.context -> term -> bool`；
+    `Concept.fill_premise` 与 `Concept.copy_rule`，类型都是 `Concept.fill -> (Concept.fill -> thm -> thm) -> thm -> thm`，
+    其中 `type fill = {context: Proof.context, fact: thm, i: int, pos: Position.T}`；`Concept.iff_premise_count: Proof.context -> thm -> int option`。
+  - 三个钩子（`Hooks` 的实例）：`Concept.Fill_Premise`、`Concept.Copy_Rule`，arg 是 `fill`、state 是 `thm`；
+    `Concept.Iff_Premise_Count`，arg 是 `Proof.context * thm`、state 是 `int option`。没有登记时前两个照 `OF` 填，第三个给 `NONE`。
+  - 认出 concept 前提的位置：`Concept.concept_positions: Proof.context -> thm -> int list`；
+    规则上记 concept 前提的那一格：`Rule_Cases.concept_get: Proof.context -> thm -> {cases, positions, consumes, own_consumes}`。
+  - `cases`、`induct` 挑候选规则的两个函数：
+    `Induct.cases_candidates: Proof.context -> thm list -> term option list list -> {rule_fact: thm option, facts: thm list, candidates: thm list}`；
+    `Induct.induct_candidates: Proof.context -> Proof.context -> thm list -> term option list list -> thm list list`；两个方法改为调用它们，行为不变。
+  - 最后这四个还没有进 concept 的 Isabelle 树：前两个在 light_locale 的树里，后两个还没有做。
+- Minilang 放进那一份之后，它的 xOF 在实例化 concept 之后做 selector 的改写、支持 iff 规则，都由共用的 `Rule_Attributes` 给出；在那之前不是。
+
+### 5.6 与 locale 的关系
+
+- concept 不注册成 locale：
+  - 以 concept 为目标的 `interpretation`、`sublocale` 得到 stock 的 `Undefined locale`；有同名的可见的 locale（Main 的 `monoid`、`group`）时，它们作用在那个 locale 上。
+  - `print_locales` 看不到 concept。
+- concept 不能以 locale 作 parent；locale 也不能以 concept 作 parent、不能导入 concept。
+- stock 里问"当前的 target 是 theory 还是 locale"的几处代码把 concept 的块当作两者都不是（与嵌套的 `context` 相同）；其中 `time_fun` 在块里不能用。
+- 不提供把已有的 locale 转换成 concept 的命令。已有的 locale 照 locale 用（A 区文件 7.13、10.6）；用 locale 写的库要成为 concept，照 concept 重写。【未签】
+  concept 做完之后若要这个命令，它是建在 `concept`、块与 `concept_instance` 之上的单独的一层，另立计划；本设计里没有为它留的东西。
+- 隐藏已有的 locale 在 A 区文件第 10 节。
+
+## 6. 用户可见的文案的通用规则
+
+用户可见的文案逐字以批过的为准；拟稿与改稿照下面的规则。
+
+### 6.1 格式
+
+- `⌂` 表示附位置：PIDE 里是红线，批构建里印成行号；不手写行号。`⌂` 标在名字或项的后引号之后，如 `"carrier"⌂`。
+- concept 印出的文字（报错、warning、trace 的行、命令结束时的提示信息）每一行行末都不带句号；同一行里两句之间的句号保留
+  （如 `… not defined yet. Please move "add" before "ord"`）。成段的说明文字（选项的说明、文档）不在此列；TAT 给 agent 的文字是 TAT 的，不照这一条。
+- 单复数照个数算出来，is/are 同样；不写 `(s)`。例：次数是 1 时印 `1 time`。
+- 双引号：把句子当一句英文读，名字会被读成普通的单词、或读的人分不清名字或项从哪里到哪里的地方，加双引号；没有这种歧义的地方可加可不加。
+  - 值与项一律加（项里可能有空格）；参数名加；句子里的类型加（`the type "?'a" of its operands`）。
+  - 已经在引号里的不再加；名字本身不像英文单词的（带点的 `int.group`）不用加；`the monoid part` 里的 concept 名可加可不加。
+  - 候选的列表里单独成行的项与类型、mixfix 的标注不加。
+- 已批的例句里引号中的名字、项、类型是例子，用的时候填实际的。
+- 例句里印出的类型用各 concept 自己的类型构造子的名字（`int group`、`'a order`）；refinement 的名字印出来是展开之后的类型（`'a comm_group` 印成 `'a group`）。
+
+### 6.2 措辞
+
+- 叫用户去做什么的那一句以 "Please" 开头，后面的动词小写，如 `Please annotate "G" with its type`。
+- 对用户，parent 只指第一个不带名字的那一项；header 里带名字的项一律叫 component（复数 components），报错、warning 与打印里都这样说。
+- 给 component 写值，说 assign，不说 give（`… but the assigned value …`）。
+- 内部的词不进用户可见的文字：view、mapping、leaf、index、subscript、implicit structure。对用户说 parent、component、structure；带下标的写法说 write the structure。
+- concept 的命令自己的语法出错报 `Bad syntax`，并给出正确写法的例子；Isabelle 自己的子语法（mixfix 的标注、sort、attribute 的参数、`(is …)`、`for` 之后的变量表（其中的 `and`、`::` 与 mixfix 在内））内部出的错保留 Isabelle 的报错。
+- 不猜用户想用哪个结构或哪个项，只说事实与写法。
+- 一段文案里不重复给信息；但可读性先于紧凑，不为短而压得让人看不懂。
+- 文案末尾不加"最后用到的规则"一类的句子。
+- 拒绝 `[concept_intro]`、`[concept_extraction]` 的规则的文案不印整条规则，写 `your rule`（B 区文件）。
+
+## 7. 与 TAT、AoA 的接口
+
+TAT 是 agent 按 node 写 theory 的工具（`contrib/Theory-Agent-over-Trees`；它的 theory 叫 forest theory，标准库是 `TAT_Std`）；
+AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）。TAT 那边要做的、与 concept 有关的事记在 `CONCEPT_TAT_NOTES.md`。
+
+### 7.1 TAT 的 node 与使用说明
+
+- TAT 的 `concept_instance` 的 node 有一格专门写 `(in C)`。
+- TAT 的 `concept_instance` 的 node 可以直接带子 node：TAT 把命令与证明拼好，再接这个实例的 instance context（`context 实例名 begin … end`），
+  子 node 放在这个块里。
+- `concept_instance` 结束时的输出（定义了什么常量、证出了哪条 concept fact；文案在 C 区文件）交给 TAT；TAT 怎样把它化简，做 TAT 时定。
+- 使用说明里要有例子说明：只写 `where group = "sub H"` 只设置 component，新实例不带 `sub H` 的条件；
+  要带条件写 `if subgroup: "sub H"`；或写 `where subgroup: "sub N"`：新实例的全部 component 取自 `sub N`，并加上一条名为 `subgroup` 的条件；
+  这只在那个项的类型是新实例的类型、或 major chain 上更靠后代的类型时可用（C 区文件里有序群的例子不能这样写）。
+- 使用说明里要有例子说明"本结构还满足另一个 concept"用 `assumes cm: "comm_monoid \<S>"` 写：
+  它是一条 parent 边，只多一条规则，不生成常量、没有新的 view，声明时不做副本；
+  `comm_monoid` 由此进 `cring` 的 lookup chain，它的短名在 `cring` 的块里可用，它的规则随 `cring` 的每次导入一起导入。
+  对照的写法 `cm: "'a comm_monoid" where monoid = \<S>` 生成常量 `cring.cm`；这个 view 是 import site，声明时就在它上面导入（`comm_monoid` 的 lemma 因此多一份副本）。
+- 给 TAT 的指示：一个 family 的实例尽量定义在 family 所在的 theory 里；concept 晚于 family 定义时，定义在 concept 所在的 theory 里；family 的成员从浅到深声明。
+- SKILL 文件里给出用同态表达基于函数的概念的两个例子，照类型层文件里同态那条 major chain 的搭法写。
+- agent 的说明里写清命名规则（A 区文件的 R1 至 R5；建议加 `_struct` 后缀）、`where` 的左边用 major chain 上 concept 的名字、
+  `concept (no_type_reuse)` 与它的后果（major parent 的一个结构要经一个实例才成为它的结构）。
+- agent 的说明里写清已有的库照常能用的两种写法：`lemma (in Group.group) "x ⊗ 𝟭 = x"`，与把结构写出来的 `x ⊗⇘G⇙ 𝟭⇘G⇙ = x`；
+  新声明带 `\<index>` 的记号没有替代的写法，改用 concept。
+- TAT 不收写在 agent 的项里的 `⟦structure⟧`，让 agent 写成一条说"哪个结构、按哪个 concept"的前提（`CONCEPT_TAT_NOTES.md`）。
+
+### 7.2 回显与提示
+
+- Lemma 的 node 读入后回显给 agent，回显里打开 `show_concepts`，把隐藏的都印出来：带结构的运算印成带下标的写法；
+  每个变量的类型列一遍，类型变量带 sort（如 `n :: 'a::{one,plus,ord}`）。回显里可能出现 `m +⇩∅ n`。
+- TAT 与 AoA 各有一个工具，打印一个 node 上的符号列表（内容由 D 区的 ML 函数给出）；AoA 在每个 agent 开始时印一次。
+- 每个 Theorem 等 node：项里有 concept predicate `C K`，而某一处 `C` 提供的 key（符号或名字）被读成了 Isabelle 在那里自己的读法
+  （符号读成系统的运算；名字读成那里的同名常量，如 import 了 HOL-Algebra 时的 `carrier`）时，给一条 notice，每个 node 只显示一次，项变了再显示；
+  按出现处判断，并且只在那一处按 concept 读在类型上也说得通时提示（符号与名字用 D 区的同一个判断函数）。
+  语句因为这样的读法被 Isabelle 的类型错误拒绝时，同一句提示随报错给出。
+  库的常量本来就是想要的、而按 concept 读也说得通时，也给这条 notice；每次求值多跑一次判断（名字也算），没有量。【未签】
+- 在声明 concept 的 theory 之后的 theory 里，块里证的 lemma 盖住这个 concept 声明时造出的 fact（header 里用户写的假设在内）时，
+  strict mode 下报错（3.4；A 区文件）。
+- 目标是两个结构相等（两边的类型属于 sort `concept`）时，给 hint：可以引用拥有这个类型的 concept 的 `C.equality`，连同它的陈述。
+- 以上提示与 hint 的文案都是 agent 看得见的，由 TAT 那边拟、作者批。
+
+### 7.3 concept fact 在 TAT 与 AoA 里怎样交给包
+
+- `auto_concept_extraction` 默认关，TAT 上不启用。
+- Minilang 在得到 fact 的每条命令之后，经它自己的钩子调 `extract_concepts`；陈述自己的假设在证明开头交过去。
+- 不经这些调用、自己也不调 `extract_concepts` 的证明，陈述里的 concept fact 不拆。
+- `Define` 的 termination 与完备性的两个 method 不经 Minilang，也不另交 fact：等式的条件是它们的子目标的前提，由 simp 的 mksimps handler 拆；
+  证不出时目标交给 AoA（B 区文件第 22 节）。
+- assumption destruction 探测到循环、或撞上 `concept_extraction_limit` 时的 warning 在 B 区文件。
+  这两条 warning 不交给 agent：TAT 不把 Isabelle 的 warning 通道上的任何东西交给 agent（TAT 的 `COMPILATION.md`），AoA 在证明里同样看不到。
+  人在 PIDE 与构建日志里照常看到，要细查时开 `concept_extraction_trace`。
+  所以 agent 的规则做出循环、或一条 fact 撞上上限时，agent 得不到一句话：后面几轮的 concept fact 不出声地少了，要它自己写出那条 fact。【未签】
+  【待定：strict mode 下循环的提示是否变成报错】
+
+### 7.4 登记规则、strict mode、导入
+
+- TAT 不自动登记规则。agent 用 TAT 的 `reasoning_rule`（带 `safe`）标一条引理；TAT 用包的检查认出它是哪一种，
+  写成 `concept_intro`（`safe` 时带 `!`）、`concept_extraction`，或 extended cong 的那几个 attribute；
+  没有标、而形状上可以作这种规则的引理，TAT 给 agent 一条提示（`CONCEPT_TAT_NOTES.md`）。
+- TAT（连同在 TAT 里跑的 AoA）在 strict mode 下工作；怎样打开归 TAT：由 TAT 自己的 `begin_theory` 钩子给每个 forest theory 打开，写出的文件里不加一行。
+  【待定：AoA 不经 TAT 单独跑（建在 `Minilang_AoA` 上的 REPL 会话）时怎样打开 strict mode】
+- `TAT_Std` import `Concept`；这给不用 concept 的 forest 带来的开销没有量。【未签】
+- AoA 的 `INTERPRET` 改名 `IMPORT`，自动认出参数是 locale 还是 concept：是 locale 时照旧，是 concept 时做 `use_concept`。
+  `use_concept` 收的是 concept fact 的命题 `D t`（concept 只有一个参数，即 structure term `t`），`INTERPRET` 的"参数名 = 项"要照它改：ML 一侧拼的是命题 `D t`。
+- `concept_instance` 的一条条件是闭命题（不含实例的参数：`for` 的变量、nested 实例的 `\<S>`；也不含类型变量）时，TAT 给一条 notice，不拒绝：
+  `名字: "项"` 的，提示改写成 `= 项`；`if` 子句的，提示把那个命题先证成一条 lemma、去掉这条 `if`。文案由 TAT 那边拟、作者批。
+  合理的闭条件每次求值都得到这条 notice（TAT 的 notice 不能关掉）；带类型变量、不提参数的条件不给（如多态常量上的 `名字: "t"`）。【未签】
+
+### 7.5 在 TAT 里禁用已有的 locale
+
+- 用隐藏已有的 locale 的那套接口（A 区文件第 10 节）。
+
+## 8. 与语义检索的接口
+
+- 目标：AoA 的语义检索能找到 concept 的规则，重用同样的语义解释，而不必把上下文里的 fact 全部实例化。
+- 副本从不进候选：候选只有规则的 global form；也不为排在前面的结果做副本。结果以 global form 显示、用长名引用，带它自己存着的解释。
+- 查询的模式读完之后，把其中的 structure term 换成新的 schematic 变量（换哪些，见本节的【待定】），相同的 structure term 换成同一个；
+  这样块里的模式能匹配 global form。
+  没有 concept 时这一步什么都不做。
+  例：`group` 的块里写模式 `inv (inv ?x)`，读出 `group.inv \<S> (group.inv \<S> ?x)`，换成 `group.inv ?v (group.inv ?v ?x)`，匹配 `group.inv_inv`。
+- 找到之后由 agent 用 xOF（或 `OF`）拿那个结构的 concept fact 填掉规则开头的 concept 前提；短名照旧指 global form，不自动 `of_concept`。
+- 导入做出的不起名的副本不出现在结果里（它们已在 simpset 等处生效）。
+- 被隐藏的名字不出现在结果里；语义检索还不给出命题里提到被隐藏的常量的定理，也不给出 locale 本身；
+  此后的解释不解释被隐藏的实体（A 区文件第 10 节；可见性由 feature `search_visibility` 管）。
+- 【待定】换哪些 structure term：只换极大的（不被别的 structure term 包着的），还是只换变量；整条模式本身是 structure term 时换不换。
+  换变量的那个钩子装在哪里、由谁登记；语义检索直接查询 concept 本身。
+- 在具体的实例上写的模式（整数上 `- (- ?x)`）里没有 structure term 可换，找不到 `group.inv_inv`；agent 要改用自然语言或抽象的写法搜。【未签】
+
+## 待定
+
+1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（2.1；A 区文件）。
+2. strict mode 下 assumption destruction 的循环的提示是否变成报错（7.3）。
+3. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
+4. concept 的 solver 接不接进 extended cong 的 solver slot、何时接（5.3；B 区文件）。
+5. selector 在实例上的值喂不喂进补全（2.4；B 区文件）。
+6. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
+7. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
+
+## 已知、暂未签收的代价
+
+1. 语义检索找不到用具体的实例的写法写的模式对应的规则（第 8 节）。
+2. `TAT_Std` import `Concept` 给不用 concept 的 forest 带来的开销：没有量（7.4）。
+3. 没有把已有的 locale 转换成 concept 的命令（5.6）：用 locale 写的库（HOL-Algebra、AFP 的代数库）要成为 concept 得重写；
+   不重写时它们的 lemma 只照 locale 的样子用，不在任何 concept 的 lookup chain 上，也不随导入得到副本；
+   在隐藏了 locale 的 theory 里它们只能写全名，检索不给出（A 区文件 10.2、10.3、10.7）。
+4. `rewrite` 方法的补丁上游收下之前，concept 的 Isabelle 树带着自己的 `rewrite.ML`，每次移植多合并一个文件（5.2）。
+5. TAT 的 notice 也给名字：库的常量本来就是想要的、按 concept 读也说得通时也给；每次求值多跑一次判断，没有量（7.2）。
+6. assumption destruction 的循环与上限的 warning 不交给 agent：后面几轮的 concept fact 不出声地少了，agent 要自己写出那条 fact（7.3）。
+7. 闭条件的 notice：合理的闭条件每次求值都给；带类型变量、不提参数的条件不给（7.4）。
+8. 各区的在各区文件的这一节。

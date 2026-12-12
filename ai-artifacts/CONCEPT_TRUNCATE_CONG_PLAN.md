@@ -1,4 +1,4 @@
-# concept：truncate congruence rule（专题文件）
+# concept：truncate congruence rule（专题文件）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件是 `CONCEPT_UNARY_PLAN.md`（主计划）的专题文件，只讲一件事：truncate congruence rule 是什么、怎么自动推出、存在哪里、谁来用。
 主计划 3.5 开头的统一规则、7.3 的"谓词不看 more 槽"引理、11.2 开头那一条第 8 项 (b) 都指到这里。

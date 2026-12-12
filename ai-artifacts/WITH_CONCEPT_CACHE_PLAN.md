@@ -1,4 +1,4 @@
-# concept fact 的纯缓存，与 `with_concept_cache`（方案，第六版）
+# concept fact 的纯缓存，与 `with_concept_cache`（方案，第六版）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_B_REASONING.md` 第 37 节为准；本文件不再改，只留作来历、测试与测量的记录】
 
 **本文件的地位**：会话 concept fact cache 写的方案。Pure 的那一部分在 concept 的树里（4.11）；搜索里的缓存已提交（`contrib/concept` `6d8054d`，2026-12-08，concept A1 写的，测试见 8.1）；调用方的包装也已提交（第 6 节，测试见 8.3）。方案里定下要做的都做完了（第 12 节）。
 

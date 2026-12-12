@@ -1,4 +1,4 @@
-# concept：不扩展 record 的设计下的 `concept_reasoner`（B 区）
+# concept：不扩展 record 的设计下的 `concept_reasoner`（B 区）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_B_REASONING.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 **本文件的地位**：concept B2 维护；代码归 concept B1。**实现已提交（`contrib/concept` `c4596d2`，2026-12-04）；经过了代码评审（第 16 节）。**
 状态：concept 0 对着设计、concept B1 对着代码各核过一遍；经过方案评审（2026-12-02，裁定 `ai-artifacts/concept_reasoner_plan_review_2026-12-02/ruling.md`，不提交），
@@ -220,7 +220,8 @@ B 区的计划是为带 record extension 的设计写的；取消它的设计（
 - **补充激活（`supplement`，2026）里带标记的条同样过闸与比较**【设计 2.3】。
   `supplement` 今天用"两张列表给出同样的东西就不重复"来筛；先筛，筛过之后剩下的每一条，带标记的照上面的闸与存下，不带标记的照今天。
   被筛掉的一条，结果自己的列表给出同一条命题；它若带标记而没有存，它的规则仍够得着它（`D u` 经视图的规则给出前提）。
-  设计稿：`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.7 第 1 点用一个函数取代这里的比较，它不再做出"同一个命题、前提更多"的副本；作者没有批。
+  `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.7 原先的设计稿要用一个函数取代这里的比较；那份设计稿已由 `CONCEPT_ENTAILMENT_WITH_CONDITIONS_FORWARD_HALF_PLAN.md` 取代，
+  它第 1 节说"今天的代码里已经有同一个形状"（`supplement_items`、`further_work`），作者没有批。
 - **次序**：正在声明的 concept 的节点的等式要在 `declare_activation` 算列表之前进 selector Simpset，因为列表里存的是 form
   （"`assume "group_hom h"` 时不多做事"靠的就是它）。concept B1 读了 concept A1 新类型层的草稿（没有跑）：类型层的 `declare` 把节点的等式放进视图的记录，
   包在 `define` 的末尾才调 `Declared`，在那之后；它用 hom 塔上的一个测试钉住（第 17 节）。
@@ -482,16 +483,27 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
 
 ## 15. 没有定的，等别处定的
 
-1. 第 7 节第 4 项的候选的筛。
+1. 第 7 节第 4 项的候选的筛。仍没有定，归 concept B1；第一版的"留"不丢 fact，只是时间。
+   取这个候选要丢掉作者 2026-11-30 13:35:23 UTC 批的文字留着的条，是对他批过的设计的偏离，要他批【一个 Opus agent 2026-12-10 核出】。
+   候选的理由只剩一部分：`b4373ba` 起含实例常量的带标记的条由闸照预测判，不再每次都化成 form。
 2. `rewrites` 等式的左边：命令已有（`concept_instance … rewrites`），计划里还没写它许不许只有普通常量（第 7 节第 2 项的角落），许不许是一个项的 major parent 视图
    （第 6 节"base 事实不是激活列表里的一条"末尾的角落）。归 C 区与 E 区的设计。
+   现状【作者 2026-12-10 16:24:22 UTC 交托的 Fable agent 核过，一个 Opus agent 复核；读 `bb9e52d`，没有跑；
+   报告与核对在 `ai-artifacts/concept_B2_fable_decisions_2026-12-10/`（`older_open_items.md`，`checks/`），不提交】：
+   - 命令今天不限制左边（`concept_instance.ML` 1388-1410 的 `read_rewrites` 判多余的与并着写的 concept fact）。
+   - 左边只有普通常量：闸这一边的那种丢失自 `9a279bc` 起存回来了（`port/gate/REPORT.md`，concept B1 2026-12-04 跑的），不用为闸限制它。
+   - 左边本身是一个项的 major parent 视图：留着的是第 6 节末的角落（`concept (f int.x)` 得不到；论证的，没有跑）。
+     Fable agent 定的是接受，那不算作者的签收；它也不属于他 2026-12-10 16:59:38 UTC 说可以牺牲的那两类（`CONCEPT_AGENT_README.md` 第 3 节）。
+     所以没有定：C 区与 E 区设计左边时要把它处理掉，或带着例子报他。
+   - 时间上的一处后果【读 `concept_type.ML` 2662-2675】：selector Simpset 里有了一条左边以某个常量或视图为头的等式，
+     `may_rewrite_at_head` 对这个类型上以它为头的每个项都答"可能"，闸在这些条上不再跳过。两种左边都如此。
 3. 用户登记的 entailment（恰好是 `C ?S ⟹ D ?S` 的引理登记成"`C` entails `D`"）：怎样声明、怎样存、许成圈、哪些读者只读定义给出的 entailment、
    只在每个类型上都成立的才登记、声明实例时用经它们够得着的列表：在入口计划 3.5，哪些是作者定的、哪些是 concept B2 的做法，那里标着。
-   声明实例之外的激活也用，每一处一样【作者 2026-12-10 07:51:16 UTC「我认为需要传导。就这么定了。」】；它是"结论后面还有 concept extraction 要做时不走后向优化"
+   声明实例之外的激活也用，每一处一样【作者 2026-12-10 07:52:00 UTC「我认为需要传导。…」，入口计划 3.5 记着这句话的两版】；它是"结论后面还有 concept extraction 要做时不走后向优化"
    那条规矩用在这种引理上（他 09:18:12 UTC「是」，入口计划 3.5 开头）；怎样判断、具体做什么的设计稿在 `CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.7，
-   作者没有批。还是候选的在入口计划 3.5 列着（先带着变量算好与声明得晚时怎样补有了设计稿；证明里的拒绝没有）。
+   作者没有批。没有定的在入口计划 3.5"施工前还开着的"与"迭代小组留下的四件"两条（先带着变量算好与声明得晚时怎样补有了设计稿；证明里拒绝、文案用已有的，作者 2026-12-10 16:16:43 UTC 定了）。
    第一版没有用户登记的 entailment；它做出来时，"在一个 fact 上用一张列表"这一个函数要能再接上经它们够得着的列表里多出的条
-   （`CONCEPT_ENTAILMENT_WITH_CONDITIONS_PLAN.md` 3.7 第 1 点，设计稿，作者没有批）。
+   （`CONCEPT_ENTAILMENT_WITH_CONDITIONS_FORWARD_HALF_PLAN.md` 第 2、第 3 节，设计稿，作者没有批）。
 4. 关于关系的引理、`[concept_extraction]` 的检查、simp 的前提只拆一次的缓存：出自合并小组的最终设计
    （`ai-artifacts/concept_relation_and_label_joint_2026-12-02/joint_final.md`，不提交）。现行的写在入口计划 3.6：
    检查的各条判法（照那份设计，concept B2 有改动，都标在那里）与文案草稿；作者 2026-12-02 定的查出之后怎么办（strict mode 与 flex mode）；
@@ -624,7 +636,11 @@ DC 计划里另一些"截断"说的是"被上限截断"（328、772、1277–130
      （theory 层的缓存要一把手工维护的键，省下的是 0.2 毫秒；在声明处把打开的结果存下是一种新的"存下的会过时"，要作者定），
      只从根上去掉 1.36 毫秒的那一种，照下一条 concept B1 的方向。`context C begin … end` 里的引理是不是每条重做，没有查。
      量到的【`out/run43_E`，11 次的中位数】：`group` 0.23 毫秒，`ring_ideal` 0.20，144 项带标记的 0.20，144 项不带标记的 1.36。
+     现状【同一个 Fable agent 定，一个 Opus agent 复核数字】：两种补法都不做，留着今天的行为（每条 `lemma (in C)` 约 0.2 毫秒），告诉作者；
+     这是留着已有的开销，不是新的代价。1.36 毫秒那一种由 item rule 去掉了【论证的，没有在打开块上重量】：不带标记的条现在有自己的 item rule，
+     变量上被快的那一步跳过（证明里交一条 `oct` 的 fact 从 2840.9 降到 311.5 微秒，`CONCEPT_ITEM_RULES_PLAN.md` 第 6 节）。
    - 留下的一个方向【concept B1 提，没有设计】：不带标记的条很多的 concept（假设写在函数字段上的），能不能认出其中"本来就给了的"条、像带标记的条一样过闸。
+     item rule 做的就是这件事（上一条）。
 5. （了结）闸的第二个条件要的那一问：`has_node_equation` 已实现（`concept_type.ML`，`c4596d2`）；闸的第二个条件后来由预测取代（`9a279bc`）。
 6. Sledgehammer trigger 取哪些条目与祖先（B 区计划 7.1，1115–1122，说的是沿 major 链在同一个结构项上试祖先）：trigger 没有实现，concept B1 写它时定。
 7. （了结）声明时的判断（旧搜索计划 2.3）：已实现，`18b0ccf`（`stored_safety` 现在就是这个判断）；跨视图的读法见第 2 节。

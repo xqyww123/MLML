@@ -1,4 +1,4 @@
-# concept 设计计划，B 区：concept fact
+# concept 设计计划，B 区：concept fact【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_B_REASONING.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出（2026-11-19，作者下令拆分），只记 B 区的设计：第 7 节，以及第 10、11 节里属于 B 区的条目。
 

@@ -1,7 +1,7 @@
-# concept：取消 record extension，major parent 改为视图（专题文件）
+# concept：取消 record extension，major parent 改为视图（专题文件）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
-维护者：会话 concept 0。状态：方向与第 1 节的二十二项作者已定，第 3 项（读取与打印）的细节归 concept D（5.4）。第 2 节是照它们写出的设计；类型层、reasoner、搜索、`concept_instance` 命令、导入（E 区）与 item rule 已照它实现、合入 `contrib/concept`（第 6 节第 1 条）；
-D 区读取的那一步已作为原型文件提交，还没有被 session `Concept` 加载；1.22 的改动代码还没有做。
+维护者：会话 concept 0。状态：方向与第 1 节的二十三项作者已定，第 3 项（读取与打印）的细节归 concept D（5.4）。第 2 节是照它们写出的设计；类型层、reasoner、搜索、`concept_instance` 命令、导入（E 区）与 item rule 已照它实现、合入 `contrib/concept`（第 6 节第 1 条）；
+1.22 的改动已实现（`contrib/concept` `7c30518`）；D 区读取的那一步已作为原型文件提交，还没有被 session `Concept` 加载；1.23 的补全方案还没有实现。
 第 5 节各点都已定或已交给管那一区的会话（5.4 归 concept D，5.10 的文案待逐条重拟报批）。
 本文件作为一个整体通不通过，由方案评审定【作者 2026-12-01 13:34:31 UTC，答"是否整体批准这份设计"：「不是我来批准而是方案评审」】；2026-12-02 他又说：「不是我负责的。是方案评审负责的」。
 **本文件已经方案评审通过**（2026-12-02）：第五轮评审（查整份文件）的裁决是"改完所列各处即通过"，所列各处与其后的改动（节点的等式经它自己的小组与第六轮评审）由两个只读的 agent 复核
@@ -90,6 +90,12 @@ D 区读取的那一步已作为原型文件提交，还没有被 session `Conce
     - 命名规则 R1 至 R5 使一个节点上的名字两两不同，其中 R1 是"字段不能叫它所在的 concept 的名字"（专题计划第 2 节）。
       所以例子里 major 链顶上那个只有 `carrier` 一个字段的 concept 叫 `carrier_struct`（2.9）。
     - `concept (no_type_reuse)`：有 major parent、没有新叶子的 concept 写了它就拥有自己的类型，不是 refinement；不写时照旧（第 0 节、2.1；专题计划第 5 节）。
+23. **补不补以补全方案为准**【作者 2026-12-12 在会话 concept B2 里，concept 0 在它的转录里核过：03:11:38 UTC「我希望把一切关于补充不补充的问题，全部交给你 Fable agents 去决策」；
+    05:37:30 UTC「最后给我一个方案，我只批计算和功能代价」；07:00:09 UTC 对方案的功能代价与计算代价「签」；07:51:37 UTC「好，写进计划，走方案评审，然后准备 COMPACT 后开工」】：
+    - 补全方案是 `CONCEPT_COMPLETION_PLAN.md`（concept B2 维护）。intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，碰上同一个 theory 里会改写它的等式时，包把结果存一次。
+      这样的等式有五种：节点的等式、映射的叶子的等式、实例的来源等式、selector 在实例上的值、`rewrites` 等式。向前作用的规则也同样补。
+    - 补全只往表里加，不重做激活；搜索仍照字面匹配，不倒着用等式。simp、intro、elim、dest、iff 的规则不补全，只在导入处得到副本；证明里不补。
+    - 各步分开打开，打开之前照现在。本文件里说"补不上""没有补的时刻"的句子，凡与它不一致的以它为准（2.3、2.9、2.11、2.12、5.17、第 7 节）。
 21. **`名字: "t"` 的结果类型只能是所声明的 concept 的类型**【作者 2026-12-01 13:34:45 UTC「确认」，5.9、2.6】：`t` 是后代类型时套上视图；今天"结果类型取 `t` 的、可以比声明的宽"随 more 槽作废。
 20. **目标先照它写出来的样子查表**【作者 2026-12-01 12:50:20 UTC「采用目标也按它写出来的样子查表」，2.3】：目标按它写出来的样子（selector Simpset 之前）定键、照字面匹配；它的 selector-normalized form 与它不同时多一步系统的、leap 为 0 的步子，前提是 form 那个目标。
     它补回目标照视图或实例项写的那些损失：2.11 第 5 项（子结构的子结构等）、第 1 项、第 2 项里的 `[concept_intro]` 规则、第 8 项，与第 3 项里写在实例的视图上的那一种。不把等式反过来用，5.7 的三问照旧不做。
@@ -200,12 +206,15 @@ concept_instance int: ring   where …            （同一个 family，接在 i
   没有这样的时刻的地方，目标照视图或实例项写的照它写出来的样子对得上，写成 form 的目标是 2.11 里点名的损失。
   - 会这样改写的步子只有这几种（2.8）：selector 作用在实例上（整个结构项，或参数里的）；被 header 的 `where` 映射的叶子（在任何以那个带 qualifier 的视图开头的项上，变量上也改）；header 的 `where` 整个给出、右边的隐藏字段字面上是 `True` 的节点化成右边（2.8 第 2 项节点的等式，同样变量上也改）；
     实例的视图、整个带 qualifier 的视图化成来源；实例的 `rewrites` 等式；只对谓词 `concept`，去掉头上的 major 链视图。
-  - 逐格的结果：`concept_entailment` 里的 entailment 只在最后一种上不交换，由 base 事实与补强补上（下面），视图下面是 schematic 变量时补不上（2.11 第 6 项）；视图的规则与 header 假设的规则在"化成来源"、`rewrites` 与节点的等式上不交换，由激活补上（下面；节点的等式那一种，由声明时化成 form 的激活列表与闸的预测补上，只有节点的等式左边有两层以上的视图、而那个 fact 只由变量站在里层视图之下的规则推出时补不上，2.11 第 1 项）；
+  - 逐格的结果：`concept_entailment` 里的 entailment 只在最后一种上不交换，由 base 事实与补强补上（下面），视图下面是 schematic 变量时补不上（2.11 第 6 项）；视图的规则与 header 假设的规则在"化成来源"、`rewrites` 与节点的等式上不交换，由激活补上（下面；节点的等式那一种，由声明时化成 form 的激活列表与闸的预测补上，只有节点的等式左边有两层以上的视图、而那个 fact 只由变量站在里层视图之下的规则推出时补不上，补全方案的 D1 打开之后补得上，2.11 第 1 项）；
     实例自己的规则只在 `rewrites` 的左边是实例的应用时不交换，由声明 `rewrites` 等式时的补全补上（下一条；2.11 第 8 项）；
-    系统存下的带变量的条目在前五种上都可能不交换：`rewrites` 那一种同样由那个补全补上，另四种没有补的时刻（2.11 第 5 项）；不带变量的条目进表时已化成 form。
+    系统存下的带变量的条目在前五种上都可能不交换：`rewrites` 那一种同样由那个补全补上；
+    另四种（selector 在实例上的值、映射的叶子、节点的等式、实例的来源等式）由补全方案补（1.23；它的 D1 至 D4，selector 的值要不要补看 concept E 的对照检查），各自打开之前是 2.11 第 5 项的损失；
+    不带变量的条目进表时已化成 form。
   - **声明 `rewrites` 等式时补全**【作者 2026-12-01 14:40:02 UTC 在 concept B2 的会话里：「赞同做"声明时补全"」「接受"证明里临时假设的规则不补"」，concept 0 在它的转录里核过】：
     在一条 `rewrites` 等式那里，包把已存的条目在等式左边的实例照改写之后的样子存下（声明等式时、之后 theory 层的登记时、parent 的等式不同的 theory 开头）；搜索不变，不按等式接。
-    证明里临时假设的规则不补。设计在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5（concept B2 的小组，`concept_rewrites_completion_2026-12-01/report.md`），还没有实现，代码归 concept B1。
+    证明里临时假设的规则不补。设计在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5（concept B2 的小组，`concept_rewrites_completion_2026-12-01/report.md`），已实现、合入 `contrib/concept`，代码归 concept B1。
+    补全方案（1.23）把它并进 intro table 在 theory 层的补全，并加了深度的规矩：不同声明的等式不在同一条规则的两个互不相干的变量上自动组合，这拿掉了今天的代码做的一件事（补全方案第 6 节第 1 项）。
   - 读结构项的地方三种读法。`Form` 给两样项、各起名字：照项本身的结构项，与它在 major 链视图下面的项；沿 parent 边的判断是下面 xOF 一条的那个函数。
     问"条件记在哪个结构项的隐藏字段里"的，在 major 链视图下面读（类型层的那个函数）：补强与 base 事实要的实例，assumption destruction 的 `parts`、第一阶段的判断、`changed`/`apart`。
     "一个结构项预设了什么"（1.19）不这样读：它沿项头上每一层视图往下走，带 qualifier 的也在内，最下面的项是不是实例项照它的头认（下面"concept 距离只数目标的项没有预设的那几层"一条）。
@@ -405,6 +414,12 @@ concept_instance int: ring   where …            （同一个 family，接在 i
   `hom.A (semigroup_hom.hom (monoid_hom.semigroup_hom (group_hom.monoid_hom X)))` 的是 `semigroup.carrier_struct (monoid.semigroup (group.monoid K))`；
   `X: monoid_hom where MA = int.monoid` 时是 `SA (semigroup_hom X)` 与 `hom.A (…)` 两条。离 hom 第 j 层的视图记 j 条；只记一层的话，下一层的节点的等式与它化不到一处。
   实例接在 family 的成员上、那一层已有来源时（接在 `Y: monoid_hom` 上），`monoid_hom X` 先化成 `Y`，这些来源不触发，`MA Y` 与 `group.monoid K` 仍是同一个节点的两个名字，与不加节点的等式时相同（第 3 节）。
+- 一个实例的来源对"换名"与"派生"封闭（类型层计划第 13 节第 1 处）。做出来的来源存不存【concept 0 2026-12-12 定，5.17 末】：
+  - 路径还能再换名的不存（它只是中间一步）。
+  - 路上（它的路径的一段不空的真前缀上）有一条来源、而那条来源的等式在这个实例上不带前提时不存：那条总是先用上，下面的节点永远碰不到。
+    "不带前提"是那条来源的项、和它的路径作用在实例上的项，隐藏字段都字面上是 `True`（`concept_holds` 两样都成立）。
+  - 路上的来源带前提时照存：前提证不出时，由下面这条接上。子句给出的来源都存。
+  - 同一条路径上做出几条项不同的来源时，照旧存第一条"项的隐藏字段是 `True`"的，没有才存第一条。
 - 存法（实现，归类型层；照 concept A1 的类型层新计划 `CONCEPT_TYPE_LAYER_NO_EXTENSION_PLAN.md` 2.1，concept 0 同意）：每个拥有类型的 concept 只做一次 `typedef`，
   表示类型是"第一个分量 × 自己的叶子与没被 `where` 给出的视图叶子"的平衡积；第一个分量在有 major parent 时是 major parent 的类型的一个值，没有 major parent 时是隐藏字段（`bool`）。
   major parent 的视图就是取第一个分量；隐藏字段在 major 链最里面那个 concept 的第一个分量里，所以 `concept (C.P x) = concept x` 就是 `concept` 在这个类型上的定义反过来，不带条件。
@@ -460,7 +475,8 @@ concept_instance int: ring   where …            （同一个 family，接在 i
    `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`。一般的形状：视图 `C.q` 的 header 里写 `p = r`、`p` 落在整节点上，等式是 `N_p (C.q ?S) = r`，
    `N_p` 是从 `C.q ?S` 沿 `p` 往下的那串视图（major 链上一个 concept 的名字是走到它的那串 major 链的视图，走进 refinement 的那一步不加视图；qualifier 是那个视图），`r` 里的 `\<S>` 换成 `?S`。
    方向与叶子的等式相同（A 区计划 3.2 的方向惯例；反过来与叶子的等式来回改写）。由 selector simproc 现场合成（与实例的"整个视图由一个项给出"同一种做法），有对应的 fact trigger。
-   整节点的叶子的等式由它推得出；simp 自底向上，先用它。右边的隐藏字段不是字面上的 `True` 时（右边是 `\<S>` 套着视图、带条件的实例）没有这条等式，只按叶子接。
+   整节点的叶子的等式由它推得出；simp 自底向上，先用它。
+   节点经过一个自己另有节点的等式的视图、停在那个视图的节点上面时，声明时另补一条把节点的两个名字接起来的节点的等式（5.17 末，2026-12-12 定）。右边的隐藏字段不是字面上的 `True` 时（右边是 `\<S>` 套着视图、带条件的实例）没有这条等式，只按叶子接。
 3. 实例的视图，节点有来源时，等于来源，带什么条件照 2.5。它装在哪些 simpset 里，见 5.6。
 4. `concept (C.P t) = concept t`（major 链的视图不动隐藏字段，2.5），朝右改写。
 5. 各实例的 `rewrites` 等式（作者 2026-11-22 15:17 UTC 对 concept E 定的；C 区还没有实现，代码里还没有）。它们带着实例的 concept fact 与用户写的前提。
@@ -500,6 +516,9 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
 - 后果（往上每层一样，点名在 2.11）：写在 theory 层或不带那六种声明的 group 的 lemma，在 `GA h` 上 simp 之后对不上（2.11 第 1、2 项）；
   group_hom 的块里 simp 规则的左边，与 intro、elim、dest 规则（`auto` 先 simp），都要把被映射的部分写在下层的写法上（`pow⇘MA⇙`、`Units⇘MA⇙`，不写 `pow⇘GA⇙`），与被映射的叶子的规矩相同（TAT 提示）；
   到手时已被 simp 化过的目标，碰不到"变量站在节点的等式左边那串视图里面、之后代成其余部分"的存下的条目（2.11 第 5 项）。今天靠代入 row variable，各层只有一个项 `hom.A h`。
+  这几样以补全方案为准（1.23）。它 2.1 第 2 项说：写在 theory 层的 lemma 对不上、块里的规则要写下层写法这两样，由它的 D1（节点的等式喂进补全）、D6（simp 规则进 simpset 前先化成下层写法）、
+  D7（块在自己身上导入一次）、D9（theory 层的规则记成 concept 的表里的行）消掉，各自打开之后生效；没挂任何声明的 lemma、按名字用原规则仍对不上（它第 6 节第 13 项）。
+  存下的条目那一样由 D1 补上：`ab` 在 `GA h` 上的例子，concept B1 的原型在三个时刻都证过（`concept_B_prototype/port/nodeeq1/REPORT.md` 例 (a)；2.11 第 5 项末）。
 - 代价（作者 2026-11-29 17:06:18 已确认接受）：定义在 hom 上的构造（如像）不再带着半群的结构，每一层自己再声明；每一层多一对名字；上一条的后果不在他那次确认的代价里；节点的等式由 concept 0 在他 2026-12-02 03:10:56 UTC 的委托（「你自决」）之下定（5.17）。
 - 不想要这条链的库可以直接在两个群上声明 `group_hom`（A 区计划 2.4 的写法）。
 
@@ -521,6 +540,8 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
 - `match_rule` 里调 `Concept_Type.truncate_eq` 的那一支整个删去（作者 2026-11-30 03:35:39 UTC，5.7）：
   截断的各步由视图的规则接替；伸进参数里的接法，中间隔着视图的地方由 2.8 第 3 项加普通的同余接替；沿来源走的那一步与在 `super` 参数的键下的那次查找不留。
 - **搜索碰不到、要用户自己接的**（作者已定 simp 把实例的视图化成来源，1.7；搜索里不按等式接，5.7）：
+  这一列写的是补全方案（1.23）各步打开之前的情形。它打开之后，表里已存的规则与条目碰上五种等式时由 intro table 在 theory 层的补全补上，下面各项里"补不上""碰不到"的句子凡与它不一致的以它为准；
+  仍不补的情形与各自的补救在它第 6 节第 6 项（证明里、上限与循环的边上、晚声明的普通 extraction rule 等）。
   目标照视图或实例项写的时候，第 1 项、第 2 项里的 `[concept_intro]` 规则、第 5 项、第 8 项，与第 3 项里写在实例的视图上的那一种，由"目标先照它写出来的样子查表"补上（2.3，1.20）；
   下面各项说的是目标到手时已写在来源上、或已被 simp 化成 form 的情形。
   1. 规则的结论里有一个常量站在变量之上，而变量代成实例项（或被 header 的 `where` 映射叶子、或整个节点的那种视图项）之后算 form 会改写它：
@@ -530,13 +551,15 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
      节点的等式左边有两层以上的视图时（`GA: "'a group" where semigroup = SA`、`R: "'a ring" where add.monoid = M`）还有一种（第六轮评审查出的）：规则自己的结论不被改写，但由它经跨视图的 header 假设的规则推出、说在节点上的 fact 被节点的等式挪走。
      例：`X` 的 header 写 `M: "'a monoid" + R: "'a ring" where add.monoid = M`，`comm_group` 带 `cm: "comm_monoid \<S>"`（2.3），用户的 `[concept_intro] Q ?y ⟹ comm_group (ring.add ?y)`，`Q (X.R s)` 在手：
      经 simp 到的 `comm_monoid (X.M s)` 碰不到；照写出来的样子 `comm_monoid (group.monoid (ring.add (X.R s)))` 证得出。
-     登记这条规则时的激活在 `ring.add ?y` 上，那里没有可改写的项；E 区只比规则自己的结论，所以写在块里也补不上。
+     登记这条规则时的激活在 `ring.add ?y` 上，那里没有可改写的项；E 区只比规则自己的结论，所以写在块里也补不上。补全方案的 D1 打开之后补得上：concept B1 的原型证过这个例子（`concept_B_prototype/port/nodeeq1/REPORT.md` 例 (b)）。
      办法：把目标照写出来的样子交给方法 `concept_fact`；把 `comm_group (ring.add (X.R s))` 说出来、标 `[extract_concepts]`；或把规则写在 `X.R ?s` 上（`Q ?s ⟹ comm_group (ring.add (X.R ?s))`，登记时的激活经闸的预测存下 `Q ?s ⟹ comm_monoid (X.M ?s)`）。
   2. **写在 theory 层**（不在任何 concept 的块里）而陈述在视图上的 `[concept_intro]` 规则与 simp 规则：除下面的例外，它们不进体内 fact 登记表，导入不复制它们（E 区计划 5.3），所以在有来源的成员上、在有节点的等式的视图项上（宿主是变量时也一样），写成 form 的目标碰不到它们，不带参数的全局实例上也一样（`[concept_intro]` 规则对照视图写的目标照字面对得上；simp 规则不经搜索，照旧碰不到）。办法是把规则写进 concept 的块里。
      例外是一种形状的 `[concept_intro]` 规则【作者 2026-12-05 10:25:09、11:19:01 UTC 对 concept E：「赞同要做这个」「赞同按窄的形状做」】：第一条前提是 `C ?x`，结论的结构项里有 `?x` 的一部分（作用在 `?x` 上的字段，包括 parent 那一层、selector、被映射的叶子），而且那一部分上面还套着别的东西。
      这样的规则也记成 `C` 的表里的一行，由导入复制，与写在块里的一样（E 区计划 5.3"导入带来什么"里"theory 层写的 `[concept_intro]` 规则"一条）。例：theory 层写的 `ring R ⟹ group (units (ring.monoid R))`，导入 ring 时在 `int.ring` 上做出 `group (units int.monoid)` 的副本。
      形状不合的不复制：`cring R ⟹ ring R`（结论就是变量本身）、`ring R ⟹ monoid (ring.monoid R)`（结构项就是那一部分本身，实例上由来源自己的 fact 证得出，如 `monoid int.monoid`）。simp 规则不论形状都不复制。
      B 区为它留的钩子（`contrib/concept` `9910f97`，`Concept_Reasoner.Intro_Rule_Changed`，挂在 `register_rule` 的 theory 那一支上）与挂在钩子上做行的导入（E 区第一版，`7328b05`，测试 `tests/Import/Intro_Rows_Test.thy`）都已合入。
+     补全方案（1.23）改这一项：theory 层的 `[concept_intro]` 规则不论形状都由 intro table 的补全补，窄形状的行随导入退下 concept intro rule 的副本而退下（它的 D11、D8）；
+     theory 层只有一条 concept 前提、前提在变量上的 simp、intro、elim、dest、iff 规则记成 concept 的表里的一行，由导入复制（它的 D9）。各步打开之前照上面。
   3. 带条件的成员上，条件在算 form 时证不出，目标就留着视图，陈述在来源上的 fact 与规则对不上。作者的前提是 `concept _` 的条件都消得掉（03:22:39 UTC「我们假设 `concept _` 都能被消除」）；消不掉时用户先把条件给出来。
      激活时也一样（5.13 留下的那一种）：`P = t`、`q = t` 的 `t` 带条件、实例自己不带这个条件，而激活那一刻 `concept t` 还证不出，来源上就什么都不存；条件后来才有也不补。
      例：先 `assume a: "X (pq G H)"`，后 `assume b: "H ⊆ carrier G"`，之后 `comm_group (sub.group G H)` 碰不到。
@@ -546,7 +569,8 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
   4. 来源与实例同类型的两个名字：`comm_monoid (sub.monoid A B)` 不再由 `sub.comm_monoid` 的规则自动得到（今天靠匹配时的转换得到，搜索计划 3.2）。它们是有意分开的两个结构（作者 03:22:39 UTC）。
      套在一个常量里面的同样（`group.center (sub.comm_group G H)` 之于 `group.center (sub.group G H)`）。
   5. **系统存下的带变量的条目**（查算法时查出的，比原来点名的宽；目标到手时已写在来源上或已被 simp 化成 form 时，今天证得出的目标会丢）：带结构参数的 family 成员、体内实例、带参数的全局实例在声明时由激活存下的，E 区在带参数的实例上做的副本，结构项把实例用在变量上的规则激活出来的。
-     变量站在一个常量之下、变量代进去之后算 form 会改写那个常量时（上面第 1 项的几种），条目对不上；代进去之后的项只出现在目标里，没有哪一次激活见得到它，补不上。例：
+     变量站在一个常量之下、变量代进去之后算 form 会改写那个常量时（上面第 1 项的几种），条目对不上；代进去之后的项只出现在目标里，没有哪一次激活见得到它，补不上
+     （补全方案之下各组例子的去向见本项末）。例：
      - ocg 的块里 `concept_instance (in ocg) osub: ocg where comm_group = "sub H" … if subgroup: "sub H" for H` 声明时存下 `concept (osub ?S ?H) ⟹ comm_group (group.sub (ocg.comm_group ?S) ?H)`。
        `int_add.ocg` 接在 `int_add.group` 上时，`comm_group (osub int_add.ocg K)` 的 form 是 `comm_group (group.sub int_add.group K)`，按 form 碰不到；
        变量 `G` 上嵌两层的 `comm_group (osub (osub G K1) K2)` 的 form 是 `comm_group (group.sub (group.sub (ocg.comm_group G) K1) K2)`，按 form 同样碰不到。
@@ -561,6 +585,11 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
      所以同第 3 项里写在来源上的那一种一样，知道得多反而证不出。
      对剩下的这些，办法：目标写在实例所声明的 concept 上（`ocg (osub (osub G K1) K2)` 证得出：实例项本身不被改写），再按名字用视图的规则，或把它 `note` 时标 `[extract_concepts]`，激活时把 form 存下；
      或在块里写一条 lemma（`comm_group ?G ⟹ … ⟹ comm_group (group.sub ?G ?H)`）。
+     补全方案（1.23）之下各组的去向。它的深度规矩：一条规则可以接着经过 concept 的等式，一旦用上一个实例的等式就停：
+     - 最后一组（`ab` 在 `GA h` 上，节点的等式）由 D1 补上：存下的条目是激活存下的，不是由实例的等式补出来的，接节点的等式是第一步；concept B1 的原型在三个时刻都证过（`concept_B_prototype/port/nodeeq1/REPORT.md` 例 (a)）。
+     - 第二组（`center` 在 `ring.add R` 上，映射的叶子）由 D2 补上（同一份报告例 (d)）。
+     - 第一组的 `osub int_add.ocg K` 与第三组（`ab int_add.group`）第一步用的是实例的来源等式，归 D3（按深度规矩推的，concept B2 核过，审计小组的损失表 `concept_audit_2026-12-11/general_completion_rule/judge.md` 第 1 节同样归到来源等式；没有试过，D3 在原型上做时 concept B1 拿它们作测试）。
+     - 第一组嵌两层的 `osub (osub G K1) K2` 是实例套在实例上，深度规矩不补，仍是损失（补全方案第 6 节第 1、2、6 项），办法照上面。
   6. 用户的规则结论在 major 链视图下面是变量（`Q ?G ⟹ comm_monoid (group.monoid ?G)`，5.11 之后可以登记）：给得出 `comm_monoid (group.monoid G)`，给不出 `concept G`（它的 base 事实头是变量，不进表）。
      今天这种规则登记不了，不是损失。办法：在证明里把 `comm_monoid (group.monoid G)` 说出来，标 `[extract_concepts]`。
      同一类的另一种，照旧不存【作者 2026-12-02 14:57:07 UTC 在 concept B1 的会话里：「赞同按你建议来」，concept 0 在它的转录里核过；建议是不存，代价它量过】：
@@ -572,9 +601,9 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
      例：`[concept_intro!] P ?x ⟹ comm_group (group_hom.GA (f ?x))` 与不安全的 `W ?x ⟹ comm_monoid (monoid_hom.MA (group_hom.monoid_hom (f ?x)))`，照写出来的样子交给方法得 `P a`，经 simp 到的得 `P a ∨ W a`。
   8. `rewrites` 等式的左边是实例的应用（`int: comm_monoid rewrites e: "Units int.monoid = int_units"`，`Units` 是 monoid 的体内实例）：目标写成 `group (monoid.Units int.monoid)` 时照字面对上体内实例的规则（1.20）；
      到手时已是 `group int_units`（写在等式的右边，或已被 simp 化过）时，体内实例的规则在 `monoid.Units` 的键下碰不到。后一种今天也一样。
-     这一项由"声明 `rewrites` 等式时补全"补上（2.3，作者 2026-12-01 14:40:02 UTC 定），证明里临时假设的规则除外；补全做出来之前，办法：按名字用实例的规则证一次 `group int_units`，标 `[extract_concepts]` 留着。
-     第 1 项与第 5 项里"带 `rewrites` 等式的常量"那一种同样由它补上；"视图作用于变量"那一种不在内，仍是损失。
-     把陈述在视图上的 `[concept_intro]` 规则向前补全（第 1、2、5 项）的方向留给 concept B1 与 concept E（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5 末"没有定的"里"一个没有定的方向"一条），没有问作者；定下来之前上面各项的办法照旧。
+     这一项由"声明 `rewrites` 等式时补全"补上（2.3，作者 2026-12-01 14:40:02 UTC 定，已实现），证明里临时假设的规则除外。
+     第 1 项与第 5 项里"带 `rewrites` 等式的常量"那一种同样由它补上；"视图作用于变量"那一种不在内，补全方案打开之前仍是损失。
+     把陈述在视图上的 `[concept_intro]` 规则向前补全（第 1、2、5 项）的方向，原先留给 concept B1 与 concept E，现在由补全方案定了（1.23）；它各步打开之前上面各项的办法照旧。
   这几种不只出在搜索的匹配里，消条件里同样，规则留给变量的值也一样（`P (ring.monoid ?K)` 碰到手里的 `P int.monoid` 给不出 `?K`）：陈述在"视图作用于变量"上的 simp 规则或手里的 fact，对不上实例项已被挪到来源上的条件。
   用户的办法：按名字取等式（`[[concept_selector "…"]]`）自己改写；把规则写进 concept 的块里、给带参数的实例写 `import_concept`；或自己写一条 `[concept_intro]` 规则（如 `comm_monoid G ⟹ monoid (sub.monoid G H) ⟹ comm_monoid (sub.monoid G H)`）。
   自己写规则这个办法有一条限制（作者 2026-12-02 05:09:19 UTC 的决定带来的，他 2026-12-03 02:54:27 UTC 确认接受，2.3）：规则的前提若只是目标的另一种写出来的样子（form 与正在证的目标相同），它不起作用。
@@ -617,6 +646,8 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
   别的 lemma 在实例上要写 `r[of_concept "ring int.ring"]` 或 `[simplified]`。带参数的实例不自动导入，要用户写 `import_concept`。新设计下多出多少副本没有量过。
   写在 theory 层（不经任何 concept 的 target）的规则不进体内 fact 登记表，导入不复制它们；陈述在视图上的这种规则要写进 concept 的块里，才到得了实例上写成 selector-normalized form 的目标（照视图写的目标，`[concept_intro]` 规则照字面对得上，1.20；simp 规则不经搜索）。
   例外是 E 区计划 5.3 说的那种形状的 `[concept_intro]` 规则：记成 concept 的表里的一行，由导入复制（2.11 第 2 项；已合入，`contrib/concept` `7328b05`）。
+  补全方案（1.23）改这两句：theory 层的 `[concept_intro]` 规则改由 intro table 的补全补、窄形状的行退下；theory 层的 simp、intro、elim、dest、iff 规则合它的形状的记成行（2.11 第 2 项末）。
+  导入在 concept intro rule 上做副本的那部分分两步退下，块里用 `import_concept` 打开的体内实例处、实例上下文里与 `use_concept` 照旧做（它的 D8 与第 2 节表后）。
 - `of_concept` 与副本登记表的键随 2.3 改为 `V t`。
 
 ### 2.13 给 extended cong 与 relation entailment 的答复
@@ -653,7 +684,7 @@ concept ('a,'b) semigroup_hom = "('a,'b) hom"
 1. 项里带视图常量。major 链深 d 时，最远的字段外面套 d 个视图。打印隐藏之后（5.4）用户大多看不到（多态的位置、只出现在祖先位置下面的变量上照印）；匹配、化简、项的大小都要经过它们。
    藏起视图之后，规则因为视图对不上来源而用不上时，印出来的规则与目标里都看不到挡住匹配的那个视图（`CONCEPT_TAT_NOTES.md` 第 22 条）；要看时用 `show_concepts`。
 2. simp 把实例的视图化成来源（1.7）带来的：后代体内陈述在视图上的 lemma 对不上实例上化简后的项，范围见 2.12：每个 family 成员、每个有来源的实例都如此，不只是今天的"整个视图由一个项给出"。
-   祖先的 lemma 不受影响（直接用在来源上，`?M := int.monoid`）。写在 theory 层而陈述在视图上的 simp 规则在有来源的成员上碰不到；这样的 `[concept_intro]` 规则只对照视图写的目标碰得到，E 区计划 5.3 说的那种形状的除外，导入复制它们（2.11 第 2 项，1.20）。
+   祖先的 lemma 不受影响（直接用在来源上，`?M := int.monoid`）。写在 theory 层而陈述在视图上的 simp 规则在有来源的成员上碰不到；这样的 `[concept_intro]` 规则只对照视图写的目标碰得到，E 区计划 5.3 说的那种形状的除外，导入复制它们（2.11 第 2 项，1.20）；补全方案打开之后照 2.11 第 2 项末（1.23）。
    带条件的成员上，普通的 simp 每到一处就要为等式的条件起一次搜索。目标的 selector-normalized form 被挪到来源上的地方，搜索靠激活存下的 fact 接上（2.3、5.13），代价是激活列表变长（5.13）。
    经过 simp 的 fact 换了说的对象：`monoid (group.monoid (G.sub H))` 被化成关于来源的 `monoid (sub.monoid (group.monoid G) H)`，它带的是来源的隐藏字段，不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败（化之前填得上）。
    `rewrites` 等式存下时参数被化过（2.8）；作者 2026-11-28 接受的那条限制（C 区计划 5.1 末尾）现在落到每一条经有来源的视图写出的 `rewrites` 等式上。
@@ -811,7 +842,7 @@ concept D 的小组裁定并实测（`ai-artifacts/concept_D_view_insertion_team
    - 做：2.11 里写的做法，有上限。更强，但 B 区三个会话都指出它比"查一张有限的表"复杂（带变量的模式、多个候选、递归）。
    - concept 0 的建议：不做。
    - 定了不做之后：2.11 第 8 项那一种（`rewrites` 等式的左边是实例的应用）由声明 `rewrites` 等式时的补全补上【作者 2026-12-01 14:40:02 UTC 定，2.3】；
-     把陈述在视图上的 `[concept_intro]` 规则向前补全的方向留给 concept B1 与 concept E，没有问作者（2.11 第 8 项之后、第 7 节）。
+     把陈述在视图上的 `[concept_intro]` 规则向前补全的方向，后来由补全方案定了（1.23；2.11 第 8 项）。
 
 ### 5.8 major parent 的视图不是导入处（concept E 的提议，2.12）【已定：不是。作者 2026-11-30 08:20:48 UTC「赞同 major parent 的视图不算导入处」】
 
@@ -856,6 +887,33 @@ B 区 fact 计划 10.1 里拿 `comm_group (group.truncate ?G)` 举的例子写�
     `GA = K` 时 `MA (monoid_hom X)` 的是 `group.monoid K`，`SA (semigroup_hom (monoid_hom X))` 的是 `monoid.semigroup (group.monoid K)`，`hom.A (…)` 的是 `semigroup.carrier_struct (monoid.semigroup (group.monoid K))`；只记一层的话，下一层的节点的等式与它化不到一处；
     E 区在这种视图处只在那个节点上（`N_p (C.q ?S)` 及其下面的层）照 `P = t` 不导入节点的 concept 及其祖先，节点之外的各处照导入（2.12；`GA` 上按名字绑的 `[concept_export]` 副本随之没有）；不给搜索加"从等式右边倒回左边"的一步（那是把等式反过来用，5.7）。
   - 右边带条件的形状（`cring` 的 `cm: "'a comm_monoid" where monoid = \<S>`、右边是带条件的实例）先不加：它会把作者 2026-11-11 接受的两个名字并成一个，且 simp 每改写一处要起一次搜索。
+- **2026-12-12 定的两处**（类型层计划第 13 节第 3、4 处）【concept 0 定，同一个委托；三个 Opus agent 各自研究、一个裁判对照代码核过，
+  `concept_no_extension_2026-11-29/derived_open_points_2026-12-12/ruling.md`。代价【已知，暂未签收】：作者 2026-12-12 09:24:18 UTC 在会话 B3 里
+  「我现在不是很想继续签收代价了，请把所有的代价都列为已知，暂不签收 / 然后我们的工作先继续进行」，concept 0 在它的转录里核过】：
+  1. **节点的等式在声明时也封闭。**
+     - 情形：header 的节点的等式，节点经过一个自己另有节点的等式的视图 `v`，停在 `v` 的那个节点上面。
+       例：`gw = w: ordered_group + c: ee where v = w`；`D = G: "'a group" + h: "('a,'b) group_hom" where GA = G`（header 整个给出同态的一端的都是）。
+       不补时同一个节点在变量上有两种化不到一处的写法：`ordered_group.ord (gw.w S)` 与 `ee.od (gw.c S)`；`group.monoid (D.G S)` 与 `monoid_hom.MA (group_hom.monoid_hom (D.h S))`。
+     - 做法：用实例那边同一个推导步骤（2.5 末"派生"），给视图补一条节点的等式，把两个名字接起来，反复做到没有新的：
+       `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`，`monoid_hom.MA (group_hom.monoid_hom (D.h ?S)) = group.monoid (D.G ?S)`。
+       每条由已有的节点的等式组合证出，不读叶子；方向与别的节点的等式相同。
+     - 同时收窄实例存来源的那条规矩（2.5 末"做出来的来源存不存"）：只补等式不收窄时，有的实例上的等式会多带一个条件，这是类型层代码评审当初不采纳补等式的理由。
+       两样一起：没有哪条等式多带条件，几处少了条件（如 `he.o1`、`he.o2` 上的 `group_hom.GA (he.d …) = group_hom.GA Hm`）。
+  2. **同一条路径上做出几条项不同的来源时，照今天的规矩存。**
+     理由：simp 在这个节点的另一个名字上先用外层子句的来源，得到的就是存下的那一条；改存另一条，这个节点就有两种化简结果。
+  - 代价【已知，暂未签收】：
+    - 这类节点化简后是端点那边的写法（`group.monoid (D.G S)`）。写在下层同态写法上（`monoid_hom.MA ?h` 等）的 lemma，在那里只经导入与补全的副本对得上；
+      按名字用、证明里手上的 fact 要写 `r[xOF …]` 或 `r[of_concept …]`。与上面加节点的等式的代价同一类。
+    - E 区在补出的节点上不导入，由端点那边的副本管（`provided_nodes` 会列出它们）。
+      concept E 2026-12-12 确认这正是 E 区计划 5.3 的规矩，别的不被排除；要的只是补出的节点的路径像写的节点那样记：带 qualifier 的视图用它的常量，major 链的视图标成 major 链的视图（`Concept_Type.major_view`）。
+    - 一个实例用两个不同的项两次给出同一个节点时，这个节点本来就有两种化简结果；补的等式会改变它下层某个名字化到哪一种。少见。
+    - 已有实例存下的来源有变化，没有等式丢失；像 `D` 这样的 concept 的实例，在同态视图上用参数给出一端时，每层多存一条用不到的来源（已证好）。
+    - 第 2 处留下的损失：实例把同一块结构直接用参数给一次（`c.v = G`），又夹在外层子句里由逐字段抄出它的实例给一次（`c = ee.lf G H`）时，
+      simp 把它化成逐字段的版本，已知 `concept G` 也证不出 `gw.w (gw.p4 G H) = G`，每个字段仍相同；办法是去掉多余的外层子句。几条项条件相同时由子句的次序定。
+    - 原有的限制，不是这次加的：实例上带条件的来源，条件 simp 证不出时，挡住同一位置上的节点的等式；"每块结构只有一种写法"只在变量上与条件证得出的实例上成立。
+    - 计算（估计，实现时量，与关掉时比，12 次取中位数）：声明这样的 concept，每层补一条等式，每条几微秒；声明实例时每层多推一两条来源，在已分出去的证明里证；
+      补全的 D1 打开后，每条补出的等式与表里对得上的规则各补一次，每次 0.12–0.25 ms，对得上的规则 100 条时每个这样的 concept 约多 25–150 ms（猜的）。
+  - 实现归 concept A1（类型层计划 6.5、第 7 节、第 13 节第 3、4 处）；要加、要翻的测试与各自要抓的变异在裁定第 6 节。
 - 第五轮评审的建议是相反的：接受并写明，不在节点上加等式（理由：会让说在 `group.monoid ?G` 上的群的 lemma 在 `GA h` 上对不上，是拿一批对不上的 lemma 换另一批）。
 - 小组查过（2026-12-01，三个检查者、concept E 与 concept A1 的答复、一个裁判；只读，没有跑），三个检查者与裁判都建议加：
   - "拿一批换另一批"不成立：说在 `group.monoid ?G` 上、写在块里、带六种声明之一的群的 lemma，由视图 `group_hom.GA ?S` 处的副本补上，宿主是变量时也一样（concept E 核的）；
@@ -865,6 +923,9 @@ B 区 fact 计划 10.1 里拿 `comm_group (group.truncate ?G)` 举的例子写�
   - 对用户的代价：simp 之后看到的是最底下那层的写法（`MA h`）；写在 theory 层的、或块里不带六种声明的、说在 `group.monoid ?G` 上的 lemma，simp 之后在 `GA h` 上对不上；
     hom 的块里要挂 `[simp]` 的 lemma 左边得照底层的写法写（被映射的叶子本来就有这条规矩）；经 simp 到的目标碰不到"变量站在节点的等式左边那串视图里面、之后代成其余部分"的存下的条目（2.11 第 5 项变宽）；按名字用的 group 的 lemma、hom 的块里写在上层写法上的 intro、elim、dest 规则，对 simp 化过的项对不上（2.9）；
     节点的等式左边有两层以上的视图时，由变量站在里层视图之下的规则推出、说在节点上的 fact 被挪走（2.11 第 1 项）。后两样是第六轮评审查出的，2026-12-02 已告诉作者。
+    这一列代价以补全方案为准（1.23）：写在 theory 层的 lemma 对不上、hom 的块里的规则要写下层写法，由它的 D1、D6、D7、D9 消掉（2.9 末）；
+    经 simp 的目标碰不到存下的条目、两层以上的视图上被挪走的 fact，由 D1 补上（concept B1 的原型证过，例 (a)、(b)；2.11 第 1、5 项）；
+    没挂任何声明的 lemma、按名字用原规则仍对不上。作者 2026-12-12 07:00:09 UTC 签的功能代价就是它第 6 节。
 
 ### 5.16 整个带 qualifier 的视图由后代类型的项给出时，类型层替不替用户套视图【已定：也自动套。concept 0 定，作者 2026-12-01 15:20:44 UTC 听了说明之后委托：「这个交给你自决了，如有需要可以 run Opus agent 讨论一下」；第五轮评审的 O1】
 
@@ -977,6 +1038,9 @@ B 区 fact 计划 10.1 里拿 `comm_group (group.truncate ?G)` 举的例子写�
     长度 3、5、8 的链复形 10、16、25，它们之间的态射 23、37、58（链复形这两组是研究里"改写嵌套的视图项"那一栏的数，没有照定下的范围重跑）。没有节点的等式时依次是 6、23、69（89）与 30、56、95、89、159、264。
     （concept B2 向作者报代价时讲的是 HOL-Algebra 与 `Padic_Field` 的数，没有这一组；concept 0 2026-11-30 报评审结果时告诉了他 264 这个数，那是没有节点的等式时的数。）
     视图套视图、各层的下层结构不系在一起时随深度指数增长（2、6、14、30…，结构本身就有这么多不同的分量）；每层两个、由整块 `where` 系到带 qualifier 的视图上时是平方的（2、5、9、14…；没有节点的等式时同样指数增长）；2.9 的 hom 塔有了节点的等式之后是线性的（5、8、11、14，手数的；没有它时 7、14、23、34）。
+    结构一层层成对地套、各层不共用时列表与时间按层翻倍（2、6、14、30），这一条作者签收了【2026-12-12 09:16:45 UTC 在会话 B3 里「第 6, 8, 9, 10 条签收」，第 8 条就是它；
+    B3 09:05 UTC 的表第 8 行，09:13:36 UTC 用 hom、square、cube 讲过，并告诉他用 `where` 把相同的结构写成同一个时数会少；concept 0 在它的转录里核过】。
+    他看到的只是条数，没有时间，也没有译本库的数。
     上面这些数都是带着 record extension 数的（major parent 不是视图），hom 塔的除外；取消之后每个结构项每层 major 链再多一条。
     取消之后的数：`concept_no_extension_counts_2026-12-02/report.md`（concept B2 的一个 Opus agent 把 2026-11-23 的 Python 模型改成本设计的规则；没有跑 Isabelle，没有评审，数的是条数、不是时间）：
     HOL-Algebra 的译本 207 条（上面的 84）；`Padic_Field` 写成视图时 722 条（同一译法带着 extension 时 210）；`module_hom` 10，短正合列 15，它们之间的态射 35；长度 3、5、8 的链复形 15、23、35，它们之间的态射 31、49、76。
@@ -1027,10 +1091,11 @@ B 区 fact 计划 10.1 里拿 `comm_group (group.truncate ?G)` 举的例子写�
 
 ## 6. 没有核实的
 
-1. 类型层、`concept` 命令、reasoner、搜索、tactic 与 `concept_instance` 命令已照本设计写出，2026-12-04 合入 `contrib/concept`（`c4596d2`，concept A1、B1、C），之后又有许多次提交（到 `753664f`，2026-12-09）：
+1. 类型层、`concept` 命令、reasoner、搜索、tactic 与 `concept_instance` 命令已照本设计写出，2026-12-04 合入 `contrib/concept`（`c4596d2`，concept A1、B1、C），之后又有许多次提交（到 `aa9363b`，2026-12-12）：
    闸修成现在的样子（`9a279bc`、`b4373ba`），两个默认值（`43ea2bf`），声明时给存下的条目定安全或不安全（`18b0ccf`），E 区要的钩子（`9910f97`），实例的上下文与名字的检查等；
    E 区的导入第一版（`7328b05`：`concept_import.ML`、命令 `import_concept` 与 `use_concept`，测试 session `Concept_Import_Test` 在 `tests/Import/`；还没有分情形的那一部分，E 区计划 11.5）；
-   item rule（`2131ab4`、`69a99c5`，2.11）；xOF（`eec2535`，2.3）；块里声明的类型的短名（`f6ac124` 起）；`concept_fact` 整次搜索的缓存（`6d8054d`、`6ddbc4f`）；各区的测试 session（`tests/ROOT`）。
+   item rule（`2131ab4`、`69a99c5`，2.11）；xOF（`eec2535`，2.3）；块里声明的类型的短名（`f6ac124` 起）；`concept_fact` 整次搜索的缓存（`6d8054d`、`6ddbc4f`）；各区的测试 session（`tests/ROOT`）；
+   `where` 左边的名字、命名规则与 `(no_type_reuse)`（`7c30518`，1.22）；base 换成 extended_cong（`7dce9df`，第 7 节）与导入 extended cong 的规则（`d83cffe`）。
    试到与没有试的见类型层计划第 13、14 节、B 区新计划第 16、17 节与 E 区计划。
    D 区读取的那一步在原型文件 `concept_notation.ML` 里提交了（`e73dc90`），还没有被 session `Concept` 加载。
    此前的探针：手写的 theory 里试过 class `concept` 与它的一个实例（`probe/Class_Probe.thy`）；
@@ -1093,22 +1158,23 @@ B 区 fact 计划 10.1 里拿 `comm_group (group.truncate ?G)` 举的例子写�
     `CONCEPT_DEFINING_CONTEXT_PLAN.md` 2.3（闸原先的第二个条件与它的理由，2026-12-05 起由预测取代，B 区新计划第 7 节；代价所取的读法，写成视图时的数，复合结构、指数形状与 hom 塔的数，两处 264，"今天没有"一句）；
     类型层计划（节点的等式由 selector simproc 合成；整个带 qualifier 的视图由一个项给出的实例上，节点的等式化到的每一层节点的来源）；A 区计划 3.5 第 1 条（整节点的映射另给节点的等式）；
     `CONCEPT_TAT_NOTES.md` 新添一条（hom 的块里 simp、intro、elim、dest 规则要写在下层的写法上；按名字用的上层 lemma 在 simp 之后对不上，2.9）。
-  - 还开着、在别的会话手里的两处补全：声明 `rewrites` 等式时的补全（作者 2026-12-01 14:40:02 UTC 定要做，设计在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5，代码归 concept B1；
-    在"尽量少用 concept extraction"之下是否保留，在 concept B2 的迭代小组手里，见文件头）；
-    把陈述在视图上的 `[concept_intro]` 规则向前补全的方向，留给 concept B1 与 concept E（`CONCEPT_FACT_ENTRY_PLAN.md` 3.5 末"没有定的"里"一个没有定的方向"一条），没有问作者。
+  - 补全：声明 `rewrites` 等式时的补全已实现（作者 2026-12-01 14:40:02 UTC 定要做，设计在 `CONCEPT_FACT_ENTRY_PLAN.md` 2.5，代码归 concept B1）；
+    其余补不补的问题都以补全方案 `CONCEPT_COMPLETION_PLAN.md` 为准（1.23），它的实施先后在它第 4 节（concept B1、A1、E、C 分做），各步测过、过了门槛才默认打开。
 - extraction rule 与 `[concept_extraction]` 这套机制照留【作者 2026-11-30 14:29:24 UTC「确认 extraction rule 机制照留，只换掉用 sub C G G' 举的例子」，1.16】：
   B 区计划与测试里拿 `sub C G G'` 作例子的地方要换例子（`bspec`、`mp`、库或用户自己声明的结构之间的关系，如只管域的 `subfield K L`）。
   "规则结论的头可以是规则自己的变量"（当初为 `sub C G G' ⟹ C G` 里的 `C` 设的）照留不删。
 - 代码的次序：concept A1 的那批（消条件在搜索的层里做、生效的假设、代码评审的修改、一次调用的工作量上限）已提交（`contrib/concept` `c82988f`）；
   concept B1 的那批也已提交（`40f3dd0`，2026-12-01）；assumption destruction 的停机也已提交并推送（`96e1a22`，2026-12-02：上限、新文件 `forward_loop_detection.ML` 里的循环探测、选项 `concept_extraction_limit_in_nested`）。
   类型层由 concept A1 写（作者 2026-12-02 07:02:36 UTC 指定，见文件头）；它与 reasoner、搜索、tactic、`concept_instance` 命令一起 2026-12-04 合入（`c4596d2`）。
-- concept 的 base 会从 generic_mksimps 换成 extended_cong【作者 2026-12-02 08:08:23 UTC 在会话 relation entailment 里：「concept 会 rebase 到 extended_cong 上面」，concept 0 在它的转录里核过】；
-  现在不换【作者 2026-12-04 13:19:12 UTC 在 concept B2 的会话里：「现在还不能换到 extended cong，那边还有严重的性能问题」，concept 0 在它的转录里核过】。
-  所以新代码在现在的 base 上合入 `contrib/concept`；simp 的前提的缓存在换 base 之前用一张至多 16 项的同步表代替 `Generation_Cache`（B 区新计划里标明的偏离）。
-  换 base 照 SKILL isabelle-patch-feature 3.7、要他下令；两棵树对 simplifier 的改动合不合得上，concept B2 先请了两个 Opus agent 预判（`concept_base_change_prejudgement_2026-12-04/`）。
+- concept 的 base 已从 generic_mksimps 换成 extended_cong【作者 2026-12-02 08:08:23 UTC 在会话 relation entailment 里：「concept 会 rebase 到 extended_cong 上面」；
+  2026-12-04 13:19:12 UTC 在 concept B2 的会话里先说「现在还不能换到 extended cong，那边还有严重的性能问题」；
+  2026-12-11 11:04:48 UTC 在会话 extended cong 里：「现在换 base，让 concept 那边做」。三句 concept 0 都在转录里核过】。
+  concept A1 做的：分支 `Isabelle2026/concept` 合入 extended_cong 的 `26e52a6`（`64ba2a0`），`contrib/concept` `7dce9df` 记下新 base，都已推送；它报九个测试 session 的输出与换之前相同。
+  simp 的前提的缓存仍是那张至多 16 项的同步表（`concept_reasoner.ML` 的注释写着它顶替 `Generation_Cache`，B 区新计划里标明的偏离）；换成 `Generation_Cache` 归 B 区。
 - 次序（第五轮评审给的）：先计划，再一次协同的改动（类型层、`concept_reasoner.ML`、搜索、测试 theory），再之后是 C 区、E 区、D 区。
   到 2026-12-09：计划都已改写、评审；协同的改动连同 C 区的 `concept_instance` 已合入（上一条），之后的提交见第 6 节第 1 条，E 区的导入第一版与 item rule（`CONCEPT_ITEM_RULES_PLAN.md`）在内；
   D 区读取的那一步在原型文件 `concept_notation.ML` 里提交了（`e73dc90`），还没有被 session `Concept` 加载。
   major parent 的视图在第一版就登记成 Isabelle 的 coercion，不等会话 coercion 的新引擎【作者 2026-12-02 12:31:46 UTC 在 concept D 的会话里「第一版就登记」，concept 0 在它的转录里核过】。
 - 1.22 的专题计划 `CONCEPT_MAJOR_PARENT_NAME_PLAN.md`（concept E 维护，2026-12-09 经方案评审）：各区的计划照它第 8 节改；
-  代码照它第 9 节改（`concept_type.ML`、`concept_package.ML` 归 concept A1，`concept_instance.ML` 归 concept C），构建与提交要作者下令。到 2026-12-09 代码还没有照它改。
+  代码照它第 9 节改【作者 2026-12-09 15:53:29 UTC 在会话 concept E 里「下令 where 左边的名字和命名规则由 A1 和 C 做，(no_type_reuse) 由 A1 做」，concept 0 在它的转录里核过】，
+  已合入（`contrib/concept` `7c30518`，2026-12-10：`resolve` 认 major 链上的名字、`walk_path`、R1 至 R5、`(no_type_reuse)`）。

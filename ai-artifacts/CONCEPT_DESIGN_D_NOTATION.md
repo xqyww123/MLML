@@ -1,0 +1,1954 @@
+# concept：notation 与 mark（D 区）设计
+
+本文件只写 D 区现在的设计：符号（mixfix 给的）与名字类 key 的写法、读法、印法；mark 与 implicit structure；带下标的写法与 ∅ index；
+与 Isabelle 原有的 indexed syntax 的兼容；major chain 的 view 的自动插入与 composite name；块里声明的类型的短名；
+concept 的登记在局部上下文里不生效时的 warning 与报错；用户可见的文案。
+
+词义以 `CONCEPT_DESIGN_INDEX.md` 的术语表为准；本文件自己用的词在第 1 节。
+没有定的地方标【待定】，作者没有签的代价标【未签】，并在文末"待定"与"已知、暂未签收的代价"两节里各列一次。
+已定而还没有实现的部分在文末"还没有实现的部分"一节。
+维护：concept D（第 10 节与类型短名的那一位、第 11 节与 concept B1 一起）。
+
+## 0. 范围与原则
+
+- 不写结构的符号或名字（implicit form）指哪个结构的运算，只由三样决定：用户写出来的 mark；所在的块的结构；读 concept 的 header 时，header 里整条是 `C K` 的假设。
+  块外另有 Isabelle 的默认结构，只为兼容已有的库（2.11）。
+- 读 notation 不看任何 concept fact，不做 assumption destruction。activation、user-registered entailment 不给 notation，也不改变任何短名的读法；
+  导入做规则的副本也不给，往表里添符号的只有 3.6 说的那一种 `import_concept`。
+- 名字分两种，机制互不相干：fact 的短名只经名字空间找（lookup chain，A 区文件）；
+  项一侧的名字类 key（field、类型是 concept 的 field 的名字、块里的 definition、实例名）由 D 区的表经此处的 implicit structure 找（2.4）。activation 从不打开名字空间。
+- 一个 concept 的类型上，一个 key（符号连同 type pattern；名字只看名字）只有一个意思（3.7）。
+- 类型一侧照类型层的设计：每个拥有类型的 concept 是自己的 type constructor，都是 type class `concept` 的实例；major parent 是 view 的常量，名字用 parent 的名字
+  （`group.monoid :: 'a group ⇒ 'a monoid`）；refinement 与它的 major parent 共用类型，它的名字（`'a comm_group`）是类型缩写。
+- 读入时候选之间的先后只有一种：一个位置上 implicit structure 列表的先后，类型自带的那一条排最后；没有 priority。
+  例外：mark 生效之后、在它的范围之内才有的常量排在这个 mark 之前（2.4）；instance context 里挂在同一个常量上的几张实例的表按 lookup chain 试（3.5）。
+  类型能分开的由类型分；类型定不下来的一律报错，从不按先后兜底。
+- 打印只有一条保证（8.1）。
+- dot syntax 不启用；dot 写法（`G.sub H`、`ord.le`）只是设计（9.4）。
+
+## 1. 用词
+
+- template：一条 mixfix 标注展开成的 grammar 的产生式。template key：它的定界符与参数的位置（区分绑定变量的槽与项的槽），不含优先级与排版。
+  template registry：每个 template key 的生效的 template、original constant 的集合、被 displace 的 indexed 常量。
+- notation constant：每个 template key 一个的 syntax constant，名字由 template key 单射地定出（`_infix_star`），只作产生式的目标，读入时换成 trigger shape，不是逻辑常量。
+- trigger shape：parse 阶段产出、活到 stage −200 的 `Pure.concept_notation $ Abs (key 名, dummyT, 体) $ 参数…`；
+  `Pure.concept_notation :: ('a ⇒ 'b) ⇒ 'a` 是 trigger head，那个 `Abs` 是 trigger payload。
+- implicit form（不写结构：`x * y`、`carrier`）；explicit form（写了结构：`x *⇘G⇙ y`；名字的 `carrier⇘G⇙` 叫 the explicit form of a name）；∅ index（`k⇩∅` 里的 `⇩∅`）。
+- key：key 名加 type pattern。type pattern 是 entry 的项自己的类型，即运算的完整类型（group 的 `*` 是 `'a ⇒ 'a ⇒ 'a`）；复合到一个 structure term 上时随之实例化。
+  符号的 key 名是 notation constant 的名字，"同一个 key"指 key 名与 type pattern 都相同。
+  名字类 key 的 key 名是不带点的短标识符，"同一个 key"只看名字；它的 type pattern 只用来按类型挑（在几个结构之间、在它与类型自带的那一条之间），不参与覆盖。
+  name key table：所有 concept 用过的名字类 key 的集合（theory 的数据）。
+- 上面的类型：对一个 owner concept 说，是它的 major chain 上别的 concept 的类型（对群来说是 `'a monoid`）。
+- original constant：template 所 displace 的 stock 的常量（`+` 的 `Groups.plus`），一个 key 可以有几个。displace：登记 template 时撤掉指向逻辑常量的已有的产生式、换上自己的。
+- 类型自带的那一条：排在此处全部 implicit structure 之后（2.4 的例外除外）的候选：符号的是 original constant；名字的是 Isabelle 在此处把这个短名读成的常量
+  （Isabelle 把它读成自由变量时，名字没有这一条）。
+  给用户看的文字里写 `(without a structure)`。
+- entry：notation table 里的一条 `key ↦ 项`。
+- 覆盖（override）：拥有类型的 concept 自己的 entry 盖住它本来会拿到的同一个 key 的 entry。改绑（rebind）：后代把继承来的 key 绑到另一个项。
+  取代（supersede）：声明一个 entry 的 concept 自己把同一个 key 再绑一次。
+  挡住（block）：一个 owner concept 有某个 key 名时，同名的另一些 entry 不论 pattern 都不算：
+  建 C 的表时，C 的 major parent 的类型的 owner concept O 挡住第 1、2 类里从 O 的上面的类型来的（3.3 第 2 条）；
+  一条 implicit structure 的几个 concept 里，owner concept 挡住 refinement 的（5.2）。C 自己的 entry 只照覆盖，按 key。
+- mark：用户写出的"把 structure term `K` 按 concept `C` 读"的声明（第 4 节的各种写法）。
+- implicit structure：mark 或所在的块给出的、不写下标时可用的结构；它带着 structure term、一个或几个 concept、出自哪个 mark 或哪个块。
+  给用户看的文字里不说 implicit structure，说 structure。
+- 块的结构：一个位置所在的 concept 的块、instance context 或正在读的 header 给出的 implicit structure
+  （concept 的块与 header 里是 `(\<S>, X)`，instance context 里见 4.7 第 5 条）。"块里"指有块的结构的地方，其余是"块外"。
+- 此处的 implicit structure 列表：一个位置上可用的 implicit structure 按先后排成的列表（4.7）；它后面依次是 Isabelle 的默认结构（只在块外）与类型自带的那一条。
+- static notation table：每个 concept 一张（3.1）。实例的表：在自己的 instance context 里定义过东西的实例各一张（3.5）。
+- 按类型读：`k⇘r⇙`（`r` 不是写成 `C K` 的）在 `r` 不是此处的 implicit structure、或那里没有 `k` 时，按 `r` 的类型的 owner concept 读（5.4）。
+- 接管：读入把一个短名当 trigger shape，并且此处某个 implicit structure 的候选排在 Isabelle 的读法之前（8.4 第 4 步）。
+- placeholder：stage −200 当场定不下的出现处放进项里的 schematic 变量；只有一个候选、而这个候选丢掉、重复或拆开了写出来的一段时也放。
+  placeholder table：记它的候选，只活在一次检查里；每个 placeholder 是 deferred node 接口的一个 node，由 node kind 回答（5.7）。
+  （这里的 node 是类型推断那一侧的词，与 view 的 node 无关。）
+- deferred node：类型推断里先不定意思的一处子项；推断中途按类型去问登记它的一方给的回答者（node kind），
+  node kind 答"定下（一个项）""细化（一个类型）""等"。这个接口是 feature coercion 加进 Pure 的通用接口，不认识 concept（5.7、9.2）。
+- Isabelle 的 coercion：HOL 的 coercion，`coercion_enabled` 打开时在 stage −100 跑。
+  feature coercion：给 Pure 加 deferred node 接口、修好 Isabelle 的 coercion 的那个 feature。
+- printing table：打印时认出"这个运算能折回哪个 key"的行，由表算出，不是 theory 的数据（8.3）。
+- build position：一个 concept 自己声明的 entry 与块里的 `import_concept` 上记的整数；它定一张表之内 entry 的先后（打印用）与第 5 类 entry 并入的先后，
+  读入时从不拿它给候选排先后。
+- composite name：两个及以上直接套着的 major parent 的 view 的一个名字（`group.semigroup G`，7.3）。
+- `show_concepts`：session `Concept` 的配置选项（8.6）。符号列表：`print_concept_notations` 与交互模式下自动印出的列表（8.7）。
+- type world 的 notation table：块里声明的类型的短名的表（第 10 节）。它的 key 是类型的短名（不带 type pattern）；第 10 节说"key"时指这种。
+
+## 2. 写法
+
+### 2.1 template、key 与 notation constant
+
+- 每个 template 的 parse translation 产出 trigger shape；binder 的 template 每个绑定变量一层。它与这个 template 的产生式在同一次语法的扩展里加进去。
+- 一个 theory 里一个 template key 只有一个生效的 template（2.7）。symbol key 的 key 名只由 template key 定，不随 mixfix 的种类、优先级、排版变：
+  `infix "*"`、`infixl "*"`、`infixr "*"` 都是 `_infix_star`。
+- 名字里的形状词：槽、定界符、槽是 `_infix_…`；定界符、槽是 `_prefix_…`；槽、定界符是 `_postfix_…`；单个定界符是 `_const_…`；
+  定界符、绑定变量的槽、`.`、项的槽是 `_binder_…`；其余是 `_mixfix_…`。arity 不同就是不同的 key（前缀 `-` 与中缀 `-` 不相撞）。
+- 一个 template 存成 Pure 从它的标注展开出的那条产生式本身，放成 D 区固定的样子（左边 `logic`，项的槽 `logic`，绑定变量的槽 `idts`，目标是这个 key 的 notation constant）；
+  key、优先级、排版都从它读出；两个 template 相同就是这些值相等。
+- 被 displace 的 key 的生效的 template 就是被 displace 的那条产生式本身，排版在内：field `le (infix "≤" 50)` 印出来带 HOL 在 `≤` 前的断行。
+
+### 2.2 trigger shape
+
+- trigger payload 的体是 `Bound 0`（implicit form）、一个专用的常量（`k⇩∅`），或用户写的 structure term（explicit form）。
+- 只有 trigger head 是逻辑常量。符号与名字用同一种形状。
+- 位置的约束包在 trigger head 与 payload 外面、参数在它外面；它一直留着，语句的类型推断读它，类型显示与 hover 照常。
+- entity markup 在整次检查的各个 stage 都成功之后才报，不在试读的中途报。
+
+### 2.3 三种写法
+
+- session `Concept` 声明自己的非终结符，三条产生式：空、`⇘_⇙`、`⇩∅`；它插在每个 template 的第一个定界符之后，所以每个 template（与它的 section）都有三种写法。
+  下标的槽接受任意项。
+- `k⇘C K⇙`：下标里写 concept 谓词作用到 structure term，把 `K` 按 `C` 读，只管这一个符号。例：`x ⊑⇘div_monoid M⇙ y`。
+- `k⇩∅`：只读成 `k` 的类型自带的那一条，不看任何 implicit structure、块的结构、默认结构与实例的表。没有空下标 `k⇘⇙` 这种写法。
+  theory `Concept` 登记输入的缩写 `=_{}`。打印也用 `k⇩∅`。
+- `⇩∅` 不保留、也不禁止别的 notation 用；库把 `k⇩` 或 `k⇩∅` 粘成一个定界符时，用户在那里写 `k⇩∅` 只在用到处报 parse 的错误；打印避开这种情形（8.4）。【未签】
+- Isabelle 自己的 `\<index>` 非终结符照旧留着（2.11）。
+
+### 2.4 名字类 key
+
+- 名字类 key：field 名、类型是 concept 的 field 的名字、块里的 definition 与 abbreviation 的名字（含包生成的常量）、nested concept instance 的名字、
+  instance context 里 definition 的名字。都不带点；带点的写法归 dot syntax 与常量的解析（`ord.le` 是两步）。entry 的项可以是 λ。
+- 裸写的短名在 name key table 里、不是固定的变量、不带点时，在读入把名字变成项的那一步里（在 stock 的查找与报告之前）由一个钩子变成 trigger shape。
+  field、view 的 qualifier、块里的 definition、instance context 里的 definition 的短名不登记成局部的 abbreviation（不像 locale 那样），
+  一律经名字类 key 的 trigger shape 读出；带限定的名字照字面读。
+- 名字的类型自带的那一条是 Isabelle 在此处把这个短名读成的常量（读成自由变量时没有这一条；stage −200 当场问），排在此处全部 implicit structure 之后；登记 key 时不存。
+- 没有 implicit structure 提供这个名字时，以类型对得上为准：Isabelle 把它读成常量、类型对得上，就是那个常量；
+  Isabelle 把它读成自由变量时，报"没有写结构、没有任何候选"那一句（12.2），不照 stock 当自由变量。【未签】
+- 例外：在一个 mark 生效之后、在它的范围之内才出现的常量（例：mark 之下 `definition inv`，之后裸写 `inv`），排在这个 mark 之前。
+  只对名字，只在类型分不开候选时起作用。判定：每个 mark 生效时记下那时常量的名字空间，比较那时与现在的读法。
+- 之后同名的 definition 或导入不改变 implicit structure 的候选（上一条的例外除外），不要任何特殊的处理：
+  implicit structure 所指的常量都在必须写的 qualifier 之下，stock 的读法碰不到它们。
+- 实例名是名字类 key：`sub ↦ group.sub \<S>` 在实例定义时就进它所在的 concept 的 static notation table，不论是否导入。
+  块外裸写 `sub H` 要有提供 `sub` 的 implicit structure，否则写 `sub⇘G⇙ H` 或 `group.sub G H`。
+- field 只经它的结构用：作函数值写 `λK. carrier⇘K⇙`；不支持 HOL-Algebra 式的 `carrier K`
+  （import 了 HOL-Algebra、又没有 implicit structure 提供时，裸写的 `carrier K` 读成 HOL-Algebra 的 selector）。
+- locale 表达式里 `assumes` 写在 `fixes` 之前时，那时名字还没固定，D 区报"fix it first"那一句（12.2）。【未签】
+
+### 2.5 名字的 explicit form 与 ∅ index
+
+- 每个名字类 key 都有 explicit form `carrier⇘K⇙`，可以嵌套，读法与符号的 explicit form 相同（5.3）。
+- 文法：bundle `concept_name_subscript_syntax`（默认打开）里的一条普通的 `syntax` 声明；不改 Pure。
+- `⇘` 前的标识符不是名字类 key 时报错（12.2），不转去别的读法；带限定的名字写在 `⇘` 前是语法错误。
+- `inv⇩∅` 是同一个 bundle 里的两条产生式，读法与 `CONST inv` 完全相同；同名的变量不影响它；它不产出 trigger shape，不用于打印。
+- 名字带下标的产生式与 AFP 里七个库的记号重叠（`Q0_Metatheory` 的 `_FVar`、`Regular_Algebras` 的 `Rep_boffa_mon`、`CauchySchwarz` 的 `ith`；
+  经别的文法间接重叠的 `Earley`、`HOL_in_HOL_Deep`、`Grothendieck_Schemes`；`Nominal_Myhill_Nerode` 的 indexed 模板）：
+  同时导入时 `x⇘i⇙` 有两棵语法树，concept 的那棵因 `x` 不是名字类 key 而报错，读法不变；Isabelle 印歧义的 warning，parse 变慢；
+  退路是 `unbundle no concept_name_subscript_syntax`，它过不了 theory 合并（2.7）。
+  import 了 HOL_in_HOL_Deep 或 Q0 之后 `⇙.` 是一个 token，`∀x∈carrier⇘K⇙. P x` 是语法错误（在点前加空格可以绕开）。【未签】
+- HOL-Algebra 的带 `\<index>` 的记号是否也与名字带下标的写法重叠：【待定：待核，在原型里查】
+
+### 2.6 displace 与拒绝
+
+- 登记一个 template：先查 template registry；有这个 key 且 template 相同，直接用；有而不同，照 2.7。
+  registry 里没有这个 key 时，才在文法里找这个 key 的已有的产生式；另行声明的 section 也找。
+- 目标是保留集合之外的逻辑常量：displace，撤掉产生式，这些常量进这个 key 的 original constant 的集合。
+  用户不能声明类型自带的那一条。没有 original constant 的 template（`⊗`）没有类型自带的那一条。
+- 目标是 indexed 的逻辑常量：也 displace；它的常量不进 original constant 的集合，记在 registry 里（常量、key、结构的类型）：
+  不写下标时作用到 Isabelle 的默认结构上作候选，写了 `k⇘X⇙` 时作用到 `X` 上（2.11）；`k⇩∅` 不看它们。
+  它的 parse rule 与 print rule 只在文法里剩下的产生式都不带来它时才撤。
+- 目标是 syntax constant（λ、case、binder 等）或保留集合里的常量（Pure 自己的 `_`、`⟹`、`⋀`、`≡` 等）：拒绝，报 12.2 的 reserved 那一句。
+  HOL 的 if-then-else 不在保留集合里。
+- 撤产生式用 Pure 的一个通用的函数（9.1）。
+- 只有这个 key 的产生式被 displace；`≥`、`>`、ASCII 的 `<=` 等别的输入写法不随之 displace
+  （order 的 concept 里 `y ≥ x` 与 `x ≤ y` 是两个运算，除非它也声明 `≥`）。【未签】
+- 一个符号被 displace 之后，按原常量的名字认参数的库的翻译失效（Compressed_Oracles 的 `[n⇩m]` 里的 `1`、HOL Hoare 的 `VAR {z = t}` 里的 `=`、
+  Simpl 的 `#`、`{}`、`!`；`translations` 规则同理），只在这个符号真被 displace、且同一个 theory 用到那个工具时发生。【未签】
+
+### 2.7 一个 template key 只有一个生效的 template；theory 合并
+
+- 生效的是最先登记的：一个 theory 及其祖先里最先登记的；被 displace 的 stock 的 notation 与被 displace 的 indexed 产生式在登记时算最先登记的（只是登记时的规则）。
+  theory 合并时，是第一个在 registry 里带有这个 key 的 import 的。
+- 一条声明的标注与生效的 template 不同时（field 的 mixfix、块里的 `notation`、块里含 `(in C)` 的 definition 与 abbreviation 的 mixfix、后来的或不相干的 concept 的 field）：
+  这个运算照样得到这个符号，按生效的 template 读与印，不加新的产生式；优先级或结合方向不同时在这条命令上印 12.5 的"声明时的那一种" warning
+  （批构建与交互模式都印），只是排版不同不印。
+- Isabelle 合并文法取并集，所以每个 theory 开头、合并 import 之后、parse 这个 theory 的任何文本之前，
+  对"某个 parent 的 registry 里的那一项与合并后的不同"的 template key，把被 displace 的与不生效的产生式再撤一遍，并在 `theory` 那一行印 12.5 的"theory 合并时的那一种" warning
+  （没有 `⌂`；只在优先级或结合方向不同时印）。每个 parent 的 registry 与合并后的同值时、或这个 theory 已经整理过时，立刻返回。
+- 不变式：被登记的 template displace 的产生式都不在文法里；indexed 常量的 rule 正是留着的产生式带来的那些；
+  每个 template key 的 notation constant 只是生效的 template 的产生式的目标；生效的 template 的产生式都在文法里。
+- 例：`L1` 有 `mult (infixl "⊗" 70)`，`L2` 有 `meet (infixr "⊗" 65)`，`U imports L1 L2`：
+  `U` 里 lattice 的块中 `a ⊗ b ⊗ c` 是 `meet (meet a b) c`，`theory` 行有那条 warning。两个库已有的表都不改。
+- 合并时，registry 里没有这个 key 的 parent 带来的 indexed 产生式成不了生效的 template：它在 theory 开头被 displace，生效的总是合并后的 registry 里的那个；
+  优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（带 `\<index>`）。
+- 从没被任何登记 displace 过的 stock 的 notation（如 `lattice_syntax` 带来的 `⊓`，以及 theory 中途经 `unbundle`、`includes`、locale、`interpret` 才加进来的撞了的 indexed notation）不处理：
+  与 concept 的 template 相撞时留 Isabelle 自己的歧义报告，用户用 `no_notation`。【未签】
+- 报错与 warning 里引标注时，由一个函数从产生式写出它相当的 mixfix 的值：
+  优先级正好是某一种中缀的，写成 `infix`/`infixl`/`infixr ‹d› p`；binder 写成 `binder ‹d› q` 或 `binder ‹d› [p] q`；
+  其余写 template 本身，一行（如 `‹_ ⊗ _› [70, 70] 70`），省掉全是 0 的优先级表与 1000 的优先级。
+  所以 binder 与一般的 mixfix 印成这个等价的写法，不是用户敲的原样。已批的文案一字不变。
+- `unbundle no concept_name_subscript_syntax` 过不了 theory 合并（与 stock 的 `no_notation` 一样）。【未签】
+
+### 2.8 中缀的 template 带 section
+
+- 槽、定界符、槽的 template 另含一条 section 的产生式 `'(' ⊗_')`：`(` 与符号是两个定界符，可带下标（`(⊗⇘R⇙)`），读出来是不带参数的 trigger shape。
+  所以 `(+)`、`foldr (+) xs 0` 在 `+` 被 displace 处照常读，声明了中缀 `-` 之后 `(-1)`、`(- x)` 照常读。
+- original constant 另行声明的 section 随它的常量一起 displace。
+
+### 2.9 块里的 `notation`
+
+- 经 Pure 的一个通用的钩子：concept 的块与 instance context 里的 `notation t (mx)` 把 `t` 按块里的项读、进表
+  （与块里 definition 的 mixfix 共用一个函数：登记 template、3.7 的检查、warning、进表）；别处照 stock。
+- 只在 concept 的块与 instance context 里报错：`no_notation`；带 print mode 的 `notation`；项里有块的结构之外的自由变量。
+
+### 2.10 别名
+
+- 指向一个短名此处本来就读成的那个常量的别名（`alias inv = Hilbert_Choice.inv`）不改变读法：类型挑不开时裸写的 `inv` 仍读 implicit structure 的。
+  在有 mark、而不是 concept 的块或 instance context 的上下文里，对 concept 的机制接管的短名写这样的别名：`alias` 照常执行，印 warning。
+- concept 的块与 instance context 里，对 concept 的机制接管的短名写别名是报错，在别名登记之前报；兜底：别名将登记的全名已是一个现有的常量时也报错。
+  例外：给一个名字起指向它自己的常量的别名（typedef 的 Rep、Abs）。
+- 类型一侧同一套（10.7）。两侧共用 Pure 的一个只观察的通用的钩子。
+
+### 2.11 Isabelle 原有的 indexed syntax 与 `(structure)`
+
+- import 了 `Concept` 的 theory 里，已有的库的 `\<index>` 记号与 Isabelle 的结构列表照原样：没有撞上 concept 的 template 的 indexed 产生式连同 rule 处处都在；
+  结构列表照原样由用户的 `(structure)` 与 locale 的重放填，可以有几个，第一个是默认结构。这份兼容是给使用 concept 的新 theory 的。
+- 撞上 concept 的 template 的 indexed 产生式（目标是逻辑常量）在登记 template 时与每个 theory 开头被 displace，只撤这个 key 的产生式与 section；它的常量仍是候选。
+- Isabelle 的默认结构：结构列表的头，来自用户在块外写的非 concept 的类型上的 `fixes X :: T (structure)`，或打开已有的库的 locale。块里没有默认结构。
+  被 displace 的 indexed 常量作用到它上的候选排在此处全部 implicit structure 之后、类型自带的那一条之前；
+  写 `k⇘X⇙`、`X` 是非 concept 的类型时，按类型读多一支，取结构的类型对得上的被 displace 的 indexed 常量作用到 `X`，不需要 `(structure)`。
+- 变量上的 `(structure)`，不论写在哪里：写出的类型的头是 concept 的类型时是 mark；是写出来的非 concept 的类型时是 Isabelle 的结构：
+  块外 flex mode 下印 obsolete usage 的 warning，strict mode 下与块里报错；没写类型时报错（如 `locale my_ring = ring R for R (structure)`）。
+- 新写带 `\<index>` 的 mixfix、`syntax` 里带 `index` 类型的参数：块外 flex mode 下 warning，块里与 strict mode 下报错。
+  warning 不看上下文的可见性；import 进来的记号、打开的库的 locale 与打印从不 warning；theory 层的定义命令与 `axiomatization` 上同一条 warning 印两次。【未签】
+- "块里"照第 1 节，指有块的结构的地方。块里 import 进来的 indexed 记号写下标照常用；
+  不写下标时是 Isabelle 自己的 "Illegal reference to implicit structure"。
+- 只属于 concept 的写法（structure 子句、命题后面的 `(structure)`、`concept_instance` 的 `if` 子句）仍要 concept 的类型。
+- 用户在 concept 的 template 里不能写 `\<index>` 或 `(structure)`：登记 template 时拒绝。
+  field 的类型不是函数类型时，Pure 自己的 "Missing structure argument for indexed syntax" 先报。
+- 这些检查经 Pure 的一个通用的钩子（在第一次收到 mixfix 声明的五处调）；变量上 `(structure)` 的归属在读命题之前定，
+  经一个"这个写出的类型是不是 concept 的类型"的钩子；locale 表达式里 import 进来的 locale 的参数只做认证、不重读，重读的只有 `for` 子句
+  （`locale my_group = group + fixes c` 什么都不报）。ML 的调用方与 locale 的 datatype 构造子不经这个钩子。
+- 没有 import `Concept` 的 theory 里一切照原样；Pure 读到写出来的 mark 时报它自己的三句（12.4）。
+- 被 displace 的 indexed 常量有 printing table 的行，印成 `x ⊗ y`、`x ⊗⇘H⇙ y` 或名字。
+  后果：按类型读的 placeholder 在结构那一位不带 sort `concept`，`𝟭⇘quotient N⇙` 可能"类型未定"；
+  theory 合并时库的文本按 concept 的 template 的优先级读，只有那条 warning 的变体提示。
+- 已有的库的词形记号（HOL-Algebra 的 `inv`、`divides`）不 displace、仍是关键字，使 concept 的同名的名字读不到，直到 `unbundle no m_inv_syntax`。【未签】
+- HOL-Algebra 的 `record 'a monoid` 也声明了类型名 `monoid`；两边都有时 Isabelle 不出声地取其一。
+  取到 HOL-Algebra 的那个时，本想写的 mark 成了 Isabelle 的结构，信号只有 obsolete usage 的 warning。【未签】
+- 一条语句里既有 Isabelle 的默认结构又有 concept 的 mark 时，不撞的 indexed notation 与词形记号读默认结构，撞了的读 mark，不出声：
+  `lemma (in Group.group) fixes M :: "'a Concept_Alg.group" (structure) shows "inv x ⊗ x = 𝟭"` 读成 `mult G (m_inv G x) x = monoid.one (group.monoid M)`；
+  交互模式下这条命令印的符号列表写出撞了的符号归谁。【未签】
+
+## 3. 表
+
+### 3.1 static notation table
+
+- 每个 concept 一张，含符号与名字。theory 的数据存每个 concept 的各部分；表在用时算出并缓存，数据的值不变时有效。
+  祖先后来声明的符号与名字因此进已有的后代的表（除非被挡住）。
+- entry 是 `key ↦ 项`，项以 `\<S>` 为唯一的自由变量，用复合 view 的映射等式加 βη 规范化。【待定：规范化用的等式取自哪里，待核】
+  每条 entry 记着它的类别与声明它的 concept；concept 自己声明的 entry 另记着身份、build position 与它取代的 entry 的集合。
+- 符号的 key 是 key 名加 type pattern，pattern 不同的 entry 并存，由类型挑。
+  名字按名字比，一个名字一条；只有不由命令写下的冲突（3.7）会让一张表里同一个名字有两条。类型自带的那一条不在任何表里。
+- field 的 mixfix 只进表、不挂到 selector 上；所以 concept 自己的符号（`⊗`）在没有 implicit structure 提供的地方没有意思。
+
+### 3.2 一个 concept 的 static notation table 里有什么
+
+1. major parent P 的整张表：C 有自己的类型时复合上 `C.P \<S>`（group 的 `*` 是 `monoid.mult (group.monoid \<S>)`）；C 是 refinement 时就是 P 的表，取 header 写的类型参数。
+2. header 里整条是 `D (V \<S>)` 的假设（`V` 是一串 major chain 的 view，可以为空）：D 的表复合上 `V \<S>`。
+   例：comm_group 的 `cm: "comm_monoid \<S>"` 读成 `comm_monoid (group.monoid \<S>)`。
+3. 类型是 concept 的 field，从左到右：它的 concept 的 static notation table 复合上 `C.q \<S>`，只并符号；名字 `q` 自己是 C 的一个名字（`q ↦ C.q \<S>`）。
+4. header 里整条是 `D K`、`K` 不是 `V \<S>` 的假设，按书写的先后：D 的表复合上检查过的 `K`，只并符号。
+5. 块里对不带参数的 nested concept instance 的 `import_concept x`，按 build position：
+   `x` 的 concept 在任何块里都没有导入时会有的那张表，复合上 `C.x \<S>`，只并符号。
+   - 不取 `x` 的 concept 建好的表：`x` 可以是 C 自己的实例，也可以是 C 下面的 concept 的实例，它建好的表要用到 C 建好的表。
+   - 算这张表时，每一层的第 1 至 4 类也都不带导入。所以一条导入带来什么，与任何别的导入无关。
+   - 导入带来的 entry 照第 1 至 4 类传给用到 C 的表的 concept（C 的后代拿到 C 的整张表）；只是不经另一条导入再传。
+   - `x` 的 concept 自己的块读的是它建好的表；两张表在某条导入填过的符号 key 上可以不同。【未签】
+6. 自己的声明：field（名字；带 mixfix 的另给符号；只有拥有类型的 concept 有 field）、类型是 concept 的 field 的名字、
+   块里的 definition 与 abbreviation（带不带 mixfix 都算，含包生成的常量）、块里的 `notation`、nested concept instance 的名字。
+- 第 1、2 类说的是 `\<S>` 本身，符号与名字都带。名字只经第 1、2、6 类进来
+  （第 4 类若带名字，`carrier` 会有 `'a set` 与 `'a set set` 两条；它的名字写 `carrier⇘quotient N⇙`）。
+- 别的都不进表：拆出来的 fact；合取里面的（`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带）；假设里面的前提；关系 fact（`\<S>.normal N`）。
+- header 的一条假设是合取、某个合取支整个是"concept 谓词作用到一个 structure term"时：照旧不给 notation，flex mode 下印 warning，strict mode 下报错，
+  提示单独写成一条假设（12.3）。
+
+### 3.3 一个 key 得到哪个 entry
+
+1. 拥有类型的 concept 自己的 entry 覆盖它本来会拿到的同一个 key 的 entry（名字同名；符号还要 pattern 相同），只对它自己的类型。refinement 只能新增 key（3.7）。
+   例：`concept 'a M = "'a group" + act :: "nat ⇒ 'a ⇒ 'a" (infixl "*" 70)`：`x * y`（`x :: 'a`）是群的运算，`n * y`（`n :: nat`）是 `act`。
+2. 第 1、2 类：设 T0 是 major parent 的 structure term 的类型、O 是它的 owner concept。O 建好的表有 key 名 `k` 时，从上面的类型来的 `k` 都被挡住，不论 pattern。
+   否则每个有 `k` 的第 1、2 类都贡献；项相同的算一条；项不同时都留着，用到时报歧义。第 1 类与第 2 类之间不排先后。
+   - 符号：同一个 key（同一个 pattern）上项不同的两条都对得上出现处的类型时报歧义；pattern 不同的是不同的 key，照 5.6 取最具体的。
+   - 名字：一张表里同一个名字的两条从不按具体程度排，一个的类型严格包含另一个时也不排；两条都对得上出现处的类型时报歧义，只有一条对得上时读那一条。
+   - 例：comm_monoid 与 group 各声明 `finprod`：comm_group 的 `finprod` 是 `group.finprod \<S>`（group 是 owner concept），与声明的先后无关。
+   - 例：`fg_comm_group` 的 major parent `fg_group` 与 header 假设 `comm_monoid \<S>` 各有 `rank`：用到 `rank` 时报歧义。
+3. 第 3、4、5 类只补还没有的 key，先并的胜；次序是类型是 concept 的 field、说别的结构的假设、块里的导入，各按自己的次序（从左到右、书写的先后、build position）。
+   例：ring 的 `*` 是乘法，field `add` 的 `*` 补不进来；加法写 `x *⇘add⇙ y`，或块里另给 `+`。
+   例：`assumes q1: "group (quotient N)" and q2: "group (quotient M)"`：`A * B` 读成 q1 的陪集乘法。
+4. 同一个 key 同一个项只留一条。
+5. 任何合并都不印 warning；交互模式下在 mark 生效的命令处打印符号列表（8.7）。12.5 的两种 warning 不在此列。
+6. 第 4 类的后果：块里可以同时有元素上的 `*` 与集合上的 `*`；元素的类型没被别处定下的 `x * y` 有三个候选，要写类型或 `x ∈ carrier`。
+7. 被永久遮住的 entry 可以作为优化去掉；因为冲突留着的不去掉。
+
+### 3.4 类型是 concept 的 field 的 field
+
+- 每张表含全部祖先的 entry，所以取一个 field 的 concept 的 static notation table 就拿到它整条祖先链的符号；没有新的机制。
+  例：ordered_ring 的 field `oadd` 的序写 `le⇘ord⇘oadd⇙⇙`。
+
+### 3.5 实例的表
+
+- 在自己的 instance context 里定义过东西（definition、abbreviation、`notation`）的实例有一张表，按需创建，
+  entry 以 ambient structure 与 `for` 的变量为参数（`foo ↦ group.sub.foo ?S ?H`）。
+- 它用在形状对得上的 structure term 上（头是这个实例的常量）：按写出来、复合 view 之后的 structure term 的形状查，不看类型推断，不看任何 fact。
+- 实例的表只添 key：instance context 里不能把结构的类型上已有意思的 key 绑到别的项。
+  这只在实例声明时查；concept 后来声明同名的 key 时不查，撞了在用到处报歧义、写长名。
+- 实例的 entry 添在这个结构原有的 entry 上（来自 mark 指名的 concept、来自 implicit structure、或按类型读），不排在前面，也不漏掉；两个不同的项是歧义。
+  实例的表的 entry 从不与别的表的 entry 按具体程度排。读入与打印共用一个函数。
+- 挂在同一个常量上的几张实例的表（family 里不定义常量的成员，如 `int.comm_monoid` 用 `int.monoid`）：
+  在 instance context 里按这个上下文的 lookup chain（自己的在前）试，第一张有这个 key 的胜出；
+  instance context 之外两张给出不同的项时，用到处报歧义，写全名。
+- instance context 之外，`index` 写全名 `group.sub.index G K`、`index⇘group.sub G K⇙`，或在 `group.sub G K` 是 implicit structure 的地方裸写。
+
+### 3.6 `import_concept`、`use_concept` 与表
+
+- 块里对不带参数的 nested concept instance `import_concept opp`：加第 5 类 entry（只补还没有的符号）；它的名字写 `carrier⇘opp⇙`。
+- 带参数的 `import_concept sub` 不往表里加 entry（写 `x *⇘sub H⇙ y`）；全局的 `import_concept int.group` 不加 entry。
+- `use_concept K: "C t"` 自己不给 notation；它的语句里写了 mark 时，mark 管这条语句、它的证明，以及它后面直到证明块结束的证明文本。
+
+### 3.7 一个 concept 的类型上一个 key 一个意思
+
+- 重叠：两个 entry 当作结构的函数来比（名字比结构的类型，符号比"结构的类型 ⇒ entry 的类型"），类型变量错开之后能合一。
+- 一个 key 一个意思，说的是读的时候：一张建好的表（含继承来的 entry）、一次读法碰到两个意思就报歧义。
+  命令写下的绑定还要守下面三条，违反的命令被拒绝（声明处的检查）；建好的表经继承或 theory 合并仍可能违反它们，见"不由命令写下的冲突"：
+  1. refinement 不把它拿到的 key 绑到别的项；对符号，不声明一个在某个结构上等于或是拿到的 pattern 的实例、而项不同的 pattern（变相的覆盖）。
+     怎样比：在这个 refinement 自己的结构上比；两边共用的类型参数可以取任何类型；拿到的那条 entry 自己的类型变量可以实例化；
+     新 entry 自己的类型变量固定不动，类型参数也不取含有它们的类型。
+     例：`'a group` 上的 refinement 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；
+     `'b ⇒ 'a ⇒ 'a`（标量作用）、`'a set ⇒ 'a set ⇒ 'a set`、`'b list ⇒ 'b list ⇒ 'b list` 可以。
+  2. 同一个类型上的两个 concept，在 entry 重叠处不把一个 key 绑到不同的项
+     （`nat monoid` 上的 refinement natm 与 `int monoid` 上的 refinement intm：`(in natm) half` 与 `(in intm) half` 并存；`(in natm) units` 对 `(in monoid) units`，拒绝）。
+  3. 实例的表只添 key。
+- 拥有类型的 concept 可以覆盖上面的类型来的 key，只对自己的类型。一个 key 在 concept 的类型上的意思：
+  owner concept 有这个 key 名时是它的 entry，否则是 refinement 们一致的 entry。concept 之间的 entailment（`concept_entailment`，B 区文件）不在 refinement 之间产生先后。
+  被覆盖的祖先的常量写 `k⇘C K⇙`（`C` 是声明它的那个祖先，如 `pow⇘monoid G⇙`）、写点名那个祖先的 mark、或写长名，打印也照此（`finprod⇘monoid G⇙`）；
+  只有被同一个 concept 在后来的 theory 里取代的 entry 才要写带 theory 的全名。
+- key 属于 concept，不属于类型：comm_group 自己的 key 只在 comm_group 与它的后代的块里、以及标为它们的结构上能裸写。
+- D 区提供一个声明处的检查函数，A 区与 C 区的命令在每处写下一条绑定时调它
+  （块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；nested concept instance 的名字；instance context 里的同类声明）；
+  违反不变式的命令被拒绝。
+  - 它比三样：同一个类型上别的 concept 自己的声明；这个 refinement 拿到的 entry；会因这条声明多拿到一条、自己又声明过这个 key 的别的 refinement。
+    同一个类型上不相干的另一个 concept，只是经它的 header 从别的类型拿到、自己没有声明的 entry 不比（第一样与第三样都不算它）；那样的冲突在用到处报。
+    例：`cm` 是 `'a monoid` 上的 refinement、声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"`；`'a group` 上不相干的 `r2` 也声明 `k`：
+    不论先后都接受，`k⇘G⇙` 报歧义。
+  - 一个 refinement"拿到的"，指它在自己的类型参数上的 entry，不论经哪条路来（major parent、view、header 的假设、块里的导入）；新 entry 自己的类型变量不实例化。
+  - instance context 里的 key 与按类型读在实例的结构的类型上给出的候选比。
+  - header 的 field 与类型是 concept 的 field 的名字不调它：经它们带来的冲突是不由命令写下的冲突，在用到处报（下一条）。
+- 不由命令写下的冲突（经 major parent、说 `\<S>` 的假设、类型是 concept 的 field、导入带进来的，或 theory 合并之后才出现的）不在声明时或导入时拒绝，
+  在读到两个意思的地方报歧义。
+- 同一个 concept 在同一个 theory 里把同一个名字声明两次：报错。header 的 field 与继承的名字同名：A 区报错。
+- 后果：一个类型的名字空间里也包括包生成的常量；上游后来给拥有类型的 concept 加了名字、而下游共用类型的 concept 已有同名的定义时，下游报错。
+- 声明处的检查的时间：量过，不随 refinement 的个数涨。【未签】
+
+### 3.8 取代与 theory 合并
+
+- D 区的 theory 的数据都存成"合并就是取并集"：template registry 逐个 key（original constant 与被 displace 的 indexed 常量取并，生效的 template 留左边）；
+  name key table 取并；每个 concept 的各部分，每个 concept、每个 key（符号连同 type pattern）一份声明的记录。
+- 只有声明一个 entry 的那个 concept 自己能取代它：把同一个 key 再绑一次。新 entry 记下它取代的、此时还活着的同 concept 同 key 的 entry；
+  一个 entry 活着，当且仅当没有存下的 entry 把它列为被取代的。
+- 一支 theory 取代了、另一支还带着旧的：合并后读新的。两支各自取代：合并后两个都活着，读到这个 key 的地方照 3.3 第 2 条办，直到再声明一次。
+- 符号在同一个 theory 里再绑是允许的；名字不允许（3.7）。
+- 实例的表同样按部分存，同样有身份与取代。printing table、存 mark 的槽、placeholder table 与各种缓存不是 theory 的数据。
+- 两个索引按需算并缓存："key 名 ↦ 表里有它的 concept"、"concept 的类型 ↦ 这个类型上的 concept"。
+
+## 4. mark 与一个位置上的 implicit structure 列表
+
+### 4.1 一个 mark 说什么
+
+- 一个 mark 给出 structure term `K` 与读它用的 concept `C`，两种写法：
+  - `"K" :: "T"`：`T` 写出来的类型名指哪个 concept 就用哪个；refinement 的名字是类型缩写，`"M" :: "'a div_monoid"` 用 div_monoid 的表；
+    `T` 里可以写 `_`；用户自己的 `type_synonym` 按展开后的类型的 owner concept。
+  - `C K`：等于 `"K" :: "_ C"`。
+- 这两种写法里，`T` 的头（展开用户自己的 `type_synonym` 之后）不是 concept 的类型时报错：`"K" :: "_"`、没写类型、`'a group set` 都在其内。
+  其余没定下的类型照 Isabelle 的常规变成类型变量。变量上写的 `(structure)` 带着非 concept 的类型时不是 mark，照 2.11。
+- mark 与语句的命题在同一次检查里检查，不先单独检查。
+- 标记一个商群不使它的 ambient structure 成为 implicit structure。
+- 带 mark 的假设作为假设，与没有 mark 的假设一样由 B 区处理；作 mark 是另一件事。
+
+### 4.2 语句头上
+
+- `fixes G :: T (structure)`：固定 `G` 并标记 `"G" :: "T"`；必须写类型（`T` 不是 concept 的类型时照 2.11）。
+- `structure "K" :: "T" and …`：只标记，不是假设。`context fixes G structure "G" :: "_ group" begin` 可以写。
+- `assumes "C K" (structure)`：标记加一条普通的假设；与 `assumes "C K ⟦structure⟧"` 同义，两种都留。
+- 这几处的命题后面能接 `(structure)`，与在那里写 `⟦structure⟧` 同义：语句头的命题（`assumes`、`shows "C K" (structure)`）、短格式的结论与 `if`、
+  证明命令的命题、`concept_instance … if`；命题不是 `C K` 时报错。
+  `名字: "t"`、`where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
+- 只检查语句的一个片段的工具（Simpl、Clean、Isabelle_DOF、Sepref）看不见片段之外的 mark，不出声。【未签】
+
+### 4.3 写在项里面的
+
+- `k⇘C K⇙`（2.3）：`K` 约束到 `C` 的类型；某张表里有个名字恰与 `C` 的谓词同名时，把 `C K` 按那个名字读也作一个候选，由类型定。
+- `C K ⟦structure⟧`：命题照旧是命题，同时标记 `C K`。`lemma "group M ⟦structure⟧ ⟹ f x"` 等于 `lemma structure "M" :: "_ group" shows "group M ⟹ f x"`，
+  证明的体里也有这个 mark。
+  - `⟦structure⟧` 比各个连接词结合得紧，管它前面那个应用（`group M ⟦structure⟧ ⟶ P`）。
+  - 范围是 structure term 里的变量还有意义的最大的范围：没有被绑定的变量时是整条语句，`lemma` 一族与证明里的语句还包括它的证明的体；
+    有被绑定的变量时是最靠里那个 binder 的体，不进证明的体。
+  - 直接套在一起的 binder 算一个 binder（`⋀G H.`、`∀x. ∃y.`、`fun` 与 `inductive` 给每条 clause 加的封闭）：范围是这一串最里面的那个体。
+    否则 `inductive R where "group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里谁胜出要看 Isabelle 封闭变量的次序，那个次序用户看不见。
+  - 范围在 stage −200 按读出的 structure term 定，每个还没定的候选都算：只要有一个候选的 structure term 提到被绑定的变量，就照它定。
+    例：要管整条语句就写 `comm_group (quotient⇘G⇙ N) ⟦structure⟧`。
+  - 在 concept 的 header 里，"整条语句"是它所在的那一条命题或那一个 `where` 的右边；
+    一个假设名下有几条命题时，只是写着它的那一条（第 6 节）。
+- 注解 `t ⟦structure: C K⟧`：只标记，不加前提；只管 `t`，处处如此，没有特例；不进任何证明的上下文。
+  优先级同 `t :: T`（`(A ⟹ B) ⟦structure: m⟧` 才挂在整条上）。在 `t` 里它与被 binder 限住的 mark 同一级。第一版只读不印。
+- 一个 mark 不能写在另一个 mark 的 structure term 里（报错）；注解可以，读 structure term 时当场读。
+
+### 4.4 命令的括号
+
+- 没有语句头的命令（`fun`、`definition`、`inductive`、`term` 等）用括号 `(structure "K" :: "T" and …)`：有 `where` 的写在第一个 `where` 之后；
+  没有的写在命令名之后，带 `(in C)` 时在它之前。只标记。
+  例：`fun f :: "…" where (structure "G" :: "'a group") "f G x = x * x"`；`term (structure "G" :: "'a group") "x * y"`。
+- 写错位置、写两处：由命令自己的 parser 拒绝，不另设文句；`lemma` 一族不接受括号。
+- 括号里的名字指括号所在处的变量，项里的 binder 不截走它。
+- 括号的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住时，它与被 binder 限住的 mark 同一级、范围是那条 clause、排在同一范围的 mark 之前；
+  否则与管整条语句的 mark 同一级、排在最前。
+- 命令开证明时，structure term 的变量在证明里都已固定的括号成为外层语句的 mark（排在别的外层的 mark 之前）；其余的不进证明；证明结束后什么都不留。
+- theory 层的 `notepad`：括号里的变量没有固定时报错（与 `context … begin` 同一句）。
+- 在全新的 theory 上下文里读项的三个命令不收括号（写了报错），各自能用的 mark 不同：
+  - `axiomatization`：写在项里的管整条语句的 mark 管每条前提与结论；
+  - HOL 的 `specification`：每个命题单独读，一个 mark 只管它自己的命题，够不到命令开的证明；
+  - `sublocale A ⊆ …`：只能用被 binder 限住的 mark 与注解。
+- 抄了读语句代码的 AFP 工具（AOT 等）里，引号里的 mark 只管那条语句，structure 子句抛 `Match`；
+  开着 `pattern_aliases` 时，被括号套住的等式里的 `=:` 留着，`fun` 拒绝这条等式，绕法是在右边写注解 `t ⟦structure: C K⟧` 或写下标。【未签】
+
+### 4.5 证明里
+
+- 证明里只有写出来的 mark 添 implicit structure：调整不带 mark 的语句的顺序不改变读法，后写的 mark 也从不改变证明块里已经读过的文本；
+  挪动一条带 mark 的 `assume` 可以改变读法。
+  同一个证明块里先写的 mark 在前，所以后写的同类型的 mark 对两者都提供的符号不起作用，要写下标。【未签】
+  标准的写法是 `assume "group G" (structure)`，与 `assume "group G ⟦structure⟧"` 同义；`fix M assume "group M ⟦structure⟧"` 可写。
+- `fix`、`obtain`、`define` 的变量上可以写 `x :: T (structure)`（必须带类型），在命令做完时生效：不管 `obtain` 自己的 `where` 子句，不管 `define` 自己的等式；
+  要管 `where` 子句写 `obtain G where "group G" (structure) and …`。
+- `have`、`show` 的 mark 管这条语句与它自己的证明；`obtain`、`define` 的 mark 管它后面的证明文本；
+  `assume … for K`、`obtain … for K` 里说到 `for` 的变量的 mark 不往后带；`consider` 的各个分支不往后带。
+- 证明里语句的 `for`、`consider` 的变量上写 concept 的类型的 `(structure)`：报错。
+- 不带 mark 的 `assume`、`obtain`、`case`、`note` 与证完的结果不添 implicit structure。
+
+### 4.6 第一版哪里能写
+
+- 长格式的 `lemma`、`theorem`、`corollary`、`proposition`：4.2 与 4.3 的都行。
+- 短格式的 `lemma "…" if "…" for x :: T (structure)`：`for` 上的 `(structure)`、结论与 `if` 后面的 `(structure)`、4.3 的都行。
+- `context … begin`：同长格式，mark 里的变量要先 `fixes`；`context assumes "group G ⟦structure⟧"` 而没有 `fixes G` 报错。
+- concept 的块与 instance context 里的语句：同上，mark 排在块的结构前面。
+- `notepad`：4.4 的括号。
+- Isar 证明：4.5。
+- `fun`、`definition`、`inductive`、`term` 等：4.4 的括号与 4.3 的。
+- `concept_instance`：
+  - 括号照 4.4；`for G :: T (structure)` 与 `fixes` 上的同义；`if g: "C K" (structure)` 与 `if g: "C K ⟦structure⟧"` 同义；
+    类型写法 `if G: "'a group" (structure)` 等于 `for G :: "'a group" (structure)` 加 `if G: "group G"`。
+  - 管整条语句的 mark 管整个声明、类型层逐个再读的 `where` 的值、`rewrites` 等式与命令开的证明；命令结束后没有。
+  - 写在 `where` 的值、`名字: "t"`、`rewrites` 等式里的注解只管那一段，不报错。
+    【待定：写在一个值里面的 `C K ⟦structure⟧` 管到哪里，待核：它管读它的那一批，值与条件一起读时就是整个声明，
+    单独读这个值时只管这个值；同一个值在两次读里管的范围不同】
+  - 声明里写的 mark 不进实例的 instance context：global 的 parameterized concept instance 的参数不因此成为那里的 implicit structure
+    （要用就写下标、在语句里写 mark、套一层 `context structure "G" :: "'a group" begin … end`，或写成 nested concept instance）。
+- `locale`、`experiment`、`class` 的元素，与 `interpretation`、`global_interpretation`、`sublocale`、`interpret` 的 locale 表达式：
+  管整条语句的 mark 报错，不支持（含 `locale L = fixes G :: "'a group" (structure)`）；被 binder 限住的 mark 与注解可用；非 concept 的类型上的 `(structure)` 照 2.11。
+- concept 的 header：第 6 节。
+- `obtains` 的变量、每条等式后面的 `for`、`interpretation … for` 上的 `(structure)`：concept 的类型上报错；非 concept 的类型上照 2.11；没写类型报错。
+- 不能写的地方一律报错，不会悄悄不起作用。
+
+### 4.7 一个位置上的 implicit structure 列表
+
+- 列表里的一条：structure term `K`、一个或几个 concept、出自哪里。写在同一个 structure term 上、concept 的类型有同一个 owner concept 的几个 mark 是一条，
+  位置取最靠前的；块的结构，项与 owner concept 都相同时也并进去。structure term 按不计类型的相等比；owner concept 不同的是不同的条。
+- 物理上的表只有各 concept 的 static notation table 与实例的表；一个位置的逻辑的表是对这张列表的两级查找，不拼出来。
+- 列表，靠前的在先：
+  1. 被 binder 限住、范围盖住这里的 mark（含注解）：范围（直接套在一起的 binder 算一个，4.3）靠里的在前，范围相同的按书写的先后；
+  2. 当前证明块里已写下的 mark，按书写的先后；
+  3. 正在读的语句里管整条语句的 mark，按书写的先后（语句头的与引号里的同一层；命令的括号在命令自己读的项里排最前）；
+  4. 外层语句与 `context … begin` 的 mark，靠里的在前；
+  5. 所在的块的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
+     nested concept instance 的 instance context 里先是实例的 structure term、再是 ambient structure
+     （`context group.sub` 里是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`），ambient structure 的 concept 取自实例声明的 `(in C)`，不看 fact。
+- 列表之后：块外是 Isabelle 的默认结构（2.11）；最后是类型自带的那一条（2.4 的例外除外）。
+- 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
+- "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；`definition … where "C" if "A"` 例外，先读结论。
+  `concept_instance` 照命令读的次序：括号在最前；然后参数上的 mark（`if K: "类型"` 引入的在前，然后 `for` 的变量）；
+  然后条件（`名字: "t"` 在前，然后各条 `if`）；最后 `= t` 与 `where` 的值；`rewrites` 不在这一批里。
+- 管整条语句的 mark 在源文本里的位置（文案里 `⌂` 指的地方）在 stage −200 记下，检查结束时与项里余下的 mark 按次序一一配对。
+  缩写或 `case` 的写法在 stage 0、1 把两个这样的 mark 所在的参数换了次序时，配对错开：两个 mark 的位置对调，
+  证明里这两个 mark 的先后也与读语句时相反，两者都提供的 key 在证明里读成另一个的。【未签】
+- 会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同。【未签】
+- 先写的 mark 帮着读后写的 mark 自己的 structure term，反过来不影响；语句的其余部分用全部 mark 读。同一段文本在 mark 里与在别处读法不同时不报告。
+- 文本有几棵 parse tree 时 Isabelle 逐棵检查，语句头上的 mark 与写在别的命题里的 mark 那时看不到；
+  某棵树用到只有它们提供的符号时每棵树都失败，语句读不出；绕法是消掉歧义或写下标。
+- 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
+  没写 mark 时 `*` 悄悄读成 Isabelle 的 `times`（TAT 给 notice，9.5）。写了结构的写法与不写结构的写法不保证读成同一个常量。
+- 先后只在两处起作用：key 重合（key 名相同、实例化之后 pattern 相同）时留靠前的；类型已定、几条各有 entry 匹配时取最靠前的那一条（5.6）。
+
+### 4.8 多个 clause 的命令；语句与它的证明
+
+- 不另立规则：`where` 之后的括号管每个 clause；写在某个 clause 里的 mark，structure term 说到这个 clause 的封闭所绑住的变量时只管那个 clause，
+  否则管整条命令（含写在它前面的 clause）。只要管一个 clause，用注解。
+- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R x" | "R ((x::'a) * y)"`：第二个 clause 里的 `*` 是 `G` 的。
+- 语句与它的证明读得一样（例外：4.7 说的缩写或 `case` 换了两个 mark 的参数次序时，证明里两者的先后相反）。
+
+## 5. 读入
+
+### 5.1 stage −200
+
+- D 区的读入是 stage −200（在 HOL 的 coercion 的 −100 之前）的一个 term check 里的一个动作（它能交回改过的上下文），每次检查跑一次。
+- 这个 check 里的次序：展开整批项里的 composite name；把 binder 上写的类型抄进 λ 的类型槽；
+  D 区读 mark、下标与记号（先按书写的先后读 mark：每个 mark 的 structure term 用排在它前面的 implicit structure 读，再按读出的 structure term 定它的范围；
+  然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major parent 的 view（第 7 节）。
+- 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 template 的槽位，照接。
+
+### 5.2 查一个 key `k`
+
+1. 取这个位置的 implicit structure 列表。
+2. 按先后，对每一条的 structure term `K` 与它的每个 concept `C`：取 C 的表里 key 名为 `k` 的 entry，`\<S>` 换成 `K'`，pattern 按 `K'` 的类型实例化；
+   再加 `K'` 对得上的实例的表的 entry。
+   - `K` 的类型只来自对这个 structure term 单独的那一次推断（5.5）。推断出它严格在 C 的类型之下时，`K'` 是 `K` 套上从它的类型到 C 的类型的 owner concept 的那串
+     major parent 的 view；推断不出 concept 的类型时，`K'` 是写的 `K`，缺的 view 由后面插入 view 的那一步补。
+   - 名字与符号一样：pattern 不同的 entry 都留着，由类型挑。
+   - 一条的几个 concept：owner concept 的挡住 refinement 的；refinement 之间不排先后；仍有两个项时用到处报歧义。
+   - 不同的条里 key 名相同、实例化之后 pattern 也相同的 entry 只留靠前的那一条的。
+   - 例：`fixes G :: "'a group"`、`structure "G" :: "_ monoid"`：`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`。
+3. 块外有 Isabelle 的默认结构 `D` 时，加 registry 里 key 为 `k`、结构的类型对得上的被 displace 的 indexed 常量作用到 `D`。
+4. 最后加类型自带的那一条。
+- 读入、explicit form、按类型读与打印共用的是其中一个函数："concept `C` 在结构 `K` 上 key `k` 的 entry"，连同实例的表的。
+  按类型读不走 implicit structure 列表，也不加默认结构与类型自带的那一条。
+
+### 5.3 每个出现处
+
+- (a) `k⇩∅`（只有符号到这里；名字的在 parse 时已读完）：候选只有 original constant。之后照 (d)：一个就当场代入，对不上是 Isabelle 自己的类型错误；
+  几个成为 placeholder。
+- (b) implicit form：照 5.2，候选是各 implicit structure 给的 entry，再加类型自带的那一条。
+  例：group 的块里 `x * y` 的候选依次是 `monoid.mult (group.monoid \<S>)` 与 `times`。
+- (c) explicit form `k⇘r⇙`：先读 `r` 里面的。
+  1. `r` 是 `C K`：`C` 在 `K` 上的 entry 加实例的表的；都没有 `k` 时报错，不转去按类型读。例：`x ⊙⇘comm_group G⇙ y` 读成 `comm_group.cmult G x y`。
+  2. `r` 与这里某几条 implicit structure 的 structure term 相同：候选是这几条给的，先后照旧，不含类型自带的那一条；加实例的表的。
+  3. 否则，或那几条都没有 `k`：按类型读（5.4），加实例的表的。所以一个 mark 所说的 concept 没有 `k` 时也按类型读。
+- (d) 没有候选：当场报错。只有一个候选（或几个候选带类型的项都相同），并且它把写的每一段（各操作数，写了结构时还有那个结构）恰好用一次：
+  当场代入、β 化简，位置的约束留着。否则（含丢掉、重复用或拆开某一段的单个候选）换成 placeholder。
+- λ 的 entry 先 η 收缩，只在每个操作数恰好用一次时当场 β 化简。名字与符号同一套。
+
+### 5.4 按类型读
+
+- `r` 的类型是 concept 的类型、owner concept 是 O：O 建好的表有 key 名 `k` 时（从 header 的假设拿到的也算），候选就是这些 entry 作用到 `r`；
+  否则是这个类型上每个 refinement（含 major parent 带具体类型的 refinement，如 `natm = "nat monoid" + …`）的 entry，不排先后，带类型的项相同的给出同一个读法。
+- 名字按类型读到时，照它的类型挑，与符号完全一样。
+- theory 合并之后，这个类型上的 refinement 自己的 `k` 改绑了它拿到的 O 的那条时也是候选：两个都对得上出现处的类型时报歧义，只有一个对得上时读成它。
+- 只有 `r` 自己的类型上的 concept 是候选；上面的类型上的要写出来（`order_of⇘fin_monoid G⇙`）。
+  符号按 key 名：O 有某个 pattern 的 `k` 时，refinement 在另一个 pattern 上新增的 `k` 按类型读不到（用 mark 或 `k⇘C r⇙`）。
+- `r` 的类型不是 concept 的类型：候选是被 displace 的 indexed 常量里 key 为 `k`、结构的类型对得上的作用到 `r`；没有时报 "no concept with the type" 那一句。
+- `r` 的类型在 stage −200 还不知道（没有声明类型的变量都在此列，不论别的位置要它是什么）：候选是每个在 `k` 上有意思的 owner concept 的 entry，
+  连同 `k` 的被 displace 的 indexed 常量，写成结构的抽象，不排先后；全部候选都是 concept 的类型时，结构那一位带 sort `concept`；
+  类型推断定下 type constructor 后别的 owner concept 退出；仍定不下报 "the type of "G" is not determined" 那一句。丢掉结构的 entry 不另报。
+- 例：`x ⊑⇘M⇙ y`，`M :: 'a monoid`，`'a monoid` 上的 refinement div_monoid 与 suffix_monoid 各经一个全由 `where` 给出的、类型是 concept 的 field 带来 `⊑`
+  （不由命令写下的冲突，3.7）：报歧义，候选行写 `⊑⇘div_monoid M⇙` 与 `⊑⇘suffix_monoid M⇙`。
+- 后果：想要 refinement 的 entry 的人要写 mark 或 `k⇘C r⇙`；owner concept 后来声明 `k` 时，读法悄悄移到它；
+  把 `r` 的类型写成 `'a comm_group` 不改变按类型的读法，点名 comm_group 的 mark 才改变。
+
+### 5.5 structure term
+
+- stage −200 时 D 区知道一个结构属于哪个 concept，只靠对这个 structure term 单独的一次 Isabelle 的普通类型推断（不带 coercion）：
+  声明的变量用声明的类型，binder 的槽用写的类型，常量取它的类型的一份新的实例，项里写出的类型照常约束；
+  新的只是没有声明的变量、类型槽空着的 bound 变量与 λ 的部分。结果只用来挑 owner concept 的 static notation table、记候选的 pattern，不写进语句。
+  没有声明类型的变量在 D 区读 mark、下标与记号时没有 concept，不论这一批别处要它是什么；
+  之后插入 view 的那一步照 7.2 给它 concept、插 view，D 区的读入不用那一步算出的任何东西。
+- 只有不写在出现处的结构（mark 的结构、块的 `\<S>`、实例的 entry 里的部分）照用户的文本写进候选；写了下标的结构是 placeholder 的参数。
+  语句的类型推断给一切定类型（含 coercion）。读 mark、下标与记号时，D 区只给自己放进去的 structure term 插 view；
+  插 view 那一步走 placeholder 的候选，从不在候选之间挑。
+- mark 的 structure term 先读、再成为 implicit structure，只用排在它前面的；后写的 mark 不改先写的 mark 的 structure term；
+  只有后写的 mark 提供的 key 写在先写的 mark 里时报错。
+- 下标的结构在 stage −200 之后仍含 placeholder 时，外面的出现处成为一个 placeholder，`r` 是第一个参数；
+  它在里面的 placeholder 每次定下后重算候选；一直定不下时只报里面的那个。
+- mark 的 structure term 里由那次单独的推断给出新类型变量的部分，在出现处的类型已全定时仍定不下：报歧义，候选行写各候选的 `if K :: T`；
+  不叫用户给那部分标类型，从不取第一个候选。
+
+### 5.6 类型已定时挑哪个
+
+- 取最靠前、有 entry 匹配出现处的类型 τ 的那一条 implicit structure。
+- 同一条的一个 concept 里，符号的匹配的 pattern 中最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
+  名字的两条不按具体程度排（3.3 第 2 条）。
+- 一条里不同 concept 的 entry 不比较，读法不同是歧义；一个 concept 没有一条 entry 对得上 τ 时，它没有读法，不算进歧义。
+- 类型自带的那一条排最后（2.4 的例外除外）：只在没有 implicit structure 的 entry 匹配 τ 时才用；
+  它有几个 original constant 时，同样取匹配 τ 的里面最具体的，没有最具体的报 12.2 那一段。写了 `k⇩∅` 时候选只有这些，规则相同。
+- build position 在读入时从不给候选排先后：一个 concept 自己声明的 entry 的 build position 只定打印的次序；
+  第 3–5 类哪条进表各按自己的次序定（3.3 第 3 条：类型是 concept 的 field 从左到右，说别的结构的假设按书写的先后，
+  块里的 `import_concept` 按它的 build position）。
+
+### 5.7 placeholder 与 deferred node
+
+- placeholder 是一个专用名字的 schematic 变量作用到写下的参数上，写了结构时结构是第一个参数；它的类型是全部候选的类型的 anti-unifier。位置的约束包在外面。
+- placeholder table 按变量记：候选连同 pattern 与先后、出自哪条 implicit structure、位置、用户写的形式（三种写法里哪一种，写了结构的连同 structure term）。
+- 每个 placeholder 是 feature coercion 加进 Pure 的 deferred node 接口的一个 node：不开 coercion 时由 stage 0 的类型推断定，开着时由 Isabelle 的 coercion（feature coercion 修好、带这个接口的那一个）在 −100 定；
+  D 区为两种情形写同一个 node kind。有 placeholder 的一批只推断一次。【待定：带 placeholder 的一批经 node 接口读入的时间的门槛，等量到的数再由作者定】
+- node kind 答"等""细化（anti-unifier）""定下"；答案里的类型只由 schematic 的类型变量与写出来的类型参数造出，从不用从 node 上读到的类型；
+  报错按 5.8 的规则各报一段；定下之后交回 entity markup。
+- 定下的原则：一个 placeholder 只在"这一批里还没定的类型不论取什么值，只要每个 placeholder 都读得出，它读出来都是同一个读法（带类型的项）"时定下。
+- 单独看一个 placeholder：一个候选 g，若剩下的每个别的候选要么项是 g 的项的类型实例、要么在任何取值下都胜不了，就定下 g；不另问 g 对不对得上 τ。
+  排除了的候选不再回来。后来类型相抵时报 Isabelle 的合一错误（点名所选的项），不是"没有候选对得上"那一段。
+- anti-unifier 的新类型变量：全部组成部分都是 concept 的类型时带 sort `concept`，否则不带 class；最后还自由、又不带 class 的变量在 object logic 的 base sort 上判。
+- 一个一个看到不动点、还有 placeholder 定不下时，在推断出的类型状态上一起看：试的只是共用类型变量的 placeholder；
+  一次"试"：在定住的状态上把一个 placeholder 当作定成它的一个候选、别的 placeholder 保持未定，跑一次推断，失败就把这个候选去掉；
+  从不同时把两个 placeholder 定成候选。所以一个候选只在它不属于任何通过类型检查的组合（每个 placeholder 各取一个候选）时才去掉，也可以有该去掉而留下的。
+  placeholder 卡住时这一步的时间：量过，例子上多 75–100 微秒；一个候选都排除不了时，试的次数随 placeholder 的个数平方涨，没有上限。【未签】
+- 候选的项最外层的 λ 上写的类型与 placeholder 的类型合一；λ 的 entry 可以丢掉或重复参数。
+- 开着 coercion 时，每个被接受的一批必须等于"把每个 placeholder 换成所选的项之后"引擎对文本的读法；所选的候选过不了引擎最后的核对时报引擎自己的错，
+  D 区不悄悄重选。
+- coercion 独立于 concept：D 区只对通用的接口提要求（9.2），属于接口的修正在 coercion 一侧通用地做；D 区不做变通，不为此给用户加限制。
+
+### 5.8 最后的检查
+
+- 仍未定的 placeholder 一律报错，每个一段，按位置排，文句由剩下的候选定（12.2）：没有候选对得上（含写了结构、结构的类型未定的变体与 `k⇩∅` 的变体）；
+  no concept with the type；各种歧义（按类型读出两个意思、同一条 implicit structure 的几个 concept、同一张表里几条符号都对得上、两支 theory 各绑一次、实例的表）；
+  类型未定；mark 的结构里那部分类型未定。嵌套的 placeholder 只报里面的。
+- 后果：借用 stock 的符号（`+`、`*`）的 concept 的块里，元素的类型没被别处定下的语句要标类型；
+  要选 original constant 也可写 `x +⇩∅ y`，要选块的结构的写 `x +⇘\<S>⇙ y`。用自己的符号（`⊗`）的不受影响。
+- 引擎的报错里，D 区把 placeholder 印成用户写的样子（带结构；`k⇩∅` 印回 `k⇩∅`）。
+- 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙`，每处都是一个 node，即使语句别处说了 `G` 是什么；
+  那里操作数的类型与 placeholder 的类型（全部候选的类型的 anti-unifier）相抵时，推断在那里失败，报 Isabelle 的合一错误，placeholder 照用户写的样子印；
+  与它相合、却没有候选对得上时，报"没有候选对得上"那一段或它的变体（12.2），不是 Isabelle 的合一错误。
+  【待定：它的时间的门槛等量到的数再由作者定】
+- 文本本身已把 `G` 的类型定下、没有候选的结构的类型与它相合、而有候选的结构的类型带着它的 type constructor 时，仍报那个变体、请用户标 `G` 的类型（不记一个类型是从哪里定下的）。
+- 【待定】带下标按类型读、`r` 的类型一直定不下、又没有哪个 owner concept 在 `k` 上有意思时的文句：没有拟。
+
+### 5.9 只问类型对不对得上的读法
+
+- 给 `concept_instance` 试线索用（C 区文件）：只答类型对不对得上。类型未定与类型已定的歧义算对得上；
+  stage −200 的报错、没有候选、Isabelle 的类型错误、一起看（5.7）时没有哪种组合通过类型检查算对不上。它在不可见的上下文里跑，用 D 区自己的开关。
+- 之后的检查的 stage 不跑；别的 node kind 的 node 先定不下时算对不上。【未签】
+
+### 5.10 头是 trigger shape 的命题
+
+- `Trueprop e` 里 `e` 的头是 trigger shape 时：每个候选，若作用后的 β 范式是一个 `concept_instance` 定义出的常量或 view 的常量的完整应用，
+  就包成 `λas. C (t as)`；之后由类型挑。`C` 是定义那个常量的 `concept_instance` 写的 concept；view 的常量取这个 view 通到的 concept
+  （`Trueprop (group.monoid G)` 读成 `monoid (group.monoid G)`）。
+- 这样的命题不添 implicit structure（要添就写 `⟦structure⟧`）；在 header 里例外：整条假设 `q: "quotient N"` 照此读成 `C K` 时，
+  与写出来的 `C K` 一样给 notation（第 6 节）。
+- 【待定：写在这样读成 `C e` 的 structure term 后面的 mark 取哪个 `C`，待核；设想的答案是取上面那一步由类型挑出的 `C`】
+
+## 6. 读 concept 的 header
+
+- 读 X 的 header 像在 X 的块里：一条 implicit structure `(\<S>, X)`，用 X 将要有的表（由此刻已知的部分算出）。
+- header 里每条整条是"concept 谓词作用到一个 structure term"的命题都给 notation，有没有 mark 都一样，不搜索、不拆：
+  "整条"指去掉 `Trueprop`、类型约束与 mark 的常量之后就是这个形状；`∧`、`∀`、`⋀`、`⟹`、`⟶` 底下的不算。
+  说 `\<S>`（可套 major chain 的 view）的是第 2 类；说别的结构的是第 4 类；只是一个 structure term、照 5.10 读成 `C K` 的整条假设同样算。
+  major parent 与类型是 concept 的 field 总给 notation。
+- 第 2 类的假设先在 `\<S>` 已固定成 X 的类型的上下文里单独检查，view 由插入 view 的那一步补上。
+- 基础的表：除第 4 类之外的一切（major parent、第 2 类、X 自己的 field 与类型是 concept 的 field）。
+  每条假设看得到整张表（含写在它后面的假设带来的），只有第 4 类的假设自己的 structure term 例外：它们按书写的先后，用基础的表加写在它前面的第 4 类假设读；
+  这条假设自己与写在它后面的第 4 类假设带来的符号在它的 structure term 里用不上（写在后面的第 2 类假设在基础的表里，用得上）：
+  类型自带的那一条对得上时悄悄读成它，否则报错。【未签】
+- 第 4 类的 structure term 的类型只能含 X 的类型参数。
+- X 的 header 里，此刻 X 的表读不了的名字是固定的变量：`\<S>`；X 自己的 field；
+  类型是 concept 的 field 的名字（都是固定的变量；读第 i 个这种 field 的 `where` 时，表里有第 1 到 i−1 个带来的符号，
+  写第 i 个或其后的名字报 A 区"循环引用""尚未定义"那两句）；不是名字类 key 的名字。
+  X 自己的 field 与类型是 concept 的 field 带来的符号经 X 的表读（`X.mult \<S>`），裸写的名字是固定的变量，A 区导出之后两者是同一个项。
+  继承的名字经 X 的表读（带着 view），从不被 `⋀` 封闭。
+- concept 的短名同时是某个名字类 key 时，以它为头的 header 假设被拒绝，要写长名。
+- `where` 的右边用 major parent、第 2 类、自己的 field 与写在前面的类型是 concept 的 field；只由后面的这种 field 或第 4 类带来的 key 在那里用不上。【未签】
+- header 假设的每条命题、每个 `where` 的右边各是一条语句：写在它里面的 mark 只管它自己，在它里面排在 concept 自己的表前面；
+  structure term 提到被绑定的变量的照旧只管那个 binder 的体。别的命题（同一个假设名下的也在内）、concept 的块与表都不受它影响。
+  整条就是 `C K` 的命题仍给 header 的 notation。
+  例：`N` 是 field 时，`assumes h: "⋀x y. group (quotient N) ⟦structure⟧ ⟹ … x * y …"` 里裸写的 `x * y` 读成 `quotient N` 的乘法。
+  - 一个假设名下的几条命题（`ax: "A" "B"`）各是一条语句：各是定义里的一个合取、一条定理，没有声明的变量各自封闭；
+    假设的名字只管 fact 的名字与 attribute，不管读法。
+  - 例：`H` 是类型是 concept 的 field（`H: "'a group"`）时，`assumes ax: "group H ⟦structure⟧ ⟹ x * y ∈ carrier" "inv x ∈ carrier"`
+    的第二条命题里，裸写的 `inv` 与 `carrier` 照 concept 自己的表读，与没有这个 mark 时相同；
+    要 `H` 的，就在这条命题里写注解 `(inv x ∈ carrier) ⟦structure: group H⟧`、再写一次 mark，或写下标。【未签】
+  - A 区一个 `assumes` 子句一起做一次类型检查、每个 `where` 的右边各查各的，不采用整条语句交回的 mark。
+    检查一个子句时 A 区在上下文里设一个标记（D 区的接口定义它）；D 区据此把子句里的每条命题当作单独检查时的语句来读，
+    子句里共用的只有类型推断与 placeholder（连同对它们的决定）。对没有声明的变量，这样推出的类型与逐条查相同。
+  - 同一个子句里共用的 `for` 变量只有一个类型，由这个子句的各条命题一起推出；所以一条命题的读法（包括它的 mark 带来的读法）
+    可以经这个类型改变同一子句里别的命题的读法，mark 本身不进别的命题的 implicit structure 列表（与 `lemma … for x`、4.8 的 `inductive` 相同）。
+  - header 的 `for` 变量上的 `(structure)` 报 12.4 的拒绝；拒绝由 D 区的一个函数给，带着用户写的关键字，各处 `for` 共用，A 区在固定之前对 parse 出的列表调它。
+  - 后果：几个子句都有错时，后面子句的错要等前面的改掉才报；同一个子句里还没定的 placeholder 一起报。【未签】
+- 注解 `t ⟦structure: C K⟧` 在 header 的假设与 `where` 的右边里照常可用。field 的 mixfix 的位置上的 `(structure)` 报错。
+- 后果：`assumes h: "group K ⟹ x * y = y * x"` 的前提不给 notation；`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带，写成两条假设。
+- 继承的、与 Isabelle 的常量同名的名字（`inv`、`sup`、`norm`）在只靠它们定类型的 header 假设里要标一次类型；
+  原先类型错的文本可能读成 Isabelle 的常量。【未签】
+- 与 A 区的调用次序：(i) D 区登记 X 自己的 template 与名字类 key；(ii) 类型层声明 X；
+  (iii) A 区 parse 并封闭，D 区认出给 notation 的假设、检查第 2、4 类、建表，A 区按子句检查假设（每个子句一次）；(iv) 导出；(v) 存各部分并印符号列表。
+
+## 7. major chain 的 view：自动插入与 composite name
+
+### 7.1 major parent 的表怎样并进来
+
+- major parent 的表经它的 view 并进来，符号与名字都并：群的块里 `Units`、`Units⇘G⇙`（`G` 是群）读成 `monoid.Units (group.monoid G)`，也印回 `Units⇘G⇙`。
+- header 里 structure term 是 `\<S>` 外套一串 major chain 的 view 的假设，与说 `\<S>` 的假设同样处理。major parent 不写 qualifier。
+- 把一个结构按祖先的 concept 读（`structure "G" :: "_ monoid"`、`Units⇘monoid G⇙`，`G` 是群）：对 `G` 单独的那一次推断知道它的类型的 owner concept 时，
+  把那串 view 复合到 `G` 上，复合到被点名的 concept 的类型的 owner concept 为止（`structure "G" :: "_ comm_monoid"` 也是 `group.monoid G`）；
+  不知道时 `G` 照写的放进去，缺的 view 由 7.2 的那一步补。
+  类型层提供"一个类型的 owner concept"与"两个 concept 之间的那串 view"两个函数。
+
+### 7.2 直接写长名时自动插入 view
+
+- 问题：`monoid.Units G`（`G` 是群）是类型错误。
+- D 区在 stage −200 的插入 view 的那一步总是开着，排在 Isabelle 的 coercion 之前，与它并存；major parent 的 view 同时登记成 Isabelle 的 coercion，
+  `Concept.thy` 不打开 `coercion_enabled`。开着 coercion 的 theory 里，−100 的 coercion 补上那一步管不到的位置：
+  参数里有一个只经 concept 才知道、没有声明类型的结构时，如 `group H ⟹ monoid.Units (if b then G else H)`。
+- major parent 的 view 在第一版就登记成 Isabelle 的 coercion。feature coercion 修好 Isabelle 的 coercion 之前，
+  开着 coercion 的 theory（Complex_Main 打开了 `coercion_enabled`、登记了函数的 coercion map，所以 import 它的 theory 都是）里有三类文本读错：
+  没写类型的 bound 变量（`∀H∈S. units H = {} ⟶ H = K` 读成 `∀x∈S. units (g2m x) = {} ⟶ g2m x = g2m K`，比写的弱，因为 view 丢掉 field）、
+  只出现在多态或要推断的位置的变量，这两类不出声；一条语句拖垮另一条：报错，但报错指向别处。
+  给用户的建议：binder 的变量是结构时写出它的类型。【待定：用户文档里这一句的文字】
+- 它是类型推断之前的一次改写：在一个要 concept C 的参数位置上，给的项属于 C 在 major chain 上的后代时，套上那一串 view。不用 placeholder，不改 Pure。
+- 一个位置要哪个 concept，看头自己的类型：常量（含 abbreviation）、上下文里声明了类型的变量、类型槽里有类型的 bound 变量与 λ、
+  D 区的 placeholder（按它记下的类型）；写出的 `(t :: T)` 也是一个要 `T` 的位置（所以 `[of G]`、`[where S = G]`、`rule_tac` 都管到）；
+  参数的类型是类型变量的位置（`=`、`if`、pair、`concept`）不插；list 与 set 里面不插。
+- 给的项属于哪个 concept，只看它自己：声明的、写出的、类型槽里的类型。
+  复合的式子、头的类型说明不了结果的（`monoid.Units (id G)`、`fst p`、`Gs ! i`、`if`、`let`、`case`、`SOME`）：
+  只当"不论文本没定下的类型取什么值，它都属于某个后代"时才套；做法是取这个参数的拷贝，把外面管得着的推断参数换成独立的固定的类型变量，
+  做一次不带 coercion 的普通推断，成功且结果是 concept 的类型就是那个 concept，失败就不插。
+- binder 上写的类型（展开缩写后含 concept 的类型）先抄进 λ 的空的类型槽（逐个 curried 的 binder）；之后 bound 变量的 concept 从类型槽取。
+- 没有声明类型的变量：取它被给到的各位置里最靠后代的 concept，当这些位置在一条 major chain 上时；否则 Isabelle 报它自己的类型错误。
+  D 区的读入造出的位置与 placeholder table 里的候选也算进去。只用 major chain，从不插类型是 concept 的 field 的 view；有两条路时取 major parent 的。没有新文句。
+- 性质：普通类型推断读得出的文本一个都不改（例外：有几棵 parse tree 时可能从读得出变成 "Ambiguous input"【未签】）；重复做结果不变；不依赖书写的先后；
+  它单独读得出的文本，之后任何"不改动类型正确的项"的 coercion 引擎都不改它的读法。
+  例外：开着 coercion 时，把 binder 上写的类型抄进类型槽可以改变一个读法：
+  `∀H :: 'a grp. H = M`、`∀H :: 'a grp. Qs {H}` 从（coercion 下）读得出变成类型错误，与 `fixes H :: "'a grp"` 时相同。
+- 一个 view 丢掉一个类型参数时读出更一般的类型，`definition` 里多一条 "additional type variable" 的 warning。
+- 性能的要求：每个常量一次算好各参数位置要哪个 concept、结果属于哪个，存在 theory 的数据里；一次遍历处理全部变量；读入与打印都有提前返回。
+  这一步的时间见第 14 节"view 的插入"。
+
+### 7.3 composite name
+
+- 每个拥有类型的 concept X，从 X 起、长度至少二的每串 major chain 的 view 有一个 composite name `X.P`（最外层的 view 是 `Y.P`）：
+  `group.semigroup G` 就是 `monoid.semigroup (group.monoid G)`。X 有 `max(0, d(X)−1)` 个（d(X) 是从 X 的类型沿 major chain 到顶经过的 view 的个数），只沿 major chain；refinement 没有；写了 `(no_type_reuse)` 的算拥有类型。
+- 它只是记号：读入时展开；逻辑、定理、simp、selector simproc、Sledgehammer 都看不到它。
+  不用普通的 abbreviation（它在打印时的折回早于 D 区的打印，会让 view 藏不掉、`x * y` 印不回）。
+  类型层把它登记成只在内部的 print mode 下的 abbreviation（右边是那串 view），没有 `_def`（登记法与它的缘由在类型层文件 3.3）。
+- 它登记在 `X.` 之下，不是名字类 key。与 field 同名报"field 不能叫它 major chain 上的 concept 的名字"的那一句；块里的 definition、abbreviation、nested concept instance 与 view 的基名同名报
+  `The constant name … is already bound to the constant …`（A 区文件）。
+- stage −200 的第一个动作是展开整批项里的 composite name（D 区按写法比较 structure term）。
+- 打印：D 区打印的最后一步把直接套着的一串印成 composite name，走整个输出、下标里也做，取登记过的最长的一串；藏掉的 view 断开一串；
+  `show_abbrevs` 关着或在 abbreviation mode 时不做；候选行也做。没有 D 区的 theory 照 Isabelle 读它；用户的 abbreviation 里提到它时照常折回。
+
+## 8. 打印
+
+### 8.1 保证
+
+- 一切多态的变量与常量的类型都正确标注时，印出来的 notation 读回去就是它所来自的那个运算，绝不读成另一个候选。
+- 打印时藏掉的 view、下标里省掉的 view，读入时补回来。文本有几棵 parse tree 时可能出 Isabelle 的 "Ambiguous input"，不会读成另一个项。
+  读入再打印不必还原文本。检查过的项里从不印 mark。
+- 打印对"什么算数"没有自己的规则，每个判断都调读入的函数；保证由构造给出，不另把印出的文本读一遍。
+
+### 8.2 打印处的 implicit structure
+
+- 与读入同一张列表，照打印的上下文带着的：当前证明块的 mark、命令的括号（经读 mark 的那一遍读；读不出的不算）、外层的 mark、块的结构、默认结构、类型自带的那一条。
+  被印的项自己的前提从不添 implicit structure。
+- 一次检查里管整条语句的 mark 只带到这次检查的末尾；检查只交回项，这些 mark 不漏到检查之外。
+
+### 8.3 printing table
+
+- 行由建好的表、实例的表、original constant 与被 displace 的 indexed 常量算出，缓存、去重；不是 theory 的数据，不参与合并，不由命令写。
+  一行有：头上的常量、项的 pattern、key、结构的 pattern（可以没有）、给出它的 concept 的集合。名字的类型自带的那一条不给行。
+  行的项的 pattern 是 entry 的项把 `\<S>` 换成新变量、作用到各槽的新变量之后的 β 范式；结构的 pattern 是其中 `\<S>` 那一位。
+- λ 的 entry 照作用之后的 β 范式匹配；只有头是常量、每个槽都用到时才有行。
+- 按前缀匹配：多出的参数留着作用（名字只匹配结构的参数，`monoid.mult G x` 印成 `mult x`）；
+  参数不足的中缀的运算印成 section（`(*)`、`(*) x`、`(*⇘K⇙)`）；
+  参数不足、又不是中缀也不是 binder 的 template，缺的参数用新的约束变量补成 λ 的语法印出，从不在项里造 λ；binder 的 template 不这样补。
+  名字的项的 pattern 不带参数的位置。打印的翻译是读入的钩子的逆。
+- 下标里可以省掉 K 正上方的 view，只在印出的文本定得下 K 的 concept 时：隐藏那一步推得出，或写成 `k⇘C K⇙` 且 C 在 K 的类型上
+  （给出这一行的各个 concept 从最一般的试起，再按全名的次序，取第一个使 `k⇘C K⇙` 读得回来的）。
+- 实例的表的 entry 给出结构的 pattern 是实例的 structure term 的行；只在那个 pattern 完全实例化时才试写出结构的两种写法；
+  不带 ambient structure 的参数的 entry 印成不带下标的或 stock 的。
+
+### 8.4 印一个运算的四步
+
+1. 匹配 printing table 的行。
+2. 不带下标的写法：在此处按运算的实际类型读 `k`、恰好选中这个运算时才印；这是唯一的规则，与 `show_types` 无关。
+   名字还要求这个标识符不是固定的变量、关键字或可见的 bound 变量的名字。
+   几个 key 都可以时：implicit structure 最靠前的，然后符号先于名字，然后表里的先后。
+3. `k⇘K⇙`、`k⇘C K⇙` 与 `k⇩∅`：先问文法里有没有粘成一个定界符的 `k⇘`、`k⇩` 或 `k⇩∅`，有就不印那种写法
+   （只在打印时现查，不缓存，登记 notation 时不查）。
+   名字的 explicit form 另要两个条件：这个标识符不是当前文法的关键字；名字带下标的那条产生式在当前的文法里
+   （`unbundle no concept_name_subscript_syntax` 之后不印这种写法）。
+   写法：`k⇘K⇙`，否则 `k⇘C K⇙`；key 是符号的每一行另试 `k⇩∅`（它不写结构，不看这一行的结构的 pattern）。每种只在读回去恰好是这个运算时才印；
+   省掉 major parent 的 view 的写法要满足 8.3 的条件，`show_concepts` 下不省。explicit form 从不要求 concept fact。
+   先后：(一) K 是此处的 implicit structure（与某个生效的 mark 写出来的 structure term、或块的结构相同）的在前，列表靠前的先；(二) structure term 小的先，`k⇘K⇙` 先于 `k⇘C K⇙`，`k⇩∅` 排在 (一) 之后、(二) 的其余之前；
+   (三) 同一个结构、不同的 key，照第 2 步的 key 的先后；(四) structure term 的头上的常量的全名的字母序。global concept instance 没有特别的规则。
+   例：没有 mark 时 ring 的加法印成 `a +⇘R⇙ b`；`plus m n` 在那里读不回时印成 `m +⇩∅ n`。
+4. 否则印 stock 的写法。concept 的机制在此处接管这个常量的短名时（读入把这个名字当 trigger shape，并且某个 implicit structure 的候选排在 Isabelle 的读法之前），
+   印限定的名字（`Hilbert_Choice.inv f`），不印 `inv⇩∅ f`；这在打印时经 Pure 的一个只否决的通用的钩子从读入的候选算出。
+   这只按名字判断、不看类型。【未签】
+
+### 8.5 打印的位置与次序
+
+- D 区的打印排在 abbreviation 的折回与 case 之后、pattern 的语法之前。
+  次序：定哪些运算折回；为藏 view 做准备；定写法；完成隐藏；最后（不在 abbreviation mode、`show_abbrevs` 开着时）印 composite name。
+  【待定：D 区折回 notation 这一步的时间的门槛，等量到的数再由作者定】
+- 藏 view：只藏读回去会被重新插入的 view，不计类型地判断，不看 `coercion_enabled`；看得见的 view 不帮着藏别的；Isabelle 的 coercion 插进来的 view 照原样印。
+  折回的 notation 的操作数上的 view 不藏（`hom_to (ordered_group.group O)`）。【未签】
+- 一条规则的结论里有一个 view 下面的变量、而目标在那里是实例的 source 时，规则用不上，打印藏着 view，看不出为什么；
+  办法是打开 `show_concepts`（8.6），或靠 TAT 的 notice（9.5）。
+- 不另设按上下文的缓存；需要时只在一次读入或打印的调用里记。
+
+### 8.6 `show_concepts`
+
+- session `Concept` 的配置选项，默认关。开着时：带结构的行不印不带下标的写法；下标里不省 view；隐藏 view 关着；
+  两个及以上直接套着的 view 印成 composite name，下标里也算；original constant 不受影响。
+  所以那时印出的不带下标的符号或名字一定不是某个结构的运算。
+
+### 8.7 符号列表
+
+- 交互模式下，在每个 mark 生效的命令处印（`concept`、`context … begin`、带管整条语句的 mark 的语句、写 mark 的证明命令、带括号的命令）；批构建从不印。
+- `print_concept_notations [名字]` 按需印（名字是 `context` 接受的 concept 或实例的名字，印 `context <名字> begin` 会印的；名字不认识时报 `context` 会报的错）；
+  默认只列符号，`print_concept_notations!` 也列名字。
+- 版式：没有标题；按 key 分组，不按 concept 分组；一个 key 一条时一行：key、四个空格、`类型  ↝  项`（`↝` 两边各两个空格）；
+  几条时 key 独占一行，每条缩进两格；一个 key 下的 `↝` 对齐（看到的列数，`⇘`、`⇙` 各算一列；类型长到折行的那一行不参与），不同 key 之间不对齐。
+- key：符号写生效的 template 的标注（`infixl ‹*› 70`、`‹𝟭›`、`binder ‹⨆› 10`；由 2.7 的那个函数从产生式写出），名字写裸名字；
+  先符号（按定界符的序列比）、再名字（字母序）。
+- 一个 key 的几条就是读入在此处查它得到的候选的列表，先后相同，类型自带的那一条排最后（保留它的 schematic 类型变量）；一个 implicit structure 里有两个意思的两条都列。
+  类型按结构的类型实例化。项用 stock 的写法（关掉 D 区的折回、排除这个 key），隐藏 view 照常。
+- 一张表之内：自己的 entry 按 build position 从大到小，然后拿到的 entry 照第 1 到 5 类。
+- 唯一的一条是类型自带的常量的 key 不列（group 的块里不列 `+`）。
+- 没有可列的时 `print_concept_notations` 只印一行（12.7）；自动的打印什么都不印。
+- 例，group 的块里：
+
+  ```
+  infixl ‹*› 70
+    'a ⇒ 'a ⇒ 'a     ↝  monoid.mult \<S>
+    ?'a ⇒ ?'a ⇒ ?'a  ↝  times
+  ‹𝟭›    'a  ↝  monoid.one \<S>
+  ```
+
+- 【待定】在 mark 生效处打印要 Pure 通知 D 区；自己的文本里有管整条语句的 mark、却没有括号的命令还没有落点。
+
+## 9. 接口
+
+### 9.1 Pure 的改动（都是通用的）
+
+- 读入：把名字变成项的那一步里一个在 stock 之前问的钩子；让选定的 syntax constant 的头带定界符的位置；把位置的表交给 term check；
+  能交回改过的上下文的 term check。
+- 文法：按条件整个去掉产生式并交回被去掉的；从产生式印出 mixfix 的标注的那一段拆成单独的函数（印法不变）。
+- 新 mixfix 声明的钩子；"写出的类型是不是 concept 的类型"的钩子；locale 表达式的 `for` 子句的变量重读一次（import 进来的参数只做认证）。
+- 别名的只观察的钩子；块里的 `notation` 的钩子；常量与类型的打印各一个只否决的钩子。
+- mark 是 Pure 的常量，只在一次检查里存在，Pure 在检查的出口去掉；存 mark 的槽在证明上下文里（当前证明块、外层语句、类型短名用的"正在读的语句"）；
+  语句的元素里多一种 structure 元素；命题后面的 `(structure)` 记在输入的标注上；locale 一族有一个拒绝的标志；
+  括号经命令的 transition 里的一格与读命令时的一次预扫描传递，够不着的命令由 Pure 报错。
+  Pure 的 mark 常量只包着用户写的项：命题 `C K`，或 structure term 连同写出的类型（`K :: T`）；
+  哪个常量是 concept 谓词、写出的类型是哪个 concept 的，由 D 区在 stage −200 判（"是不是 concept 的类型"由上面那个钩子答）。
+  所以 Pure 只认识"当作结构的项"，不认识 concept。
+- 类型一侧：parse 时问一个名字是不是 key 的钩子、块里声明类型时问的钩子、类型名的 stand-in 的编码与解码、换掉 stand-in 的函数（第 10 节）。
+- 局部上下文的 warning：一次施加是哪一种的那个值（第 11 节），改三个文件。
+- Pure 的用户可见的文字不提 concept；D 区的例外只有没加载 `Concept` 时读到 mark 的三句（12.4），全部的例外在公共文件 5.1。
+- concept 另修补 HOL 的 `rewrite` 方法的一处：`rewrite` 把 binder 的名字当变量名用，而 trigger payload 的 `Abs` 的 binder 名是 key 名；
+  补丁使 `rewrite` 不受这个名字影响。补丁在 concept 第一次公开发布之后提给上游，何时提由作者下令（公共文件 5.2）。
+
+### 9.2 对 coercion 的要求（通用的接口）
+
+- deferred node 的接口要做到：
+  - 定下的候选可以丢掉或重复它的参数（与 abbreviation 相同）。
+  - node kind 定下一个 node 时，接口把这个出现处的 markup 交回。
+  - stage 0 带 node 时，类型错误照 Isabelle 平常的样子报（带 Operator 与 Operand）。
+  - node kind 的回答里保留"细化"（anti-unifier，5.7）。
+  - 应用决定时，所选的项最外层 λ 上写的类型与 head 在那个操作数上的类型合一。
+  - 外层的 bound 变量不再写成 de Bruijn 下标（`Bound i`），改作 node 的参数；D 区把候选里提到的外层 bound 变量作为 placeholder 的参数交出。
+- 修好的 Isabelle 的 coercion：没写类型的 bound 变量、只出现在多态或要推断的位置的变量、
+  一条语句拖垮另一条（两段各自读得出的文本放进同一次检查就报错，报错指向别处），这三类不再读错；D 区插 view 那一步读得出的文本读法不变。
+- 【待定】mark 的 structure term 是带常量的复合项（如 `group (sub G)` 里的 `sub G`）时，它写进候选的那一份与写出来的那一处类型必须相等；
+  在 feature coercion 修好的 Isabelle 的 coercion 的规则下，写出的类型约束是 coercion 的目标，不是等式。D 区先试把类型连同它的 type constructor 写出来，不行才向 coercion 提要求。
+
+### 9.3 与 A、C 区
+
+- A 区与 C 区的声明命令调 3.7 的检查函数。读 header 的次序与要求见第 6 节。
+  类型层提供"一个类型的 owner concept""两个 concept 之间的那串 view"与 composite name 的登记。
+- C 区用到的：instance context 里的名字类 key、实例的表、`concept_instance` 的 mark（4.6）、只问类型对不对得上的读法（5.9）、
+  声明类型时说"在哪里"的那一格（10.3）。
+
+### 9.4 dot syntax（不启用）
+
+- 启用时：field 的访问与 notation 的挑选用同一个 deferred node 接口；`t.name` 登记带名字的 field 与 view、nested concept instance 的常量、
+  全部不 concealed 的块里的 definition（只有常量的写成 `λ_. c`，读得出、不印回）；不登记 concept 谓词与 instance context 里的 definition；长标识符优先于 dot 的访问。
+- 【待定】启用时再定：登记在哪个类型上；`G.x` 与 `x⇘G⇙` 是否读得完全一样（一个名字有两个项时，dot 的那一种是否由 D 区的函数答）；
+  登记用一张表还是一个查询的钩子；两个打印步骤的先后；dot 写法的结构在 stage −200 认不出时的做法；名字是否印成 dot 写法。
+  块里的几件（块里的 `[[dot_syntax]]`、`[[dot_field …]]`、`record` 登记什么等）列在 A 区文件的待定里。
+
+### 9.5 TAT 与 AoA
+
+- 一个 TAT 的 node（Theorem 等）里有 concept 谓词 `C K`，某个出现处读成了 Isabelle 自己的读法（符号或名字类 key），而 C 提供它、且那个读法类型对得上时：
+  每个 node 一条 notice，直到项改变；逐个出现处判断。D 区提供这个判断的函数。名字类 key 同样；语句被 Isabelle 拒绝时这个函数也要能答。
+  notice 的文字由 TAT 拟、作者批（公共文件 7.2）。【待定】
+- TAT 读入 Lemma node 后回显给 agent：开着 `show_concepts`，列出每个变量的类型（带 sort），在这条语句为它的证明建的上下文里印。
+  D 区提供选项、印符号列表的 ML 函数与这个条件。
+- TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
+- strict mode 下块外新写 Isabelle 的三种旧写法报错（2.11）。
+
+## 10. 块里声明的类型的短名
+
+### 10.1 本质
+
+- 块里声明的类型的短名只在声明它的 concept 拥有的 type world 的 notation table 里，不在 theory 的类型签名里，没有全局的缩写。
+- 一个裸写的类型短名的意思只由此处的 implicit structure（mark 给的与块的结构）决定；打开一个块什么都不做；
+  不开块的 `lemma structure "G" :: "'a group" shows …` 一样可用。
+- 声明短名只在 concept 的块里行；locale、class、`context fixes …`、`instantiation` 里的声明照 stock（`Extra variables on rhs`）。
+  读短名在这个 concept 的 mark 生效的任何地方都行，`context fixes G :: "nat cm" (structure) begin … end` 里也行。
+- 没有结构提供、或几个结构读法不同时，退路是写展开后的类型；有全局实体的类型可以写全局的名字。
+
+### 10.2 entry
+
+- 一条 entry 记：声明的 concept、短名、用户参数的个数、右边（用户参数按位置存为 schematic 变量，concept 的类型参数存为带 concept 的 sort 的固定的类型变量）、
+  位置与序号、声明它的 theory、它取代的 entry 的集合。
+- 三种来历、同一种 entry：提到 concept 的类型参数的 `type_synonym`（没有 theory 的实体，`q ↦ 'a list`）；
+  带隐藏的参数的 datatype（下游 `local_datatype` 在块里声明的、构造子的类型提到 concept 的类型参数的 `datatype t`，`t ↦ 'a monoid.t`；
+  【待定：12.8"结构的类型还不知道"那一句的 datatype 变体，到时另拟、报批】）；
+  块里照 stock 声明的其余类型（`tr ↦ monoid.tr`），块里不再做 stock 的别名。
+- 后果：
+  - `monoid.tr` 在它自己的块里也印长名，直到 D 区的打印那一步做出来；【未签】
+  - 只认 type constructor 的名字的地方（`@{type}`、`induct … type:`、`datatype_compat`、`type_notation`、`type_alias`、`hide_type`、`instantiation`、arities、代码生成）
+    忽略短名、要写长名；【未签】只认整个类型的地方（`\<^typ>`、`@{typ}`、`typ`）看得到短名；
+  - 新增的拒绝：`typedecl`、`typedef`、不提类型参数的 `type_synonym` 的名字与同一个类型上已有的短名意思不同时被拒绝；
+    不加新 leaf 的 refinement 的块里声明一个与祖先的 datatype 同名、而构造子的名字不同的 datatype 也被拒绝；
+  - 块里声明的每个类型名在之后的 theory 里都成为 key。用户看得到的只有一处：没有结构提供这个名字的地方，项里写这样的类型时，
+    报错少了 stock 的 `Failed to parse term` 那一行，并且在检查时才报。【未签】
+
+### 10.3 声明
+
+- Pure 的一个钩子：答案是登记的函数本身或"没有"；在三处问：声明类型的基本的那一步（取代 stock 的别名）、
+  声明类型缩写时（右边提到块里固定的类型变量、没有 schematic、变量都是参数或固定的时）、下游的包（在决定把类型参数藏起来之前问）。
+  "没有"走 stock 的路与 stock 的报错。
+- 给了短名之后不读回检查；不因名字读成别的类型而拒绝声明。按名字拒绝的只有三种：10.4 的第 3 条、第 5 条，与某个 concept 的类型同名。
+- D 区登记在这个钩子上的函数读一格"在哪里"（在 concept C 里、在实例 x 的 instance context 里、在外面）：C 的块里，声明提到的块里固定的类型变量都是 C 的类型参数时登记
+  （一个都不提的也登记，如 `datatype tr`、`typedecl u`），有一个不是 C 的类型参数时答"没有"；concealed 的类型不给短名；
+  instance context 里第一处答"没有"、后两处报专门的错；别处答"没有"。
+  entry 是 theory 的数据，在声明的块、重开的块、`(in …)` 与块外都一样。
+- instance context 里依赖它固定的类型变量的声明第一版拒绝；【未签】别的照 stock（短名只在那个块里）；
+  与实例的 concept 提供的短名同名的类型可以声明，从声明起到块结束读成它。
+- 经表读的类型（提到类型参数的 `type_synonym`、带隐藏的参数的 datatype）带 mixfix 时第一版在登记前拒绝。
+  stock 的路的块里的类型的 mixfix 照旧进 theory 的文法、处处可读、不看 mark；所以这样的类型，短名要有结构提供才读得出，记号不用。【未签】
+
+### 10.4 表的规则
+
+1. key 属于声明它的 concept，只在它与后代的块里、或标为它们的结构上能裸写。
+2. 一个 concept 的 type world 的 notation table 只并 major parent 的、与 header 里整条说 `\<S>`（可套 major chain 的 view）的假设的这张表；
+   类型是 concept 的 field、说别的结构的假设、块里的 `import_concept` 都不带类型短名；
+   并时按 parent 的类型代入 concept 的类型参数。合取里面的不算。
+3. 一个结构的类型上一个 key 一个意思：不新加 leaf 的 refinement 只能新增 key；不相干的 concept 在结构的类型重叠处要一致；
+   拥有自己的类型的 concept 可以给继承的 key 新意思，只对自己的类型。
+4. 两条 entry 意思相同：代入到同一个结构的类型后完全展开的类型相等，用户参数的个数相等；两个各自声明、展开相同的缩写不冲突。
+5. 同一个 concept 再声明同一个短名：同一个 theory 里报错；后来的 theory 里新 entry 取代旧的。
+   一条 entry 算数当且仅当没有存下的 entry 列它为被取代的；数据只增，合并取并。
+6. 第 3、5 条在声明处查，拒绝命令；经 header 的 parent 与假设带来的、或 theory 合并后才出现的冲突在声明与合并时不查，读到时报。
+   同一个 concept 在两支 theory 里各绑一次、合并之后两条都算数时，读到这个短名报歧义，首行说出这个 concept 与那两支 theory（12.8）。
+7. 与 Isabelle 的普通类型同名的短名照常声明、不警告，普通的声明也不因它被拒；有结构提供这个名字的地方读短名，Isabelle 的类型不是候选、不报错。
+   唯一的例外：在结构生效之后、它的范围之内声明的类型，从它的声明起读成它。
+   判定：每个结构生效时记下类型的名字空间，比较那时与现在对这个名字的读法；块自己的结构与 theory 的读法比。
+   concept 的块声明一个短名时，块的结构对这个名字从这条声明起算，所以之前的别名不遮住后声明的短名。
+8. 短名与某个 concept 的类型名相同（`group`）在声明处拒绝。
+9. 类型的表与项的表分开；并哪些表出自同一个函数。theory 的数据存各 concept 自己的 entry，不存建好的表；查一个名字时现找，不缓存。
+- 一处一个读法：此处提供这个名字的每个 implicit structure 必须读成同一个类型，否则报错并列出各读法；它们的先后对类型不起作用；有未定的参数的读法按写的样子比。
+  后果：monoid 的块里只要语句标记了另一个类型不同的 monoid（如 `nat monoid`），`q` 就不能裸写，两边都要写展开的类型；两个同类型的结构读出同一个类型，不算冲突。
+- 与项一侧不同：没有带下标的写法；不按类型挑（读法不同就报错）；
+  不按参数的个数挑，个数不对报错、不退回 Isabelle 的同名类型（如 concept 有零元的 `list` 时写 `nat list`）。
+- datatype 包的递归出现读成新 entry：块自己的 entry 遮住并进来的；块的结构盖住更早的 theory 的类型；短名比更早的别名新。
+
+### 10.5 读法
+
+- parse 时，在认类型名的那一步之前问钩子这个名字是不是 key；是就造一个 stand-in 的 type constructor（带短名与位置），不报 markup；
+  带点的名字从不是 key；翻译规则里不问。stand-in 不会与真类型相撞，漏出去时是 `Undeclared type constructor`。
+- 单独读的类型：在读类型的函数里、每棵语法树各自换掉，所以那个函数从不交回 stand-in；没有结构提供这个名字的地方，stock 的报错与 markup 照旧。
+  不经那个函数而到类型检查的类型（HOL 的 record 语法）由 stage 0 之前额外的一步换，用的是读类型的函数用的同一个钩子（换 stand-in 的函数，10.8）。
+- 项里的类型（`(x :: q)`、`TYPE(q)`、binder 的类型）在 D 区 stage −200 的那一遍里换：项里没有写 mark 的一批处处的 implicit structure 都相同，在开头一次换完；
+  有 mark 的一批里 stand-in 按此处的 implicit structure 逐个子项换；binder 的类型看不到 binder 的体里的 mark。【待定：有 mark 的一批里的确切次序，要量】
+- 换的时候：每个提供它的 implicit structure 给一个读法（先查参数的个数，再同时实例化）；读法都相同时取它；不同时报错列出；
+  没有提供者时用 stock 的读法，没有全局的类型时在 stock 的报错后加两行提示（12.8）。
+  有结构提供这个名字的地方从不退回 Isabelle 的同名类型，参数的个数不对或类型参数未知时也不退回。
+- 每个换掉的 stand-in 报指向它的 entry 的 entity markup（右边是全局的构造子的报那个构造子的）；项里的类型的 markup 经 D 区的通道从 stage −200 报。
+
+### 10.6 读类型时看得见哪些 mark
+
+- 一个类型看得见读它时生效的 mark 与块的结构。块的结构：concept 的块里是 `\<S>`；instance context 里是实例的 structure term，
+  它里面有 `\<S>` 时再加 ambient structure（类型从那个项里取）；concept 的类型参数从结构的类型取；两者读法不同时报错。
+- 项里的类型看得见 4.7 的第 1 到 5 级。
+- 语句头上的类型（`fixes`、`constrains`、`obtains`、mark 自己的类型）看得见外层的 mark 与同一条语句里写在前面的元素的 mark；命题看得见语句的全部 mark。
+  看不见后面的 mark 时，悄悄读成块的或全局的同名类型，不加检查。
+- 一个元素的 mark 在它声明并 parse 之后生效：`fixes … and …` 在每个 `(structure)` 的变量与每个 structure 子句之后切开，短格式的 `for` 同样；
+  写在前面的元素里引号中、不在 binder 里的 mark 也算。
+  例：`lemma fixes G :: "nat monoid" (structure) and x :: q shows …`，`q` 读成 `nat list`。
+- 命令单独读的类型看得见命令读它时生效的 mark。看不见的三处：
+  证明命令的 `for` 看不见它自己的命题里的 mark；短格式的 `for` 看不见 `if` 的引号里的 mark；
+  `concept_instance … for` 的变量看不见同一个 `for` 里别的变量带来的 mark。【未签：最后一处】
+- 没有语句头的命令上的括号管命令读的一切，含写在括号前面的类型。
+- header 的项（`assumes`、`where`）里的类型看得见 concept 将要有的 type world 的 notation table。header 的 `+` 项的类型不能用短名（A 区文件）。
+- Isabelle 把语句头上的类型读两次；两次看得见同样的 mark，读法一致。
+- mark 的类型参数还不知道（写了 `_`，或 `C K` 而 `K` 不是上下文里类型已全定的变量）：
+  - 项里：stage −200 为实际用到的 mark 造推断参数、约束在 structure term 上，view 插在约束与项之间。【待定：这些推断参数的共用与 view 的插入要在模型上量】
+  - 单独读的类型里报错（12.8），只对意思用到 concept 的类型参数的短名报（`colour ↦ monoid.colour` 照常读）；几个这样的结构都提供这个名字时只报第一个。
+- HOL 的 record 类型语法 `⦇f :: q⦈` 写在项里时，短名只看上下文的 implicit structure，不看同一个项里的 mark（悄悄地）；
+  文档的 `@{typ}`、record 的 field 的类型、concept 的 header 把短名印成展开的。
+- `monoid.q` 写不出；翻译规则里的类型名不经表读。【未签】concealed 的 BNF 的类型没有短名（用户看不到这一点）。
+- 【待定】`(structure "K :: q")` 里的类型在项里：parse 时造 stand-in、检查时换；它在何时、用哪些 mark 换。
+
+### 10.7 别名与打印
+
+- concept 的块与 instance context 里，对此处有结构提供的短名写 `type_alias` 报错，不论目标；没有结构提供、但别名的全名已经是一个类型也报错；
+  包给它自己的新类型做的别名（目标是自己的全名）两者都免。
+- 块外（有 mark 的上下文）：指向这个结构生效时这个名字读成的那个类型的别名不起作用；命令照常执行，在这条别名之后这个结构仍提供这个名字时印 warning。
+- 打印：有结构提供 `u` 的地方，别的名叫 `u` 的类型印成下一个读得回去的写法（如带 theory 名的全名）；
+  经 Pure 的那个只否决的钩子，它的判断与读入用的是同一个。
+- 块里走 stock 的路声明的类型（`tr ↦ monoid.tr`）在有结构提供 `tr`、且 `tr` 在那里读回去正是这个类型的地方印成 `tr`，
+  照"读回去是同一个东西才印短的"（8.1），随 D 区的打印那一步做
+  （第 8 节的打印只管运算；类型在那一步里怎样换成短名、要不要 Pure 另给接口【待定】）；那一步做出来之前印长名（10.2）。
+  提到类型参数的缩写读完就展开，从不折回（与 Isabelle 自己的缩写相同）。
+
+### 10.8 与 D 区其余部分的接口
+
+- D 区提供：存 mark 的槽的"正在读的语句"部分；每个 mark 的 concept 与结构的类型（不知道时没有）；给出此处全部 implicit structure（块的结构与 mark）的函数；元素的切开。
+- 读法的函数收一条条"提供者"的记录（concept、结构的类型、"生效时的读法"的函数、写出的形式、位置），每个结构每个 concept 一条；
+  D 区把 mark 转成记录，打印、项的读入与类型的读入共用这个转换；D 区登记三个钩子（换 stand-in 的函数、别名的检查、类型的打印）。
+- A、C 区提供"在哪里"的那一格；类型层提供沿 major parent 的代入。
+
+## 11. concept 的登记在局部上下文里不生效时
+
+### 11.1 要求
+
+- concept 的登记在它不生效的地方不能不出声：用户直接写在证明里（含 `lemma` 的假设）的报错，其余各处印 warning；
+  例外是 `context … assumes`、`context … notes` 上也报错（11.5）。局部上下文包括证明的上下文（如 `lemma` 开的）。
+- 不设法让它生效，只报。locale、class 与它们的假设上只印 warning。
+- 为此改 Pure 只能是本身通用的功能。
+
+### 11.2 两组登记
+
+- 在 theory 与证明里生效的：`[concept_intro]` 的添加（下面说的两种形状除外）、`[extract_concepts]`。
+- 只在 theory 里生效的：`[concept_extraction]` 的添加与删除、`[concept_intro del]`、`[concept_import_simp]` 的添加与删除、
+  用 `[concept_intro]` 登记的 introduction rule about an arbitrary structure 与恰好是 `C ?S ⟹ D ?S` 的引理（user-registered entailment）：
+  证明里写报错，各层上印 warning（文案的状态见 B 区文件）。
+  这两种形状用 `[concept_extraction]` 登记时，印 `concept_extraction` 自己的那几句。
+
+### 11.3 Pure 的一件通用的事实
+
+- 施加：一个声明的函数（attribute 的，或 morphism declaration 的）在一个上下文上的一次调用。
+- 一次施加是哪一种：调用方自己的施加（默认）；bundle 单独带进这个上下文；locale 存着的声明再施加；随后丢弃的上下文里的试算。
+  theory 上的施加没有这个值。这个值由产生施加的函数设、在那里恢复。
+- 它把 Isabelle 的 `Context_Position` 里没有导出的 `really`（stock 里只经 `is_really_visible` 读）扩成四个值并导出；Isabelle 现有的行为不变。
+- "调用方自己的施加"作默认只在每个代人施加的 Pure 的机制都标明自己时才对。自己调 locale 的登记函数的包读作"locale 存着的声明再施加"。读这个值的人把四种都写出来。
+- 这里的"locale 存着的声明再施加"是 Isabelle 的 locale 的事，与 concept 的 activation 无关。
+
+### 11.4 出不出声的判据
+
+- 块里的一条声明在 theory 上施加一次、在块的每一层各施加一次（公共文件）；下面的判据只管后者。
+  层数是 Isabelle 的 `Local_Theory.level`（最底下的 target 是 1，每嵌套一个块加 1，不在 local theory 里是 0）。
+  "在一层上"只说这个上下文既不是证明的体、也不在陈述的模式里，与层数是两回事。
+- theory 上不出声。
+- 调用方自己的施加：在一层上（既不是证明的体，也不在陈述的模式里）、最底下的 target 是 locale 或 class、
+  并且可见或正在重新登记定理（Pure 的标记 `Local_Theory.redeclaring`，A 区文件 7.5）时出声。
+- bundle 带进来的：出声。locale 存着的声明再施加：不在一层上时出声。试算：不出声。
+- 在 theory 与证明里生效的一组：在一层上什么都不做，判据说出声时印 warning；不在一层上照常登记。
+- 只在 theory 里生效的一组：判据说出声时印 warning；否则在一层上或不可见时什么都不做；不是证明的体、层数为 0 时什么都不做；否则报错。
+- 这一组里的两种（introduction rule about an arbitrary structure 与 user-registered entailment）在一层上、判据不出声、
+  且最底下的 target 不是 locale 或 class 时，不是什么都不做，而是那一层照 B 区文件 32.7 补全；
+  判据出声时只印 warning、不补；最底下的 target 是 locale 或 class 的层一律不补。
+- 印 warning 的函数只管印句子，不自己判断。
+
+### 11.5 各处
+
+- 不出声、并且生效：theory、theory 上的块、concept 的块、instance context、`instantiation`、`overloading` 里直接写的；theory 层的 `unbundle`、`open_bundle`；
+  theory 的 `interpretation`、任何地方的 `global_interpretation`、class 的声明。
+- 不出声、也不留下什么：定义 bundle（只是存下）；试算（partial evaluation、method closure、Eisbach 的 method 的定义，结果丢弃）；
+  theory 里的 `thm r [..]`。
+- 一次 warning：locale、class 里写的（含嵌套的块、experiment、`lemma (in L)`、locale 里的 `thm r [..]`、locale 或 class 的假设上）；
+  locale、class 里的 `unbundle`、`open_bundle`；`context includes b`、`lemma includes b`、`context L opening b`、locale 里的 `context includes b`；
+  工具替用户带进他点名的 bundle。`locale … opening b` 两次、`class … opening b` 四次（同句同位置）。
+- 证明里（`have`、`note`、`using`、`simp add: r [..]` 等）与 `lemma` 的假设上：第一组登记；只在 theory 里生效的报错。
+  `context … assumes`、`context … notes` 上只在 theory 里生效的登记也报错（包分不清它与 lemma 的假设）。【未签】
+- Eisbach 定义的 method 里写的只在 theory 里生效的 attribute：定义处不出声，用处报错。
+- 证明里的 `include b`、`including b`、`interpret`（含 theory 层的 `instance` 的证明里的）：第一组登记；只在 theory 里生效的，每条存着的声明一条 warning。
+- 不出声的后果：
+  - 不直接在 theory 上的 `interpretation`（concept 的块、instance context、locale、class、`instantiation`、`overloading`、`bundle … begin` 里的）：
+    这个 interpretation 带来的 concept 的声明在那里不登记，用户得不到提示；
+  - `sublocale`、`subclass`、locale 与 class 的 import、重开 locale（`context L begin`、`lemma (in L)`、`print_locale`）：
+    存着的声明到 interpretation 处才生效，写声明处已印过 warning。
+- 导入的重放读作调用方自己的施加，在设成不可见的上下文上，处处不出声；包不另加"正在重放"的标志。
+  它留下的照 11.4 的判据：theory 上登记；证明里（`use_concept`）在 theory 与证明里生效的一组照常登记（E 区文件）；
+  块的层上，以及只在 theory 里生效的一组在 theory 之外，什么都不做。
+- `lemma includes b` 处印的句子说 "takes effect only in the theory and in proofs"；这个 lemma 自己的证明拿不到那条规则（要写 `including b`）；
+  句子说的是在哪里生效，不改。
+
+## 12. 用户可见的文案（逐字）
+
+### 12.1 通用的规则
+
+- 下面各段文案里的名字、项与类型都是例子（`op1`、`op2` 之类只是示意），用时填实际的；12.6 里引的 `"notation (output)"` 是用户写的命令与 print mode。
+- `⌂` 附位置（PIDE 里是红线，批构建里渲染成行号）；没有位置时不印。不手写行号，不复述操作数。
+- concept 的 field 在文案里叫 component。叫用户做什么的那句以 "Please" 开头。一段报错里不重复信息。不猜用户想用哪个结构或哪个项。
+- 报错的行末不带句号（公共文件）；本节已批的 warning 逐字如此；新拟的 warning 与 trace 的行末同样不带句号（公共文件）。
+- 对用户说 "write the structure"、"written without a structure"、"structure"；不说 index、subscript、implicit structure、original。
+- 候选行的 `:` 各行对齐，括号各行对齐；宽度按看到的列数（`⇘`、`⇙` 各算一列）；候选的项与类型各印成一行，不在页宽处折。
+- 列举：说其中之一时两项 `"a" or "b"`、三项及以上 `"a", "b" or "c"`；说全部时用 and（`"a" and "b"`、`"a", "b" and "c"`，作主语时带 `⌂`）；
+  单复数与 is/are 按个数算。
+- 不是中缀的 notation 在句子里引定界符、参数的位置写 `_`（`"[_, _]"`）；infix、prefix、postfix、零元的引符号本身。
+- 句子里有断句歧义的名字、项、类型加双引号；候选的列表里单独成行的项与类型、mixfix 的标注、括号里的 `G :: nat monoid` 不加。
+- 候选的项怎样印：
+  - 靠类型以外的东西区分时（几个 concept 或几个 implicit structure 各给一个项），用 D 区的打印在报错处的上下文里印读回来正是这个候选的最短的写法
+    （项有读得回来的名字时如 `cmult⇘G⇙`），没有就印名字，运算单独出现时印成 section；这样的行行末不带括号。
+  - 靠类型区分时（类型未定；没有候选对得上），按 stock 的形式印（关掉 D 区的折回，与符号列表同一个函数），隐藏 view 照常；
+    短名是此处有 implicit structure 提供的名字类 key 时印限定的名字。
+- 靠类型区分的候选行末的括号说它出自哪里：mark 的写 `(from "C K"⌂)`（`fixes R :: "'a ring" (structure)` 也引成 `(from "ring R"⌂)`）；
+  块的结构不带 `⌂`（`(from "ring \<S>")`、`(from "group int.group")`）；header 的引那条假设；按类型读的写 `(if G :: nat monoid)`；
+  默认结构的写 `(from the structure "G")`；类型自带的那一条写 `(without a structure)`；两样同在时写 `(from "grp G"⌂, if G :: 'a grp)`。
+- "没有候选对得上"那一段列出全部候选，照候选的次序；印的类型是报错那一刻出现处的类型。
+- 报错里列候选时，带类型的项相同的候选只列一行。
+- 多个未定的 placeholder 各报一段。
+- 用于名字时：`Ambiguous notation "k⇘G⇙"⌂` 换成 `Ambiguous name "k⇘G⇙"⌂`；`Notation "k⇘G⇙"⌂ cannot be resolved` 换成 `The name "k⇘G⇙"⌂ cannot be resolved`；
+  理由里引的 key 是裸名字（`provides "le"`）。
+  名字没有 `k⇩∅` 的各段（`inv⇩∅` 读作 `CONST inv`），也没有"几条都对得上、没有一条更具体"的那一段。
+- 叫用户照抄的候选行（mark 的结构里那部分类型未定的那一段）按上面"靠类型区分时"的形式印（关掉 D 区的折回），
+  再在用户读的上下文里读回去；读不回的那一行才改用读得回来的打印。
+
+### 12.2 读入
+
+reserved：
+
+```
+Notation "'_" is reserved and cannot be used for user constants
+```
+
+类型未定。首行只说有歧义：
+
+```
+Ambiguous notation "+"⌂
+Candidates:
+  monoid.mult (ring.add R)  : 'a ⇒ 'a ⇒ 'a           (from "ring R"⌂)
+  plus                      : ?'a::plus ⇒ ?'a ⇒ ?'a  (without a structure)
+Please annotate an operand with its type
+```
+
+- 符号的末行：几个操作数共用这个类型时如上；一个操作数 `Please annotate the operand with its type`；没有操作数 `Please annotate it with its type`；
+  操作数的类型各不相同 `Please annotate its operands`。
+- 名字的末行一律引这个名字：
+
+```
+Ambiguous name "inv"⌂
+Candidates:
+  group.inv G         : 'a ⇒ 'a                  (from "group G"⌂)
+  Hilbert_Choice.inv  : (?'a ⇒ ?'b) ⇒ ?'b ⇒ ?'a  (without a structure)
+Please annotate "inv" with its type
+```
+
+- 默认结构的候选：
+
+```
+Ambiguous notation "𝟭"⌂
+Candidates:
+  Concept_Alg.monoid.one M  : 'b    (from "monoid M"⌂)
+  Group.monoid.one G        : 'a    (from the structure "G")
+Please annotate it with its type
+```
+
+- `k⇩∅` 的变体：首行 `Ambiguous notation "+⇩∅"⌂`，候选行都是 `(without a structure)`，末行照符号的规则。
+
+类型已定、没有候选对得上（只对 placeholder）：
+
+```
+Notation "⊗"⌂ cannot be resolved: no candidate fits its type "int ⇒ int ⇒ int"
+Candidates:
+  monoid.mult R  : 'a ⇒ 'a ⇒ 'a    (from "ring R"⌂)
+  monoid.mult S  : 'b ⇒ 'b ⇒ 'b    (from "ring S"⌂)
+```
+
+- 名字的首行 `The name "inv"⌂ cannot be resolved: no candidate fits its type "int ⇒ ?'c"`，末行加 `If "inv" is meant as a variable, please fix it first`。
+- 带下标按类型读（不是写成 `k⇘C K⇙` 的）、读的时候结构还没有类型的变体：
+
+```
+Notation "⊙⇘G⇙"⌂ cannot be resolved: no candidate fits its type "real ⇒ real ⇒ real"
+Candidates:
+  natm.op G  : nat ⇒ nat ⇒ nat    (if G :: nat monoid)
+  intm.op G  : int ⇒ int ⇒ int    (if G :: int monoid)
+Please annotate "G" with its type
+```
+
+  最后的检查里，结构的类型没有 type constructor、或没有候选的结构的类型与它相合、而它的 type constructor 是某个候选的结构的类型也有的时候用它，
+  即使文本在别处定了 `G` 的类型（`x ⊖⇘G⇙ y ∧ G = (H :: bool om)`）。
+  没有一个候选的结构的类型有那个 type constructor 时不用这个变体，用下面"带下标、结构的类型上没有这个 key"那一段。
+  名字的首行 `The name "inv⇘G⇙"⌂ cannot be resolved: no candidate fits its type …`。
+  读的时候 `G` 的类型已经知道，或最后有候选的结构的类型与它相合时，照原句，只列结构的类型与它相合的候选，不加括号与末行。
+- `k⇩∅` 的变体：
+
+```
+Notation "+⇩∅"⌂ cannot be resolved: no candidate fits its type "int set ⇒ int set ⇒ int set"
+Candidates:
+  op1  : ?'a::foo ⇒ ?'a ⇒ ?'a  (without a structure)
+  op2  : ?'a::bar ⇒ ?'a ⇒ ?'a  (without a structure)
+```
+
+类型同时对得上同一张表里的几条符号、没有一条更具体（候选按候选的次序，同一张表里自己的 entry 新的在前）；
+这个符号的几个 original constant 都对得上、没有一个更具体时也用这一段，那时首行引不带下标的符号，每行行末是 `(without a structure)`：
+
+```
+Ambiguous notation "⊗"⌂: the overloaded "⊗" has multiple bindings that match the type "'a ⇒ 'a ⇒ 'a" of this occurrence, and none of them is more specific
+Candidates:
+  X.ract \<S>  : 'a ⇒ ?'c ⇒ 'a    (from "X \<S>")
+  X.lact \<S>  : ?'b ⇒ 'a ⇒ 'a    (from "X \<S>")
+Please write the intended term directly instead of the notation
+```
+
+- 这一段只用于符号；名字的两条不按具体程度排，报下面"几个 concept"或"两支 theory"的那一段。
+- 写了结构的出现处：首行开头引写出来的形式，中段引 key（`Ambiguous notation "⊗⇘G⇙"⌂: the overloaded "⊗" has multiple bindings that match …`）。
+- `k⇩∅` 的变体：
+
+```
+Ambiguous notation "+⇩∅"⌂: the overloaded "+" has multiple bindings that match the type "nat ⇒ nat ⇒ nat" of this occurrence, and none of them is more specific
+Candidates:
+  op1  : ?'a::foo ⇒ ?'a ⇒ ?'a  (without a structure)
+  op2  : ?'a::bar ⇒ ?'a ⇒ ?'a  (without a structure)
+Please write the intended term directly instead of the notation
+```
+
+没有写结构、没有任何候选：
+
+```
+Notation "⊗"⌂ cannot be resolved: no structure here provides it
+Please write "⊗⇘the structure⇙" to say which structure is meant
+```
+
+```
+The name "carrier"⌂ cannot be resolved: no structure here provides it
+Please write "carrier⇘the structure⇙" to say which structure is meant; or if "carrier" is meant as a variable, please fix it first
+```
+
+`k⇩∅` 而 template 没有 original constant：
+
+```
+Notation "⊗⇩∅"⌂ cannot be resolved: "⊗" has no meaning without a structure
+```
+
+带下标、结构的类型上没有这个 key：
+
+```
+Notation "⊑⇘G⇙"⌂ cannot be resolved: no concept with the type "'a group" of "G" provides "⊑"
+```
+
+```
+The name "le⇘G⇙"⌂ cannot be resolved: no concept with the type "'a ordered_group" of "G" provides "le"
+"le" is a name of the component "ord" of "G"; please write the structure: "le⇘ord⇘G⇙⇙"
+```
+
+（第二行只在被查的 concept 有一个带名字的 component 的 concept 提供这个名字时加。）
+
+带下标、按类型读出两个意思：
+
+```
+Ambiguous notation "⊙⇘G⇙"⌂
+Candidates:
+  (⊙⇘comm_group G⇙)       : 'a ⇒ 'a ⇒ 'a
+  (⊙⇘nilpotent_group G⇙)  : 'a ⇒ 'a ⇒ 'a
+Please write one of the above terms
+```
+
+- 用于名字时首行是 `Ambiguous name "k⇘G⇙"⌂`。owner concept 的 static notation table 与一个共用类型的 concept 各给一个项时：
+
+```
+Ambiguous name "center⇘G⇙"⌂
+Candidates:
+  center⇘group G⇙       : 'a set
+  center⇘comm_group G⇙  : 'a set
+Please write one of the above terms
+```
+
+- "带下标、按类型读出两个意思"这一段（符号与名字都是）多半出在 theory 合并之后；不合并时，一个 refinement 经它的 header 拿到的 entry
+  与另一个 refinement 自己的 entry 之间也会有。只在两个项都对得上类型时报这一段；操作数的类型未定时报"类型未定"的那一段。
+- 挂在同一个常量上的几张实例的表在 instance context 之外各给一个项时也用这一种，候选印全名：
+  首行 `Ambiguous name "foo⇘int.monoid⇙"⌂`，候选 `int.monoid.foo` 与 `int.comm_monoid.foo`。
+
+带下标、结构的类型未定：
+
+```
+Ambiguous notation "*⇘G⇙"⌂: the type of "G" is not determined
+Candidates:
+  monoid.mult G                 : 'a ⇒ 'a ⇒ 'a    (if G :: 'a monoid)
+  monoid.mult (group.monoid G)  : 'a ⇒ 'a ⇒ 'a    (if G :: 'a group)
+Please annotate "G" with its type
+```
+
+用于名字时首行 `Ambiguous name "carrier⇘G⇙"⌂: the type of "G" is not determined`。
+
+mark 的结构里那部分类型未定（出现处的类型已全定）：
+
+```
+Ambiguous notation "⊗"⌂
+Candidates:
+  mon.mult (grp.mon G)  : 'a ⇒ 'a ⇒ 'a    (from "grp G"⌂, if G :: 'a grp)
+  mon.mult (grp.mon H)  : 'a ⇒ 'a ⇒ 'a    (from "grp H"⌂, if H :: 'a grp)
+Please write one of the above terms
+```
+
+```
+Ambiguous name "twice"⌂
+Candidates:
+  group.sub.twice G K  : 'a ⇒ 'a    (from "Instance_Test.group (group.sub G K)"⌂, if G :: 'a group)
+  Instance_Test.twice  : 'a ⇒ 'a    (without a structure)
+Please write one of the above terms
+```
+
+- 对不上 τ 的候选行末加 `if K :: T`，留下的类型变量写成 `_`；写了结构的出现处首行引写出来的形式。
+
+没有写结构、同一个结构的几个 concept 把这个 key 绑到不同的项（或一张表里一个 key 留着几个 concept 带来的几个项）：
+
+```
+Ambiguous notation "⊑"⌂
+Candidates:
+  (⊑⇘div_monoid M⇙)     : 'a ⇒ 'a ⇒ bool
+  (⊑⇘suffix_monoid M⇙)  : 'a ⇒ 'a ⇒ bool
+Please write one of the above terms
+```
+
+用于名字时首行 `Ambiguous name "k"⌂`。
+
+同一个 concept 在两支 theory 里各绑了一次（候选行印名字；提示里不提"在这个 theory 里再绑一次"；三支或更多时首行怎样说【待定】）：
+
+```
+Ambiguous notation "*"⌂: concept "group" binds it in both "Mine" and "Other"
+Candidates:
+  gmult  : 'a ⇒ 'a ⇒ 'a
+  omult  : 'a ⇒ 'a ⇒ 'a
+Please write one of the above terms
+```
+
+用于名字时首行 `Ambiguous name "k"⌂: …`。
+
+带下标、`K` 是 implicit structure、它的 mark 所说的 concept 没有这个 key、按类型读又有两个意思：
+
+```
+Ambiguous notation "÷⇘G⇙"⌂: "monoid G"⌂ does not provide "÷"
+Candidates:
+  (÷⇘comm_group G⇙)       : 'a ⇒ 'a ⇒ 'a
+  (÷⇘nilpotent_group G⇙)  : 'a ⇒ 'a ⇒ 'a
+```
+
+`G` 上几个 mark 都没有时 `"monoid G"⌂ and "comm_monoid G"⌂ do not provide "÷"`；三个及以上 `"a"⌂, "b"⌂ and "c"⌂ do not provide …`。
+
+`k⇘C K⇙` 而 `C` 不提供 `k`：
+
+```
+Notation "⊙⇘monoid G⇙"⌂ cannot be resolved: "monoid" does not provide "⊙"
+```
+
+用于名字时 `The name "pow⇘monoid G⇙"⌂ cannot be resolved: "monoid" does not provide "pow"`。
+
+下标前面的标识符不是名字类 key：
+
+```
+The name "f"⌂ cannot be written with a structure "G": no concept has a component, definition or instance named "f"
+```
+
+mark 的 structure term 里用到只有写在它后面的 mark 才提供的 key（`inside "…"` 引的是那个 mark）：
+
+```
+The name "sub"⌂ cannot be resolved inside "group (sub H)"⌂
+Please write its structure: "sub⇘G⇙"; or if "sub" is meant as a variable, please fix it first
+```
+
+符号的写法 `Notation "⊠"⌂ cannot be resolved inside "group (H ⊠ K)"⌂` / `Please write its structure: "⊠⇘G⇙"`。header 里的写法：
+
+```
+Notation "⊙"⌂ cannot be resolved inside "group (sub (A ⊙ B))"⌂
+Please write its structure: "⊙⇘comm_group (quotient N)⇙"
+```
+
+名字的第二行末尾接 header 的变体 `…; or if "x" is meant as a variable, please bind it with "⋀x." or use another name`。
+
+一个 mark 写在另一个 mark 的 structure term 里：
+
+```
+The mark "grp H ⟦structure⟧"⌂ cannot be written inside "grp (F (grp H ⟦structure⟧))"⌂
+Please write it before that mark, or annotate the term it is meant for with "⟦structure: grp H⟧"
+```
+
+【待定】带下标按类型读、结构的类型一直定不下、又没有哪个 owner concept 在这个 key 上有意思时的那一段：没有拟。
+
+### 12.3 声明处
+
+同一个 concept 在同一个 theory 里把同一个名字声明两次：
+
+```
+The name "inv" is already bound to "group.inv" in concept "group"
+Please use a different name
+```
+
+声明处被拒绝的绑定（符号的首行 `The notation "*" is already bound to …`，末行 `Please use a different symbol`）。
+refinement 改绑它拿到的名字：
+
+```
+The name "center" is already bound to "group.center" in concept "group"
+Concept "comm_group" inherits this name and cannot define it again
+Please use a different name
+```
+
+refinement 改绑它拿到的符号：
+
+```
+The notation "*" is already bound to "monoid.mult" in concept "monoid"
+Concept "comm_monoid" inherits this notation and cannot bind it to another term
+Please use a different symbol
+```
+
+变相的覆盖：
+
+```
+The notation "*" is already bound to "monoid.mult" in concept "monoid"
+Concept "comm_group" inherits this notation and cannot bind it to another term, not even at the type "nat ⇒ nat ⇒ nat"
+Please use a different symbol
+```
+
+同一个类型上不相干的 concept：
+
+```
+The name "center" is already bound to "comm_group.center" in concept "comm_group"
+Concept "nilpotent_group" has the same type "'a group" and cannot bind it to another term
+Please use a different name
+```
+
+owner concept 声明一个共用类型的 concept 已经有的名字：
+
+```
+The name "center" is already bound to "comm_group.center" in concept "comm_group"
+Concept "comm_group" inherits from "group" and would then have two meanings for it
+Please use a different name
+```
+
+instance context 里：
+
+```
+The name "inv" is already bound to "group.inv" in concept "group"
+The instance context "group.sub" cannot bind it to another term
+Please use a different name
+```
+
+header 的一条假设把 concept fact 写在合取里面（flex mode 是 warning；strict mode 报错，`should` 换成 `must`）：
+
+```
+The concept fact "comm_monoid \<S>" should be an assumption of its own, but in assumption c⌂ it appears inside a conjunction
+```
+
+```
+The concept facts "comm_monoid \<S>" and "finite_group \<S>" should each be an assumption of their own, but in assumption c⌂ they appear inside a conjunction
+```
+
+header 里说别的结构的假设，structure term 的类型里有不是 X 的类型参数的类型变量：
+
+```
+Extra type variable 'b in concept "X": every type variable must be a type parameter of the concept
+The assumption "q"⌂ may need a type annotation on the term "SOME G. True"
+```
+
+复数：`Extra type variables 'b, 'c in concept "X": …`；`… may need type annotations on the terms …`。
+
+concept 的短名同时是某个 concept 里的名字：
+
+```
+The assumption "ab"⌂ applies "abelian" to "\<S>", but "abelian" is both a concept and a name in concept "group". Please write "Lib.abelian \<S>" for the concept
+```
+
+"fix it first" 在 header 里的变体：`If "inv" is meant as a variable, please bind it with "⋀inv." or use another name`
+
+### 12.4 mark 与 indexed syntax
+
+不是 concept 的类型的变量上写 `(structure)`（块外 flex mode 是 warning；块里与 strict mode 是报错；`⌂` 在 `(structure)` 处；
+类型照 Isabelle 自己的打印，短名不唯一时印长名）：
+
+```
+Obsolete usage: the variable "G" marked with "(structure)"⌂ should have a concept type, but its type is "('a, 'b) monoid_scheme"
+```
+
+```
+The variable "G" marked with "(structure)"⌂ must have a concept type, but its type is "('a, 'b) monoid_scheme"
+```
+
+没写类型的变量上写 `(structure)`：
+
+```
+The variable "G" marked with "(structure)"⌂ must be annotated with its type
+```
+
+structure 子句（与 `concept_instance` 的 `if G: "T" (structure)`）的类型不是 concept 的类型；没写类型或写 `_`（`⌂` 在 `K` 处）：
+
+```
+The structure "H"⌂ must have a concept type, but its type is "'a set"
+```
+
+```
+The structure "G"⌂ must be annotated with a concept type
+```
+
+被标记的不是 concept fact（命题后面的 `(structure)` 与项里的 `⟦structure⟧` 同一句；注解另一句）：
+
+```
+The marked term "finite M"⌂ must be a concept fact
+```
+
+```
+The term "finite M" written in "⟦structure: …⟧"⌂ must be a concept fact
+```
+
+`context … begin` 里 mark 的结构有没固定的变量：
+
+```
+The structure "G"⌂ is an unfixed variable, which is not allowed
+```
+
+```
+The structure "quotient G N"⌂ contains an unfixed variable "G", which is not allowed
+```
+
+```
+The structure "quotient G N"⌂ contains unfixed variables "G" and "N", which is not allowed
+```
+
+管整条语句的 mark 写在不接受它的地方（引号里是用户写的关键字：`locale`、`experiment`、`class`、`interpretation`、`global_interpretation`、`sublocale`、
+`interpret`、`obtains`、`for`、`consider`；括号写在传不到的命令上时（9.1）引号里是命令的名字，`⌂` 在括号处）：
+
+```
+The structure "G"⌂ is marked in "locale", which is not allowed
+```
+
+```
+The structure "G"⌂ is marked in "axiomatization", which is not allowed
+```
+
+新写带 `\<index>` 的记号（块外 flex mode 是 warning；块里与 strict mode 报错；`⌂` 在 mixfix 的标注处；concept 的 header 里 field 的 mixfix 写了 `\<index>` 用报错那句）：
+
+```
+Obsolete usage: the mixfix annotation of "conj"⌂ should not contain "\<index>"
+```
+
+```
+The mixfix annotation of "conj"⌂ must not contain "\<index>"
+```
+
+```
+Obsolete usage: the syntax declaration of "_finsum"⌂ should not have an argument of type "index"
+```
+
+```
+The syntax declaration of "_finsum"⌂ must not have an argument of type "index"
+```
+
+没有加载 `Concept` 时由 Pure 自己报的三句（9.1 说的例外）：命题后面的 `(structure)`：
+
+```
+The proposition "finite M" marked with "(structure)"⌂ must be a concept fact
+```
+
+structure 子句或括号写了类型的，用上面的 `The structure "H"⌂ must have a concept type, but its type is …`；
+没写类型或写 `_` 的，用 `The structure "G"⌂ must be annotated with a concept type`。
+加载了 `Concept` 时，命题后面的 `(structure)` 改用 `The marked term …` 那一句。`… is marked in "axiomatization" …` 也由 Pure 报，但它不提 concept，不在这三句里。
+
+### 12.5 template 的 warning
+
+theory 合并时的那一种（印在 `theory` 那一行，不带 `⌂`；只是排版不同不印）：
+
+```
+The mixfix syntax of "⊗" is already specified as infixl ‹⊗› 70, and the incompatible specification "infixr ‹⊗› 65" of theory "L2.Lattice" is ignored
+```
+
+```
+The mixfix syntax of the following symbols is already specified, and the incompatible specifications are ignored:
+  "⊗"    infixl ‹⊗› 70   ignored: infixr ‹⊗› 65 of theory "L2.Lattice"
+  "⊕"    infixr ‹⊕› 55   ignored: infixl ‹⊕› 60 of theory "L2.Lattice"
+```
+
+- 被 displace 的 indexed 的 notation 的变体：同两句，库的标注照原样印，带 `\<index>`（`ignored: infixl ‹⊗\<index>› 70 of theory "HOL-Algebra.Group"`）。
+
+声明时的那一种（在这条命令上；`⌂` 在生效的形状之后、指向定下它的声明；生效的形状来自被 displace 的原有的记号时 `⌂` 换成 `by` 加那个常量）：
+
+```
+The mixfix syntax of "⊕" is already specified as infixl ‹⊕› 65⌂, and the incompatible specification "infixr ‹⊕› 60" in the notation of "mult⇘add⇙" is ignored
+```
+
+```
+The mixfix syntax of "+" is already specified as infixl ‹+› 65 by "plus", and the incompatible specification "infixr ‹+› 60" in the notation of "mult⇘add⇙" is ignored
+```
+
+```
+The mixfix syntax of "⋅" is already specified as infixl ‹⋅› 70⌂, and the incompatible specification "infixr ‹⋅› 65" of the component "meet" is ignored
+```
+
+```
+The mixfix syntax of "⋅" is already specified as infixl ‹⋅› 70⌂, and the incompatible specification "infixr ‹⋅› 65" of "join" is ignored
+```
+
+```
+The mixfix syntax of the following symbols is already specified, and the incompatible specifications are ignored:
+  "⋅"    infixl ‹⋅› 70⌂            ignored: infixr ‹⋅› 65 of the component "meet"
+  "+"    infixl ‹+› 65 by "plus"   ignored: infixr ‹+› 60 of the component "add"
+```
+
+- 块里的 `notation` 绑一个常量时引号里是常量的名字（`in the notation of "join"`）。原有的记号的形状能写成 `infix`、`infixl`、`infixr` 的就写成那样（`infix ‹≤› 50`）。
+- 不是中缀的标注照 2.7 的写法引：`binder ‹⨁› 10`、`‹𝟭›`、`‹_ upd _ to _› [1000, 0, 0] 900`、`‹if _ then _ else _› [0, 0, 10] 10 by "If"`。
+- 几个 theory 带来的合并时的 warning 并在一张表里印。
+
+### 12.6 块里的 `notation` 与别名
+
+下面三组只在 concept 的块与 instance context 里报，别处照 stock。
+
+块里写 `no_notation`（`⌂` 在这条命令上）：
+
+```
+no_notation cannot be used in concept "group"⌂
+Please write no_notation outside the concept
+```
+
+```
+no_notation cannot be used in the instance context "group.sub"⌂
+Please write no_notation outside the instance context
+```
+
+块里写带 print mode 的 `notation`（`⌂` 在这条命令上；引号里是用户写的命令名与 print mode；只有一行，没有提示行）：
+
+```
+"notation (output)"⌂ is unsupported in concept
+```
+
+```
+"notation (output)"⌂ is unsupported in instance contexts
+```
+
+块里的 `notation` 的项里有块的结构之外的变量（`⌂` 在这个项上；块的结构是 concept 的块里的 `\<S>`，instance context 里另有实例的 `for` 的变量）：
+
+```
+Unexpected free variable "x" in the notation of "f x"⌂
+```
+
+```
+Unexpected free variables "x" and "y" in the notation of "f x y"⌂
+```
+
+块里的别名（报错，`⌂` 在别名的名字上；末行引别名的目标的全名）：
+
+```
+The alias "inv"⌂ is not allowed in concept, because the concept mechanism takes over the parsing of this short name
+Please write "Hilbert_Choice.inv" instead
+```
+
+```
+The alias "one"⌂ is not allowed in instance contexts, because the concept mechanism takes over the parsing of this short name
+Please write "Groups.one_class.one" instead
+```
+
+```
+The alias "f_rel"⌂ is not allowed in concept, because "group.f_rel" is already a constant
+Please use a different name
+```
+
+（instance context 里 `in concept` 换成 `in instance contexts`。）
+
+不起作用的别名（warning，印在 `alias` 上，`⌂` 在别名的名字上；在只有 mark、concept 的机制接管这个短名的上下文里，
+写指向它此处本来就读成的那个常量的别名时）：
+
+```
+The alias "inv"⌂ has no effect, because the concept mechanism takes over the parsing of the short name "inv", and the short name is overloaded with multiple terms
+Please write "Hilbert_Choice.inv" instead
+```
+
+### 12.7 符号列表
+
+- 有 implicit structure、没有符号但有名字、不带 `!`：
+  `No concept symbols in this context. You may want to use "print_concept_notations!" to print the names of components, definitions and instances`
+- 带 `!` 而符号与名字都没有，不带 `!` 而有 implicit structure、符号与名字都没有，或上下文没有任何 implicit structure：`No concept notations in this context`
+
+### 12.8 类型的短名
+
+一处有不同的读法（10.4"一处一个读法"）：
+
+```
+Ambiguous type name "q"⌂
+Candidates:
+  nat list    (from "monoid G"⌂)
+  int list    (from "monoid H"⌂)
+Please write one of the above candidate types
+```
+
+- 块自己的结构不带位置（`'a list    (from "monoid \<S>")`）；经 header 带进几个 concept 的短名时括号里写带来它的 concept（`(from "cm \<S>")`）；
+  没定的部分印成 `_`；短名带参数时首行引名字、候选印整个类型。
+
+同一个 concept 在两支互不 import 的 theory 里把同一个短名绑到不同的类型，一个 theory 把两支都 import 之后读到它（三支或更多时首行怎样说【待定】）：
+
+```
+Ambiguous type name "q"⌂: concept "monoid" binds it in both "Mine" and "Other"
+Candidates:
+  nat list
+  int list
+Please write one of the above candidate types
+```
+
+同一个 concept 在同一个 theory 里再声明同一个短名（10.4 第 5 条）：
+
+```
+The type name "q"⌂ is already bound to the type "'a list" in concept "monoid"
+Please use a different name
+```
+
+没有自己类型的 concept 重新定义它继承的短名（10.4 第 3 条）：
+
+```
+The type name "ov"⌂ is already bound to the type "'a set" in concept "group"
+Concept "comm_group" inherits this name and cannot define it again
+Please use a different name
+```
+
+祖先声明一个短名，而某个没有自己类型的后代已经用另一个意思声明过它（10.4 第 3 条）：
+
+```
+The type name "cq"⌂ is already bound to the type "'a × 'a" in concept "comm_group", which inherits the names of concept "group"
+Please use a different name
+```
+
+同一个类型上另一个 concept 已有意思不同的短名（10.4 第 3 条）：
+
+```
+The type name "k"⌂ is already bound to the type "bool" in concept "r2"
+Concepts "r2" and "r3" both apply to structures of the type "'a group", and on that type a name must have only one binding
+Please use a different name
+```
+
+- 引号里的类型照声明它的 concept 写的样子印（用户参数用声明时的名字）；"Concepts … both apply" 一行引两个结构的类型重叠的那一部分。
+
+写的参数个数与短名的不同（10.4）：
+
+```
+Bad number of arguments for the type "q"⌂: 1 given, 0 expected
+```
+
+经表读的类型带了 mixfix（10.3）：
+
+```
+It is not supported yet to bind a mixfix annotation to the type "r2"⌂, which depends on the type parameter "'a" of concept "monoid"
+Please remove the mixfix annotation
+```
+
+（复数 `the type parameters "'a" and "'b"`。）
+
+instance context 里声明一个依赖它固定的类型变量的类型（10.3）：
+
+```
+It is not supported yet to declare the type "t"⌂, which depends on the type variable "'a", in the context of a concept instance
+```
+
+（复数 `the type variables "'a" and "'b"`。）
+
+短名与某个 concept 的类型名相同（10.4 第 8 条）：
+
+```
+The type name "group"⌂ is already the name of a concept and of its type
+Please use a different name
+```
+
+接在 Isabelle 原有的报错后面的提示（几个 concept 时按字母排，前三个照列，多出的写 `and N more`）：
+
+```
+Undefined type name: "q"⌂
+It is a type name of concept "monoid", but no structure here provides it
+Please write the intended type directly instead of the name
+```
+
+不起作用的别名（warning，`type_alias` 照常执行）：
+
+```
+The alias "gq"⌂ has no effect, because the concept mechanism takes over the parsing of the short name "gq", and the short name is overloaded with multiple types
+Please write "My.gq" instead
+```
+
+块里的别名（报错，`type_alias` 不执行；instance context 里 `in concept` 换成 `in instance contexts`）：
+
+```
+The alias "gq"⌂ is not allowed in concept, because the concept mechanism takes over the parsing of this short name
+Please write "My.gq" instead
+```
+
+```
+The alias "gq"⌂ is not allowed in instance contexts, because the concept mechanism takes over the parsing of this short name
+Please write "My.gq" instead
+```
+
+```
+The alias "gq"⌂ is not allowed in instance contexts, because "lm.gq" is already a type
+Please use a different name
+```
+
+结构的类型还不知道（单独读的类型）：【待定：带隐藏的参数的 datatype 的变体，`local_datatype` 做出这种 datatype 之后另拟、报批】
+
+```
+The type abbreviation "seq"⌂ depends on the type of the structure "word_monoid"⌂, which is not known yet
+Please declare the type of "word_monoid" before this place, or write the unfolded type instead of the abbreviation
+```
+
+### 12.9 局部上下文
+
+warning（各层上印这几句；证明里的 `include b`、`including b`、`interpret` 带进来的，只印只在 theory 里生效的那几种登记的句子，
+不印两句 "…takes effect only in the theory and in proofs"，因为那两种在证明里是生效的）：
+
+```
+A concept_intro rule⌂ cannot be added to a local context; it takes effect only in the theory and in proofs
+```
+
+```
+A concept_extraction rule⌂ cannot be added to a local context; it takes effect only in the theory
+```
+
+```
+A concept_intro rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory
+```
+
+```
+A concept_extraction rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory
+```
+
+```
+An extract_concepts fact⌂ cannot be added to a local context; it takes effect only in the theory and in proofs
+```
+
+```
+A concept_intro rule about an arbitrary structure⌂ cannot be added to a local context; it takes effect only in the theory
+```
+
+- `[concept_import_simp]` 用 `[concept_extraction]` 两句的句式，名字换成 concept_import_simp。
+- 最后一句用在恰好是 `C ?S ⟹ D ?S` 的引理上还没有给作者过目（B 区文件"待定"）。
+
+证明里用户直接写的：
+
+```
+Cannot declare a concept_extraction rule inside a proof context
+```
+
+```
+Cannot delete a concept_extraction rule inside a proof context
+```
+
+```
+Cannot delete a concept_intro rule inside a proof context
+```
+
+```
+Cannot declare a concept_intro rule about an arbitrary structure inside a proof context
+```
+
+- `[concept_import_simp]` 照同一句式，名字换成 concept_import_simp。
+
+## 13. 还没有实现的部分
+
+- D 区的 notation 与 mark 现在是原型，在一个单独的开发用的 session 里，还没有并进 session `Concept`；
+  A 区与 C 区的命令因此还调不到它（声明处的检查、读 header 的那几步、试线索的读法；C 区文件第 18 节）。
+- 设计已定、原型里还没有做的：
+  - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
+  - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
+  - 表的第 2、4、5 类（3.2），连同"几个 concept 带来一个 key"的报错；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
+  - composite name 的读入（stage −200 的展开）与打印（7.3）；
+  - 实例的表的 entry 的身份与取代、instance context 里按类型读的 entry、几张实例的表之间按 lookup chain 的查找（3.5、3.8）；
+    实例的表的打印行还缺槽位与"完全实例化"的检查；类型要推断才知道的结构上，还没有按写出来的 structure term 的形状查实例的表；
+  - 名字的 explicit form 的两个守卫（8.4）；候选行按带类型的项去重（12.1）；
+  - 打印的几处（下标里省 view 的两种情形、binder 的 template 在报错里的样子）、`show_concepts`、符号列表与它的两句（8.6、8.7、12.7）；
+    读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）；
+  - header 的假设按子句、`where` 的右边逐条检查（第 6 节；A 区那一半）；D 区读 A 区设的子句标记、把子句里每条命题当单独的语句读，
+    与 header 的 `for` 变量上的 `(structure)` 的拒绝（第 6 节）。
+- 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
+  换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子，都已经实现；三个钩子现在按块的结构登记。
+  还没有的：mark 到"提供者"记录的转换，所以语句、括号与项里写的 mark 还不提供类型短名，
+  带 mark 处的别名 warning 与结构的类型还不知道时的报错（已经写好）也还到不了用户；
+  三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记；stage −200 里带 mark 的一批的替换与推断参数（10.5、10.6）；
+  同一个 concept 在两支 theory 里各绑一次同一个短名时的那一段（12.8）；块里走 stock 的路声明的类型印成短名（10.7）。
+- 局部上下文的 warning（第 11 节）：已经实现。
+- HOL 的 `rewrite` 方法的补丁（9.1）：已定，还没有写；concept 的 Isabelle 树里 `src/HOL/Library/rewrite.ML` 与 stock 相同，
+  所以模式里带符号类 notation 的 `rewrite at "x * ⌑"` 报 `Bad name`。
+- dot syntax 不启用（9.4）。
+
+## 14. 已接受的代价
+
+写法与表：
+1. 用自己的符号（`⊗`）的 concept，在没有 implicit structure 提供的地方那个符号没有意思（3.1）。
+2. 第 4 类的 entry 带来的：块里可以同时有元素上的 `*` 与集合上的 `*`，元素的类型没被别处定下的 `x * y` 要标类型（3.3）。
+3. 一个类型的名字空间里也包括包生成的常量；上游后来给拥有类型的 concept 加了名字、而下游共用类型的 concept 已有同名的定义时，下游报错（3.7）。
+4. 被 displace 的 indexed 常量：按类型读的 placeholder 在结构那一位不带 sort `concept`，`𝟭⇘quotient N⇙` 可能"类型未定"；
+   theory 合并时库的文本按 concept 的 template 的优先级读，只有 warning 提示（2.11）。
+5. 标注在报错与 warning 里印成等价的写法，不是用户敲的原样；被 displace 的符号保留库的排版（2.1、2.7）。
+
+mark 与读入：
+6. 同一段文本在 mark 里与在别处读法不同时不报告（4.7）。
+7. 被 binder 限住的 mark 的范围在 stage −200 按每个还没定的候选定（4.3）。
+8. 文本有几棵 parse tree 时，语句头上的 mark 对每棵树不可见，语句可能读不出（4.7）。
+9. 借用 stock 的符号的 concept 的块里，元素的类型没被别处定下的语句要标类型（5.8）。
+10. 按类型读的三处后果（5.4 末）。
+11. 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙` 每处是一个 node；那里操作数的类型与 placeholder 的类型相合、却没有候选对得上时，
+    报"没有候选对得上"那一段或它的变体，不是 Isabelle 的合一错误；文本已定下 `G` 的类型、而没有候选的结构的类型与它相合时，那个变体仍请用户标 `G` 的类型（5.8）。
+12. 一个 placeholder 可以在对上出现处的类型之前就定下，之后不合时报 Isabelle 的合一错误（5.7）；anti-unifier 的每个新类型变量约 0.1 微秒或更少。
+13. 一起看几个 placeholder 时从不同时试两个候选（5.7）。
+14. header 假设的前提不给 notation，合取里面的 concept fact 什么都不带（第 6 节）。
+
+view 的插入：
+15. binder 上写的类型抄进类型槽之后，`∀H :: 'a grp. H = M` 一类在开着 coercion 时从读得出变成类型错误（7.2）。
+16. 一个 view 丢掉一个类型参数时 `definition` 里多一条 "additional type variable" 的 warning（7.2）。
+17. 一条规则的结论里有一个 view 下面的变量、而目标在那里是实例的 source 时，规则用不上，打印藏着 view，看不出为什么；
+    办法是打开 `show_concepts`，或靠 TAT 的 notice（8.5、8.6）。
+18. 自动插入 view 的那一步的时间（做了 7.2 的两条实现要求之后，HOL-Algebra 的 3036 条语句）：检查 +3.2% 到 +3.8%（基准 234 微秒），
+    整次读入 +1.2% 到 +1.4%（基准 924 微秒），每条都做隐藏的打印 +9.6% 到 +11.6%（基准 121 微秒）；改了文本、再跑一遍时检查 +6.1%、读入 +2.3%。
+    没有 concept 的普通文本只有提前返回的判断，每条约 2 微秒（检查 +1.5%，读入 +0.6%）。
+    读复合参数的那一条：用得到它的单条语句比手写 view 多 5% 到 23%；嵌套时按层数的平方涨（1 层 +46%，20 层 +294%）；
+    推断失败的参数使一行语句的读入多 40% 到 83%（约 0.2 到 0.3 毫秒）（7.2）。
+19. feature coercion 修好 Isabelle 的 coercion 之前，开着 coercion 时（import Complex_Main 的 theory 都开着）7.2 说的三类文本读错，其中前两类悄悄读弱（7.2）。
+
+类型的短名：
+20. 参数的个数不对时报错，不退回 Isabelle 的同名类型（10.4）。
+21. concept 的 header 的 `+` 项的类型不能用短名（10.6）。
+22. 新增的拒绝：与同一个类型上已有的短名意思不同的 `typedecl`、`typedef`、不提类型参数的 `type_synonym`；
+    refinement 的块里与祖先的 datatype 同名而构造子不同的 datatype（10.2）。
+23. 证明命令的 `for`、短格式的 `for` 看不见的 mark；项里的 record 类型语法只看上下文的 implicit structure，不看同一个项里的 mark（10.6）。
+24. 文档的 `@{typ}`、record 的 field 的类型、concept 的 header 把短名印成展开的（10.6）。
+25. 语句头上的类型看不见写在它后面的 mark 时，悄悄读成块的或全局的同名类型（10.6）。
+26. monoid 的块里只要语句标记了另一个类型不同的 monoid，`q` 就不能裸写（10.4）。
+
+局部上下文：
+27. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
+
+## 待定
+
+1. entry 的规范化用的等式取自哪里（3.1）：待核。
+2. `concept_instance` 的一个值里面写的 `C K ⟦structure⟧` 管到哪里（4.6）：待核；同一个值在一起读与单独读的两次里管的范围不同。
+3. 写在读成 `C e` 的 structure term 后面的 mark 取哪个 `C`（5.10）：待核；设想的答案是由类型挑出的那个。
+4. 带下标按类型读、结构的类型一直定不下、又没有 owner concept 在这个 key 上有意思时的那一段文案（5.8、12.2）：没有拟。
+5. 在 mark 生效处打印符号列表要的 Pure 的通知；没有括号的命令的落点（8.7）。
+6. mark 的 structure term 是带常量的复合项时，它写进候选的那一份与写出来的那一处类型必须相等；这一条要不要向 coercion 提（9.2）：D 区先试。
+7. dot syntax 启用时的各问（9.4；块里的几件见 A 区文件待定）。
+8. TAT 的 notice 的文字（9.5）：由 TAT 拟、作者批（公共文件）。
+9. 类型的短名：有 mark 的一批里替换的次序；mark 的类型参数未知时推断参数的共用与 view 的插入；`(structure "K :: q")` 里的类型的替换（10.5、10.6）。
+10. D 区读入与打印的性能的门槛：等量到的数再由作者定；没有声明类型的结构变量上每处一个 node 的时间也在其内（5.7、5.8、8.5）。
+11. 开着 coercion 时"写 binder 的变量的类型"那一句用户文档的文字（7.2）。
+12. HOL-Algebra 的带 `\<index>` 的记号是否也与名字带下标的写法重叠（2.5）：待核，在原型里查。
+13. 同一个 concept 在三支或更多 theory 里各绑同一个 key 时，歧义的首行怎样说（12.2、12.8）。
+14. `local_datatype` 做出带隐藏的参数的 datatype 之后，12.8"结构的类型还不知道"那一句（说 type abbreviation）的 datatype 变体：到时另拟、报批（10.2、12.8）。
+15. 块里走 stock 的路声明的类型怎样印成短名：经哪一步、哪个接口，随 D 区的打印那一步定（10.7）。
+## 已知、暂未签收的代价
+
+1. 名字带下标的产生式与 AFP 里七个库的记号重叠（Isabelle 的歧义 warning、parse 变慢），退路是 `unbundle no concept_name_subscript_syntax`，
+   而它过不了 theory 合并（2.5、2.7）；`k⇩∅` 碰上已有 `k⇩` 定界符的库（2.3）；
+   import 了 HOL_in_HOL_Deep 或 Q0 之后 `⇙.` 是一个 token，`∀x∈carrier⇘K⇙. P x` 是语法错误。
+2. 只检查语句的一个片段的工具（Simpl、Clean、Isabelle_DOF、Sepref）看不见片段之外的 mark，不出声（4.2）。
+3. 一个符号被 displace 之后，按常量的名字匹配的库的翻译失效（2.6）。
+4. `≥`、`>`、`<=` 不随 `≤` 被 displace，不出声（2.6）。
+5. 同一个形状、没有被 displace 的 stock 的 notation（`lattice_syntax` 的 `⊓`）留 Isabelle 自己的歧义（2.7）。
+6. locale 表达式里 `assumes` 写在 `fixes` 之前时报"fix it first"那一句（2.4）；
+   header 里继承的、Isabelle 也有的名字要标一次类型，原先类型错的文本可能读成 Isabelle 的常量（第 6 节）。
+7. 印长名只按名字判断（`Hilbert_Choice.inv f`，8.4）；折回的 notation 的操作数上的 view 不藏（8.5）；
+   obsolete usage 的 warning 在 theory 层的定义命令与 `axiomatization` 上印两次（2.11）。
+8. 管整条语句的 mark 的位置在检查结束时按次序配对：缩写或 `case` 在 stage 0、1 换了两个这样的 mark 所在的参数的次序时，
+   两个 mark 的位置对调，证明里两者的先后也与读语句时相反，两者都提供的 key 在证明里读成另一个的。
+   另一件：会调换参数的写法里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同（4.7）。
+9. 只问类型对不对得上的读法：之后的检查的 stage 不跑，别的 node 先定不下算对不上（5.9）。
+10. 声明处的检查的时间（3.7）：量过，不随 refinement 的个数涨。
+11. 一起看几个 placeholder、placeholder 卡住时的时间（5.7）：例子上多 75–100 微秒；一个候选都排除不了时，试的次数平方涨，没有上限。
+12. 类型的短名：块里走 stock 的路声明的类型的 mixfix 处处可读、不看 mark（10.3）；这样的类型在 D 区的打印那一步做出来之前印长名（10.2）；
+    只认 type constructor 的名字的地方要写长名（10.2）；块里声明的每个类型名都成为 key（10.2）；
+    instance context 里依赖它固定的类型变量的类型声明被拒绝（10.3）；`monoid.q` 写不出、翻译规则不经表读（10.6）；
+    `concept_instance … for` 的变量的类型看不见同一个 `for` 里别的变量带来的 mark（10.6）。
+13. 导入了 concept 的 theory 里，名字与任何 concept 的名字类 key 相同、又没有固定的自由变量（含 `definition`、`fun` 等式左边的参数），
+    在没有 implicit structure 提供这个名字的地方报"没有写结构、没有任何候选"那一句，要先 fix；
+    上游后来新增一个名字类 key，会使下游这样写的语句报错（2.4）。
+14. header 的几个子句都有错时，后面子句的错要等前面的改掉才报（第 6 节）。
+15. 已有的库的词形记号（HOL-Algebra 的 `inv`、`divides` 等）仍是关键字：同时导入两边的 theory 里 concept 的同名的名字读不到，
+    直到 `unbundle no m_inv_syntax`（2.11）；
+    HOL-Algebra 的 `record 'a monoid` 与 concept 的类型名 `monoid` 都可见时 Isabelle 不出声地取其一，本想写的 mark 可能成了 Isabelle 的结构（2.11）；
+    一条语句里既有默认结构又有 concept 的 mark 时，不撞的 indexed notation 与词形记号读默认结构、撞了的读 mark，不出声（2.11）。
+16. 抄了读语句代码的 AFP 工具（AOT 等）里，引号里的 mark 只管那条语句，structure 子句抛 `Match`；
+    开着 `pattern_aliases` 时，被括号套住的等式里的 `=:` 留着，`fun` 拒绝这条等式（4.4）。
+17. 第 4 类 header 假设的 structure term 里，只由它自己或写在它后面的第 4 类假设提供的符号悄悄读成类型自带的那一条（第 6 节）；
+    `where` 的右边用不上只由后面的类型是 concept 的 field 或第 4 类带来的 key（第 6 节）；
+    同一个证明块里后写的同类型的 mark 对两者都提供的符号不起作用（4.5）。
+18. 自动插入 view 的那一步：有几棵 parse tree 的文本可能从读得出变成 "Ambiguous input"（7.2）。
+19. `context … assumes`、`context … notes` 上只在 theory 里生效的登记报错、不是 warning：包分不清它与 lemma 的假设（11.5）。
+20. header 里一个假设名下的几条命题要同一个 mark 时各写一次；以为 mark 管到同名的别的命题时，那条照 concept 自己的表读，不出声（第 6 节）。
+21. 导入带来的是 `x` 的 concept 在任何块里都没有导入时会有的表，不是它建好的表（3.2 第 5 类）：
+    `x` 的 concept、或它的表用到的 concept，经导入拿到的符号不跟着来。
+    这样一条导入（不在 `x` 的 concept 自己的块里）在建好的表里填了一个符号 key、而排在它后面的类型是 concept 的 field 或第 4 类假设也有这个 key 时，
+    经导入读到的是后者的项，`x` 的 concept 自己的块读的是前者的，不出声。
+    第 2 类假设同理：建好的表里被这个 key 名挡住的那一条，经导入读得到；与导入的项并存、在 `x` 的 concept 的块里报歧义的，经导入只读到一条。
+

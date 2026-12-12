@@ -1,4 +1,4 @@
-# assumption destruction 怎样结束：上限与循环探测（方案）
+# assumption destruction 怎样结束：上限与循环探测（方案）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_B_REASONING.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 **本文件的地位**：会话 concept B2 维护；设计与代码归 concept B1
 【作者 2026-11-29 06:22:22 UTC 直接对 concept B1：「停机这边我全都交给你自主设计了，我想你已经明白我的期望了」；06:22:33 UTC：「现在我只批代价」】。

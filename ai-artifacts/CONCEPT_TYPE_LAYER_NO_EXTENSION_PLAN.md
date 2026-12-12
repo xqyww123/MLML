@@ -1,4 +1,4 @@
-# concept 的类型层：不带 record extension 的设计下的计划
+# concept 的类型层：不带 record extension 的设计下的计划【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 维护：concept A1（A 区）。作者 2026-12-02：「类型层由谁你来写」。
 依据：`CONCEPT_NO_EXTENSION_PLAN.md`（下面叫"设计"，引它时写节号）。
@@ -170,7 +170,7 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 **读取结构的代码里的 major parent 的视图**：它与带 qualifier 的视图是同一种常量（设计 2.2），在 `Kinds` 里记作同一种，`dest_head`、`dest_view`、`skeleton`、`whole`、`hidden_field` 照样认得它。
 它的条目没有"视图等于它的规范项"的定义式，换成第 3 节的 `C.P (C.constructor p x…) = p`：读 `C.P w` 时先把 `w` 化成规范项再取第一个分量，一串 major 链视图逐层这样做。
 祖先拥有的叶子在后代的值上读时，先套上到那个祖先的那串视图（第 1 样）；今天 `read_leaf`、`define_view`、`accessed` 直接把 accessor 作用在值上，靠的是 scheme 类型。
-按视图常量记的路径（`where` 子句经 `resolve`、6.3 的来源的表）都把 major 链的视图算进去：`resolve` 走过 major 链上的名字时，走过的每一步各记下一个 `C.P`（走进 refinement 的那一步不记）。
+按视图常量记的路径（`where` 子句经 `resolve`、6.3 的来源的表）都把 major 链的视图算进去：`resolve` 走过 major 链上的名字时，走过的每一步各记下一个 `C.P`（从 refinement 走到它的 major parent 的那一步不记：两者共用类型，没有视图常量）。
 
 **路径怎样走**【`CONCEPT_MAJOR_PARENT_NAME_PLAN.md` 第 3 节第 2、3 条、第 9 节第 2 条】：一段要么是节点的一个字段，要么是节点 major 链上一个 concept 的名字（不带限定）；后一种从当前的节点沿 major 链往上走到那个 concept，走到的节点就是那部分。
 从一个 concept 到它的 major parent 算一步，那个 concept 是 refinement 时也算。A 区声明计划 2.6 的 R1 至 R5 使这两种段不会同名，所以先查哪一种结果都一样。
@@ -291,7 +291,14 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
   - 由上一级来源与节点的等式推理得出（一次同余、一次传递）：不会失败，但 `N` 穿过带 qualifier 的视图时多带一个 `K` 的条件，记录要多一项说条件是谁的。
   - 重新读实例的值按叶子证：同一个叶子另有子句给了写法不同的值时证明失败，本来能定义的实例被拒绝
     （实测：`int.ee2` 再写一条 `od.le = "λx y. x ≤ y"`，`gh.of2` 再写一条 `MA.mult = "λx y. monoid.mult (group.monoid G) x y"`）。
-- 同一个节点由两条节点的等式各派生出一条来源时（`v: pair_order where o1 = od, o2 = od`）只记第一条；通往它的路上的节点已有来源时不存（全部做出之后定一次，第 13 节）。
+- 存哪些，在全部做出之后定一次（第 13 节第 1 处），实例与声明（第 7 节"在声明时也封闭"）共用这一个过滤【concept 0 定，2026-12-12，裁定见第 7 节那一条】：
+  - 子句给的来源都存。做出来的来源，路径还能再换名的只是中间一步，不存。
+  - 做出来的来源，通往它的路上（路径的一段不空的真前缀上）有一条来源、而那条来源的等式在这个实例上不带前提时，不存：
+    simp 在那条来源处先改写，永远走不到下面的节点。"不带前提"是项与"路径套在实例上"两者的隐藏字段都是 `True`（`concept_holds`，6.4 用来源时消条件的那两个判断）。
+    路上的来源带前提时照存：simp 证不出那个前提时还要用下面的节点。
+    这一条是收窄过的，还没有做：现在的代码让位给路上任何一条来源，不看它带不带前提。
+  - 一条路径上做出几条、项不同时，存第一条项的隐藏字段是 `True` 的，没有才存第一条（第 13 节第 4 处）。上一条靠这一点成立：路上"有一条不带前提的来源"与"存在那里的来源不带前提"一致。
+  - 同一个节点由两条节点的等式各派生出一条来源时（`v: pair_order where o1 = od, o2 = od`），照上一条只存一条。
 - 耗时（50 个实例，各量十二遍取中位数；对照是推理得出的那种做法）：三层 hom 塔的实例（每个 4 条派生来源）在默认的并行证明下声明占 384 ms，对照 455 ms；`parallel_proofs=0` 下 643 ms，对照 583 ms。
   `ee.of`（1 条派生来源）两种做法相差在噪声之内。拼装放在主线程里时并行证明下比对照慢一成到两成半，所以放进了后台的目标。
 - 6.5 的证法由研究小组比较了上面三种做法后定下（四份研究、两份反驳、一份裁定）。试过的（第 14 节）：一层的情形，`ee` 的各种（`K` 是实例、`K` 是参数、另有子句给了同一个叶子、一个叶子给了三次），
@@ -302,14 +309,30 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 
 - 被 `where` 映射的叶子朝子 concept 的写法改写，照旧：`monoid.carrier (group.monoid (ring.add R)) = monoid.carrier (ring.monoid R)`。
 - header 的 `where` 落在整节点上时，右边若是后代类型，类型层照 6.2 套上视图。
-- **节点的等式**【设计 2.8 第 2 项、5.17；concept 0 定，作者 2026-12-02 03:10:56 UTC 委托「你自决」】：
+- **节点的等式**【设计 2.8 第 2 项、5.17；concept 0 定，作者 2026-12-02 03:10:56 UTC 委托「你自决」；hom 的层级照这个搭法是最终设计，作者 2026-12-12 01:28:46 UTC 在 concept B2 的会话里确认「确认这个搭法作为最终设计」】：
   header 的 `where` 把视图 `C.q` 下面的一个整节点交给一个项 `r`，而 `r` 的隐藏字段字面上是 `True` 时，节点本身有一条不带条件的等式 `N_p (C.q ?S) = r`，朝右改写。
-  `N_p` 是从 `C.q ?S` 沿路径 `p` 往下的那串视图（major 链上的名字那一段是走过的那几个 major 链的视图，走进 refinement 的那一步不加视图，qualifier 是那个视图）；`r` 里的 `\<S>` 换成 `?S`。
+  `N_p` 是从 `C.q ?S` 沿路径 `p` 往下的那串视图（major 链上的名字那一段是走过的那几个 major 链的视图，从 refinement 走到它的 major parent 的那一步不加视图，qualifier 是那个视图）；`r` 里的 `\<S>` 换成 `?S`。
   例：`group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`。
   右边的隐藏字段不是字面上的 `True` 时（右边是 `\<S>` 套着视图，或带条件的实例）没有这条等式，只按叶子接。
 - 它由 selector simproc 现场合成（与实例上"整个视图由一个项给出"同一种做法），有对应的 fact trigger【旧计划 0.1 第 67、75 项；作者 2026-11-18「任何走 simproc 的，都必须有 fact trigger 对应」】。
   写了，测试过（`Node_Test`：用户的 simp、selector Simpset、attribute `concept_selector` 三处都给出它）。
   视图的条目记下它 header 的 `where` 里落在整节点上的各条（`nodes`：节点在视图下面的路径与右边的项 `r`），节点的等式由它合成。
+- **视图的节点的等式在声明时也封闭**【concept 0 定，作者 2026-12-02 03:10:56 UTC 委托「你自决」；裁定 `concept_no_extension_2026-11-29/derived_open_points_2026-12-12/ruling.md`（三份研究、一份裁定），2026-12-12；
+  代价【已知，暂未签收】：作者 2026-12-12 09:24:18 UTC 在 B3 的会话里「请把所有的代价都列为已知，暂不签收 / 然后我们的工作先继续进行」；还没有做】：
+  - 做什么：header 写的节点的等式（已照 `normal_path` 换到不能再换），用实例来源的那个封闭（6.5 与第 13 节第 1 处的换名、派生）再做一遍，做出来的也记进视图的条目（写的在前）。
+    例：`gw = w: ordered_group + c: ee where v = w` 多一条 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`，第 13 节第 3 处的缺口于是补上。
+  - 存哪些：6.5 那一个过滤。声明时每条节点的等式都不带前提，所以存的是路径不能再换名、又不在这个视图另一条节点的等式下面的那些。
+  - 怎样证：沿封闭记下的路线推理得出（已存的节点的等式的 `sym`、`cong`、`trans`），不经 `prove_node`，不另起目标；节点的等式不带条件，所以推理不会失败、也不带条件。
+  - 封闭会停：每一步把一个带 qualifier 的视图换成声明得更早的视图，路径上各视图声明先后的多重集严格减小；同一个论证也说明 simp 与 selector Simpset 不会因此打转。结果不取决于子句的次序。
+  - 代价（都【已知，暂未签收】）：
+    - simp 化到的写法移到端点的写法：化完是 `group.monoid (D.G S)`，不再是 `MA (monoid_hom (D.h S))`；`ord (gw.w S)`，不再是 `ee.od (gw.c S)`。
+      写在 `MA ?h`、`SA ?h` 上的 hom lemma 只经 E 区在 `D.h` 处的副本与补全的副本（D1、D6）到达这些节点；按名字用（`rule`、`OF`、`subst`）或作证明里手上的 fact 时，对不上 simp 化过的目标，补救是 `r[xOF …]`、`r[of_concept …]`。
+    - E 区的排除也到达做出来的节点（`provided_nodes` 列出它们），那些行只从端点的视图处、以端点的写法导入。concept E 要确认这一条，确认之后才做。
+    - 已有实例存的来源会变：`int.gw` 少 `[gw.c, ee.od]`；`he.o1`、`he.o2` 各多两条；`gw.p3` 多 `[gw.w, ord]`；像 `gp` 那样经 hom 视图用参数给出端点的实例，端点下面每层多存一条用不上的。没有一条等式丢掉。
+    - 一个实例用两个不同的项把同一个节点给两次时，下层的名字化到这两个写法里的哪一个可能变；这个节点本来就有两个化不到一处的写法。
+    - 时间：声明带这种形状的 concept 时每条做出来的等式几次核内推理（微秒级），实例声明时每层多一步换名与派生（在已经分出去的目标里证）；D1 打开之后每条做出来的等式在补全里各得一份副本（裁定估每个 concept 25 至 150 ms），D3 打开时多存的来源也进补全。要量的照裁定第 5 节。
+  - 测试与变异照裁定第 6 节（`Node_Test` 里翻转"证不出"的那几条，新加 `gw.k`、`goh`、`gp`，`gw.p1`、`gw.p3` 的路径；每条配一个变异）。
+- 仍有的一处限制【此前就有，裁定第 7 节查出】：实例上一条带条件、而 simp 证不出那个条件的来源，挡住它那个路径上的节点的等式。所以"一个节点只有一种化到的写法"只在变量上、以及条件 simp 证得出的实例上成立。
 - **节点的等式在 `concept` 命令视图处的自动导入之前已经生效**：类型层的 `declare` 把它记在视图的条目里，selector simproc 直接从 theory 数据里读；
   E 区的导入是包在 `define` 的末尾调 `Declared` 时才跑的。
   测试：`Provided_Nodes_Test`。`nqc` 的一条规则说的是它 major parent 那个部分整体（`tag_nq (nqc.nqm \<S>)`），`nqd` 的 header 用 `v: "int nqc" where nqm = znq` 把这个部分给出；
@@ -322,6 +345,27 @@ refinement 印出来是拥有类型的那个 concept 的名字（`'a comm_monoid
 - 一个叶子被两条 `where` 给两次时被拒绝，两种都有测试（`Type_Layer_Errors_Test`，逐字比对 `type_layer_errors.expected`）：
   同一个 `where` 里一条给整个节点、一条给它下面的叶子（`v: po where w = o1, w.le = …`），报 `The component "v.w.le" is specified twice: by "v.w" and by "v.w.le"`；
   叶子已由 parent 自己的 header 给出（`fixed`），直接给或经节点给，报 `The component "v.w.carrier" is already specified by "fixed" itself as "UNIV"; it cannot be specified again`。
+
+### 7.1 补全用到的 concept 的等式，与 simp 规则先化成下层写法
+
+以 `CONCEPT_COMPLETION_PLAN.md` 为准【作者 2026-12-12 07:00:09 UTC 在 concept B2 的会话里签了它第 6、7 节的代价；07:51:37「好，写进计划，走方案评审，然后准备 COMPACT 后开工」】。类型层这边：
+- 一个函数列出 concept 的等式：节点的等式与 header 的 `where` 映射的叶子的等式（那份计划第 0 节的用词）。补全（D1、D2）读这一个函数；补全由类型层给这些等式，不经 reasoner 的 `Declared` 钩子。
+  simp 规则先化（D6）与块在自己身上导入的预检（D7）用的是同一组等式，但按项去查：一个子项是不是节点或映射的叶子、它的等式是什么，由 selector simproc 用的那两个查找（节点的等式、叶子的值）当场给出，
+  类型层导出 `has_node_leaf_redex`（便宜的预检）与 `node_leaf_conv`（照这些等式自底向上改写）。
+- D6：simp 规则进 simpset 之前，先把每条左边的头的参数照这些等式化成下层的写法，与目标被 simp 化过之后的写法对得上。
+  只装在系统的 simpset 里，不进 selector Simpset（`clear_simpset` 不留它）；始终打开，不设开关。
+  证明里带假设的 fact 那一支，两样都过才收：变异测试；带 1、5、20 条本地前提的 simp 调用（有、没有要先化的项各一组）时间在原来的 ×1.05 以内。
+  收了的话，它是每次使用都付的代价（每次 simp 调用、每条前提），量到的数交作者签。
+  照 concept B1 的原型（`concept_B_prototype/port/nodeeq2`）做，并照 concept A1 2026-12-11 对它的审查改五处：预检与每一步用同一个判断；左边化成右边时退回原样那一条在注释里说明理由；
+  `node_leaf_conv` 的注释说理由（`rewr_conv` 重新匹配左边），不讲排错的经过；包里不留变异用的开关；拼写照 Isabelle 写 normalize。另加一项测试：先 `[simp]` 再 `[simp del]` 一条要先化的规则，删得掉。
+- 以后（D3、D4）：实例的来源等式与 selector 在实例上的值，按那份计划第 5 节的门槛与 concept E 的对照检查，由类型层按需给出。
+- 第 1 步（与 concept B1），D1、D2 默认打开之前量一处：一个合成的例子，header 的 `where` 映射很宽、叶子的头是 `carrier` 这类常见常量，
+  量每定义一个 concept 花在"映射的叶子没对上的候选"上的时间；超过约 100 ms，就先经一张 net 找出现处再匹配。
+- 第 4 步，D3 打开之前：intro table 同一个键下面再加一层索引，归 concept A1。复用 `Item_Net`（reasoner 的 extraction rule 与查表已经这样用）；
+  它要交回每一条与目标的结构项合一得上的条目，目标带 schematic 变量时也一样；`in_rule_order` 照旧排它交回的这些。
+  验收：合成的例子里，在一个视图上有来源的实例从 10 个增加到 1000 个时，同一个键下一个目标的时间在 ×1.1 左右以内。
+- 以上三处照完成计划的方案评审（`concept_completion_plan_review_2026-12-12/judge.md`）写。
+- 节点的等式带来的功能代价，在那份计划第 6 节签了。分工与先后见它第 4 节：第 0 至 2 步、第 4 步由 concept A1 与 concept B1 做。
 
 ## 8. selector Simpset
 
@@ -361,7 +405,7 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 3. 实例的视图，节点有来源时，等于来源（6.4、6.5）。**这一项同时装在系统的 simpset 里**【作者 2026-11-30 02:24:52 UTC】：导入的副本必须是用户的 simp 化出来的那种形式，两边要一致。
 4. `concept (C.P t) = concept t`，朝右改写。今天对截断做这件事的是 `predicate_proc`（T:1976-1981）；现在是每个 major 链视图的一条规则，声明 concept 时加进去。
    与 `predicate_proc` 一样同时在系统的 simpset 里：用户的 simp 照旧把 `concept (group.monoid G)` 化成 `concept G`。
-5. 各实例的 `rewrites` 等式（C 区还没有实现）。存下之前只把左边头上那个常量的各个参数用有上限的 `selector_conv` 化一遍，用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个【设计 2.8、5.12】。
+5. 各实例的 `rewrites` 等式（C 区还没有实现）【参数化简之后才存、印，family 的两个成员不能给 parent 的同一个常量两种范式：作者 2026-12-12 08:58:21 UTC 在 B3 的会话里签收】。存下之前只把左边头上那个常量的各个参数用有上限的 `selector_conv` 化一遍，用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个【设计 2.8、5.12】。
 
 里面没有的：截断的合并与恒等两条；统一规则 `C (P.truncate t) ⟷ C t`（它的位置由 intro table 里视图的规则接替）；truncate congruence rule；"more 相等按层拆开"；来源与实例同类型时的 `X = s`。
 
@@ -448,12 +492,11 @@ ML 层的用户照旧可以经 `map_selector_simpset` 往里加规则。`concept
 `is_field: theory -> string -> bool`：一个常量是不是取结构的一个叶子的 selector（有名字的叶子与匿名叶子的 selector；`Kinds` 里的一次查表；concept B1 2026-12-03 为 `[concept_extraction]` 声明的检查要的）。是不是视图由 `view_concept` 答。
 `selector_simplify` 多一个参数（2026-12-05 应 concept E 之请，实现层面，concept A1 定）：`Proof.context -> simpset -> thm -> thm option`，这个 simpset 只在这一次调用里并进 selector Simpset（`merge_ss`，它在后），别处不受影响；不并东西时给 `Simplifier.empty_ss`。
 E 区做副本时用它并进 `concept_import_simp` 的规则（E 区计划 5.3"做副本时多用的化简规则"）。已提交，`contrib/concept` `7a615fe`。
-再添两项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；第一项已提交，`7a615fe`；第二项还没有写）：
+再添一项，与 concept E 商定（2026-12-05，E 区计划方案评审的 C2、C8；作者 2026-12-05 准写进本计划；已提交，`7a615fe`）：
 - `selector_simpset_init: simpset`：selector Simpset 的初值（加载时的 context 上 `clear_simpset`，加 HOL_basic_ss 的两个 solver，加改写每个参数的那几条 cong），`Selector_Simpset` 的 `empty` 改用它。
   E 区那张 `concept_import_simp` 的初值就是它：`merge_ss` 取两边 solver、cong、simproc 的并，初值相同，合并才只多出改写规则。
-- `with_pattern_values: string list -> Proof.context -> Proof.context`：只给导入那一遍用的入口；参数是要标记的 case 算子（每个类型实例一个）。
-  它在那一遍的 context 上同时打开 `concept_pattern_values`、在一份 Proof_Data 里放下这些标记，selector simproc 在改写开始时读标记。
-  用户的 simp 不经它：作者 2026-11-10 收窄的"含模式匹配 λ 的字段不给原形"（C 区文件 5.2）照旧管用户的 simp。这是方向，细节等 E 区第一版之后两边再定。
+导入不做 case 分解【作者 2026-12-12 03:48:09 UTC 在 concept E 的会话里选方案一；E 区计划 5.3】，所以没有给导入打开模式值、放下 case 标记的入口（原先商定的 `with_pattern_values` 不做）。
+用模式写的字段值，副本与用户的 simp 一样，都只靠 selector simproc 不给出（作者 2026-11-10 收窄，C 区文件 5.2）。
 又添一项，导入要跳过"别的结构给出的节点"上的行（E 区计划 5.3"副本怎样做"；concept E、concept C、concept A1 2026-12-06 商定由类型层一处给出，C 不另建表）：
 - `provided_nodes: theory -> string -> {views: string list, concept: string} list`：一个结构里由别的结构给出的节点，各带从结构到节点的视图常量（先作用的在头上）与拥有节点类型的 concept。
   - 带 qualifier 的视图的常量：header 整个给出的节点，就是有 node equation 的那些，路径是 selector Simpset 给节点的名字（视图条目存的 `nodes`）。
@@ -602,14 +645,15 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
 ## 13. 没有核实的，没有定的
 
 没有核实的：
-1. 6.5 的各层来源：带条件的 `K` 的那一种设计的第六轮评审没有走过。
-2. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
-3. 第 11 节的行数是清点时的估计。
-4. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
+1. 6.4 末条：入口 `assume_implications` 写了，类型层的测试过了（`Instance_Test`）；实例命令读 `rewrites` 时用它，等 C 区的代码接上再核。
+2. 第 11 节的行数是清点时的估计。
+3. 声明一个很宽的 concept 的时间随叶子数增长得很快，原因没有查【concept B1 2026-12-04 实测，已提交的 `contrib/concept` `c4596d2`；报告 `ai-artifacts/concept_B_prototype/port/wide_probe/REPORT.md`；concept A1 没有重跑】。
    "叶子"指把作为部分的 concept 都摊平之后的普通字段。只有普通字段的 concept，类型层自己（`Concept_Type.declare`）：60 个叶子 0.47 秒，120 个 1.41 秒，240 个 9.54 秒，480 个 52.93 秒，介于叶子数的平方与立方之间。
    约五分之四在造叶子的类型（`add_type`：在平衡的元组上做 typedef，并给每个叶子一个 accessor），五分之一在视图的定义；包与 reasoner 的 hook 加起来不到 3 秒。
    240 个叶子那一次的 profile 里前 80 个函数没有 concept 自己的代码，时间在 `Term.subst_bound`、`Term.abstract_over` 这类把大的 abstraction 拆开再装回的操作上。
    现在的库里一个 `ring` 6 个叶子，没有接近 240 个叶子的 concept；60 个叶子以内一次声明不到半秒。所以现在不处理；等库里要这么宽的 concept，或作者要求时，再查 `add_type` 里是哪一步。
+   作者 2026-12-12 09:16:45 UTC 在 B3 的会话里：现在的速度可以接受（B3 第 5 组第 7 条）；另令一个 Opus agent 找 `add_type` 常数上的优化，可在 cslh19 上实验。
+   它在 `concept_A_prototype/wide_type_speed_2026-12-12/` 的副本上做、不提交；报告经 B3 交 concept A1，代码仍由 concept A1 改。
 
 同一个节点有两种化不到一处的写法的三处（都在节点的等式上，实测）。前两处在副本 `noext_derived/` 里补了，代码评审（`concept_type_layer_code_review3_2026-12-03_ruling.md`）没有接受第一版，
 照它的裁定改过、测试与变异都过了（`derived29.log` 串行、`derived30.log` 并行），改过的部分送回去再看一次，看过才并入工作副本；第三处没有补：
@@ -623,7 +667,8 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
    - `M` 在 `N` 上面（`N` 是 `M` 接一串不空的 `N'`）：就是 6.5 的派生，路径是"前面的视图、`r`"，项是 `N' K`。
    一个实例的来源对这两样封闭：子句给的来源连同由它们换名、派生、再换名、再派生得到的全部；同一条路径可以被做出几次、项不同，路径与项都相同的只留一条，存哪一条见下面第 4 处。换名与派生不分先后，都做
    （第一版让"换了名字的来源不再派生"，评审举出反例：`gw = w: ordered_group + c: ee where v = w`，实例写 `c.v = int.og`，来源换名到 `[gw.w]` 之后，`ee.od (gw.c int.gw)` 就没有来源了，而改动之前有）。
-   存哪些路径，在全部做出之后定一次，所以不取决于子句的次序：子句给出的来源都存；做出来的来源，路径还能再换名的只是中间一步、不存，通往它的路上（它的路径的一段不空的真前缀上）已有来源的也不存。
+   存哪些路径，在全部做出之后定一次，所以不取决于子句的次序：子句给出的来源都存；做出来的来源，路径还能再换名的只是中间一步、不存；
+   通往它的路上（它的路径的一段不空的真前缀上）有来源的，现在也不存，定了的改法（还没有做）是只让位给不带前提的那种（6.5 的过滤）。
    一条路径被做出两次、项不同时存哪一条，见下面第 4 处。
    测试：`int.ee7` 的两个名字都化到 `int.order`；`he` 的实例写 `v.h.GA = G` 时，`group_hom.GA (he.d X)`、`monoid_hom.MA (he.mh X)` 都有来源，存下的六条路径逐条断言；
    `int.gw` 的三条路径与 `ee.od (gw.c int.gw) = int.order`；`he.o1` 与 `he.o2`（同样两条子句、两种次序）存下的是同一组；来源在视图下面、节点上面的 `el2`。
@@ -633,10 +678,11 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
    补法：声明视图时，节点的等式记在节点化简之后的名字上——把 `where` 写的路径用路径上各视图自己的节点的等式换到不能再换（`normal_path`），
    `el` 的这一条于是是 `pl.ord (el.v ?S) = el.od ?S`。换名用的就是第 1 处的那个函数（`moved_paths`），声明与实例两处共用。测试：上面证不出的那一条与 `pl.ord (el.v S) = el.od S` 都由 simp 证出；
    要换两次名的 `xo = od2: order + w: el where v.h.order = od2`，`el.od (xo.w S) = xo.od2 S` 证得出。
-3. 没有补的一处【代码评审查出，实测；此前就有】：header 的节点的等式的节点，正好停在一个自己另有节点的等式的视图上时，那个视图下面的节点的另一个名字在变量上没有等式。
+3. 定了，还没有做【concept 0 定，2026-12-12；第 7 节"在声明时也封闭"一条】：header 的节点的等式的节点，正好停在一个自己另有节点的等式的视图上时，那个视图下面的节点的另一个名字在变量上没有等式。
    `gw = w: ordered_group + c: ee where v = w`：`ordered_group.ord (ee.v (gw.c S))` 被化成 `ordered_group.ord (gw.w S)`，`ee.od (gw.c S)` 原样不动，
-   所以 `ordered_group.ord (ee.v (gw.c S)) = ee.od (gw.c S)` simp 证不出（`Node_Test` 里钉着"证不出"，补上之后这条断言要翻过来）。实例上有来源，不受影响。
-   评审没有采纳"声明时再添一条 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`"：单独加它，会经"路上已有来源的不存"那一条让实例上的等式多带一个条件；要与那一条规矩一起设计。节点的等式归 concept 0 定（第 7 节）。
+   所以 `ordered_group.ord (ee.v (gw.c S)) = ee.od (gw.c S)` simp 证不出（`Node_Test` 里钉着"证不出"，做了之后这条断言翻过来）。
+   补法是声明时照实例来源的封闭做出 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`，并把"路上已有来源的不存"收窄成 6.5 那一个过滤（只让位给不带前提的来源），两样一起做，实例上的等式不多带条件。
+   这个形状在建在 hom 塔上的库里常见：凡是 header 把 hom 的一个端点整个给出（底层以上的端点），以及复合 `g: group_hom where GA = "group_hom.GB f"`。
 4. 小复看（`concept_type_layer_code_review4_2026-12-03_ruling.md`）查出、已在副本里补的一处：两条子句、一条给的节点在另一条下面时，同一条路径会被做出两次、项不同。
    `gw.p1` 写 `c = ee.of G H`、`c.v = G`，`gw.p2` 把两条子句倒过来：`[gw.w]` 上做得出 `ee.v (ee.of G H)`（不带条件）与 `G`（带 `concept G`）。只存先做出的那一条时，
    `gw.w (gw.pN G H) = ee.v (ee.of G H)` 与 `ordered_group.ord (gw.w (gw.pN G H)) = ordered_group.ord G` 在 `gw.p1` 上 simp 证得出，在 `gw.p2` 上证不出（实测），而前一条在派生来源的证法改动之前两种次序都证得出。
@@ -648,7 +694,12 @@ D 区的名字退路靠这一点（作者 2026-12-05 批，D 区文件 6.1"名�
    而 `concept G ⟹ gw.w (gw.pN G H) = G` 证不出（`ee.v (ee.lf G H)` 只是逐叶子地与 `G` 相同，selector Simpset 不把它改写成 `G`）；只存先做出的那一版在 `gw.p4` 的次序下证得出这一条、证不出前两条。`Node_Test` 钉着现状。
    代价：做出来的来源的个数随通到一条路径的路线数增长，不随路径数。header 把两个节点用同一个节点给出的视图一层套一层套 k 层时，做出 2^(k+1) − 2 条、存 k 条，多出来的都在分叉出去的那一个目标里证。
    真有 header 显出这个代价时的办法（裁判认为成立、这次没有采纳）：做出来的来源也让位给同一路径上"项的隐藏字段是 `True`"的那一条。没有采纳是因为没有测试能钉住它，而且它把"选哪个项"分在 `known` 与 `kept` 两处。
-   第 3 处、这一处与"路上已有来源的不存"是同一个没有定的问题：一个节点有几条来源可用、条件不同时存哪一条。"存 selector Simpset 到得了的最强的那一条"定得下 `gw.p1`/`gw.p2`，定不下 `gw.p4`/`gw.p5`：一条不带条件、通到只是逐叶子相同的项，另一条带条件、通到参数自己，两条谁也不比谁强。节点的等式归 concept 0 定（第 7 节）。
+   `gw.p4`/`gw.p5` 的这个损失接受，存法不改【concept 0 定，2026-12-12，同一份裁定第 4 节；代价【已知，暂未签收】，作者 2026-12-12 09:24:18 UTC】：
+   simp 自底向上，在 `ee.v (gw.c X)` 这个名字上先用外面那条子句的来源 `[gw.c] = ee.lf G H`（不带前提），得到 `ee.v (ee.lf G H)`，从不用到 `c.v = G`；
+   `[gw.w]` 上存 `ee.v (ee.lf G H)`，这个部分的两个名字才化到同一个项。存 `G` 会让 `concept G` 下证得出 `gw.w (gw.pN G H) = G`，但这个部分就有了两种化到的写法。
+   代价：一个实例把一个部分给两次（直接用参数 `G`，又在外面那个部分里由一个逐字段写出它的实例给出）时，simp 把这个部分的每个名字都化到逐字段的那个写法，从不化到 `G`，有 `concept G` 也一样；
+   这个部分的每个字段、以及下面另有来源的每个更小的部分，仍化到 `G` 的那些。几条的项都带条件、或都不带时，子句的次序决定存哪一条，部分的另一个名字可能化到另一个项。
+   补救：里面那条子句已经给出整个部分时（这里 `c.v = G` 给出 `c` 的每个字段），去掉外面那条子句。
 
 没有定、不归本文件定的：
 - 激活那一部分（设计 2.3、2.11、5.13）照设计现在写的留着，由新类型层上量到的时间定【作者 2026-12-02 08:06:16 UTC 在 concept B1 的会话里：「等新类型层出来用时间定」，设计文件头】；它不拦类型层，是在等类型层。

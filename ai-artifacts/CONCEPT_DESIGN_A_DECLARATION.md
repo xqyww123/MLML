@@ -1,0 +1,1317 @@
+# concept：声明与块（A 区）设计
+
+本文件只写 A 区现在的设计：`concept` 命令与它的 header、声明的生成物、名字的规则、`where` 的两边、concept 的块、名字与 lookup chain、块里的定理怎样存、
+填 concept 前提的那一步、哪些东西做 concept、隐藏已有的 locale、对 Pure 的改动与给别的区的接口、用户可见的文案。
+属于别的区的内容只留一句指路。
+
+词义以 `CONCEPT_DESIGN_INDEX.md` 的术语表为准；本文件自己用的词在第 0 节。
+没有定的地方标【待定】，作者没有签的代价标【未签】，并在文末"待定"与"已知、暂未签收的代价"两节里各列一次。
+已定而还没有实现的部分在文末"还没有实现的部分"一节。
+维护：concept A1（隐藏 locale 的第 10 节：concept F）。
+
+## 0. 用词
+
+- concept：一元的结构定义，只有一个固定的变量 `\<S>`；它不是 locale，谓词由 `concept` 命令自己定义。
+- concept fact：形如 `C t` 的命题，`C` 是某个 concept 的谓词。
+- structure term：类型是某个 concept 的类型的项。
+- parent：只指 major parent，即 header 里第一个不带名字的项。
+- field：header 里每个带名字的 `+` 项都是 field。类型是某个 concept 的，叫"类型是 concept 的 field"；其余叫"普通的 field"。
+  面向用户的文字里，field 一律叫 `component`。
+- view：内部用的投影常量。major parent 的 view 是 `C.P`，类型是 concept 的 field `q` 的 view 是 `C.q`。面向用户的文字不说 view。
+- major chain：从一个 concept 沿 major parent 一路往上的那串 concept。
+- composite name：major chain 上两个及以上 view 连成的 abbreviation，名字是最外层 view 的，如 `group.semigroup`。
+- refinement：不拥有自己的类型、与 major parent 共用类型的 concept。
+- parent 边：major parent，以及形如 `D u` 的 header 假设，其中 `u` 是 `\<S>` 外面套着零个或多个 major chain 的 view（2.3）。
+- `concept_entailment`：声明 concept 时写下的、定义给出的 entailment 的表（B 区文件）。
+- 祖先、后代：沿 parent 边算，major chain 是其中的一条路；只沿 major chain 时写明"major chain 上的"。
+- 块：`concept C … begin … end`，以及之后的 `context C begin … end` 与 `(in C)`。
+- 层：块里 local theory 的各层 context；块最底下是第 1 层。
+- global form：theory 里存的定理的样子，`C ?\<S> ⟹ P ?\<S>`，没有 hyps。
+- local form：`\<S>` 固定、开头的 concept 前提已消掉的样子，`P \<S>`。
+- lookup chain：feature `default_fact_qualifiers` 的机制：上下文带着一串前缀，短名依次在这些前缀下找。它管 fact 的短名，也管 bundle、attribute、method 的短名。
+- activation、导入、名字是三个各自独立的机制。本文件管名字（lookup chain）；activation 在 B 区文件，导入在 E 区文件。
+
+## 1. `concept` 命令的语法
+
+### 1.1 形状
+
+```
+concept [(no_type_reuse)] ('a, 'b) C = "'a P"
+  + q: "'b Q" where p = t  r = u
+  + x :: T + y :: U (infixl "⊕" 65)
+  + assumes ax [simp]: "…" and cm: "comm_monoid \<S>"
+  [begin]
+```
+
+- 关键字的种类是 `thy_decl_block`，只能写在 theory 层；`begin` 可有可无，写了就进入这个 concept 的块。
+- 类型参数照 `record` 的写法：可以带 sort，可以一个都没有，全部明写。
+- 项与项之间用 `+`；`assumes` 前面的 `+` 必须写。
+- `begin` 前不收 `opening`。
+
+### 1.2 `+` 项
+
+- 第一项可以是一个不带名字的类型，那就是 major parent。
+- 其余每一项都是 `name (":" | "::") Type [mixfix] [where …]`；`:` 与 `::` 同义。
+- 冒号右边一律按类型读，按用户写出的最外层的类型构造子认，不展开类型缩写：
+  - 它是某个 concept 的类型构造子（`'a group`、`nat monoid`、`'a comm_group`）：这一项是类型是 concept 的 field，后面可以跟 `where`。
+  - 不是（`'a set`、`'a ⇒ 'a`、`'a group list`，以及用户自己的 `type_synonym`）：这一项是普通的 field，后面可以跟 mixfix。
+  - 例：`"'a comm_group"` 说的是 `comm_group`，不是 `group`，尽管两者展开之后是同一个类型。
+- `+` 项的类型里不能用块里声明的类型的短名，要写展开的类型（短名的规则在 D 区文件）。
+- parent 写类型，带类型参数，参数可以代入（`"nat monoid"`、`"'a list monoid"`）；sort 由类型层检查。
+- major parent 处写了不是 concept 的类型的类型（含用户的 `type_synonym`）报错（12.3）。
+- 第一项就带名字时，这个 concept 没有 major parent。
+- 只有 major parent 不带名字。"本结构还满足另一个 concept"用 `assumes` 写（2.3）。
+- 只有一个 major parent、别的都没有的 header 合法：`concept 'a C = "'a group"` 得到 `C_def: C ?\<S> ≡ group ?\<S>` 与 parent rule `C.group`；
+  不写 `(no_type_reuse)` 时它是 refinement。
+- 没有 `fixes` 关键字。
+- 不提供给继承来的 field 改名的写法；要别的符号就在块里写 `notation`，标识符仍是原来的 field 名。
+- 类型是 concept 的 field 不收 mixfix。
+- 普通的 field 后面写了 `where`、类型是 concept 的 field 后面写了 mixfix：读完类型才看得出，读完后报 Bad syntax（12.1），`⌂` 指那个 `where` 或那个 mixfix。
+- `\<S>` 是保留的 field 名（12.12）。
+
+### 1.3 `where`
+
+- 只能跟在类型是 concept 的 field 后面。
+- `where` 比 `+` 结合得紧：`ord: "'a order" where carrier = carrier` 是一个整体。
+- 各条之间只用空格分隔；每条是"路径 `=` 一个项"；不加引号的项只能是单个词。
+- header 里 `where` 的列表遇到 `+`、`begin` 或命令结束为止（`assumes` 之前必须先有 `+`）。
+- 路径的每一段是标识符。左边与右边的意思见第 6 节。
+
+### 1.4 `assumes`
+
+- `assumes` 写在最后，各条用 `and` 连；attribute 照 locale 的写法。
+- 每条假设都必须有名字；没有名字报 Bad syntax。所以不能写 `assumes [simp]: "…"`。
+- 一个名字下可以写几个命题：`assumes ax: "A" "B"`。
+  - `A`、`B` 各是谓词定义里的一个合取，按书写的先后。
+  - fact `C.ax` 是两条定理（各自的 global form）；`ax` 的 attribute 作用在这两条上。
+- header 可以有几个 `assumes` 子句，每个子句以 `+ assumes` 开头，末尾可以写自己的 `for`：`+ assumes a: "P x" and b: "Q x" for x :: 'a`，
+  这个子句各条命题里的 `x` 是同一个变量、同一个类型。`for` 可写可不写（没声明的变量怎样读见 2.2）。
+  - `for` 只写在一个 `assumes` 子句的末尾；`for` 之前的 `and` 连假设，之后的 `and` 连变量，照 Isar 的 `assume … for`。
+  - `for` 收 Isabelle 的 `for` 收的一切（几个名字共一个类型、类型、mixfix），`(structure)` 除外：
+    写了用 D 区 12.4 的文案报错（这道检查 D 区做一份，各处的 `for` 共用）。【未签】
+  - `for` 变量在自己的子句里遮住同名的名字（field、类型是 concept 的 field、`\<S>`），与 `⋀` 相同；
+    只遮住这个名字，不碰 structure 带来的符号。【未签】
+    header 假设上的 attribute 里 `[of t for z]` 的 `z` 不同：仍不能与 field、view 同名（文末代价 7）。
+  - 一个子句的各条命题一起做一次类型检查（2.2）。
+- `(is …)`：语法上照 locale 收，写了报 stock 的 `Illegal term bindings in context element`，与 locale、class 的声明相同。
+  header 里不让它起作用：每条假设各自封闭之后存成 global form，读 header 的上下文随后丢掉，绑出来的项没有可以用的地方。【未签】
+- 可以把一个 structure term 直接写成命题：`assumes sub: "group.sub \<S> H"` 读作 `group (group.sub \<S> H)`（靠 D 区的读法，还没有实现）。
+
+### 1.5 选项 `(no_type_reuse)`
+
+- 紧跟命令名，写在类型参数之前，照 `typedef (overloaded)` 的写法：`concept (no_type_reuse) 'a topology = "'a set carrier_struct" + assumes …`。
+- 有 major parent、没有新 leaf 的 concept 写了它，就拥有自己的类型；凡对拥有类型的 concept 的规定全部适用，不另设规定；它不是 refinement。
+- 写在本来就拥有类型的 concept 上：接受，不起作用，不出声。不写时一切照旧。
+- 它不给继承来的 field 改名：要自己的名字，就给它自己的 field。
+- 括号里读一个名字再与 `no_type_reuse` 比较，不把它设成关键字；写了别的词报 concept 命令的 Bad syntax，没有新文案。
+- 后果：major parent 的一个结构不能直接当它的结构用，要经 `concept_instance` 声明一个实例（例如写 `carrier_struct = t` 的实例）；反方向不受影响。
+
+### 1.6 Bad syntax
+
+- concept 命令自己的语法出的错一律报 Bad syntax，并给出正确写法的例子（12.1）：
+  `=`、项与项之间的 `+`、名字后面的 `:` 与 `::`、`where` 与它的各条、`assumes` 与 `and`、假设的名字、
+  `for` 的位置（只在一个 `assumes` 子句的末尾）、子句之间的 `+ assumes`。`and` 之后少了名字的假设也是。
+- Isabelle 自己的子语法内部出的错，保留 Isabelle 自己的报错：mixfix、类型参数里的 sort、attribute 的参数、`(is …)`、
+  `for` 之后的变量表（其中的 `and`、`::` 与 mixfix 在内）。【未签】
+- `⌂` 指向读不下去的那个最小结构的第一个词，或能读的部分结束之后的那个词。例：无名的 `assumes "x = x"`，`⌂` 指向那个命题。
+
+## 2. 读 header
+
+### 2.1 次序与固定的名字
+
+- 类型层先按 `+` 项造出类型，同时登记好类型的拥有者与 major parent 的 view。
+- 然后把 field、类型是 concept 的 field 的名字与 `\<S>` 固定成变量，读 `assumes` 与 `where` 的右边。
+- header 处理结束时，这些变量导出成 `\<S>` 的成分。继承来的 field 不固定，读成经 major chain 的 view 读出的项（下一条）：群的 `carrier` 是 `monoid.carrier (group.monoid \<S>)`。
+- header 里一个名字读成什么，以新 concept 的 static notation table 为准（读 header 用的表就是这个 concept 定义完之后的表）：
+  - 固定成变量的是 `\<S>`、这个 concept 自己的 field 与类型是 concept 的 field 的名字
+    （读第 i 个类型是 concept 的 field 的 `where` 时，表里有写在它前面的这种 field 带来的符号；这些名字本身仍是固定的变量，
+    读完之后写在前面的那些才代换成它们的 view，写第 i 个或其后的名字报"循环引用"（12.11）、"尚未定义"（12.9）那两句），
+    以及不是名字类 key 的名字（D 区文件第 6 节）；
+  - 继承来的名字不固定，经表读成它在表里的那个项：没有被盖住时就是继承来的 field 经 view 读出的项，与把它固定成变量再导出的结果相同；
+    被盖住时读成盖住它的那个，要用原来的 field 就写长名（如 `monoid.carrier \<S>`）；
+  - major parent 与一条说 `\<S>` 的 header 假设在同一个名字下带来不同的常量时，这个名字在表里是歧义的，用到时报（D 区文件）。
+  - 这是 D 区接上之后的做法；在那之前，每个带名字的 leaf 与 view 都固定成变量（文末"还没有实现的部分"）。
+  - 例：`ordered_group` 的块里定义过常量 `carrier` 之后，`concept 'a og2 = "'a ordered_group" + assumes a: "𝟭 ∈ carrier"` 里的 `carrier` 经表读成那个常量，
+    不是继承来的 field。
+- header 里不带下标的符号与名字怎样读、哪些 header 假设给 notation，在 D 区文件；只有整条就是 `C K` 的 header 假设给 notation。
+
+### 2.2 假设怎样读
+
+- 没有固定、也没有用 `for` 声明的自由变量全称封闭：每个命题各自 parse、各自封闭（按第一次出现的先后，最先的在最外），然后做类型检查。
+  - 所以两个命题里同名的、没有声明的自由变量各自定类型；locale 里是一起推断的。要同一个类型就写 `for`（1.4）。
+- `_` 当作不起名的全称变量。
+- 各项的类型（major parent 与各个带名字的项）一起读一次：写在一个类型里的 sort 对别的类型同样成立。
+- header 的项（`assumes` 的命题、`where` 的右边）里的类型，看得见的短名与那里的 notation 看得见的相同，即这个 concept 将来的表（D 区文件）。
+- 写在一条命题里面的 mark 只管这一条命题，同一个假设名下别的命题不受它影响；
+  写在一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件）。【未签：代价见 D 区文件】
+- 一个 `assumes` 子句的各条命题一起做一次类型检查，每个 `where` 的右边各查各的：
+  子句的 `for` 变量在检查时固定，检查之后在每条命题里各自封闭；没有声明的变量在检查之前各自封闭，所以对它们推出的类型与逐条查相同。
+  - 检查一个子句时 A 区在上下文里设一个标记（D 区的接口定义它），D 区的检查据此把子句里的每条语句当作单独检查时的样子；
+    子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
+  - 同一个子句里共用的 `for` 变量只有一个类型，所以一条命题的读法（包括它的 mark 带来的读法）可以经这个类型改变同一子句里别的命题的读法；
+    mark 本身不进别的命题（与 `lemma … for x` 相同；D 区文件第 6 节）。【未签】
+  - 在 D 区接上之前也是一个子句一次类型检查，没有 mark。
+- 假设里写了正在声明的 concept 自己的名字时报错（12.21），否则它会被悄悄封闭成一个变量。
+- 不是 concept 的类型参数的类型变量，在定义谓词之前报出：
+  - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：报类型层的 `Extra type variable …` 一句（12.21）。
+  - 类型推断留下的（`fin: "finite UNIV"`）：`⌂` 指假设的名字，点出该标类型的项（12.21）。
+- `\<S>` 用在不对的类型上，得到 Isabelle 自己的 `Type unification failed`；写的 concept 不在 major chain 上时同样（如在不是有序结构的 concept 里写 `order \<S>`）。
+- 用在 major chain 上祖先的 concept 的位置上不算错：`comm_monoid \<S>` 在环的 header 里读作 `comm_monoid (ring.monoid \<S>)`，view 由读入时的那一步补上（D 区文件）。
+- 写不成 HOL 公式的命题（`PROP P`、`OFCLASS(…)`）报错（12.21）。
+- schematic 变量报 Isabelle 自己的 `Unbound schematic variable`。不提 `\<S>`、也不提任何 field 的命题照收。
+- 假设的名字：
+  - 与系统造的规则同名（parent rule、类型是 concept 的 field 的规则），或在拥有类型的 concept 里叫 `equality`：报 12.14。
+  - 两条假设重名：报 12.20。
+  - 叫 `item_rules`：报 12.17。
+  - 普通的 field 的名字、concept 自己的名字、`intro`、`axioms`、`C_axiom` 不拦。
+
+### 2.3 parent 边
+
+- header 里的一条合取 `D u` 是 parent 边，当且仅当 `D` 是一个 concept（不是谓词 `concept`），`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view。
+- 别的形状都是普通的假设：`D \<S> ∧ P`；说类型是 concept 的 field 的 `D (C.q \<S>)`；`group (group.sub \<S> H)`。
+- "本结构还满足另一个 concept"这样写：`concept 'a cring = "'a ring" + assumes cm: "comm_monoid \<S>"`。
+  - 它只是一条假设：不定义常量，没有新的 view，声明时不做副本、不开 import site。
+  - comm_monoid 由此进 cring 的 lookup chain（7.4），它的短名在 cring 的块里可用，它的规则随 cring 的每次导入一起导入（E 区文件）。
+  - `\<S>` 是环，`comm_monoid` 说的是幺半群，所以它读作 `comm_monoid (ring.monoid \<S>)`，生成 `cring.cm: cring ?S ⟹ comm_monoid (ring.monoid ?S)`。
+- `u` 就是 `\<S>` 时（`D` 与本 concept 同一个类型），这条边是 `concept_entailment` 里的一条 entailment。
+- `u` 套着 view 时，它的蕴含作为一条规则放进 intro table，记在 view 的常量名下（B 区文件）。
+  concept 除这条之外还有别的假设时，这条规则标作不安全；安全标记的其余规则在 B 区文件。
+- 同一个 `D` 已经是祖先、或同一条边用两个名字各写一次，都接受、不出声；各有自己的合取与 global form；要用"第一条"的地方取书写在先的。
+- 这条边的 fact 被 attribute 改写过时（如 `[simplified]`），登记的蕴含用改写之前的定理。
+- 对照：`cm: "'a comm_monoid" where monoid = \<S>` 是一个类型是 concept 的 field，有 view 的常量 `cring.cm`，声明时自动导入（E 区文件）。
+  comm_monoid 的 lemma 因此在 `cring.cm \<S>` 上复制一份，去重认不出；这是已接受的。
+
+### 2.4 说别的结构的 header 假设
+
+- 每条 header 假设在声明时都走 assumption destruction，用当时看得见的普通的 extraction rule（`mp`、`bspec` 在内）。
+  向前用的规则、introduction rule about an arbitrary structure 与 user-registered entailment 在这里不作用（B 区文件）。
+- 走到的 concept fact 进这个 concept 的 activation list；拆不动的丢掉。
+- activation list 怎样用、怎样登记成 item rule，在 B 区文件。
+- 例：`ordered_group` 有 field `ord: "'a order"`，header 再写 `assumes tot: "total_order ord"`，读作 `total_order (ordered_group.ord \<S>)`。
+  - 它不是 parent 边。
+  - global form 是 `ordered_group.tot: ordered_group ?S ⟹ total_order (ordered_group.ord ?S)`。
+  - 这条 concept fact 进 activation list。
+
+## 3. 类型
+
+### 3.1 拥有类型的 concept 与 refinement
+
+- 拥有自己的类型的 concept：存新 leaf 的、没有 major parent 的、写了 `(no_type_reuse)` 的。
+  - 它的类型由类型层做一次 `typedef` 得到；类型构造子的名字就是 concept 的名字，类型参数就是声明的那些：`'a group`、`('a,'b) group_hom`。
+  - 写在哪里意思都一样：`lemma fixes G :: "'a group"` 说的是所有的群。
+- refinement：有 major parent、没有新 leaf、没写 `(no_type_reuse)`。
+  - 它沿用 major parent 的类型，名字是那个类型的 type abbreviation：`'a comm_group` 就是 `'a group`。
+  - 以代入了类型的 concept 作 major parent、不加 leaf 的（`natm = "nat monoid" + assumes …`）同样是 refinement。
+- 类型照本名打印，没有打印规则；refinement 的名字打印成展开之后的类型（`'a comm_group` 印成 `'a group`，`natm` 印成 `nat monoid`）。
+- 拥有类型、有 major parent 的 concept 有 major parent 的 view `C.P`，名字用 parent 的名字：`ordered_group.group :: 'a ordered_group ⇒ 'a group`。
+  - 它在 header 里没有名字，所以没有短名，不是 dot 写法的 field；它的名字不作前缀：major parent 的名字（field、块里的 definition、nested concept instance）
+    不加前缀地继承下来（类型是 concept 的 field 的名字则作前缀，7.4）。
+  - 读入时自动补上，打印时隐藏（D 区文件）。
+  - 它不是 import site。
+- major parent 及其整条链的 lemma 经 view 用在 `\<S>` 上：`monoid ?S ⟹ …` 用在群 `G` 上，代入 `?S := group.monoid G`，不复制。
+- 把一个群当幺半群用写 `group.monoid G`；major chain 上更远的一层写 composite name，如 `group.semigroup G`。这是那部分唯一的写法，它没有短名。
+- 带名字的 leaf 是常量 `C.f`，qualifier 是必选的。
+  - 祖先的 field 只经 view 到达，项是 `monoid.carrier (group.monoid G)`；用户写的 `monoid.carrier G` 由读入时的那一步补上 view（D 区文件）。
+  - dot 写法现在不启用；启用时怎样登记在 D 区文件。
+- concept 这一层不为类型里的 `_` 加任何规则；用户在类型里明写的 `_` 是 Isabelle 原来的行为。
+- concept 的设计里不做取巧的检查；这类检查放在 TAT 的接口层。
+- concept 不能以 stock 的 locale 作 parent；反过来 locale 也不能以 concept 作 parent、不能导入 concept；
+  也不提供把已有的 locale 转换成 concept 的命令（公共文件 5.6）。
+
+### 3.2 类型是 concept 的 field 与它的 view
+
+- 类型是 concept 的 field `q: "'a Q"` 一律经 view `C.q` 访问；不写 `where` 是"一个 leaf 都没被映射"的特例。
+- 映射可以任意深；映射是定义式的等同，不存拷贝。
+- 共用也可以用 `assumes` 的等式表达（存拷贝），由写 concept 的人选；等式的方向的惯例：限定名一侧写左边，主结构一侧写右边，这样 simp 总是往主结构归一。
+- notation table 里有 `q ↦ C.q \<S>`；`Q` 的名字不进表，`Q` 的 field 写成普通的常量作用在 view 上，如 `order.le (ordered_group.ord \<S>)`。
+- 类型怎样铺开、view 怎样定义、node 与 leaf 的等式由谁给出，在类型层文件；同态一类的层级怎样搭也在那里。
+
+### 3.3 hidden field 与 type class `concept`
+
+- 每个结构有一个 hidden field，类型是 `bool`；读它的是谓词 `concept`（类型层文件）。
+- 每个谓词都要求 `concept S`：
+  - 没有 major parent 的，谓词以 `concept S` 开头；
+  - 有 major parent 的，经 major parent 的那条合取要求它（拥有类型的是 `P (C.P S)`，refinement 是 `P S`）。
+- 判断一个类型是不是 concept 的类型，看它是不是 sort `concept`；对一切 concept 的类型说话的 lemma 写 `'s::concept`。
+- `concept` 不是 dot 写法的 field，不进 static notation table 的名字类的 key；不能以 `concept` 为目标定义实例。
+- 结论为 `concept X` 的 lemma，除 4.3 的 `C.q.concept` 之外，不给用户绑；要时由 `concept_fact` 推出。
+- `concept` 同时是命令的关键字与 class 的名字；外层语法里要这个 class 名的地方加引号（`instantiation … :: (type) "concept"`）。
+
+### 3.4 封掉的东西
+
+- typedef 的 `Abs`、`Rep` 与它的 fact、每个 concept 的 constructor、`concept` 在每个类型上的定义式，都解析不到；
+  不生成 update、make、fields、extend、cases、induct、split；没有 `(| … |)` 一类 notation（细节在类型层文件）。
+- 值只有两个来历：`concept_instance` 定义的常量（及其应用）与 view。
+- 没有用到的类型参数拒绝。
+- quickcheck 对 concept 类型的变量不可用（目标里有这样的变量时报 `No type arity … :: full_exhaustive`）；nitpick 正常。
+
+## 4. 声明的生成物
+
+以 `concept 'a ordered_group = "'a group" + ord: "'a order" where carrier = carrier + assumes mono: …` 为例。
+
+### 4.1 谓词与 `C_def`
+
+- concept 命令自己定义谓词，不经 locale，不登记进 locale 的表：
+  `ordered_group S ≡ group (ordered_group.group S) ∧ order (ordered_group.ord S) ∧ ⟨mono⟩`
+- major parent（有的话）、每个类型是 concept 的 field、每条假设各是一个合取，按 header 的顺序，右嵌套。
+- 每条假设先化成 HOL 的公式：`⋀`、`⟹` 写成 `∀`、`⟶`。
+- major parent 的合取写在它的 view 上；refinement 的那一条直接说 `S`（`comm_group S ≡ group S ∧ …`）；
+  没有 major parent 的以 `concept S` 开头（`monoid S ≡ concept S ∧ …`）。
+- concept 唯一的定义性的 fact 是 `C_def`。
+  - 不在裸名上绑 iff，不绑 `C.intro`，不绑 `C.axioms`。
+  - intro 方向的那条定理只给 construction 的表作来历，不起名。
+  - 用户要 intro 方向时写 `C_def[xOF …]`，或 `unfolding C_def`。
+- `print_locales` 里看不到 concept。
+- `interpretation`、`interpret`、`global_interpretation`、`sublocale` 以 concept 为目标时，得到 stock 的 `Undefined locale`；有同名的可见的 locale 时作用在那个 locale 上。
+
+### 4.2 parent rule、field 的规则、parent 边的规则
+
+- 从谓词定义的合取拆出的普通的引理，不挂 attribute：
+  - parent rule：`ordered_group.group: ordered_group ?S ⟹ group (ordered_group.group ?S)`，名字是 `C.⟨parent 的 concept 名⟩`。
+  - field `ord` 的规则：`ordered_group.ord: ordered_group ?S ⟹ order (ordered_group.ord ?S)`，名字是 `C.q`。
+  - parent 边的假设给出的规则，名字就是那条假设的名字（`cring.cm`）。
+- 这些规则与同名的常量（view）在两个名字空间里，不冲突。
+- 这些名字与块里的 lemma、header 假设、nested concept instance 的裸名 fact 同在 `C.` 名字空间里。
+- 在搜索里，field 的规则与拥有类型的 concept 的 parent rule 都记在 view 的常量名下，是系统加的安全的规则；
+  refinement 的 parent rule 说的是结构自己，是 `concept_entailment` 里的一条 entailment（2.3，B 区文件）。
+- 每个 concept 在 `concept_entailment` 里有通往谓词 `concept` 的一行 `C ?S ⟹ concept ?S`：没有 major parent 的 concept 的这一行就是它的 `concept S` 那条合取，别的 concept 的经 major parent 得到。
+  这一行都不起名，也不进 intro table；`concept t` 由 `concept_fact` 推出，xOF 与 `of_concept` 填 `concept (…)` 前提时沿它走（第 8 节）。
+  4.3 的"都有名字"说的是声明时登记进 intro table 的规则，不含这一行。【未签】
+- 保留名 `ambient` 不借来给 parent rule 用。
+- concept fact 进入一个上下文时，assumption destruction 不把祖先的 fact 逐条拆出来；祖先的 fact 由 `concept_fact` 按需推出：
+  同一个类型里沿 `concept_entailment`，跨类型沿 view 的规则，每过一个 view 一步。
+
+### 4.3 系统登记进 intro table 的规则都有名字
+
+- 除 4.2 的几种之外：
+  - 每个类型是 concept 的 field 的 `concept (C.q ?S)` 叫 `C.q.concept`（`ring.add.concept`，块里写 `add.concept`），一个 view 一条定理。
+  - item rule 与某条 header 假设陈述相同的，仍叫 `C.a`；其余照 activation list 的次序合成一个 fact `C.item_rules`，没有就不绑（B 区文件）。
+  - `item_rules` 在每个 concept 里都是保留名，不论这个 fact 有没有绑（12.17）。
+- 派生出来的规则（补强、activation、补全的）与导入的副本不记名字。
+- 用户自己的 `[concept_intro]` 规则可以没有名字。
+
+### 4.4 `C.equality`
+
+- 每个拥有类型的 concept 绑一次：`C x ⟹ C y ⟹ x.f = y.f ⟹ … ⟹ x.q = y.q ⟹ … ⟹ x = y`。
+  - 前提逐个列 major chain 上每个带名字的 field、每个类型是 concept 的 field 的 view 整体（view 的匿名的 leaf 由此包含进来）。
+  - hidden field 不在其中，由 `C x`、`C y` 保证两边都为真；没有 `more`。
+- 挂 `[intro?]`。
+- refinement 用 parent 那条：比较两个交换群用 `group.equality`。
+- 例（打印的样子；field 里的 major chain 的 view 打印时隐藏）：
+  ```
+  ordered_group.equality:
+    ordered_group x ⟹ ordered_group y ⟹
+    monoid.carrier x = monoid.carrier y ⟹ monoid.mult x = monoid.mult y ⟹ monoid.one x = monoid.one y ⟹
+    group.inv x = group.inv y ⟹ ordered_group.ord x = ordered_group.ord y ⟹ x = y
+  ```
+
+### 4.5 header 假设的 global form 与 `≡ True` 规则
+
+- global form 是用户写的命题原样、前面加前提 `C ?\<S>`，不做 rulify：写成 `∀x. P x ⟶ Q x` 的仍是这个样子。
+- header 假设上的 attribute，与块里的 lemma（7.5）、locale 的 `assumes` 同一个做法【未签：代价见文末】：
+  - 先在照写出来的那条假设上执行一次：结构 `\<S>` 是固定的变量，`C \<S>` 是上下文里的假设，不是前提。
+    改写定理的 attribute（`OF`、`of`、`where`、`THEN`、`rotated`、`unfolded`、`simplified`、`symmetric`…）只在这里生效，
+    所以 `OF` 填的、`of` 与 `where` 数的是假设自己的前提与变量，碰不到 `C ?\<S>`、结构与类型参数。
+  - 参数在读 header 正文的那个上下文里读：field 的短名指这个 field，`\<S>` 指这个结构，长名照旧；header 不认得的名字照旧是自由变量。
+  - 执行完，每条定理与它留下的 attribute 的参数经同一个导出离开这个上下文：`\<S>` 成 `?\<S>`，`C ?\<S>` 成第一个前提，变量从 0 编号，
+    每条定理带它那条假设的名字与序号。各合取的规则（4.2）也由这同一个导出得到，所以没有改写定理的 attribute 的假设，存下的就是它那条合取的规则。
+  - 声明性的 attribute（`simp`、`trans`、`cong`、`intro`…）作用在存下的 global form 上。
+  - 存进 theory 的那次作用不在看得见的上下文里，有的 attribute（如 `cong`）在那里不报错，不声不响地丢掉这条声明；
+    所以存进 theory 之前，留下的声明性 attribute 先在一个看得见的、随后丢掉的 theory 上下文里对存下的 global form 作用一次，让这类错误照样报在 header 上。
+  - 声明性的 attribute 在第一次执行时也要接受照写出来的那条假设：没有前提的假设上写 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，与块里相同；
+    要这样登记的，声明之后对 global form 写 `declare C.a [dest]`。
+  - 各条假设按 header 的先后执行，所以先 `[trans]`、后 `[cong …]` 照旧可行。
+  - 一个 `assumes` 子句自己的 `for` 只在这个子句的命题里绑变量，执行 attribute 时不固定，attribute 里用 `?x` 指它们；执行仍是一次，按 header 的先后走过全部子句。
+- 不是 concept fact 的 header 假设，包自动往 theory 的 simpset 里加一条 `C ?S ⟹ A ≡ True`，三个条件都满足才加：
+  - 导出之后除了 `C ?S` 没有别的前提；
+  - 它不是 concept fact；
+  - 结构 `?S` 出现在这句话里。
+  - 不满足的，由写 concept 的人自己写 `[simp]`。
+- 例：`concept 'a ring_ideal = "'a ring" + I :: "'a set" + assumes iI: "ideal I (ring_ideal.ring \<S>)"`
+  得到 `ring_ideal ?S ⟹ ideal (ring_ideal.I ?S) (ring_ideal.ring ?S) ≡ True`。
+  规则 `ideal ?I ?R ⟹ ring ?R ⟹ ring (rquot ?R ?I)` 用在 `ring (rquot (ring_ideal.ring J) (ring_ideal.I J))` 上留下的条件
+  `ideal (ring_ideal.I J) (ring_ideal.ring J)`，于是由 simplifier 证掉。
+- 对一条关系，它就是 `[simp]` 会生成的那一条；对一条等式不同：`≡ True` 只证这条等式本身，不拿它去改写别的项。
+- 假设写成 meta 层的等式（`≡`、`&&&`）时，先化成 HOL 的公式，得到的规则与写成 `=` 时相同。
+- 第三个条件的理由：`concept 'a fz = c :: "'a set" + assumes fu: "finite (UNIV :: 'a set)"` 若加规则，左边会对上任何类型的 `finite UNIV`。
+- 包不给 header 假设自动加 `[intro]`；要的人自己写。
+- 实例上这条规则的副本由导入做；左边认不出是哪个实例的副本不标 simp；用户用 `declare (in C) a [simp del]` 关掉（E 区文件）。
+  等式、否定、合取的假设另见 E 区文件（这种 header 行关不掉）。
+
+### 4.6 activation list
+
+- 声明时把 `C \<S>` 的各个合取（parent、类型是 concept 的 field、header 假设）拆开，得到的 concept fact 记成这个 concept 的 activation list（2.4）。
+- 列表里留下哪些条、怎样用、哪些登记成 item rule、怎样标记，在 B 区文件。
+
+### 4.7 命令结束时的输出
+
+- 印 target 的三行（7.12）。
+- 印新常量的清单（12.28），格式照 stock 的 `consts` 的输出，措辞照 `concept_instance` 的那一句。
+  - 只列用户写得出的名字：先谓词；再 major parent 的 view 与各个 composite name（拥有类型的 concept 才有）；
+    再按 header 的先后列普通的 field 与类型是 concept 的 field 的 view。
+  - 只有一个常量时说 `Defined the new constant`。
+  - 印不印照 stock 的 `definition` 的开关 `show_results`，不看是不是交互模式。
+  - 不列 fact：`print_theorems` 列得出。
+
+## 5. 名字
+
+### 5.1 命名规则 R1 至 R5
+
+比的都是不带限定的名字；都在声明任何常量之前查。
+
+- R1：field 不能叫它所在的 concept 的名字（`concept 'a carrier = carrier :: "'a set"` 报错）。
+- R2：concept 不能叫它沿 major chain 继承来的任何一个 field 的名字（`concept 'a mult = "'a semigroup" + …` 报错）。
+- R3：concept 不能叫 `others`。
+- R4：concept 不能与它 major chain 上任何一个 concept 同名（`concept 'a group = "'a Lib.group" + …` 报错）。
+- R5：field 不能叫它 major chain 上任何一个 concept 的名字，经 refinement 才到得了的也算；不论这个 field 的类型是不是 concept
+  （`concept 'a X = "'a comm_monoid" + monoid :: 'a` 报错）。
+  composite name 的末段就是这样一个名字，所以 field 用 composite name 也报 R5。
+- 合起来保证：一个 node 上，它的 field 与它 major chain 上各个 concept 的名字两两不同。
+  - 用处：`where` 左边的段只指一样东西；谓词不被同名的 field 遮住；项里的名字不会误导。
+  - 用户因此失去的：只有一个 field 的 concept 不能与它的 field 用同一个自然的名字；不能有叫 `others` 的 concept；不能在库里的 concept 上叠一个同名的 concept。
+- R1、R2 的报错建议的新名字是 concept 名加 `_struct`（如 `carrier_struct`）；系统别处不用这个后缀。
+- 文案在 12.15。
+- 另外，header 的普通的 field 与类型是 concept 的 field 的名字，也不能与沿 major chain 继承来的名字（祖先的 field 与类型是 concept 的 field）重合（12.4）。
+
+### 5.2 保留名
+
+- field 名：`others`、`\<S>`（12.12）。
+- 拥有类型的 concept 里，类型是 concept 的 field 不能叫 `equality`（12.16）；普通的 field 叫 `equality` 不拦。
+- `item_rules`：header 假设、类型是 concept 的 field（不论 concept 有没有自己的类型）、块里的 lemma、在 concept 里声明的实例都不能用（12.17）；
+  普通的 field 叫 `item_rules` 照收（常量与 fact 是两个名字空间）。
+
+### 5.3 名字相撞的总规则
+
+- 系统替用户造的名字被再用一次时报错；用户自己写的名字之间相撞，照 Isabelle 平常的规矩，至多给一个 warning。
+- 系统造的名字：parent rule `C.⟨P⟩`、field 的规则 `C.q`、`C.equality`、major parent 的 view 的常量 `C.⟨P⟩`、composite name。
+- concept 带来的常量都在必选的 qualifier 之下，裸短名够不着：major parent 的 view、类型层造的其余常量、块里定义或缩写的常量。
+- 例：`ordered_group` 的 major parent 是 `group`，它有类型是 concept 的 field `ord`。
+  - header 假设叫 `group`、`ord` 或 `equality`：报 12.14。
+  - header 的 field 叫 `group`：报 R5。
+  - 声明这个 concept 的 theory 里，块里的 lemma 叫 `group`、`ord` 或 `equality`：全名就是那条规则的全名，报 12.14。
+  - 声明这个 concept 的 theory 里，块里的 lemma 与 header 里用户写的假设同名：全名相撞，得到 Isabelle 自己的 `Duplicate fact declaration`。
+  - 别的 theory 里重开的块里，lemma 名与声明时造出的任何一条定理相同（parent rule、field 的规则、`equality`、header 里用户写的假设）：
+    全名不撞，lemma 照常存下，此后短名读成这一条；给一个 warning（12.18），只在上下文可见时印。
+    strict mode（`concept_strict_mode`）下改为报错、拒绝这个名字（12.18）。
+  - 别的 theory 里的块里，lemma 与另一个 theory 的块里证的 lemma 同名：这是 lookup chain 本来的用法，不出声。
+- 常量：
+  - 拥有类型、有 major parent 的 concept 的块里，定义或缩写一个与 major parent 同名的常量
+    （`ordered_group` 的块里 `definition group`、`abbreviation group`、`fun group` 等）：全名就是 view 的常量 `ordered_group.group`，报 12.13。
+  - 与 composite name 同名（`ring` 的块里 `definition monoid`）、与 concept 自己的 field 的常量（`monoid.carrier`）
+    或类型是 concept 的 field 的 view（`holder.part`）同名：同样拦，同一句。
+  - 块里的定义与 nested concept instance 都拦；别的 theory 里重开的块里也拦。
+  - 不拥有类型的 concept（如 `comm_group`）没有 major parent 的 view 的常量，它的块里照常可以定义与 major parent 同名的东西。
+- nested concept instance（`concept_instance (in C) x: …`）的名字照块里的 lemma 办，它的 fact 存在 `C.x`：
+  - 声明 concept 的 theory 里，`x` 是系统造的规则名时，在证明之前报 12.14；与 header 里用户写的假设同名时，存 fact 时得到 `Duplicate fact declaration`。
+  - 别的 theory 里同名的：flex mode 给 12.18 的 warning，strict mode 报错。
+
+### 5.4 实例与 family 的名字
+
+- 不是 family 成员的实例（nested 的与 global 的都算），名字是某个 concept 的名字时一律拒绝，在证明之前报错（12.19）；
+  不管两者有没有关系，它所在的 concept 自己的名字也算。
+- family 的成员不查：成员名 `int.group` 由系统用 family 与 concept 拼成。
+- family 自己的名字是某个 concept 的名字时，`concept_family` 同样拒绝（12.19）。
+
+## 6. `where` 的两边与 `concept_selector`
+
+### 6.1 左边：路径与段
+
+- 左边是点分的路径，从那个 field 的根出发；段是 field 名、它内部类型是 concept 的 field 的名字，或所在的 node 的 major chain 上某个 concept 的名字。
+- 落在 leaf 是单个 leaf 的映射；落在整个 node（含 major chain 上的名字所指的那部分）展开成那个 node 下每个 leaf 的映射。
+- major chain 上的名字作段：
+  - 直接的 major parent 的名字：这个 node 的 concept 拥有类型时，是这个 node 经 major parent 的 view 看到的 node
+    （`ordered_group` 的 node `n` 的 `group` 是 `ordered_group.group n`）；这个 node 的 concept 是 refinement 时，是整个 node，按 major parent 的 concept 看，不加 view。
+  - 更远的祖先：沿 major chain 连着走几步；从一个 concept 到它的 major parent 算一步，那个 concept 是 refinement 时也算。
+    `ordered_group` 的 node 上 `monoid = t` 与 `group.monoid = t` 是同一个意思。
+  - 经 refinement 才到得了的那一层，段两个名字都认：`X = "'a comm_monoid" + …` 的 node 上 `comm_monoid = t` 与 `monoid = t` 指同一部分；
+    项里只有 `X.comm_monoid`。
+  - 没有 major parent 的 concept 的 node 上没有这样的段；写了报"没有这个 component"（12.5）。
+  - 段可以在路径的任何位置（`a.b.monoid`、`a.group.c`）。
+  - 因为 R1 至 R5，先查哪一种段结果都一样。
+- `super` 不是段，也不是保留名；写了报"没有这个 component"（12.5）。
+- 这些段只在 `where` 的左边，不是项。项的写法不变：major parent 那部分写 `ordered_group.group \<S>`，更远的写 composite name `group.semigroup G`，没有短名；
+  下标里也写全项（`x *⇘group.semigroup G⇙ y`）。
+- 例：`concept 'a cring = "'a ring" + cm: "'a comm_monoid" where monoid = \<S>`。
+  - comm_monoid 是 monoid 的 refinement，`cm` 这个 node 的 `monoid` 是整个 node、按 monoid 看。
+  - 右边的 `\<S>` 是环，类型层替它套上 view，读作 `ring.monoid \<S>`，与 node 逐个 leaf 对上。
+
+### 6.2 右边
+
+- 右边是一个项，可以用：major chain 的 field、本 header 自己的 field（写在后面也行，header 整体读）、写在它之前的类型是 concept 的 field 的 view、`\<S>`。
+  - 用了写在它之后的 view：报 12.9 第一句。
+  - 用了正在声明的这个 view 自己：报 12.11。
+  - 用了没有定义的名字：报 12.9 第二句。带点的标识符读的时候就按常量解析，不归这一句。
+- 右边的类型是左边的 node 的类型，或 major chain 上更靠后代的类型；后一种由类型层套上那串 view。
+  - 所以 `where monoid = \<S>` 与 `where monoid = group.monoid \<S>` 读出同一个项。
+  - 没有这样一串 view 时报 12.8。
+- 整个 node 被给出时，每个 leaf ℓ 取 `D.ℓ`（`D` 是声明 ℓ 的 concept）作用在套上 view 之后的项上，直接用 selector 读。
+- 右边裸写 major chain 上的名字（`monoid`）只是谓词。
+- 右边有类型没定下来时报 12.10：
+  - 每个没定下来的类型变量只点一个项，取类型最小的那个；并列时取先出现的；标注了它，同一个类型变量的其余项也就定了。
+    `{x. card {} = 0}` 点 `{}`；`SOME r. …` 点 `r`。
+  - 数字的字面量整个算一个项，照用户写的样子印：`{x. - 2 = 2}` 点 `"- 2"`。
+  - 语法分析器自己起的变量名不点；只有别的项都没有那个类型变量时才退回去点它。
+  - 列表、集合的枚举写法里藏着的常量照点（`{x. length [of_nat 1, of_nat 2] = 2}` 点 `"[]"`）。
+  - 两个印出来一样的项按项去重，各印一次：`needs type annotations on the terms "{}", "{}"`。
+  - 什么算没定下来：读完右边后，不在被定义的常量的类型里的类型变量；与内核拒绝定义式的判据相同。
+  - 这个检查是可复用的接口，不依赖 concept 的类型层：一个函数返回该标注的项，一个函数返回 `needs a type annotation on the term "…"` 或复数的那一句，
+    主语由调用方接在前面。header 与实例共用。
+- 左边落在这个 field 的 concept 的声明已经用一个项定死的位置上：不论直接写到，还是经整个 node 写到，一律报 12.6；`⌂` 标在用户写的那一条上。
+- 同一个 leaf 给了两次：报 12.7。
+
+### 6.3 只沿 major chain 走的路径
+
+- 每一段都沿 major chain 走、没有一段是 field 的路径。它管到哪里，看沿 major chain 走了几步，不看写了几段。
+- 几条这样的子句值相同时，记作 source 的是步数最少的那条（与书写的先后无关）；步数相同（`monoid = t` 与 `group.monoid = t`）时取先写的。
+- 在 `concept_instance` 的 `where` 里：`monoid = t` 只设置 field，不带 `t` 的条件；实例到那个 node 的 view 等于 `t`（C 区文件）。
+
+### 6.4 实例的 view 等于 source
+
+- 实例在 major chain 的某个 node 上有 source 时，它到那个 node 的 view 等于 source，如 `ring.monoid int.ring = int.monoid`；
+  等式由 selector simproc 给出，不绑名字。source 与实例同一个类型时的等式 `X = s` simp 不用。细节在 C 区文件与类型层文件。
+
+### 6.5 `concept_selector`
+
+- 凡是走 simproc 的等式都必须有对应的 Sledgehammer 的 fact trigger。
+- `concept_selector` 有三种写法，都是按名字取 selector simproc 合成的等式：
+  1. 挂在 fact 上：`h[concept_selector f]`，意思是 `[[concept_selector "f t"]]`，`t` 是从 `h` 读出的 structure term。
+     `f` 可以是 major parent 的 view：`int.group[concept_selector group.monoid]` 给出 `group.monoid int.group = int.monoid`。
+  2. 把项写进去：`[[concept_selector "monoid.carrier (group.monoid (ring.add R))"]]`。
+     - 它给出 simproc 在这个项上的那条等式，连同它的 `concept _` 前提；右边再由 selector Simpset 化简，不另外假设什么，前提照留。
+     - 所以要化简几步才读到值的 field 也是一条等式：`m.of G H` 整个取自 `group.sub G H` 时，
+       `[[concept_selector "monoid.carrier (m.of G H)"]]` 给出 `monoid.carrier (m.of ?G ?H) = ?H`。
+     - 结构上没有现成的 concept fact 可挂时（`R` 是变量）用它。
+  3. 把一个实例自己写进去：simproc 什么都不给、而这个实例与它的 source 同一个类型时，给出两者之间的等式，成员在左、source 在右：
+     `[[concept_selector "sub.comm_monoid G H"]]` 给出 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`。
+     simp 仍不用它改写。两样都没有才报错。
+- 交给 Sledgehammer 的名字一律用第 2 种写法。
+  - 项用读得回来的打印印出；印不出读得回来的文字时，不交这条候选。
+  - attribute 读第 2、3 种写法里的项时，先用同一套读法，读不出再用系统的读法。
+  - 这与 `[[concept_fact "P"]]` 是同一种做法，两边共用类型层的印与读的函数（B 区文件）。
+- 报错：
+  - simproc 在所给的项上什么都不给：12.23 第一句。
+  - 挂在读不出 structure term 的 fact 上：12.23 第二句。
+  - selector 与 fact 的 structure term 类型对不上：Isabelle 自己的类型错误；`No selector equation` 只用于类型通、但没有等式的项。
+
+## 7. concept 的块
+
+### 7.1 块是什么
+
+- concept 不注册成 locale。Pure 的 `Named_Target` 有一个通用的扩展点，让外部的包登记另一种命名的 target；concept 的块的 target 全在 session `Concept` 里。
+- concept 有自己的名字空间（kind 是 `concept`）。`context C begin`、`(in C)` 的名字先在里面解析；认不得的原样放过，由 Isabelle 当 locale 解析
+  （既不是 concept 也不是 locale 的名字得到 `Undefined locale`）。
+- instance context（`context C.x begin`）是同一种命名的 target（C 区文件）。
+- 声明时的块与重开的块行为相同；块里与块外得到的 fact 相同，只差名字。
+
+### 7.2 打开时做什么
+
+- 打开块（声明时与重开）时，放进上下文的是四样（另有一格内部用的"这是哪个 concept 的块"）：
+  - 固定 `\<S>`，类型是 `'a C`；
+  - 假设 `C \<S>`，名字是 `C_axiom`（如 `ordered_group_axiom`）；
+  - 打开 `global_form` 的开关；
+  - 放好 lookup chain。
+- 另往 theory 里记一样：这个块的前缀（7.4）。
+- 没有另外的"打开 concept"的机制：`C_axiom` 照常走 assumption destruction。
+- `C_axiom` 是 classical 的 safe introduction rule（`intro!`），不挂 `[simp]`；simp 一侧由 solver `concept_fact` 负责（B 区文件）。
+- 祖先的 fact、parent 边的 fact、view 的 fact、header 里说别的结构的 concept fact，都不预先放进上下文、不挂 `[intro!]`、不起名。
+  - 用到时由 `concept_fact` 推出：前三类同一个类型里沿 `concept_entailment`、跨类型沿 view 的规则（4.2），最后一类靠 activation。
+  - 后果：这些 fact 不挂 `[intro!]`，`blast`、`fast`、`safe` 关不掉它们；`concept_fact`、`simp`、`auto` 照常。
+
+### 7.3 global form 与 local form
+
+- 块里只用 global form：块里的 `assoc` 就是 `group ?S ⟹ …`，不像 locale 那样导回成 local form。
+- `rule`、`erule`、`drule`、`frule`、`OF` 不查表实例化，也不自动关掉 `C \<S>`；任何 proof method 都不自动关掉 concept 前提，它们照留成子目标。
+  - 例：`by (rule assoc)` 留下 `group \<S>`，写 `by (rule assoc) (rule group_axiom)`，或由 `concept_fact`、`simp`、`auto` 关掉。
+  - 在 `ordered_group` 的块里，群的 lemma 用在 `ordered_group.group \<S>` 上，留下 `group (ordered_group.group \<S>)`，
+    写 `concept_fact` 或 `ordered_group.group[OF ordered_group_axiom]`。
+- 块里按名字取到的就是存下的 global form，短名长名都一样；名字不自动变换。
+- 要 local form 时手写 `foo[of_concept _]`，也可以写成 `foo[of_concept]`。
+  - `_` 指块自己的结构（在 instance context 里指那个实例的 structure term）。
+  - 对开头那条 concept 前提，它等于 `foo[xOF C_axiom]`。
+  - 在块与 instance context 之外写 `_` 或不写参数报错。
+  - `of_concept` 本身在 E 区文件。
+
+### 7.4 名字与 lookup chain
+
+- 块里的短名只由名字空间决定，即 lookup chain。activation 从不打开名字空间；user-registered entailment 不改变短名。
+  - 例：登记了 user-registered entailment `cc: cyc ?G ⟹ comm_group ?G` 之后，在 `cyc` 的块里写 `comm_group` 的 fact 仍要写全名 `comm_group.inv_mult`。
+- 查找的次序，fact、bundle、attribute、method 的短名 `x` 都照这一条：
+  1. 它是这个上下文自己的名字（上下文本地的名字，或上下文做的别名）：读成它；
+  2. 依次当 `q.x` 读，`q` 取 lookup chain 上的各个前缀，第一个找到的算数；
+  3. 都没找到时照 Isabelle 平常的规矩按全局的名字读（全局恰好有同名的就读成它）。
+  - 靠前的前缀遮住靠后的，前缀遮住全局的名字，都不报歧义、不出 warning。
+  - 块里声明的 attribute 或 method 用了内建的名字（`standard`、`simp`）时，在 lookup chain 上有这个 concept 的各个块与 instance context 里它取代内建的那个。【未签】
+  - `context C opening b begin` 里的 `b` 仍要写长名。别的种类的名字、打印、名字的 completion 不变。
+- lookup chain 上有哪些 concept，由声明定下：本 concept，然后是沿 parent 边到得了的各个 concept，每个排在它所有的祖先之前。
+  - 按到它最长的那条路的长度排；长度相同的按 header 的书写先后（长度为 1 的按本 concept 的 header 的先后，往后是上一个长度的先后、再各自 header 的先后）。
+  - 例：`comm_group2 = "'a group" + assumes cg: "comm_group \<S>"`，本 concept 之后是 `comm_group, group, monoid`。
+  - 例：`X = "'a cmon" + assumes s: "semigroup \<S>"`（`cmon` 经 `mon2` 到 `semigroup`），本 concept 之后是 `cmon, mon2, semigroup`。
+  - 这里的 parent 边是 major parent 与是 parent 边的假设；类型是 concept 的 field 不算，谓词 `concept` 不算。
+  - 它不读 `concept_entailment`，也不随 user-registered entailment 走。导入读的正是这条链上的表（E 区文件）。
+- 链上每个 concept 放的是"声明它、开过它的块的各个前缀"，都是带 theory 名的完整的前缀，不放裸的 qualifier
+  （否则 `monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）：
+  - concept 的前缀在两处记下：concept 声明时；它的块一打开时（不论块里存的是 fact、bundle、attribute 还是 method）。
+    一个实例在它的声明结束时把前缀记在它自己的名字下，供它的 instance context 的 lookup chain 用，不记进它所在的 concept 的链。
+  - 当前这个块的前缀恒在、恒在最前；
+  - 其余的，记它的 theory 的 ancestor 多的在前，再按名字；
+  - 前缀取自块给 fact 起名用的那个 naming：theory 的 naming 多一段路径时（`setup ‹Sign.mandatory_path "alg"›`），块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`。
+- 每个 concept 下面有哪些名字，是在当前的 theory 里现查的：祖先的块后来又开一次、存了同名的新 fact 时，块里同一个短名改指那个新 fact。
+- concept 的 fact 盖住 stock 的同名 fact（如 `order.trans`）。
+- 类型是 concept 的 field 的名字作前缀：在 `ring` 的块里 `add.x` 照上面的次序读成 `ring.add.x`。
+  【待定】找不到时是不是再读成这个 field 的 concept 的 `comm_group.x`；现在类型是 concept 的 field 不在链上，没有这一步。
+
+### 7.5 块里的定理怎样存
+
+- 一条新证出的定理照 stock 的导出存：块的假设成为前提，恰好一次，得到 `C.foo: C ?\<S> ⟹ P ?\<S>`；块里不留本地的副本。
+  陈述或 `[OF …]` 里本来就有的 concept 前提不去掉。
+- 只是重新登记已有的定理的命令打开 Pure 的一个通用的标记：`lemmas`、`declare`、`bundle`、`open_bundle`、`unbundle`。带着这个标记来的定理：
+  - 没有 hyps 的：原样存，只把固定的变量换成 schematic 变量，不贴任何前提；
+  - 只带块的假设这一条 hyp 的：先把它变回前提，再原样存，规则的标签抄回，已有的 `consumes` 加 1；
+  - 其余照 stock 的导出。
+  - 所以前提带且只带一次；本来不依赖块的定理不带前提：块里 `declare group.assoc [simp]` 登记的就是 `group.assoc` 本身；
+    `lemmas bar = foo` 与 `lemmas bar = foo[OF C_axiom]` 存下的命题相同。
+- attribute 在块的上下文里（带 lookup chain）算一次：
+  - 改写定理的部分（`OF`、`of`、`simplified`、`rule_format`…）作用在证出的本地陈述上、导出之前：
+    `lemma foo [OF bar]: "A ⟹ B"` 里 `OF` 填的是 `A`，与 locale 相同。
+  - 声明性的部分（`simp`、`intro`…）与标签（`case_names`、`consumes`）作用在存下的 global form 上，theory 一次、块的每一层各一次。
+  - 声明性的 attribute 的参数经导出的 morphism 送到它作用的那一层：到 theory 时块里固定的 `\<S>` 成了 `?\<S>`，在块的各层仍是固定的 `\<S>`。
+- 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
+- 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
+- 规则上的 `consumes` 是从前面数起的前提个数，把开头的 concept 前提算在内。
+- 那个标记是 ML 调用方守的约定，不加运行时的检查。
+- 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
+- 块存下一条 intro、elim、dest、iff 或 extended cong 的规则时，concept 自己的结构变量上另得一份照 concept 的等式改写过的、不带名字的副本（E 区文件）。
+  【未签：代价见 E 区文件】
+- 仍会存成两个 concept 前提的写法：
+  - 用户自己把 `C \<S>` 写进陈述；
+  - `[OF …]` 里用 global form 的 fact（写 `[OF a[of_concept _]]` 或 `[OF a[OF C_axiom]]` 就是一个前提）。【未签】
+  - "第一条前提正是块的假设时先消掉"不做。
+- 块里 `lemma foo` 证完时 Isar 印的是本地的陈述，`thm foo` 给的是 global form。
+
+### 7.6 declaration
+
+- 包的 declaration 不在打开块时重放。
+- 每个 declaration 都照样抄进 theory，也放进块的每一层，与 stock 的 theory target 相同，不看它标没标 `syntax`、`pervasive`。
+- 搬定理的那部分先问 7.5 的标记的规则，所以一条重新登记的定理，在 theory、块的各层、重开的块里是同一条。
+- 带 `(in …)` 的命令会让块从 theory 重建；从那以后它与一个重开的块没有区别。
+- 后果：
+  - 块里 `datatype`、`primrec` 的 code 设置进 theory，块关了之后 `value`、`export_code` 可用。
+  - 块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在：新 lemma 与重新登记的定理上的 attribute、`[simp del]`、对无关的定理的声明、
+    `declare [[…]]`、`unbundle` 与 `unbundle no`、各个包的数据。这与 stock 的 theory target 相同，与 locale 不同。
+  - 要限制作用的范围，有两种写法：`context C opening C.b begin … end`
+    （这样的块里写带 `(in …)` 的命令报 stock 的 `Non-reinitializable local theory context`）；证明里的 `include`、`including`。
+  - bundle、`named_theorems`、`attribute_setup`、`method_setup` 起的短名照 7.4 的次序，在 lookup chain 上有这个 concept 的各个块与 instance context 里都读得到。
+
+### 7.7 块里的定义
+
+- `definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 在块里包在 `global_form` 里跑，结果不带 concept 前提。
+  - `definition double where …` 得到全局的常量 `monoid.double`，第一个参数是 `\<S>`：`monoid.double ?\<S> ?x = …`。
+  - 右边不用 `\<S>` 的定义，参数照 stock 的规则只取用到的固定的变量，得到 `C.two` 这样不带 `\<S>` 的常量。
+  - `record` 在 `localized_record` 做好之后同样包进去。
+- 判据：一个命令在 `global_form` 之下运行，当且仅当它不向用户要证明，它的证明也不去上下文的规则集里找 fact；
+  它用到的 fact 只有描述它所处理的类型的那些（typedef 的定理、登记的 BNF、datatype 自己的规则）。
+  - 入选之后，交给它一个依赖块的假设的这类 fact，属于不支持的用法，不检查。
+  - 照此不包：`fun`、`function`（`termination` 由用户证）、`inductive` 一族（`monos`）、`free_constructors`、`lift_definition`、`bnf`、`lift_bnf`、`primcorec`、
+    `lemmas`、`declare`；它们存下的规则照常带 `C ?\<S>`（`lemmas`、`declare` 照 7.5）。
+  - `copy_bnf` 对 quotient 类型走的那条路用到上下文的 simpset，与判据不符。【未签】
+- `global_form` 是独立的 feature，由一个布尔的配置选项控制：concept 的 target 在打开时打开它，instance context 同样；用到它的命令不认识 concept；stock 的 locale 一字不改。
+- 块里的 `define` 与 `abbrev` 复用 stock 的做法，只换掉"在 theory 里落地"那一步；不给块的各层加短名的 abbreviation，不给 theory 声明 mixfix。
+  新名字作为本地的变量只活到这条命令结束。
+- `abbreviation` 成为一个全局的 abbreviation 常量 `C.sq`，参数照 stock 的规则，用用户写的 print mode；块里不留本地的 abbreviation。
+- 钩子 `Concept_Package.Defined`：块里每定义或缩写一个没有 concealed 的常量，调一次，给出是谁的块（concept 的块或 instance context）、
+  用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
+  - 块里的短名挂在它上面（D 区文件）；块里 `definition`、`abbreviation` 上写的 mixfix 只交给它。
+  - dot 写法启用时，它的登记也挂在这里：同一套常量也登记 dot 写法，不用 `\<S>` 的常量登记成 `λ_. const`，读得到但不印回。
+    【待定：dot 写法启用时一起定的几件，见文末待定 3】
+- header 里普通的 field 的 mixfix 只进 D 区的表。
+
+### 7.8 notation 与 nested concept instance
+
+- `notation t (infix "+")` 往本 concept 的 notation table 登记；`t` 可以是复合的项（ring 的块里 `notation add.mul (infix "+")`）；
+  拥有类型的 concept 可以覆盖已有的 key，refinement 只能新增。检查由 D 区提供的函数做，A 区在写下一条绑定的地方调它；
+  header 只是带进来的冲突，用到时才报（D 区文件）。
+- 块里的 `concept_instance x: D where … for a: A` 定义一个全局的常量 `C.x :: C ⇒ A ⇒ D`（C 区文件）；它的名字的检查照 5.3、5.4。
+
+### 7.9 函数包与 inductive
+
+- 函数包的数据只在定义函数的块里可用，中间不能隔带 `(in …)` 的命令。
+- `fun` 的自动的终止性证明在定义函数的块里照常。
+- `termination` 必须写在定义函数的那个块里、在 `function` 之后。
+- `fun_cases` 只在定义函数的块里、对不用 `\<S>` 的函数可用；用到 `\<S>` 的函数处处不能用（stock 的 locale 同样）。
+- `inductive_cases`、`inductive_simps` 在块里不能用，在定义谓词的块里也不行；按长名写 `erule C.p.cases[OF C_axiom]` 可以。
+- 块里 `fun` 定义的函数不能直接执行：它的等式带着 `C ?\<S>` 前提，在实例上得到的等式也被代码生成拒绝。
+  行得通的写法：在块里用 `primrec`；把 `fun` 写在块外、结构作参数；或在实例上定义一个常量、给它自己的 `[code]` 等式。
+- 从已有的定理推出新定理的命令（`simps_of_case`、`case_of_simps` 等）不设 7.5 的标记，结果会再贴一次 `C ?\<S>`；用到时逐个在这些命令里打开标记。
+
+### 7.10 不支持的用法（文档里写明；代码里不检查、不报错）
+
+- 块里证明不用块的假设的 `interpretation`。
+  - 块里对 stock 的 locale 的 `interpretation` 照 stock：到块结束为止的本地的 interpretation。
+  - 证明不用块的假设时，它的定理再经 `lemmas`、`declare` 或 bundle 登记，存成带不带前提 `C ?\<S>`，取决于那条证明怎样跑（例如并行与否）；
+    两种都是正确的定理。
+  - 用户可以开或不开并行证明，两种运行方式都必须支持；所以不被支持的是这种 interpretation 的用法，不是某种运行方式。
+  - 用户文档的文字见 12.27。
+- 块与 instance context 里的 `typedef`（用户文档的文字见 12.27）。写了之后 `typedef` 本身成功，定理带 `C ?\<S>`；
+  之后同一个块里对它的 `copy_bnf`、`setup_lifting` 会失败。
+- 块里嵌套的无名的 context：`context … begin`，含 `context fixes … assumes … begin`、`context notes … begin`、`context includes … begin`。
+  连带失去 `context notes`、`context includes` 这两种限制作用范围的写法。
+- 块里的 `simproc_setup`。
+- 交给在 `global_form` 之下运行的命令一条依赖块的假设的 fact（7.7）。
+- 在定义函数的块之外、或隔了带 `(in …)` 的命令之后写 `termination`。
+
+### 7.11 块里别的命令
+
+- `global_interpretation` 与不带名字的 `sublocale` 报错（12.26），在它们的证明结束时报。
+- stock 里五处问"当前的 target 是 theory 还是 locale"的代码，在块里都按"两者都不是"；其中 `time_fun` 在块里不能用，写在块外可用。
+- 块里别的要自己开块的命令（`instantiation`、`class`、`locale`、嵌套的 `concept`、有名字的 `context D begin`）得到 stock 的 `Bad context for command`。
+
+### 7.12 打印
+
+- target 照 locale 的版式印三行：
+  ```
+  concept ordered_group
+    fixes \<S> :: "'a ordered_group"
+    assumes "ordered_group_axiom": "ordered_group \<S>"
+  ```
+- `concept` 命令结束时、`context C begin` 时、`print_context` 时印；`lemma (in C)` 不印。
+- header 的假设不列在 `assumes` 下面，免得被读成块里的本地的假设。
+- D 区的符号列表在这里接，形状由 D 区定。
+- 【待定】按需打印一个 concept 的命令（`print_concept`）：做不做、印什么。
+
+### 7.13 同名的 locale
+
+- 声明 concept 时不为同名的 locale 发 warning，不绑占位的 fact。
+- concept 的目标是完全取代 locale 系统；与库里的 locale、class 同名不算问题。
+- 没有调用 `Locale.hide_all` 的 theory 里：
+  - concept 叫 `order`、`ring`、`lattice`、`field` 时，`context order begin` 打开的是 concept；要 class 写 `context Orderings.order begin`。
+  - concept 没有而 locale 有的带前缀的名字（`monoid.intro`、`monoid.left_neutral`）在 theory 层读成 locale 的定理。
+  - 与 Main 的常量同名的谓词（`monoid`、`group`、`semigroup`、`comm_monoid`）在目标里印成带 theory 名的长名，如 `Lib.monoid G`；这是已接受的。
+- 调用过 `Locale.hide_all` 的 theory 里（第 10 节）：locale 的短名都没有了，concept 的谓词印作 `monoid G`，`monoid.left_neutral` 不再读成 locale 的定理。
+
+## 8. 填 concept 前提（A 区负责的那一步）
+
+- xOF、`of_concept`、导入、B 区向前的那一半共用一个填 concept 前提的函数（上下文、前提的序号、规则、fact）。
+- 它匹配并换谓词，不只是代入一个结构变量：
+  - 同一个类型里沿 `concept_entailment`，也沿 user-registered entailment（`concept_entailment` 本身仍只存定义给出的 entailment；
+    沿 user-registered entailment 的这一半与下面"填不上"的判断里的那一半还没有实现）；
+  - 跨类型时，structure term 外面那串 view 由类型层给，谓词沿登记在 view 上的规则走。
+  - 例：`monoid.assoc[xOF g]`，`g: group G`，填进去的是 `?S := group.monoid G`。
+- 只走"后代的 fact 填祖先的前提"这一个方向；前提的谓词是变量（`?C ?G`）时照 `OF` 原样合一。
+- 填 `concept (…)` 前提时，用 `concept (V t) ≡ concept t` 把 structure term 头上的 major chain 的 view 全部去掉，再不改写地匹配。
+  - 例：查找表里是 `monoid (group.monoid (group.sub G H))` 时照样填得上 `concept (group.sub ?G ?H)`。
+  - 前提的参数是变量（`concept ?S`）时去到变量的类型为止：是 sort `concept` 的类型变量时全部去掉（`?S := t`）；
+    是某个 concept 的类型时，填进去的是结构外面套上从它的类型到那个类型的那串 view。
+- xOF 与 `of_concept` 对 concept fact 的行为完全一样；两者都不做 case 分解（导入也不做），用模式写的 field 的值在结果里原样留着。
+- 填完之后的改写（selector Simpset，含 `rewrites` 等式）调 E 区做副本的函数，不另写。
+- `r[of_concept "P"]`：先用 `concept_fact` 证出 `P`，再照 xOF 的做法用它填 `r` 的第一条 concept 前提。
+- 填不上时：
+  - 前提与 fact 都是谓词为常量的 concept fact，而 fact 的 concept 给不出前提的 concept（沿 parent 边与 user-registered entailment 都到不了）：
+    报 12.24 的第一句（`of_concept` 用第二句）。这里的后代沿 major parent 往下数，隔几代都算，refinement 也算；
+    只把前提的 concept 当作类型是 concept 的 field 的（`ordered_group G` 对 `order ?S`）也报这一句。
+  - 其余情形交给 `OF` 自己的报错。
+  - `r` 根本没有 concept 前提，`of_concept` 报 12.24 第三句。
+  - xOF 给的 fact 比位置多、或一条 fact 填不进它的位置：12.25。
+
+## 9. 哪些东西做 concept
+
+- concept 只给结构：有成分（尤其函数类型的成分）、要在其上发展 background theory、要有专属的 notation、实例是有名字的对象。
+  monoid、group、ring、module、group_hom 都是。
+- 结构之间的关系，三条路：
+  1. 从属的构造（子群、正规子群、理想、商群、商环）：写成它所在的 concept 的块里的 parameterized concept instance。"H 是 G 的子群"就是 `group (group.sub G H)`。
+  2. 双方平等、关系自身带实体（同态、同构、嵌入，实体是那个映射）：写成 concept，每一方是一个类型是 concept 的 field，映射是普通的 field；继承由内容决定。
+     - 库里的同态是一条 major chain：`hom`、`semigroup_hom`、`monoid_hom`、`group_hom`，`group_hom` 的 major parent 是 `monoid_hom`（搭法在类型层文件）。
+     - 不想要这条链的库可以直接在两个群上声明，没有 major parent：
+       `concept ('a, 'b) group_hom = G : "'a group" + H : "'b group" + ι :: "'a ⇒ 'b" + assumes hom: … and into: …`。
+     - 例：`concept ('a, 'b) group_emb = "('a, 'b) group_hom" + assumes inj: "inj_on ι (monoid.carrier G)"`（view 由读入时的那一步补上，D 区文件）。
+  3. plain definition：通常以多个 concept 的对象为参数的谓词，而且在它之下不会有要当作 local theory 对待的东西（没有要在它的上下文里陈述的 lemma）。
+     一旦需要上下文，就按前两条写。
+- 块里 definition 出来的导出的常量（`Units`、`center`）是那个 concept 的内容，谈它们的 lemma 就在那个 concept 的块里。
+
+## 10. 隐藏已有的 locale
+
+### 10.1 入口
+
+- 目的：把 Isabelle 里已有的 locale 隐藏起来，名字让给 concept；type class 照常能用。
+- 只给 ML 接口，没有 Isar 命令：
+  - ML 函数 `Locale.hide_all`：隐藏调用时当前的 theory 里已有的全部 locale。用户写 `setup ‹Locale.hide_all›`。
+  - 配置选项 `hide_class_locales`（默认 `false`）：打开之后，此后每条 `class` 命令替 type class 建出来的 locale，一建好就隐藏。
+    用户写 `declare [[hide_class_locales]]`；在 theory 层打开的，import 这个 theory 的 theory 里也开着。
+  - 两者互不牵连：ML 函数只管调用时已有的 locale，选项只管此后 `class` 建的 locale。
+  - 另有 `Locale.hide`：按全名隐藏一个 locale。
+- 不受影响：
+  - type class 本身：`'a::order`、`class`、`instantiation`、`instance`、`subclass`、class 的体里写的 `definition` 与 `lemma`。
+  - interpretation 的结果（`add.left_neutral`、`sum.cong`、`add.monoid_axioms`）：名字不隐藏。
+
+### 10.2 隐藏什么
+
+- 一个 locale `L` 的名字共四类，全部隐藏：
+  1. locale 自己的名字（`Groups.monoid`）；
+  2. 声明 locale 时定义的谓词常量与它们的定理：`Groups.monoid`、`Groups.monoid_axioms`、`monoid_def`、`monoid_axioms_def`、`monoid.intro`、`monoid_axioms.intro`、
+     `monoid.axioms`；class 的谓词 `class.C` 与 `C.intro_of_class`；
+  3. 在 `L` 的 target 里定义的常量与 abbreviation，在哪个 theory 定义的都算（`Orderings.ord.max`、`List.ord.lexordp`）；
+  4. 在 `L` 的 target 里存下的定理，含 class 声明时它的 `assumes`。
+- 在 `L` 的 target 里声明的类型（如 `typedecl`）也算。
+- class 只隐藏 locale 这一侧（常量 `Orderings.ord.max`）；type class 这一侧（`max`，即 `Orderings.ord_class.max`）与 type class 的名字空间不动。
+  class 的体里证的 lemma 同样：locale 一侧的那条隐藏，type class 一侧的那条不动。
+- locale 的参数（`fixes`）没有全局的常量，无所谓隐藏。
+
+### 10.3 隐藏到什么程度
+
+- 每个名字只能写、也只印成带 theory 名的全名：能写 `Groups.monoid`、`Groups.monoid.left_neutral`、`Orderings.ord.max`；
+  不能写 `monoid`、`monoid.left_neutral`、`left_neutral`、`ord.max`、`comm_monoid_set.F`。
+- 比 stock 的 `(open)` 严：`(open)` 留下的 `monoid.left_neutral` 会与 concept `monoid` 自己的定理撞。
+- 隐藏一个名字是一个函数，三步，凡要隐藏的地方都调它：
+  1. 全藏（常量、fact、类型、locale 的名字空间）；
+  2. 给它起一个别名，别名就是它的全名，每一段 qualifier 都是 mandatory；
+  3. 在 feature `search_visibility` 里把它设为两侧都 invisible。
+  - 对同一个名字再做一次，结果不变。
+- 后果：
+  - `context order begin`、`lemma (in order)` 不再找到这个 locale：有同名的 concept 时打开的是 concept（名字先在 concept 的名字空间里解析，7.1），
+    没有时报 stock 的 `Undefined locale`。`interpretation monoid …` 只查 locale 的表，报 `Undefined locale`。
+  - 写全名仍然可以：`context Orderings.order begin` 打开 class，`interpretation Groups.monoid …` 照 stock。
+  - concept 的谓词印作 `monoid G`。
+
+### 10.4 怎样知道一个名字属于哪个 locale
+
+- 不按名字的样子认（`Finite_Set.finite.induct` 是 inductive 的，不是 class `finite` 的）；在名字产生时记下。
+- 每条记录有 locale 名、theory 的 long name、一段 serial 区间、一个可以没有的路径。
+- 一个名字属于 `L`，当且仅当有 `L` 的一条记录，使这个名字在名字空间里的那一项：serial 落在区间里；theory 的 long name 等于记录的 theory；
+  记录有路径时，全名以路径加 `.` 开头。
+- 记录在三处产生：声明 locale 时（不带路径）；`class` 存 `intro_of_class` 的前后（不带路径）；
+  打开与关闭 locale、class 的 target 时（路径是 target 的 background naming，`lemma (in L)` 也算一次）。
+- 记录按 theory 建索引；判断一个名字的代价与记录的总数无关。算出一组 locale 的名字要扫一遍常量、定理、类型的名字空间，只在 10.5 的时刻扫。
+
+### 10.5 什么时候隐藏
+
+- 不变式：每个 theory 里，每个被隐藏的 locale 的每个名字都隐藏了。在四个时刻保持：
+  1. `Locale.hide_all`：这一组是 theory 里已有的全部 locale；另把"调用过 `hide_all`"设为真。
+  2. 选项开着时的 `class` 命令：存完 `intro_of_class` 之后、打开 class 的体之前，隐藏新 class 的 locale。
+  3. 被隐藏的 locale 的 target 关闭时，隐藏这个 target 新产生的名字；在关闭之前，这些名字仍能用短名写。
+  4. theory 合并之后：合并会让一边隐藏、另一边没隐藏的名字又露出来，所以对"在某个 parent theory 里被隐藏、不是在每个 parent theory 里都被隐藏"的 locale
+     在 theory 开头补隐藏一次，用合并后的记录算出名字，一定结束。
+     各个 parent theory 对被隐藏的 locale 意见不一的 theory 都有这一步，典型的是 import 了隐藏过的 theory、又 import 了别的库的 theory 的每个用户的 theory；
+     这一步要扫一遍名字空间再隐藏全部名字。【未签：这一步的时间，做出来量了再报】
+- 隐藏是单向的，不提供恢复。
+
+### 10.6 声明新 locale 的命令
+
+- 调用过 `Locale.hide_all` 的 theory 及它的后代里，`locale`、`experiment`、HOL-Statespace 的 `statespace` 报错（12.30）。
+- 检查在读用户文本的那个声明 locale 的函数里，`locale`、`experiment`、`statespace` 调的是它；`class` 调的是收已检查过的输入的另一个，不受影响。
+- 只看 theory 的数据里的布尔值"调用过 `hide_all`"，不看选项，也不看被隐藏的 locale 的集合；对一个没有 locale 的 theory 调 `hide_all` 也禁。
+- 只开了选项、没调 `hide_all` 的 theory 里，这三条命令照常可用。
+- 使用已有的 locale 的命令保留，写全名可用：`interpretation`、`context … begin`、`lemma (in …)`、`interpret`、`sublocale`。
+
+### 10.7 检索
+
+- 检索的工具不给出被隐藏的名字。
+- 语义检索还不给出命题里提到被隐藏的常量的定理，也不给出 locale 本身；
+  `find_theorems` 与 Sledgehammer 仍给出 interpretation 的结果（`sum_def`、`add.monoid_axioms`）。
+- 后果：
+  - 在建在被隐藏的 locale 上的上下文里，语义检索仍列出继承来的局部的定理，但不再给出"它是某个模板定理的实例"那条说明。
+    这样的定理没有自己存下的解释，那条说明是它唯一的文字；所以它只按名字列出（没有陈述、没有解释），按默认的分数排。
+  - 语义检索不改写文字，已经存下的语义解释不变：看得见的实体存下的解释与源文本里，仍可能提到被隐藏的名字。
+  - 隐藏过 locale 的 theory 里此后做的解释：被隐藏的实体与提到被隐藏的常量的定理不解释；解释别的实体时，被隐藏的常量不作为注解交给做解释的 agent
+    （受影响的只有 Main 之外的 locale 的常量，Main 的常量本来就不注解）。
+- 检索的可见性是单独的 feature `search_visibility`，放在 concept 正下方（feature 的次序在公共文件）。
+  - 它分两侧，每个名字两侧分别设：find_theorems 一侧（`find_theorems`、`find_consts`、Sledgehammer 的候选）；语义检索一侧。
+  - 本区只把被隐藏的 locale 的名字设为两侧都 invisible；提到它们的定理不给出，是语义检索一侧的事。
+- stock 用 `(open)` 隐藏的名字（`List.product`、`List.coset`、`Set.member`、`Map.empty`、`Finite_Set.fold`）不当作被隐藏的，照常检索得到。
+
+### 10.8 别的命令
+
+- `print_locales` 不列被隐藏的 locale，`print_locales!` 列出全部。
+- `locale_deps` 不画被隐藏的 locale，每个点的 parent locale 只留在要画的集合里；所以建在被隐藏的 locale 上、自己没被隐藏的 locale 画成没有 parent locale 的点。
+- `print_locale`、`print_interps` 写全名照常。
+- 不用 concealed，所以 completion、`print_theorems`、`thm_deps` 照 stock。
+- 找不到 locale 时都是 stock 的报错；新的用户可见的文案只有 12.30 一句。
+
+### 10.9 ML 接口、数据、代码的位置
+
+- `Locale.hide_all: theory -> theory`；`Locale.hide: string -> theory -> theory`（一个 locale，按全名）；
+  `Locale.hide_class_locales: bool Config.T`（`"hide_class_locales"`，默认 `false`）。
+- 不提供"某个名字是否被隐藏"的判断：检索的工具问 `search_visibility`。记录用的函数只给声明 locale、声明 class、命名 target 的代码用，不对外。
+- theory 的数据：每个 locale 的记录（合并取并）；被隐藏的 locale 的集合（取并）；"调用过 `hide_all`"（取或）；
+  要补隐藏的 locale 的集合（两边的并，再并上两边"被隐藏的集合"的对称差）。不存被隐藏的名字：只由记录算出。
+- 代码在 concept 的 Isabelle 树里：`locale.ML`、`named_target.ML`、`expression.ML`、`class_declaration.ML`。
+- 已知的限制：locale 的定义在 theory 的 axiom 表里另有一条，不隐藏（Isar 里不能按名字引用 axiom）；
+  不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不记录。【未签】
+
+## 11. 对 Pure 的改动与 ML 接口
+
+### 11.1 Pure（通用，不认识 concept）
+
+- `Named_Target` 的通用的扩展点：外部的包登记另一种命名的 target（naming、setup、operations）；名字解析先问一个钩子，认不得再当 locale；
+  退出与重开保留整个 target。
+- 通用的 `Hooks` functor。
+- 重新登记定理的标记 `Local_Theory.redeclaring`（7.5）：`lemmas`、`declare` 与 bundle 的两处设它；导出 stock 的存定理的函数。
+  stock 的 theory、locale、class 的 target 行为不变。
+- xOF 经 Pure 的钩子调到 session `Concept`（钩子的形状在公共文件）。
+- theory 层存定理的函数末尾的一个钩子，与 `clasimp.ML` 导出的一个函数：导入用（E 区文件）；这两处还没有提交。
+- 隐藏 locale 的改动见 10.9。
+- lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
+
+### 11.2 `Concept_Package` 给别的区的接口
+
+- `Declared`：一个钩子，参数是 concept 的名字，状态是 theory；concept 声明完时调。导入从它读 header 假设与它们的规则。
+- `Noted`：一个钩子，状态是 `local_theory`，参数是 `{concept, kind, facts}`（facts 是这次存进 theory 的带名字的定理与它们的 attribute 的源文本）；
+  定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
+  导入在这里记行、处理各个 import site，并做块在自己的结构变量上的那一次导入。
+- `Defined`：见 7.7。
+- `storing_target_facts: theory -> bool`：包往 theory 存一个 target 的 fact 的那一段里为真。
+- `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
+- `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
+  变量的编号不归零，所以 `simp del: C.a` 删得掉它。
+- `left_shows_instance: thm -> bool`：判 header 那一行的副本"左边看不看得出是哪个实例"。
+- `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
+- 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
+- lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处；concept 声明、块打开、实例的声明结束时经它记）。
+- 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
+  `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
+- `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
+
+## 12. 用户可见的文案（逐字）
+
+通用的规则：行末不带句号；叫用户去做什么的那句以 "Please" 开头；名字、项在会读歧义的地方加双引号；`⌂` 表示附位置；
+面向用户说 component，不说 field、view、mapping。
+
+### 12.1 Bad syntax：concept
+
+```
+Bad syntax⌂. The correct syntax of concept is:
+  concept 'a ordered_group = "'a group"
+    + ord: "'a order" where carrier = carrier
+    + norm :: "'a ⇒ real"
+    + assumes mono: "x ⊑⇘ord⇙ y ⟹ x * z ⊑⇘ord⇙ y * z"
+    + assumes nonneg: "0 ≤ norm x" and zero: "norm x = 0 ⟷ x = 𝟭" for x
+The parent has no name; every component and every assumption has one
+```
+
+### 12.2 Bad syntax：concept_instance（与 C 区共用）
+
+```
+Bad syntax⌂. The correct syntax of concept_instance is:
+  concept_instance int: group where carrier = "UNIV"  mult = "(+)"  one = "0"  inv = "uminus"
+  concept_instance (in group) sub: group
+    where carrier = H  mult = mult  one = one  inv = inv
+    if closed: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H" and one_in: "𝟭 ∈ H"
+    for H :: "'a set"
+Every if clause has a name
+```
+
+### 12.3 major parent 的类型不是 concept 的类型
+
+```
+The parent type "'a list" of concept "foo" must be a concept type, such as "'a group"
+```
+
+### 12.4 field 名与沿 major chain 继承来的名字重合
+
+```
+The name "carrier" is already bound to "monoid.carrier" in concept "monoid"
+Concept "foo" inherits this name and cannot define it again
+Please use a different name
+```
+
+### 12.5 `where` 的路径找不到 component
+
+```
+The component ord: "'a order" of concept "og" has no component named "foo"⌂
+Its components are "carrier", "le"
+```
+
+- 第二行只列真正的 field（这个 field 的 concept 的 field，含它从 major chain 继承来的，以及它自己的类型是 concept 的 field）；major chain 上的名字不进清单。
+- 只有一个时：`Its component is "carrier"`。
+- 这个 field 的 concept 有 major parent 时，清单后面加半句，说直接的 major parent 叫什么：
+  ```
+  The component g: "'a group" of concept "X" has no component named "foo"⌂
+  Its components are "carrier", "mult", "one", "inv"; its base is named "monoid"
+  ```
+  单数时：`Its component is "carrier"; its base is named "carrier_struct"`。
+- 一个 field 都没有时：`It has no components`；有 major parent 时：`It has no components; its base is named "foo"`。
+- 路径不止一层时，`The component ` 后面写走到出错的那个结构为止的完整的路径，冒号后面是那个结构的类型，第二行列同一个结构的 field：
+  ```
+  The component v.ord: "'a order" of concept "X" has no component named "foo"⌂
+  Its components are "carrier", "le"
+  ```
+- 写了 `super`，或在没有 major parent 的 concept 的 node 上写了一个 concept 的名字，用同一句，名字填用户写的那个。
+
+### 12.6 已被 field 的 concept 自己定死
+
+```
+The component "x.ord.carrier"⌂ is already specified by "og2" itself as "UNIV"; it cannot be specified again
+```
+
+（路径从新 concept 算起，接上用户给这个 field 起的名字；`by` 后面是定死它的 concept。）
+
+### 12.7 同一个 component 给了两次
+
+```
+The component "ord.carrier"⌂ is specified twice
+```
+
+```
+The component "og.carrier" is specified twice: by "og.carrier" and by "og.ord.carrier"⌂
+```
+
+### 12.8 类型不符（major chain 上的那部分整个由一个项给出时同一句）
+
+```
+The component "og.ord.le"⌂ expects type "'a ⇒ 'a ⇒ bool", but the assigned value "λx y. x" has type "'a ⇒ 'a ⇒ 'a"
+```
+
+```
+The component "g.monoid"⌂ expects type "'a monoid", but the assigned value "carrier" has type "'a set"
+```
+
+### 12.9 用了排在后面的名字、没有定义的名字
+
+```
+The assignment of the component "ord.carrier"⌂ uses "add", which is not defined yet. Please move "add" before "ord"
+```
+
+```
+The assignment of the component "carrier"⌂ uses undefined constant "foo"
+```
+
+### 12.10 类型没定下来
+
+```
+The assignment of the component "ord"⌂ needs a type annotation on the term "undefined"
+```
+
+```
+The assignment of the component "carrier"⌂ needs type annotations on the terms "{}", "[]"
+```
+
+### 12.11 循环引用
+
+```
+The assignment of the component "ord.carrier"⌂ uses "ord" itself, which is a circular reference
+```
+
+### 12.12 保留的 component 名
+
+```
+Illegal component name "others" in concept "foo": this name is reserved
+```
+
+（保留的是 `others` 与 `\<S>`。）
+
+### 12.13 常量名已被占用
+
+```
+The constant name "group" is already bound to the constant ordered_group.group
+```
+
+（也用在 composite name、field 的常量、类型是 concept 的 field 的 view 上，如 `The constant name "monoid" is already bound to the constant ring.monoid`。）
+
+### 12.14 名字已绑在系统造的 fact 上
+
+```
+The name "group" is already bound to the fact ordered_group.group: ordered_group ?S ⟹ group ?S
+Please use a different name
+```
+
+（fact 的项照 D 区的打印规则印，major parent 的 view 隐藏。）
+
+### 12.15 命名规则 R1 至 R5
+
+R1（第二行的名字是 concept 名加 `_struct`）：
+```
+You cannot name a component as "carrier"⌂ as it is the name of the concept itself
+Please use a different name for one of them, for example "carrier_struct" for the concept
+```
+
+R2（第二行的名字是 concept 名加 `_struct`）：
+```
+You cannot name a concept as "mult"⌂ as it inherits a component of this name from the concept "semigroup"
+Please use a different name, for example "mult_struct"
+```
+
+R3：
+```
+Illegal concept name "others"⌂: this name is reserved
+```
+
+R4：
+```
+You cannot name a concept as "monoid"⌂ as this name is reserved for its monoid part
+Please use a different name
+```
+
+R5（直接的 major parent、经 view 到达的祖先、经 refinement 才到达的祖先，三种情形同一句）：
+```
+You cannot name a component as "monoid"⌂ as it clashes with the monoid concept of "X"
+```
+
+### 12.16 `equality`
+
+```
+You cannot name a component as "equality"⌂ as it is reserved for a fact of the concept "bigroup"
+```
+
+### 12.17 `item_rules`
+
+```
+The name "item_rules" is reserved and cannot be used as the name of an assumption
+You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"
+The name "item_rules" is reserved and cannot be used as the name of a theorem
+```
+
+（第一句给 header 假设；第二句给类型是 concept 的 field；第三句给块里的 lemma 与在 concept 里声明的实例。）
+
+### 12.18 遮住声明时造出的 fact
+
+warning：
+```
+The theorem name "group"⌂ hides the existing fact ordered_group.group⌂
+```
+
+strict mode 下报错：
+```
+The theorem name "ord"⌂ hides the existing fact ordered_group.ord⌂
+Please use a different name
+```
+
+（第一个 `⌂` 指新名字，第二个指被遮住的 fact 声明的地方；nested concept instance 的名字同样用这两句。）
+
+### 12.19 实例名、family 名是 concept 的名字
+
+```
+You cannot name an instance as "monoid"⌂ as it is the name of a concept
+```
+
+```
+You cannot name a family as "ring"⌂ as it is the name of a concept
+```
+
+### 12.20 假设重名（header 的 `assumes` 与实例的 `if` 子句共用）
+
+```
+The name "closed"⌂ is already used by another assumption⌂: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H"
+```
+
+```
+The name "G"⌂ is already used by another assumption⌂: "group G"
+```
+
+先用了这个名字的那一条在一个名字下写了几个命题时，照书写的先后用逗号隔开：
+```
+The name "a"⌂ is already used by another assumption⌂: "x = x", "y = y"
+```
+
+### 12.21 header 的假设读不下去
+
+```
+The assumption "a"⌂ uses "ordered_group" itself, which is a circular reference
+```
+
+```
+The assumption "fin"⌂ needs a type annotation on the term "UNIV"
+```
+
+```
+The assumption "a"⌂ is not a formula of HOL: "PROP P"
+```
+
+用户明写的、不是类型参数的类型变量，用类型层的这一句：
+```
+Extra type variable 'b in concept "foo": every type variable must be a type parameter of the concept
+```
+
+### 12.22 `ambient` 保留（`if` 子句，与 C 区共用）
+
+```
+The name "ambient" is reserved and cannot be used as the name of an assumption
+```
+
+### 12.23 `concept_selector`
+
+```
+No selector equation for "monoid.mult G"
+```
+
+```
+Not a concept fact: "?t = ?t"⌂
+The expected form is "C t", such as "group int.group"
+```
+
+### 12.24 一条 fact 填不上规则的 concept 前提
+
+xOF：
+```
+"group G"⌂ cannot fill the premise, which needs a fact of "ring" or of a descendant of it
+```
+
+`of_concept`：
+```
+"group G"⌂ cannot fill the rule's first concept premise, which needs a fact of "ring" or of a descendant of it
+```
+
+规则根本没有 concept 前提：
+```
+The rule "?t = ?t" has no concept premise at all
+```
+
+### 12.25 xOF 自己的两句
+
+```
+xOF is given 1 fact, but the rule "True" takes none
+xOF is given 3 facts, but the rule "A ⟹ B ⟹ C" takes at most 2
+```
+
+```
+"3 ∈ UNIV"⌂ cannot fill premise 2, which is "?x ∈ monoid.carrier ?S"
+```
+
+### 12.26 块里的 `global_interpretation` 与 `sublocale`
+
+```
+global_interpretation cannot be used in concept "monoid"
+Please use interpretation instead, whose facts last until the end of this context, or write global_interpretation outside the concept
+```
+
+```
+sublocale cannot be used in concept "monoid": a concept is not a locale
+Please use interpretation instead, whose facts last until the end of this context
+```
+
+### 12.27 用户文档里的两段（讲块的那一节）
+
+> Inside a concept block or an instance context, `typedef` is not supported. A type cannot depend on the structure of the block, so nothing is lost by writing the `typedef` before the block.
+
+> Inside a concept block, an interpretation whose proof does not use the assumption of the block is not supported. It is neither checked nor reported.
+> When a fact of such an interpretation is declared again by `lemmas`, `declare` or a bundle, the stored theorem may or may not get the premise `C ?S`,
+> depending on how the proof of the interpretation was run (for example, in parallel or not).
+> Write such an interpretation outside the block, or use `interpret` inside a proof; a lemma proved from its facts is not affected.
+
+（`C` 换成文档里例子的 concept 名。）
+
+### 12.28 `concept` 命令结束时的常量清单
+
+```
+Defined the new constants
+  ordered_group :: "'a ordered_group ⇒ bool"
+  ordered_group.group :: "'a ordered_group ⇒ 'a group"
+  ordered_group.monoid :: "'a ordered_group ⇒ 'a monoid"
+  ordered_group.ord :: "'a ordered_group ⇒ 'a order"
+  ordered_group.norm :: "'a ordered_group ⇒ 'a ⇒ real"
+```
+
+### 12.29 target 的打印
+
+见 7.12。
+
+### 12.30 隐藏 locale 之后声明新 locale
+
+```
+Locales are disabled and replaced by the concept command
+```
+
+## 13. 还没有实现的部分
+
+- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：设计已定，还没有实现，排在补全的施工里它的几步之后。
+- D 区的 notation 与 mark 还没有并进 session `Concept`（D 区文件"还没有实现的部分"；块与 instance context 里的类型的短名、局部上下文的 warning 已经在）。
+  本文件里交给 D 区做的步骤因此都还不在：
+  - 读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）：现在要自己写出 view；
+  - 打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）：现在 view 照印；
+  - 块里定义的常量的短名与它们的 mixfix、header 里普通的 field 的 mixfix（7.7）：现在读完即丢；
+  - 块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；target 的三行之后的符号列表（7.12）；
+  - header 的 notation 与 mark、header 的项里的类型看得见这个 concept 将来的表、每条假设与每个 `where` 的右边各查各的（2.1、2.2）；
+  - structure term 直接写成命题（1.4）；header 里继承来的名字不固定成变量、经表读（2.1）。
+- 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
+- lookup chain 的第一步放宽成"上下文自己的名字或别名"，与 bundle、attribute、method 的短名照 lookup chain 读（7.4）：
+  已提交在 feature `default_fact_qualifiers` 里，还没有经 `global_form`、`generic_mksimps`、`extended_cong` 一层层并进 concept；
+  并进之前，块里起的 bundle、attribute、method 的短名只在声明它们的那个块里读得到。块打开时记前缀那一步已经提交。
+- 块在自己的结构变量上的那一次导入，与 theory 层的工具规则记成 concept 的表里的行（7.5、11.1）：在补全的施工次序的第 3 步（B 区文件、E 区文件）。
+- 块里的 `record`：等 `localized_record`。
+- 隐藏 locale（第 10 节）：还没有代码。
+- feature `search_visibility`：表与 find_theorems 一侧已实现，concept 已建在它上面；语义检索一侧（Semantic_Embedding）还没有实现。
+
+## 14. 已接受的代价
+
+声明：
+1. 每条 header 假设都必须有名字，所以不能写 `assumes [simp]: "…"`。
+2. `(no_type_reuse)` 的 concept：major parent 的一个结构不能直接当它的结构用，要经一个实例（1.5）。
+3. concept 不能以 locale 作 parent；locale 不能以 concept 作 parent，也不能导入 concept（3.1）。
+4. 两条假设里同名的、没有用 `for` 声明的自由变量各自定类型，与 locale 不同（2.2）。
+5. `+` 项的类型里不能用块里声明的类型的短名（1.2）。
+6. quickcheck 对 concept 类型的变量不可用（3.4）。
+7. 命名规则 R1 至 R5 让用户失去的三样（5.1）。
+8. 类型是 concept 的 field 用 `where … = \<S>` 写"本结构还满足另一个 concept"时，那个 concept 的 lemma 在它的 view 上复制一份，去重认不出（2.3）。
+9. `print_locales` 里看不到 concept（4.1）。
+
+块：
+10. 祖先的 fact、parent 边的 fact、view 的 fact 不挂 `[intro!]`，`blast`、`fast`、`safe` 关不掉它们（7.2）。
+11. 块里只用 global form：`by (rule assoc)` 留下 `group \<S>`，要再写 `rule group_axiom`，或由 `concept_fact`、`simp`、`auto` 关掉（7.3）。
+12. 块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在（7.6）。
+13. 块里嵌套的无名的 context 不支持，连带失去 `context notes`、`context includes` 这两种限制作用范围的写法（7.10）。
+14. 用户自己把 `C \<S>` 写进陈述时，存下两个 concept 前提（7.5）。
+15. 块里 `lemma foo` 证完印本地的陈述，`thm foo` 给 global form（7.5）。
+16. 块在自己的结构变量上做的副本没有名字，证明里的 `auto del:` 删不到（7.5，E 区文件）。
+17. 块里 `fun` 定义的函数不能直接执行（7.9）。
+18. `simps_of_case`、`case_of_simps` 一类命令的结果多贴一次前提（7.9）。
+19. `termination` 必须写在定义函数的那个块里、在 `function` 之后，中间不隔带 `(in …)` 的命令（7.9、7.10）。
+20. `fun_cases` 只在定义函数的块里、对不用 `\<S>` 的函数可用；用到 `\<S>` 的函数处处不能用（7.9）。
+21. `inductive_cases`、`inductive_simps` 在块里不能用，在定义谓词的块里也不行（7.9）。
+22. `time_fun` 在块里不能用（7.11）。
+23. 短名照 lookup chain 读带来的：靠前的前缀遮住靠后的与全局的名字，不出声（7.4）。
+24. 与 Main 的常量同名的谓词，在没有隐藏 locale 的 theory 里印成带 theory 名的长名（7.13）。
+
+隐藏 locale：
+25. 被隐藏的 locale 的 target 里新产生的名字，到 target 关闭时才隐藏（10.5）。
+26. 隐藏不能撤销（10.5）。
+27. `locale_deps` 把建在被隐藏的 locale 上的可见的 locale 画成没有 parent locale 的点（10.8）。
+28. 语义检索的前两处后果（10.7）。
+
+## 待定
+
+1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（7.4）。
+2. `print_concept` 做不做、印什么（7.12）。
+3. dot 写法推后到启用的时候，届时一起定的四件：块里 `declare [[dot_syntax]]`、`[[dot_field …]]` 作用到哪里；块里 field 与 definition 的 dot 访问何时登记；
+    用户在块里写 `[[dot_field …]]` 算不算支持；块里的 `record` 登记什么。
+
+## 已知、暂未签收的代价
+
+1. `[OF …]` 里用 global form 的 fact 时，存下两个 concept 前提（7.5）。
+2. `copy_bnf` 对 quotient 类型走的那条路用到上下文的 simpset，与 `global_form` 的判据不符（7.7）。
+3. 块里声明的 attribute 或 method 用了内建的名字（`standard`、`simp`）时，在 lookup chain 上有这个 concept 的各个块与 instance context 里取代内建的那个（7.4；C 区文件）。
+4. theory 合并后补隐藏的时间（10.5）：做出来量了再报。
+5. 隐藏 locale 的两处已知的限制（10.9）：locale 的定义在 axiom 表里的那一条不隐藏；
+   不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不记录。
+6. 块在自己的结构变量上导入（7.5）：别的 import site 可能多做出重复的 classical 副本（E 区文件 3.9）。
+7. header 假设上的 attribute 先作用在照写出来的假设上（4.5）带来的：
+   - `OF` 填假设自己的前提：`r_imp [OF TrueI]: "True ⟹ rx x x"` 可行；想用 `[OF th]`（`th : C t`）填 `C ?\<S>` 的不再可行，声明之后写 `C.r_imp[OF th]`。
+   - `of`、`where` 数假设自己的变量：`[of a b]` 的第一个位置不再是结构；在 header 里代换结构或类型参数（`[of t]`、`[where \<S> = t]`、`[where 'a = nat]`）不再可行。
+   - `rotated`、`unfolded`、`simplified`、`folded` 不碰 `C ?\<S>`：`[unfolded C_def]` 不再展开这个前提。
+   - 没有前提的假设上 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，不再以 `C ?\<S>` 作主前提接受它们。
+   - 同一个 attribute 写在假设上与事后按名字用，效果不同：`C.r_imp[OF TrueI]` 面对的是 `C ?\<S>`。
+   - 同一串 attribute 里，`OF` 数假设自己的前提，`consumes` 数存下的 global form 的前提（第一个是 `C ?\<S>`）：`[OF th, consumes 1]`。
+   - 留下的声明性 attribute 若以 fact 作参数，这条 fact 存下时多带前提 `C ?\<S>`（块里相同）。
+   - attribute 里 `[of t for z]` 的 `z` 不能与 field、view 同名，也不能叫 `\<S>`（`Duplicate fixed variable`）。
+   - 改写定理的 attribute 打的 tag（`[tagged …]`）不保留（块里相同）；报错里印的是照写出来的假设；同一条 warning 可能报两次。
+   - 参数里 field 的短名指这个 field，类型是 concept 的 field 的短名指它的 view（`two = l: "'a kc" + r: "'a kc" + …` 里的 `l` 是 `two.l ?\<S>`），
+     theory 里有同名的常量时也是这样（那个常量在参数里写不到短名）。
+     例：field `rx`、`ry` 是两个关系，写在说 `rx` 的假设上的 `[cong "ry"]` 被拒绝（结论不是关系 `ry` 的命题），不再不出声地把它登记成 `rx` 的。
+   - 时间：这个做法整条约 2 至 2.5 ms，至多是一次声明（约 170 至 200 ms）的 1.2%；
+     其中量到的增量，即声明性 attribute 在丢掉的 theory 上下文里多作用的那一次，0.3 至 0.4 ms。
+8. 通往谓词 `concept` 的那一行不起名（4.2）：
+   - `C t ⟹ concept t` 这一步没有 fact 可引；要它作定理时经 `concept_fact`、xOF 或 `of_concept`，没有 major parent 的 concept 也可以从 `C_def` 得到。
+   - "系统生成的 concept intro rule 都有名字"带着范围读：声明时登记进 intro table 的规则。
+9. header 假设里的 `(is …)` 不起作用（1.4）：
+   - header 不能为后面的假设简写一个项，重复的项要再写一遍。
+   - 报错是 Isabelle 的句子：说的 "context element" 不是 concept 文案里的词，也不告诉用户去掉 `(is …)`。
+10. header 的 `for`（1.4、1.6、2.2）带来的：
+   - `for` 之后的变量表写错时报 Isabelle 的原话，不报 concept 的 Bad syntax：`for x x` 报 `Duplicate fixed variable(s): "x"`；
+     `for` 后面直接写 `begin` 报 `Outer syntax error⌂: name expected, but keyword begin⌂ was found`。
+   - `for` 之后接着写假设（`… for x and b: "Q x"`）时，`⌂` 指在 `b` 后面的 `:` 上，不在 `and` 上：`b` 先被读成第二个变量。
+   - header 的 `for` 变量上不能写 `(structure)`；要一个 mark 管一个子句的每条命题，就在要它的命题里各写一次。
+   - 每个子句一次类型检查，有 `for` 的子句多固定一次变量；预计每个子句远小于 1 ms（一次声明约 170 至 200 ms），没有量。
+   - 一条命题的 mark 可以经共用的 `for` 变量的类型改变同一子句里别的命题的读法：
+     `a: "… x ⊗ y …" and b: "… x * x …" for x` 里 `a` 的 mark 定下 `x :: 'a`，`b` 里裸写的 `*` 就照这个类型读。
+   - 加一个 `for` 可能改变两个 mark 里哪个起作用：`"group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ x * y = y * x"`（`H` 没有声明）里，
+     写 `for G` 时 `*` 是 `H` 的，不写时（与 `lemma … for G` 里）是 `G` 的；反过来对 concept 自己的 field 上的 mark 也会发生。
+     要哪一个就把 structure 写出来：`x *⇘G⇙ y`。
+   - `for` 变量与 field、类型是 concept 的 field、`\<S>` 同名时不出声地遮住它们：
+     `+ assumes a: "0 ≤ norm x" for norm x` 说的是对一切 `norm`、`x` 都有 `0 ≤ norm x`，不成立，这个 concept 是空的。
+

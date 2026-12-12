@@ -1,0 +1,669 @@
+# concept：类型层设计
+
+本文件只写类型层现在的设计：每个 concept 的类型、围着它的常量与等式、selector Simpset 与 selector simproc、用户可见的文案、已接受的代价。
+词义以 `CONCEPT_DESIGN_INDEX.md` 的术语表为准；本文件自己用的几个词在第 0 节。
+没有定的地方标【待定】，作者没有签的代价标【未签】，并在文末"待定"与"已知、暂未签收的代价"两节里各列一次。
+已定而还没有实现的部分在第 15 节。
+维护：concept A1 与 concept 0。
+
+## 0. 用词
+
+- **concept 类型**：sort `concept` 的类型。每个拥有类型的 concept 有自己的一个 concept 类型，类型构造子的名字就是 concept 的名字。
+- **拥有类型的 concept**：有自己的 concept 类型的 concept，即存新 leaf 的、没有 major parent 的、或写了 `(no_type_reuse)` 的 concept。
+- **refinement**：不拥有类型的 concept，即有 major parent、不存新 leaf、没写 `(no_type_reuse)` 的 concept；它与 major parent 共用类型。例：只加假设的 `comm_group`。
+- **major parent**：header 里第一个不带名字的项；每个 concept 至多一个。
+- **major chain**：从一个 concept 沿 major parent 一路往上的那串 concept。
+- **view**：类型层为 major parent 或类型是 concept 的 field 定义的投影常量，有两种：
+  - **major parent 的 view** `C.P`：`P` 是 major parent 的名字，如 `group.monoid :: 'a group ⇒ 'a monoid`。几个连着套的写作 `V`，叫一串 major chain 的 view。
+  - **field `q` 的 view** `C.q`：header 里类型是 concept 的 field `q` 的 view，如 `ordered_group.ord :: 'a ordered_group ⇒ 'a order`。
+- **node**：一个结构里对应 major parent 或某个类型是 concept 的 field 的那一部分；view 读出的就是它。一层层往下也算，如 `group.monoid (ring.add R)`。
+  整个结构自己也是一个 node（空路径上的那一个，6.3 的 source 可以落在它上）；refinement 的 major parent 那一部分也是一个 node，只是没有 view 读它。
+- **leaf**：结构里存着的数据。**带名字的 leaf** 是 header 里类型不是 concept 的 field；**匿名的 leaf** 是类型是 concept 的 field 里没有被 `where` 给出的 leaf。
+- **hidden field**：每个结构里那个 `bool` 分量；谓词 `concept` 读的就是它。
+- **constructor**：搭出一个值的常量。**accessor**：取出一个分量的常量；带名字的 leaf 的 accessor 也叫 selector。
+- **规范项**：一个结构照 constructor 一层套一层写出来的项。只在内部用，不对用户说。
+- **structure term**：类型是 concept 类型的项。实例的 structure term 是 `concept_instance` 定义出的常量作用在全部参数上的项。
+- **source**：实例把它的某个 node 整个取自一个已有的项时，那个项叫这个 node 的 source。
+- **node 的等式**：header 的 `where` 把一个 node 整个交给一个 hidden field 字面上是 `True` 的项时，那个 node 本身的、不带条件的等式；以及声明时由它们派生补出的等式（第 7 节、7.1）。
+- **concept 的等式**：一个 concept 的 node 的等式，加上它的 header 的 `where` 映射的 leaf 的等式。
+- **node 的等式派生的 source**：由 node 的等式在实例上推出的 source（6.5）。
+- **composite name**：一串两个以上的 major chain 的 view 的简写名字（3.3）。
+- **selector simproc**：每个 selector 与每个 view 常量各一个的 simproc，现场合成"它作用在一个结构上等于什么"的等式（8.2）。
+- **selector Simpset**：类型层维护的内部 simpset（8.1）。
+- **selector-normalized form**：一个命题经 β-η、有上限的 selector Simpset、β-η 之后的样子；对谓词 `concept`，structure term 头上的 major chain 的 view 也去掉（算法在 B 区文件）。
+- **field 与 component**：设计文字里说 field；用户可见的文字一律说 component。
+- **hom 层级**：hom、semigroup_hom、monoid_hom、group_hom 这样后一层装着前一层的层级，hom 在最下层（7.1）。
+- **下层的写法**：一个项照 concept 的等式（node 的等式与映射的 leaf 的等式）朝右化到不能再化之后的写法；还能再化的叫上层的写法。
+  名字取自 hom 层级：`group.monoid (group_hom.GA h)` 化成前一层 monoid_hom 的 `monoid_hom.MA (group_hom.monoid_hom h)`（第 7 节、7.2）。
+
+## 1. 本质
+
+- 类型层给每个拥有类型的 concept 造出它的值的类型，以及围着这个类型的常量与等式。
+- 一个 concept 的值，就是它 major parent 的一个值，再加上它自己的 leaf。
+- 例：`concept 'a group = "'a monoid" + inv :: "'a ⇒ 'a" + assumes …`。
+  - `'a group` 是一个新的类型构造子；它的值有两个分量：一个 `'a monoid`，一个 `'a ⇒ 'a`。
+  - `group.monoid :: 'a group ⇒ 'a monoid` 取出第一个分量，`group.inv` 取出第二个。
+  - 在项里，群的乘法只有一种写法：`monoid.mult (group.monoid G)`；项 `monoid.mult G` 是类型错误（用户在文字里这样写时，读取时补上 view，归 D 区）。
+  - monoid 的 lemma `monoid ?S ⟹ …` 用在群 `G` 上，代入的是 `?S := group.monoid G`，结果就是群这边的写法，不复制、不改写。
+- concept 类型不是 record：没有 more 槽，没有所有 concept 共同的 base 类型。类型层不用 HOL 的 record 包，也不改 Isabelle。
+
+## 2. 类型
+
+### 2.1 拥有类型的 concept
+
+- `concept` 命令声明一个拥有类型的 concept `C` 时，类型层在 theory 层做一次 `typedef`。
+- 类型构造子的名字是 `C`，类型参数是声明的那些；照本名打印；Isabelle 报的类型错误里说的也是 `group`、`monoid`。
+- 表示类型是下面这些分量排成的平衡的积（不是线性排）：
+  1. 第一个分量：`C` 有 major parent 时，是 major parent 的类型的一个值（类型参数照 header 写的代入，如 `'a monoid`、`nat monoid`）；
+     `C` 没有 major parent 时，是 hidden field（`bool`）。
+  2. 自己的 leaf：带名字的与匿名的。
+- 写了 `(no_type_reuse)`、没有新 leaf 的 concept，表示类型只有第一个分量。
+- 类型的大小不随 major chain 的深度增长：`'a group` 的表示类型里只提到 `'a monoid` 这一个类型构造子，不提 monoid 的祖先。
+- `Rep`、`Abs` 与 `typedef` 自己的定理解析不到、不交出去。
+- `typedef` 登记的 cases 与 induct 规则在 `typedef` 之后立刻取掉：`cases G`、`induct G` 失败，不会给出提到 `Abs`、`Rep` 的假设。
+
+### 2.2 refinement 与 `(no_type_reuse)`
+
+- refinement 没有自己的类型：它的名字是它 major parent 的类型的缩写，由类型层在同一次调用里声明。
+- 例：`'a comm_group` 是 `'a group` 的缩写；`natm = "nat monoid" + assumes …` 的 `natm` 是 `nat monoid` 的缩写。
+- Isabelle 读入时展开缩写，所以 refinement 印出来是拥有那个类型的 concept 的名字：`'a comm_group` 印成 `'a group`，`natm` 印成 `nat monoid`；不需要打印规则。
+- 类型层的 concept 信息按 refinement 的名字也查得到；"一个类型构造子归哪个 concept"答的是拥有类型的那个 concept。
+- 有 major parent、没有新 leaf 的 concept 写了 `concept (no_type_reuse)` 就拥有自己的类型，不是 refinement；拥有类型的 concept 的规定对它全部适用：
+  照本名打印，有 major parent 的 view 与 composite name，有 `C.equality`，是 class `concept` 的实例。
+- 例：`concept (no_type_reuse) 'a topology = "'a set carrier_struct" + assumes …` 的类型印作 `'a topology`，有 view `topology.carrier_struct`。
+- `(no_type_reuse)` 用在"另一种对象、数据碰巧与 major parent 相同"时；"同一种对象、多几条定律"（`comm_group` 之于 `group`）不写它。不写时是默认的 refinement。
+- 写了 `(no_type_reuse)` 之后，major parent 的一个结构不能直接当作这个 concept 的值用；要先用 `concept_instance` 声明一个实例（第 14 节）。
+
+### 2.3 type class `concept`
+
+- class `concept` 只有一个操作 `concept :: 'a ⇒ bool`，就是谓词 `concept`。
+- 每个拥有类型的 concept 的类型，由类型层在同一次调用里做成这个 class 的实例（`typedef` 之后接一次 `instantiation`）；类型参数的 sort 照声明的写进 arity。
+- 这个类型上 `concept` 的定义：有 major parent 时是 `concept r = concept (C.P r)`；没有时是读第一个分量。
+- 这条定义封死，用户引用不到；`instantiation` 留下的辅助常量藏起来。
+- "一个类型是不是 concept 类型"就是它是不是 sort `concept`；对一切 concept 类型说话的 lemma 写 `'s::concept`。
+- `concept` 也是命令关键字：项与类型里照写 `'a::concept`；外层语法里要这个 class 的名字时加引号（`instantiation … :: (type) "concept"`）。
+- 不能以 `concept` 为目标定义实例：没有 `concept_instance x: concept`。
+
+### 2.4 类型参数与类型变量
+
+- 每个类型参数必须出现在某个存着的 leaf 的类型里，或出现在 major parent 的类型实参里；只出现在被 `where` 给全了的类型是 concept 的 field 里的，不算用到。
+- header 里出现的类型变量（field 的类型里、major parent 与类型是 concept 的 field 的类型实参里）都必须是类型参数。
+- major parent 与类型是 concept 的 field 的类型实参必须满足那个 concept 对类型参数要求的 sort。
+- 这三条在声明任何常量之前查，文案见第 12 节。
+
+## 3. 常量
+
+### 3.1 constructor 与 accessor
+
+- 每个拥有类型的 concept `C` 有一个 constructor，参数依次是第一个分量与各个 leaf；它藏着，用户看不到。
+- 一个结构的规范项是沿 major chain 一层套一层的 constructor，hidden field 在最里面：`group.constructor (monoid.constructor h c m e) i`。
+- 带名字的 leaf `f` 的 accessor 是常量 `C.f`，只作用在 `C` 自己的类型上；匿名的 leaf 的 accessor 藏着。
+- 类型层造的常量（accessor、view、composite name）都在必选的 qualifier `C.` 之下，裸短名够不着；块里的短名由 notation table 给出（D 区）。
+- constructor、匿名的 leaf 的 accessor 与封死的定义式放在一段解析不到的内部名字之下；它不是用户可见的名字。
+
+### 3.2 major parent 的 view `C.P`
+
+- 有 major parent `P` 的拥有类型的 concept `C` 有 view `C.P`，就是第一个分量的 accessor。
+- 它与 field 的 view 是同一种常量；不同的有四处：
+  - 它在 header 里没有名字，所以没有短名：不是 notation table 的名字类 key（D 区文件），不是 header 读取上下文里的变量，不是点号的 field；
+    major parent 的名字（field、块里的 definition、nested concept instance）不加前缀地继承下来；header 里它后面不能写 `where`。
+  - 它不动 hidden field：`concept (C.P x) = concept x`（第 4 节）。
+  - 读取时自动插入、打印时隐藏（D 区）；它不是 import site（E 区）。
+    所以项里带着 view：major chain 深 d 时，最远的 field 外面套 d 个 view；打印把 view 藏起来之后，一条规则因为 view 对不上而用不上时，
+    印出来的规则与目标里都看不到挡住它的那个 view，要看时用 `show_concepts`【未签】。
+  - 它那一层作为一个分量整个存着，不重建。
+- major parent 是 refinement 时（`"'a comm_group" + …`），view 用写出来的那个 refinement 的名字，类型是展开之后的类型。
+- major parent 的名字不能用作这个 concept 的 field 名（第 12 节）。
+- major parent 在 header 里不写名字，也不能给它起名字。
+- major parent 的 view 由类型层在声明时登记成 Isabelle 的 coercion；concept 的 session 不打开 `coercion_enabled`。
+
+### 3.3 composite name
+
+- 拥有类型、有 major parent 的 concept `X`，对它 major chain 上从 `X` 起两个及以上 view 的每一串，有一个 composite name：名字是那一串最外层 view 的名字，放在 `X.` 之下。
+- 例：`group.semigroup G` 读成 `monoid.semigroup (group.monoid G)`。
+- composite name 只是写法：读入时展开；Isabelle 的打印不把它折回；定理、simp、selector simproc 与 Sledgehammer 里都没有它。打印时把一串 view 印成 composite name，归 D 区。
+- 它用 `Sign.add_abbrev Print_Mode.internal` 登记，Isabelle 给 local theory 里的 abbreviation 声明全局常量时用的就是这一种：
+  读入时在每种 mode 下都展开，读别的 abbreviation 的右边时也展开；Isabelle 的打印从不把它折回。
+  不用 `abbreviation (input)`：它在读 abbreviation 的右边时不展开，用户的 abbreviation 里提到 composite name 时就再也折不回。
+- `X` 保留的常量名是 major parent 的 view 与各 composite name 的名字；块里定义常量时查（文案在 A 区文件）。
+
+### 3.4 field 的 view `C.q`
+
+- `C.q R` 用 field `q` 的 concept `P` 的 constructor 沿 `P` 的 major chain 重建一个值：被 `where` 映射的 node 填声明 `q` 的 concept 这边的项，其余填匿名的 leaf 的 accessor；
+  重建出来的值的 hidden field 是 `True`。
+- view 的定义折叠，不做 simp。`C.q R :: 'a P`，`P` 的 lemma 以 `?S := C.q R` 用上。
+- 每个被映射的 leaf 有一条映射的等式，field 的 view 那一侧在左、经 major chain 那一侧在右，
+  如 `monoid.carrier (group.monoid (ring.add R)) = monoid.carrier (ring.monoid R)`；它由 selector simproc 现场合成。
+- 没被映射的匿名的 leaf 没有任何 simp 规则：它唯一的写法是 view 的写法，如 `order.le (ordered_group.ord S)`。
+
+### 3.5 封死
+
+- 下面这些以解析不到的名字绑定，用户引用不到：`Abs`、`Rep`、`typedef` 的定理、constructor、匿名的 leaf 的 accessor、带名字的 leaf 的定义式、
+  每个类型上 `concept` 的定义、`concept_instance` 定义出的常量与 view 常量的定义式。
+- 它们打印成 `??.` 开头的全名；用户写这样的裸名时读成自由变量；不为它们加打印规则。
+- concept 类型没有 update、`make`、`fields`、`extend`、`⦇…⦈` 与 `⦇… := …⦈` 写法、split 规则；
+  类型层不往 classical reasoner、Induct、Ctr_Sugar、Spec_Rules 登记 concept 类型。
+- 带具体内容的值只有两种出处：`concept_instance` 定义出的常量（及其应用）与 `concept` 命令定义的 view。
+
+### 3.6 抽象层
+
+- 只有声明一个类型的那个函数知道它的表示（`Abs`、`Rep`、元组）。
+- 它为这个类型证出两类定理，之后的证明只用它们，不展开 `Rep`、`Abs` 与定义式：
+  - accessor 作用在 constructor 上，取出对应的参数（view 也是一条：`C.P (C.constructor p x …) = p`）；
+  - 一个值等于拿它的各个分量重新搭起来的项：`C.constructor (C.P r) (C.f r) … = r`。
+- 没有 major parent 的 concept，第一个分量由 `concept` 读出，上面两类定理里 `C.P` 的位置是 `concept`。
+- 读一个分量就是把这两类定理实例化，不走 simplifier。
+- 比较两个结构的值是否相同：逐个分量读出，各用 selector Simpset 改写两遍（第二遍连以模式开头的值也化开）、再做 β-η，然后比，不展开到范式。
+- 这些内部定理不交给用户、不绑用户可见的名字；accessor 定理不挂 `[simp]`。
+
+### 3.7 包的边界
+
+- 类型层只为 concept 服务：声明一个 concept 是一次调用，交回所需的一切；定义一个实例是一次调用。
+- view 的定义、映射的等式、布局、用户可见的相等定理都归类型层；concept 命令不碰原始的 accessor 定理。
+- 类型层的证明不用用户的 simpset（上下文里 `simp` 用的那个）：只用固定规则的改写，或换掉规则集的 simplifier（selector Simpset）。
+
+## 4. hidden field 与谓词 `concept`
+
+- 一个结构只有一个 hidden field，在 major chain 最里面那个没有 major parent 的 concept 的第一个分量里；`concept` 读它。
+- major chain 的 view 不动 hidden field：`concept (C.P x) = concept x`，不带条件；它就是 2.3 那条定义反过来。
+- field 的 view 重建出来的值 hidden field 是 `True`，所以 `concept (C.q ?S)` 不带条件成立；
+  声明 view 时，这条事实以名字 `C.q.concept` 登记进 intro table（如 `ordered_group.ord.concept`）。
+- hidden field 里存什么：命令把实例的 premise list 交给类型层，类型层把它们拼成合取存下；没有前提时存 `True`，只有一条时就是那一条。
+  各种实例的 premise list 是什么，在 C 区文件。
+- 实例的 `concept X = …` 这条等式在定义时证出，只留在实例的内部记录里，供命令自己的证明用；不进任何 simpset，没有名字；
+  不给用户绑结论是 `concept X` 的 lemma，要时由 `concept_fact` 推出。
+- selector simproc 不把 `concept t` 改写成存着的值；用户要 `concept t` 时靠 `concept_fact`。
+- 谓词 `concept` 不是点号的 field，不是 notation table 的名字类 key。
+- `concept_holds`：给一个 structure term，它的 hidden field 字面上是 `True` 时交出定理 `concept t`（实例的 structure term、view 的项，外面套着 major chain 的 view 也认）；
+  hidden field 字面上不是 `True` 的实例交回"没有"。它看字面，不看证不证得出。
+- 谓词的定义在 A 区文件：`group S ≡ monoid (group.monoid S) ∧ ⟨group 的假设⟩`；没有 major parent 的 concept 以 `concept S` 开头；
+  refinement 是 `comm_group S ≡ group S ∧ ⟨comm⟩`。
+
+## 5. 管 major chain 的 view 的函数与查询
+
+- 类型层给一个函数管 major chain 的 view，给三样：
+  1. 两个 concept 类型之间的那串 view：给类型 `T` 与 `T` 的 major chain 上的一个 concept `U`，交回把 `T` 的值变成 `U` 的值的那串 view；`U` 不在链上时交回"没有"。
+  2. 一个 structure term 去掉头上那串 major chain 的 view 之后的项（问"条件记在哪个结构的 hidden field 里"时用）。
+  3. 定理 `concept (V t) ≡ concept t`（`V` 是任意一串 major chain 的 view），由各 view 的 `concept (C.P ?S) = concept ?S` 接起来。
+- 查询：一个类型构造子归哪个 concept；一个 concept 的类型构造子；一个常量是不是 major parent 的 view、属于哪个 concept；
+  一个常量是哪个 concept 声明的 view；一个常量是不是 composite name；一个常量是不是取 leaf 的 selector。
+- 走 `where` 的路径：一段要么是 node 的一个 field，要么是 node 的 major chain 上一个 concept 的名字（不带限定）；
+  后一种从当前 node 沿 major chain 往上走到那个 concept，走到的 node 就是那部分。
+- 从一个 concept 走到它的 major parent 算一步，那个 concept 是 refinement 时也算；经 refinement 才到得了的那一层，两个名字都认
+  （`X = "'a comm_monoid" + …` 的 node 上，`comm_monoid = t` 与 `monoid = t` 指同一部分）。
+- 走路径的函数交回三样：走到的 node；哪几段是沿 major chain 走的；一共沿 major chain 走了几步。
+- node 由从结构走到它所经过的那串 view 常量指出；走过 major chain 上的名字时，每一步记下一个 `C.P`，
+  只有从一个 refinement 走到它的 major parent 的那一步不记（两者同一个类型，没有 view）；走进一个 refinement 的那一步照记它的 view（`X = "'a comm_monoid" + …` 的 `X.comm_monoid`；从 comm_monoid 走到 monoid 那一步不记）。
+
+## 6. 实例
+
+### 6.1 实例的值
+
+- `concept_instance` 定义出的常量定义成它的规范项：每个 leaf 各有一个值，hidden field 是它 premise list 的合取。
+- 祖先拥有的 leaf 在后代的值上读时，先套上到那个祖先的那串 view。
+- 一个 leaf 经几条路得到值时（直接给的、经映射的、source 给的、family 沿用来的），都与存下的值比较；相同接受，不同报错（规则与文案在 C 区文件）。
+- 比较时得到的写法不同而相等的值，存成实例记录里的等式；证"view 等于 source"的等式时，某个 leaf 读出的写法与存下的值不同，用它们接上。
+- 类型层定义实例的入口收到的参数都已带类型；没写类型的参数由实例命令连同 `where` 的各条一起推断。
+
+### 6.2 node 由一个项整个给出
+
+- node 由一个项 `t` 整个给出的写法有四种：只沿 major chain 走的子句（`monoid = t`）；`q = t`（header 的 `where` 在内）；
+  `名字: "t"`（全部 field 取 `t` 的，另加一条名为"名字"、内容是 `t` 的 concept fact 的条件；C 区文件）；family 里所接的成员。
+- `t` 的类型可以正是 node 的类型，也可以是 major chain 上更靠后代的类型；后一种由类型层自己套上从 `t` 的类型到 node 类型的那串 view；没有这样一串就是普通的类型错误。
+- 例：`ordered_group` 的 nested concept instance 写 `group = \<S>`，就是 `group = ordered_group.group \<S>`；`ord = g`、`g` 是一个格，就是 `ord = lattice.order g`。
+- `名字: "t"` 的结果类型只能是所声明的 concept 的类型：`t` 是后代类型时 source 是套上 view 之后的 `V t`；`t` 是祖先的类型时是普通的类型错误。
+- family 的成员写 `名字: "t"` 时，`t` 可以是成员的类型，也可以是 major chain 上更靠后代的类型。
+- 只沿 major chain 走的子句与 `q = t` 只设置 field，不带 `t` 的条件：实例的 hidden field 里不放 `concept t`；要带上 `t` 的条件，用户明写一条 `if`。
+- 所以 source 那个 node 下面的 leaf 逐个取：每个 leaf 的值是"这个 leaf 的 accessor 作用在（套着到那个 node 的 view 的）source 上"；source 不整个存作第一个分量。
+- family 的成员接在已有成员 `a.P` 上，就是 major chain 上那个 node 的 field 整个取自 `a.P 参数`；hidden field 是新成员自己的。
+- 成员的参数是结构时，每个参数套上它自己的那串 view 再交给 source：`sub.group G H` 的 source 是 `sub.monoid (group.monoid G) H`。
+- 接在哪个成员上，先按 concept 与 family 定，不看类型；定了之后，套上 view 的那个项的类型对不上就报错（文案在 C 区文件），不换一个成员来接。
+- family 的其余规则按 node 说（不得插入祖先、common base 必须有自己的常量、一条命令只定义一个常量、theory 合并时的检查），在 C 区文件；类型层为它记 family 的成员。
+
+### 6.3 source
+
+- 一个实例在 major chain 上至多记一个 source；另外每个由一个项整个给出的 field 的 view 各记一个；node 的等式派生的 source 也是 source（6.5）。
+- 几条只沿 major chain 走、值相同的子句里，记作 source 的是沿 major chain 走的步数最少的那条，与书写的先后无关；步数相同时取先写的。
+- source 按 node 的路径（一串 view 常量，major chain 的 view 也算）记；每项记 source 的项（已套上 view），与"实例成立则 source 成立"的蕴含（有的话）。
+- 从 `others = t`（或 concept 后面的 `= t`）认出 source：实例在 major chain 上没有别的 source、`others` 至少补上了一个 field 时，
+  类型层沿 major chain 从实例的 concept 自己起往祖先找，取第一个这样的 node Q：Q 里面每个 field 存下的值都与在 `t` 上读出的相同（即离实例最近、最大的那个），
+  把 `t` 在 Q 上的部分记作 Q 的 source。
+- field 的 view 各自从值上认 source：`others` 补上了这个 view 的 leaf、没有别的 source 盖住它（那条 source 的路径不空、是这个 view 的路径的前缀；整个结构的 source 不算）、
+  header 没把它的 leaf 写成定值、
+  它的每个 leaf 存下的值都与在 `C.q t` 上读出的相同时，`C.q t` 是它的 source，与写了 `q = "C.q t"` 一样；view 里面嵌套的 view 不认。
+
+### 6.4 view 等于 source
+
+- 实例 `X` 在 node N 上有 source `s` 时，对从 `X` 的类型到 N、或到 N 里面的 node（从 N 再套上 view 读出的部分，离整个结构更远，如 N 的 major parent 那部分）
+  的每一串非空的 major chain 的 view `V`，有 `V X = V' s`（`V'` 是从 `s` 的类型到同一个 node 的那串 view）。
+- 例：`ring.monoid int.ring = int.monoid`。
+- 只存 N 上的那一条；N 里面的 node 上的由普通的同余得到，因为等式两边是同一个类型。
+- 条件：
+  - 哪一边的 hidden field 字面上是 `True`，那一边的条件当场消掉；两边都是时不带条件；field 的 view 的 node 那一边总是 `True`。
+  - 存着"实例成立则 source 成立"的蕴含、用它去掉 source 的条件不添条件时，只带实例的条件：
+    `concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`【未签】。
+  - "不添条件"指：等式左边本来就要 `concept X`，或 `X` 的 hidden field 字面上是 `True`。
+  - 其余两边各带各的：`concept X ⟹ concept s ⟹ …`【未签】。
+  - source 的条件写在 source 头上的 major chain 的 view 下面：nested concept instance 写 `group = \<S>` 时 source 是 `ordered_group.group \<S>`，条件写成 `concept \<S>`；
+    命令交来的蕴含 `concept (实例的 structure term) ⟹ concept S` 由此对得上。
+- 整个 field 的 view 由项 `K` 给出时：`concept K ⟹ C.q X = K`；`K` 的 hidden field 字面上是 `True` 时不带条件。
+- source 与实例同一个类型时（hidden field 不是 `True` 的 refinement 成员、走到同一类型的只沿 major chain 走的子句、`名字: "t"`、给出整个结构的 `= t` 与 `others = t`），
+  等式是 `X = s`：它不进 selector Simpset，simp 不用它，`concept_fact` 的搜索也不沿它走；同类型而名字不同的实例是不同的结构。
+  `X` 的各个 view 上的等式照上面照常在。
+- 这些等式在常量定义出来的那一刻证出，以两边各带条件的形式存下，用的时候照上面的规矩消条件；所以在实例自己的 proof obligation 里就能用。
+- 写了 `名字: "t"` 的实例，类型层另给实例命令一个入口，交回 `concept X ⟹ concept (V t) ⟹ X = V t`。
+- 实例命令读 `rewrites` 子句时，先把它将要交给类型层的蕴含交来；类型层在那个证明上下文里把它们当作假设，只用来比较项，不存。
+
+### 6.5 node 的等式派生的 source
+
+- 实例把整个 field 的 view `C.q` 交给项 `K`、而 `C.q` 下面有 node 的等式时，node 的等式从 `C.q X` 下面化到的每一个 node，类型层各记一条 source，是 `K` 下面对应的那个 node。
+- 例：`X: group_hom where GA = K` 时，`monoid_hom.MA (group_hom.monoid_hom X)` 的 source 是 `group.monoid K`，
+  再下一层 `semigroup_hom.SA (monoid_hom.semigroup_hom (group_hom.monoid_hom X))` 的 source 是 `monoid.semigroup (group.monoid K)`；离 hom 第 j 层的 view 记 j 条。
+- 条件照 6.4：从 `K` 到那个 node 的那串 view 里有 field 的 view 时，两边的 hidden field 都是字面上的 `True`，不带条件；
+  那串 view 都是 major chain 的 view 时（hom 层级），带 `K` 的条件。
+- 存的形状与别的 source 相同：`concept (R X) ⟹ concept (N K) ⟹ R X = N K`。
+- 它逐个 leaf 的等式由上一级 source 的逐个 leaf 的等式经 node 的等式带过来，不重读实例的值；所以上一级 source 证得出，它就证得出，不取决于实例各个值的写法。
+- 实例接在 family 的成员上、那一层已有 source 时，那一层的 view 先化成所接的成员，这些 source 不触发：上例的 `X` 接在成员 `Y: monoid_hom` 上时，`monoid_hom X` 先化成 `Y`，`MA Y` 与 `group.monoid K` 仍是同一个 node 的两个名字【未签】。
+- 一个实例的 source 对"换名"与"派生"封闭：一个 source 所在的 node 经 node 的等式另有一个名字时，照那个名字再记一条【未签】。
+- 做出来的 source 存不存：
+  - 路径还能再换名的不存。
+  - 路上（它的路径的一段不空的真前缀上）有一条 source，而那条 source 的等式在这个实例上不带前提时，不存。
+    "不带前提"指：那条 source 的项，以及它的路径作用在实例上的项，hidden field 都字面上是 `True`。
+  - 路上的 source 带前提时照存：那个前提证不出时，由这一条接上。
+  - 子句给出的 source 都存。
+- 同一条路径上做出几条项不同的 source 时，存第一条项的 hidden field 字面上是 `True` 的，没有才存第一条【未签】。
+  "第一条"按做出的先后：子句给的 source 照书写先后在前，由它们做出的随后，照所由来的子句的先后；所以只在几条项都带条件、或都不带条件时，由子句的次序定。
+  理由：simp 自底向上，在这个 node 的另一个名字上先把里面那一段用路径较短的那条子句的 source 化掉，得到的就是这一条
+  （未签的代价第 7 项的例：`ee.v (gw.c X)` 里的 `gw.c X` 先由不带前提的 `c = ee.lf G H` 化成 `ee.lf G H`，得到 `ee.v (ee.lf G H)`）；改存另一条，这个 node 就有两种化简的结果。
+- header 的 node 的等式停在一个自己另有 node 的等式的 view 上的情形，由 7.1 的"view 的 node 的等式在声明时也对派生封闭"一条管。
+
+## 7. header 的 `where` 与 concept 的等式
+
+- 被 `where` 映射的 leaf 朝声明这个 field 的 concept 的写法改写（3.4）。
+- header 的 `where` 落在整个 node 上时，右边若是更靠后代的类型，类型层照 6.2 套上 view；整个 node 按 leaf 映射，每个 leaf 用 selector 读。
+- **node 的等式**：header 的 `where` 把 view `C.q` 下面的一个整个 node 交给项 `r`、而 `r` 的 hidden field 字面上是 `True` 时，
+  node 本身有一条不带条件的等式 `N_p (C.q ?S) = r`，朝右改写，在 selector Simpset 与用户的 simpset 里。
+  - `N_p` 是从 `C.q ?S` 沿路径 `p` 往下的那串 view（走过 major chain 上的名字的那几步是 major chain 的 view，从 refinement 走到它的 major parent 的那一步不加 view）；`r` 里的 `\<S>` 换成 `?S`。
+  - 例：`group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`。
+  - node 的等式记在 node 化简之后的名字上：`where` 写的路径先用路径上各 view 自己的 node 的等式换到不能再换。
+  - 右边的 hidden field 不是字面上的 `True` 时（右边是 `\<S>` 只套着 major chain 的 view，hidden field 就是 `\<S>` 的；或 hidden field 不是 `True` 的实例），没有这条等式，只按 leaf 接。
+  - 它由 selector simproc 现场合成，有对应的 fact trigger；在 `concept` 命令于 view 处做自动导入之前已经生效。
+- 改写的方向：node 的等式把上层的写法改写成下层的写法，与映射的 leaf 的等式同一个方向；反过来会与它们绕成环。
+- header 的 `where` 给一个 leaf 的值、而这个值是结构自己另一个 leaf 的读法时，这个 leaf 不另存，就是那另一个 leaf，不算 header 给了定值：
+  不论读法经过的是持有那个 leaf 的哪一个 view 都这样认；一个 view 在两个位置上持有同一个 leaf 时，两个位置上的读法都认。
+  所以实例给这个 leaf 的值时，不会被当作"header 已经给了值"而拒绝。
+- header 里一个 leaf 被给两次时报错（文案见第 12 节）：同一个 `where` 里一条给整个 node、一条给它下面的 leaf；同一条路径写了两遍；
+  两条写法不同的路径给到同一个 leaf；或者 leaf 已由这个 field 的 concept 自己的 header 给出。
+
+### 7.1 hom 层级
+
+```
+concept 'a carrier_struct = carrier :: "'a set"
+concept ('a,'b) hom = A: "'a carrier_struct" + B: "'b carrier_struct" + f :: "'a ⇒ 'b" + assumes …
+concept ('a,'b) semigroup_hom = "('a,'b) hom"
+  + SA: "'a semigroup" where carrier_struct = A
+  + SB: "'b semigroup" where carrier_struct = B + assumes …
+concept ('a,'b) monoid_hom = "('a,'b) semigroup_hom"
+  + MA: "'a monoid" where semigroup = SA
+  + MB: "'b monoid" where semigroup = SB + assumes …
+concept ('a,'b) group_hom = "('a,'b) monoid_hom"
+  + GA: "'a group" where monoid = MA
+  + GB: "'b group" where monoid = MB + assumes …
+```
+
+- 每一层有自己的类型，自己声明两端的 view，并用 header 的 `where` 说它们的 major parent 部分就是前一层的两端。
+- 一个 group_hom 的值存 9 个 leaf 加 hidden field：hom 的 `A.carrier`、`B.carrier`、`f`，以及各层两端没被映射的 `mult`、`one`、`inv` 各两个。
+- 在变量上，node 的等式使每个 node 只有一种写法，在最下面那一层：
+  `monoid.Units (group.monoid (group_hom.GA h))` 化成 `monoid.Units (monoid_hom.MA (group_hom.monoid_hom h))`，monoid_hom 的 lemma 直接用得上。
+  实例上一条带条件的 source，条件证不出时，挡住同一位置上的 node 的等式【未签】。
+- view 的 node 的等式在声明时也对派生封闭【未签】。
+  - 情形：header 的 node 的等式，它的 node 经过一个自己另有 node 的等式的 view，停在那个 view 的 node 上面。
+  - 做法：类型层用实例派生 source 的同一个步骤（6.5），给这个 view 补一条 node 的等式，把这个 node 的两个名字接起来；反复做，直到没有新的。
+  - 例：`concept 'a ee = od: "'a order" + v: "'a ordered_group" where ord = od`，`concept 'a gw = w: "'a ordered_group" + c: "'a ee" where v = w`
+    补 `ee.od (gw.c ?S) = ordered_group.ord (gw.w ?S)`。
+  - 例：`D = G: "'a group" + h: "('a,'b) group_hom" where GA = G` 补 `monoid_hom.MA (group_hom.monoid_hom (D.h ?S)) = group.monoid (D.G ?S)`。
+  - 每条由已有的 node 的等式组合证出，不读 leaf；方向与别的 node 的等式相同。
+  - 存哪些：照 6.5 同一个过滤。声明时的 node 的等式都不带前提，所以存的是路径不能再换名、又不在这个 view 另一条 node 的等式下面的那些。
+    同一条路径上做出几个项时存先做出的那个，先后照所到的那个 view 存下的 node 的等式的次序；
+    两条子句在同一条路径上做出两个项，就是一个 leaf 被两条子句给两次，声明时报错（第 7 节），所以 6.5 里由子句次序定的情形在声明时不出现。
+  - 封闭会停：每一步把一个 field 的 view 换成声明得更早的 view，路径上各 view 声明先后的多重集严格减小；
+    同一个理由说明 simp 与 selector Simpset 不会因这些等式打转。做出哪些等式不取决于子句的次序。
+  - 导入在补出的 node 上不做副本，由补出的 node 的等式右边那个 view 处的副本管（凡系统给了等式的 node 都这样，E 区文件）；补出的 node 的路径照写出来的 node 的路径一样记下。
+- group 的规则（陈述在 `group.monoid ?G` 上）在 `group_hom.GA h` 上怎样用得上：
+  - concept intro rule：intro table 的补全把它与 node 的等式合起来的结果存下（B 区文件）；
+  - simp 规则：group 的块里挂 `[simp]` 的，由导入在 `GA` 处做副本，副本导入时已化成下层的写法；theory 层写的、只有一条 concept 前提的，也由导入在 `GA` 处做副本（E 区文件）。
+    group_hom 自己的块里照上层写法写的 simp 规则，进 simpset 之前先化成下层的写法（7.2）；
+  - intro、elim、dest、iff 规则：导入在 `GA` 处做副本，theory 层写的、只有一条 concept 前提的也做；group_hom 的块里写的，块在自己的结构变量上再做一份（E 区文件）；
+  - 按名字用（`rule`、`OF`、`subst`）：要写 `r[xOF …]` 或 `r[of_concept "group (group_hom.GA h)"]`（第 14 节）；
+  - 不带这几种声明、也没标 `[concept_export]` 的 lemma 没有副本：simp 之后在 `GA h` 上对不上，只能照上一条按名字用。
+- 定义在 hom 上的构造（如像）不带着半群的结构，每一层自己再声明。
+- 不想要这条链的库，可以直接在两个群上声明 `group_hom`。
+
+### 7.2 concept 的等式的用处
+
+- 类型层用一个函数列出一个 concept 的等式（node 的等式与映射的 leaf 的等式）。一个 concept 的定义给出的这些等式算一个声明。
+- 用这些等式的有三处。列出来的那个函数只由第一处读；后两处不读它，照 selector simproc 的办法按项去查同样的等式
+  （view 没有 source 的地方的 node 的等式；一个 view 上的 leaf 的值），类型层为此给"这个项里有没有可化的地方"与"把它化掉"两个函数：
+  - intro table 的补全（B 区文件）：表里的 concept intro rule 与这些等式合起来的结果存一次。
+  - simp 规则先化成下层的写法【未签】：一条 simp 规则进 simpset 之前，它的左右两边各自化成 simp 在一个项上试规则那一刻这个项已有的样子：
+    这一边的每个 proper subterm（除它自己以外的子项，head 只带着前几个参数的那一段也算）照这些等式化到不能再化，这一边里没有 β 可约式，而这些等式不用在整个这一边自己身上。
+    这样左边与目标被 simp 化过之后的写法对得上，右边就是 simp 用过这条规则之后本来会化成的写法。
+    - 整个一边自己不化：simp 在一个项上先试规则、后试 selector simproc，所以左边自己就是一个 node 或一个映射的 leaf 的规则，照写的就对得上。
+      例：左边是 `group.monoid (group_hom.GA \<S>)` 的规则，左边照写的留着。
+    - 例（映射的 leaf 在 head 上）：header 写了 `m: "'a monoid" where mult = op one = unit` 的 concept `wrap` 里，
+      `monoid.mult (wrap.m \<S>) (monoid.one (wrap.m \<S>)) x = x` 存成 `wrap.op ?S (wrap.unit ?S) ?x = ?x`。
+    - 两边照同一个办法化：只差变量位置的两边（如交换律）化完仍然只差变量位置，simp 照旧按项的次序用这条规则；`[simp flip]` 掉过头来的规则，左边也已经是下层的写法。
+    - 只装在用户的 simpset 里，不进 selector Simpset；始终打开，不设开关。
+    - 这一步装在 simp 把 fact 做成改写规则的那一步（mksimps）上，清空 simpset 时不留：`[simp]`、`simp add:` 进来的规则先化；
+      `[simp del]`、`simp del:` 删除时也照样先化，删的正是存下的那一条；`simp only:` 清空了 simpset，用写的原样。
+    - 实例直接给出的 node 与 leaf 照写的留着：这一步只用 concept 的等式，不用实例的等式（view 等于 source、leaf 在实例上的值），
+      simp 却先在目标里把它们化成实例给的值，所以左边写着它们的规则不触发，要写成实例给的值。
+      例：`concept_instance mon0: mon where carrier = "UNIV :: nat set" …` 之后，`[simp]` 的 `tag (mon.carrier mon0)` 照写的存下；
+      simp 先把目标 `tag (mon.carrier mon0)` 化成 `tag UNIV`，这条规则对不上；写成 `tag (UNIV :: nat set)` 才对得上。
+    - 化完两边成了同一个项的那条规则原样留着（左边是照上层的写法写的，就永不触发）。
+    - simpset 里看到的是下层的写法；`simp only:` 用的是写的原样。
+    - 证明里带假设的 fact 化不化，看它的测试过不过（第 15 节）【待定】；收了的话，每次 simp 调用、每条前提都付这份时间【未签】。
+  - 块在 concept 自己的结构变量上导入时，挑出要改写的行（E 区文件）。
+- 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全；什么时候打开在 B 区文件。
+
+## 8. selector Simpset 与 selector simproc
+
+### 8.1 selector Simpset
+
+- selector Simpset 是类型层维护的内部 simpset，不对用户开放，没有用户可见的名字。
+- 它的起点：清空的 simpset，加 `HOL_basic_ss` 的两个 solver，加包加载时 Main 里那些让每个参数都能被改写的同余规则（`if`、`case` 的同余规则不在内）。
+- 它里面有：
+  1. selector 作用在实例上，等于给的值：`group.inv int.group = uminus`；经 view 读实例的 leaf，给实例里存的值。
+  2. 被 header 的 `where` 映射的 leaf 朝声明这个 field 的 concept 的写法改写；node 的等式（第 7 节）。
+  3. 实例的 view，node 有 source 时，等于 source（6.4、6.5）。
+  4. 每个 major parent 的 view 一条 `concept (C.P t) = concept t`，朝右改写，声明 concept 时加进去。
+  5. 各实例的 `rewrites` 等式（8.4）。
+  6. concept 的 mksimps handler（把 simp 的局部假设交给 assumption destruction），手工装进来。
+  7. `concept_condition`：一个不安全的 solver，用 `concept_fact` 的搜索证 `concept _` 条件；搜索里可以用带条件的规则。
+- 不在里面的：source 与实例同类型时的 `X = s`；把 simp 规则先化成下层写法的那一步（7.2）；
+  用户的 simpset 里那个把 concept fact 当条件去证的 solver `concept_fact`（selector Simpset 里只有 `concept_condition`，只证 `concept _`）。
+- 类型层自己放进去的等式只带 `concept _` 条件；`rewrites` 等式带着实例的 concept fact 与用户写的前提。
+- ML 层的用户可以往里加规则，带不带条件由他负责。
+- 第 1 至 3 项的 selector simproc 与第 4 项的规则也在用户的 simpset 里：用户的 `simp` 把实例的 view 化成它的 source
+  （导入的副本因此与用户 simp 出来的形式一致），把 `concept (group.monoid G)` 化成 `concept G`。
+- 所以 simp 过的 fact 说的是 source：`monoid (group.monoid (group.sub G H))` 化成 `monoid (sub.monoid (group.monoid G) H)`，带的是 source 的 hidden field，
+  不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败【未签】。
+- 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理
+  （可以只在这一次调用里并进一个额外的 simpset）；入口把调用处 simplifier 的前提带进来。
+- 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、notation 的规范化、`concept_instance` 的 stage one、实例里比较几条路来的值。
+- 步数上限：选项 `concept_selector_simp_step_limit`，默认 150。
+  - 只有 selector Simpset 的运行计步；类型层固定规则的改写不计。
+  - 嵌在一次运行里的运行共用最外层那次的上限。
+  - 到达上限的那次运行算作"没有结果"，不报错；选项 `concept_fact_trace`（在类型层声明）开着时印两行 trace（第 12 节）。
+- 有缓存的只是"一个 selector 在一个结构上读出什么"：缓存随垃圾回收失效，不进 heap；也记"这个键没有值"。
+  view 的等式（source 的等式、node 的等式）每次现造。
+  缓存里的等式只由代入与传递造出，不走 simplifier、不起搜索；所以一条等式取现成的还是现造的，外面的上限计到的步数相同。
+
+### 8.2 selector simproc
+
+- 每个 selector 与每个 view 常量注册一个 simproc，模式是 `c ?x`（`c` 是那个 selector 或 view 常量）；field 的类型是函数类型的另注册带全部参数的模式。数量与 field 数成线性。
+- 触发后看参数的头，现场合成对应的等式（8.1 第 1 至 3 项）；任何一步对不上就立刻返回"不处理"，不做内核操作。
+- view 常量作用的地方，那个 node 有 source 时只给"view 等于 source"的等式，没有 source 时才给 node 的等式；
+  所以 source 带条件、条件证不掉时，这一处不改写，也不退到 node 的等式（未签的代价第 8 项）。
+- 没有预先生成的 field 等式，field 等式不挂 `[simp]`，也不为 field 生成同余定理。
+- 它同时装在用户的 simpset 与 selector Simpset 里；每个 `simp` 里每个 selector 应用都会先查一次。
+- 谓词 `concept` 不在其列。
+- 合成出带 `concept _` 前提的等式时，原样交给 simplifier 作带条件的改写；条件由 simplifier 的 solver 去证
+  （selector Simpset 里是 `concept_condition`，用户的 simpset 里是 `concept_fact`）；证不掉时这一处不改写。这是尽力而为，没有完备性保证。
+- 值"以模式开头"的 field：simproc 不给原样的等式；参数是显式元组、个数正好是这个 field 声明的参数个数时，给化开之后的结果。
+  - 怎样判"以模式开头"：设这个 field 在结构之后取 n 个参数。把值的 head 作用在 n 个变量上往下走：做 β；
+    单构造子的 case 碰上显式的构造子应用时化开，`let` 里的也算；这样的 case 或 let 的模式落在某个参数的一部分上时"卡住"。走到卡住为止的值算以模式开头。
+  - 所以这些写法都算：模式 λ、把参数拆开的嵌套的 `case`、`let (a, b) = x`。
+    只是把几个参数并成元组再原样拆开的（`λx y. case (x, y) of (a, b) ⇒ …`）不算：它不拆任何一个参数。
+    对值以模式开头的 field，simp 不单独改写 `monoid.mult s`，`[[concept_selector "monoid.mult s"]]` 不给等式，trigger 也不交。
+  - 对不是参数的一部分的项做的 case 不拦等式；夹在两个模式之间时，化开的结果里可能有嵌套的 `case`。
+  - 元素的类型是函数类型时，落在声明的参数个数之外的参数上的模式照写的给出：`[[concept_selector "monoid.mult s f g (a, b)"]]` 报 `No selector equation for …`；
+    trigger 交给 Sledgehammer 的是没有作用在 `(a, b)` 上的那条等式（`[[concept_selector "monoid.mult s"]]`）。
+  - 这种 field 按名字拿等式，只在它声明的参数个数上有。
+  - 不认的（照旧原样给出）：几个构造子的模式；对算出来的项做的 case；普通的 `let`；不在值的 head 上的 case；别的算子下面的模式 λ。
+- 用户不能给合成的等式起名字，在证明里只能用 `simp`；按名字拿用 attribute `concept_selector`（8.3）。
+- 凡是由 simproc 交出的等式（selector、view、node 的等式、view 等于 source），都有对应的 Sledgehammer fact trigger。
+
+### 8.3 attribute `concept_selector` 与 Sledgehammer 的 trigger
+
+- `concept_selector` 按名字拿 selector simproc 合成的等式，右边再由 selector Simpset 化简（不另外假设什么，前提照留）。三种写法：
+  1. 挂在 fact 上：`h[concept_selector f]`，就是 `[[concept_selector "f t"]]`，`t` 是从 `h` 读出的 structure term；`f` 可以是 major parent 的 view：
+     `int.group[concept_selector group.monoid]` 给出 `group.monoid int.group = int.monoid`。
+  2. 把项写进去：`[[concept_selector "monoid.carrier (group.monoid (ring.add R))"]]`，写法与 `[[concept_fact "P"]]` 同一种；
+     structure term 上没有现成的 concept fact 可挂时（`R` 是变量）用它。
+     例：`m.of G H` 整个取自 `group.sub G H` 时，`[[concept_selector "monoid.carrier (m.of G H)"]]` 给出 `monoid.carrier (m.of ?G ?H) = ?H`。
+  3. 把一个实例自己写进去：simproc 什么都不给、而这个项是一个实例、它与它的 source 同一个类型时，给它与 source 之间的等式，实例在左：
+     `[[concept_selector "sub.comm_monoid G H"]]` 给出 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`；simp 仍不用这条等式。
+- simproc 在所给的项上什么都不给时，报 `No selector equation for "…"`（第 12 节）；到达步数上限拿不到等式时也报这一句。
+- 挂在 fact 上的写法从那条 fact 读不出 structure term 时，报第 12 节的两行。
+- selector 与 fact 的 structure term 类型对不上时，报 Isabelle 自己的类型错误。
+- Sledgehammer 经一个 fact trigger 得到合成的等式：目标里有 selector 或 view 常量作用在任何 structure term 上（含块里的 `\<S>`），
+  或有 `concept_instance` 定义出的常量时，产出候选。
+- trigger 交给 Sledgehammer 的名字一律用第 2 种写法 `[[concept_selector "项"]]`；项用读得回来的方式印，没有读得回来的文字时不交这条候选。
+
+### 8.4 `rewrites` 等式
+
+- 实例上用户写的 `rewrites` 等式，存下之前只把左边 head 常量的各个参数用有上限的 selector Simpset 化一遍；head 上的应用、右边、前提照写的留着。
+- 化参数用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个。
+- 化完之后两边成了同一个项的等式（判断时右边的参数也化）发一条 warning 并忽略：不登记为 simp，不进 `x.rewrites`，没有 proof obligation（文案在 C 区文件）。
+- 这样存下的等式印出来的左边不是用户写的样子（第 14 节）。
+- 左边是实例的 major parent 的 view 的 `rewrites` 等式：方向是在声明时报错，报错的文案等作者逐字批【待定】；在那之前照收（C 区文件）。
+
+## 9. `C.equality`
+
+- 每个拥有类型的 concept 有一条 `C.equality`；refinement 用拥有那个类型的 concept 的（比较两个交换群用 `group.equality`）。
+- 形状：前两个前提是 `C x`、`C y`；然后逐个列 major chain 上每一层的每个带名字的 field、每个 field 的 view 整体的相等；
+  hidden field 不在其中，由 `C x`、`C y` 保证两边都为真。
+- 例（项的写法；印出来时 field 里的 major chain 的 view 照 D 区的规则隐藏）：
+  ```
+  group.equality: group x ⟹ group y ⟹
+    monoid.carrier (group.monoid x) = monoid.carrier (group.monoid y) ⟹
+    monoid.mult (group.monoid x) = monoid.mult (group.monoid y) ⟹
+    monoid.one (group.monoid x) = monoid.one (group.monoid y) ⟹
+    group.inv x = group.inv y ⟹ x = y
+  ```
+- 有 field 的 view 时，view 整体相等算一个前提，如 `ordered_group.equality` 里的 `ordered_group.ord x = ordered_group.ord y`；匿名的 leaf 由此包含进来。
+- 挂 `[intro?]`：不带参数的 `proof`、`rule` 会选中它；不挂 `[intro]`、`[intro!]`，`auto`、`blast` 不自己用它。
+- 类型层交给包的是以 `concept ?x`、`concept ?y` 为前两个前提的那一条；包把它们换成 `C ?x`、`C ?y` 并挂 attribute。
+
+## 10. 代码生成
+
+- 只做两步：constructor 声明为 code datatype 的构造子；accessor 定理声明为 code equation。每个类型上 `concept` 的定义是它的 code equation。
+- 类型层声明的每个常量（accessor、view、`concept_instance` 定义出的常量）都有 code equation，parameterized concept instance 除外；它不可执行。
+- 参数表为空的 concept instance 照样可算：`value "monoid.mult int.monoid 2 3"`。
+- 不做 `equal` 的实例，不做 quickcheck 的生成器。
+
+## 11. 与别的区的接口
+
+- 读取与打印（D 区）：第 5 节的查询；major parent 的 view 登记为 coercion；composite name；
+  header 的读取上下文里 `\<S>` 的类型是 concept 自己的类型，继承来的 field 名代表经 major chain 的 view 读出来的项（`monoid.carrier (group.monoid \<S>)`）。
+  点号写法现在不启用。
+- 搜索与 activation（B 区）：
+  - 第 5 节的三样；concept 信息的 view 的表里列着 major parent 的 view（它在 header 里没有名字）。
+  - concept 谓词的定义里（A 区文件），拥有类型的 concept 的 major parent 那条合取（`group S ≡ monoid (group.monoid S) ∧ …` 的第一条）是说 view 上的结构的那一种；
+    refinement 的那条（`comm_group S ≡ group S ∧ …` 的 `group S`）说的是同一个结构，是 `concept_entailment` 里的一条 entailment。
+  - 键由搜索从 structure term 的头读，类型层不给键。
+  - 给 activation 的闸的查询：
+    - selector Simpset 能不能在这个项自己身上（参数照原样）改写它：头是 view 时，看这个项有没有 source 或 node 的等式、有没有别的条目的左边以这个 view 为头；
+      头是别的常量时，看有没有条目的左边以它为头；
+    - selector Simpset 把一个项化成什么会不会随上下文变；
+    - selector simproc 之外有没有条目的左边全由给定的常量组成；
+    - 一个 structure term 是不是 selector simproc 拆不开的项：既不是作用在全部参数上的实例，也不是作用在一个结构上的 view（major parent 的 view 也算），
+      如变量、不是实例的常量。
+    "会不会随上下文变"只看交给它的那一个项（闸只拿记下的 form 去问），不看化简途中碰到的项；闸因此接受的损失，就是 B 区文件讲闸的一节里"闸接受的三种损失"。
+  - 列出一个 concept 的等式的函数（7.2），与按需给出实例的等式。
+  - 带前提的定理化成 selector-normalized form 时"先不放前提化一遍"的入口：selector Simpset 的 subgoaler 第一次要去证条件时就停下；
+    一次都没有去证时，这个不放前提的结果成立，否则交回"没有"，由调用方放上前提重化。
+    一律放前提的情形：selector Simpset 里有 selector simproc 之外的 procedure（congproc 也算）或有 extended rule
+    （extended cong 的规则、关系的 simp 规则、solver slot 里的项都算）；外面开着包的步数或目标数的计数；导入在数它起的搜索。
+- 实例（C 区）：定义实例的入口（`where` 的两种写法：子句表，或 `名字: "t"` 的表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
+  一个 concept 的 major chain 上拥有类型的各个 concept；实例的参数交到 family 某个成员手上时的样子；family 的成员的记录；view 等于 source 的等式；
+  `名字: "t"` 的等式入口；读 `rewrites` 时假设蕴含的入口；交来"实例成立则 source 成立"的蕴含的入口。
+- 导入（E 区）：一个结构里由别的结构给出的 node（header 整个给出、有 node 的等式的；实例取作 source 的只沿 major chain 走的子句给出的），导入在那里跳过相应的行；
+  selector Simpset 的初值单独导出，供导入另起的 simpset 用。导入不做 case 分解：用模式写的 field 值在副本里与在用户的 simp 里一样，只由 8.2 的规则管。
+
+## 12. 用户可见的文字
+
+对所有文案都适用的规则在公共文件讲文案的一节：报错、warning 与 trace 的行末都不带句号；单复数按个数算，不写 `(s)`；句中的名字与项加双引号；`⌂` 在后引号之后，指向用户写的那一处。
+
+声明时（在声明任何常量之前查）：
+
+- 类型变量不是类型参数：
+  `Extra type variable 'b in concept "foo": every type variable must be a type parameter of the concept`
+  `Extra type variables 'b, 'c in concept "foo": every type variable must be a type parameter of the concept`
+- major parent 或类型是 concept 的 field 的类型实参不满足 sort（引号里照 Isabelle 印类型的样子印那一项的类型）：
+  `Ill-sorted type "'b ordmon" in concept "foo": 'b does not have sort order, as the type parameter 'a of "ordmon" requires`
+- 类型参数哪儿都没出现：
+  `Unused type parameter 'b of concept "foo": a type parameter must occur in the type of a component`
+  `Unused type parameters 'b, 'c of concept "foo": a type parameter must occur in the type of a component`
+- 类型参数只出现在被 `where` 给全了的类型是 concept 的 field 里
+  （例 `concept ('a,'b) pl = "'a group" + x :: 'a + o: "'b order" where carrier = "UNIV"  le = "λx y. True"`），四版：
+  `Unused type parameter 'b of concept "pl". Although 'b occurs in the type of the component "o", every component of "o" that uses it is assigned by "where"`
+  `Unused type parameter 'b of concept "pl". Although 'b occurs in the types of the components "o", "p", every component of "o", "p" that uses it is assigned by "where"`
+  `Unused type parameters 'b, 'c of concept "pl". Although 'b, 'c occur in the type of the component "o", every component of "o" that uses them is assigned by "where"`
+  `Unused type parameters 'b, 'c of concept "pl". Although 'b, 'c occur in the types of the components "o", "p", every component of "o", "p" that uses them is assigned by "where"`
+- 两种都有时一个错误里印两行，哪儿都没出现的那一行在前。
+- 保留的 field 名（`others`、`\<S>`）：
+  `Illegal component name "others" in concept "foo": this name is reserved`
+- field 叫 major chain 上一个 concept 的名字（直接的 major parent、经 view 到达的祖先、经 refinement 才到达的祖先三种情形同一句；命名规则的其余几句在 A 区文件）：
+  `You cannot name a component as "monoid"⌂ as it clashes with the monoid concept of "X"`
+- 兜底的（经 `concept` 命令通常先由命令或 Isabelle 的类型读入报错）：
+  `Duplicate definition of concept "foo"`
+  `Duplicate component "carrier" in concept "foo"`
+  `Duplicate components "carrier", "one" in concept "foo"`
+  `Unknown parent concept "bar" in concept "foo"`
+  `Bad number of type arguments for parent concept "bar" in concept "foo": 2 given, 1 expected`
+
+header 的 `where`（路径从新 concept 算起，接上用户在这条命令里给类型是 concept 的 field 起的名字）：
+
+- 同一条路径写了两遍：
+  `The component "ord.carrier"⌂ is specified twice`
+- 两条写法不同的路径给到同一个 leaf，或一条给整个 node、一条给它下面的 leaf
+  （一条子句给出整个 node、而 node 里两个 field 是同一个 field 时同一句式，两条路径各是子句的路径接上 node 内的路径）：
+  `The component "og.carrier" is specified twice: by "og.carrier" and by "og.ord.carrier"⌂`
+- leaf 已由这个 field 的 concept 自己的 header 给出（直接给或经 node 给）：
+  `The component "x.ord.carrier"⌂ is already specified by "og2" itself as "UNIV"; it cannot be specified again`
+- `where` 的其余文案（路径找不到 component、右边类型不符、右边用了后面的或未定义的名字、类型没定下来、循环引用）在 A 区文件。
+
+`concept_selector`：
+
+- simproc 在所给的项上什么都不给（引号里是用户写的那个项）：
+  `No selector equation for "monoid.mult G"`
+- 挂在读不出 structure term 的 fact 上（`⌂` 指向用户写 `concept_selector` 的地方；引号里是那条定理的陈述）：
+  ```
+  Not a concept fact: "?t = ?t"⌂
+  The expected form is "C t", such as "group int.group"
+  ```
+
+family 的成员与被沿用的成员类型对不上：由类型层印，全文与各种情形在 C 区文件讲 family 文案的一节。
+
+步数上限的 trace（只在 `concept_fact_trace` 开着时印；数是选项的值，单复数照数算；第二行印这次运行当时在化简的项或命题）：
+
+```
+the selector Simpset stopped: it reached its bound of 150 simplifier steps.
+  simplifying: monoid.mult (f G)
+```
+
+这一行行末仍是句号，去掉句号后的文字等作者逐字批【待定】（与 B 区文件 15.2 同一项）。
+
+## 13. 原则
+
+- concept 的设计里不做取巧的检查；这类检查放到 TAT。
+- 类型层的 ML 调用者可信：照接口的约定用，类型层不为他们加防御性检查；违约由内核兜底。
+- view、规范项是内部用词。对用户，major parent 说 parent，header 里带名字的项说 component；规范项不对用户说（公共文件讲文案的一节）。
+
+## 14. 已接受的代价
+
+1. 封死的名字打印成 `??.` 开头的全名；用户写这样的裸名时读成自由变量。
+2. 目标里有 concept 类型的变量时 `quickcheck` 报错（`nitpick` 可用）；concept 类型没有 `equal` 的实例。
+3. parameterized concept instance 没有 code equation，不可执行：`if` 的条件是证明义务，不是运行时要算的检查；生成代码时报没有 code equation。
+4. 每个 `simp` 里每个 selector 应用都会先查一次 selector simproc。
+5. 用户不能给合成的等式起名字，在证明里只能写 `simp`，按名字拿要用 `concept_selector`。
+6. 带条件的 selector 等式只尽力消条件，消不掉时那一处不改写。
+7. 库在包加载之后为自己的常量声明的 `[cong]` 规则到不了 selector Simpset。
+8. 对一切 concept 类型说话的 lemma 带 sort `concept`；外层语法里 class 的名字 `concept` 要加引号；不能以 `concept` 为目标定义实例。
+9. hom 层级里定义在 hom 上的构造不带着半群的结构，每一层自己再声明；每一层多一对名字（7.1）。
+10. 写了 `(no_type_reuse)` 的 concept：major parent 的结构要先声明成实例才能当它的值用（2.2）。
+11. `名字: "t"` 的 `t` 是祖先的类型时是类型错误（6.2）：如 ordered_group 的块里 `subog: ordered_group where subgroup: "sub H"` 读不成，
+    要写成 `group = "sub H"`、本层的 leaf 逐个写出、再加 `if subgroup: "sub H"`。
+12. `rewrites` 等式（8.4）：`int.ring` 上写的 `monoid.pow (ring.monoid int.ring) x n = x ^ n` 存下、印出来是 `monoid.pow int.monoid x n = x ^ n`；
+    同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
+13. node 的等式的后果里留下的（7.1）：按名字用原规则（`rule`、`OF`、`subst`）对 simp 化过的项对不上，要写 `r[xOF …]` 或 `r[of_concept …]`；
+    不带任何声明的 lemma 没有副本，只能这样按名字用。
+14. simp 规则先化成下层的写法的几条后果（7.2）：实例直接给出的 node 与 leaf 照写的留着，simp 却在目标里把它们化成实例给的值，左边写着它们的规则不触发，要写成实例给的值；化完两边成了同一个项、左边照上层写的那条规则永不触发；`simp only:` 用写的原样。
+15. 值以模式开头的 field 的几条后果与不认的几种写法（8.2）。
+16. 声明一个很宽的 concept 花的时间，照现在的样子接受。
+17. 类型是 concept 的 field 的 `where` 把一个 node 交给 hidden field 不是字面上 `True` 的项时（如 `cring` 的 `cm: "'a comm_monoid" where monoid = \<S>`），
+    没有 node 的等式（第 7 节）：同一个结构有两个名字（`cring.cm R` 与 `ring.monoid R`），只按 leaf 接，作用在整个 node 上的常量（如 `monoid.Units`）在两者上 simp 不接起来。
+
+## 15. 还没有实现的部分
+
+1. simp 规则先化成下层的写法（7.2）：不带 hyps 的定理那一步已经在；列出一个 concept 的等式的函数写好了、测过了、过了代码评审，已交给 B 区，随补全的第 1 步提交。
+   - 证明里带假设的 fact 那一支（待定 2），两样都过才收：代码评审；带 1、5、20 条本地前提的 simp 调用（有、没有要先化的项各一组）时间在原来的 1.05 倍以内。
+     这一支功能上做得出；没有量的只是时间那一项。收了的话，它是每次 simp 调用、每条前提都付的时间，量到的数要另列。
+   - 量一次已经在的这一步的时间：按规则的种类分行（含"检查放行、却什么也不改"的那一种，以及每条规则的 `[simp]` 与 `[simp del]`），与关掉这一步时并列。
+2. 打开 concept 的等式喂进补全之前量一处：一个合成的例子，header 的 `where` 映射很宽、leaf 的头是 `carrier` 这类常见常量，
+   量每定义一个 concept 花在"映射的 leaf 没对上的候选"上的时间；超过约 100 ms，先经一张 net 找出现处再匹配。
+   打开之前的另外几处门槛在 B 区文件讲补全的施工次序的那一节（最大的 concept 定义 1 秒报警、绝不超过 10 秒；最挤的键超过 1.5 倍先建索引；
+   一条规则从一个声明得到的补全超过约 1000 条报给作者）。
+3. 带前提的定理"先不放前提化一遍"的入口（第 11 节）：做好了，还没有提交。
+4. 按需给出实例的等式（7.2）；intro table 同一个键下面再加一层索引（B 区文件）。
+
+## 待定
+
+1. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错：方向已定，文案等作者逐字批；在那之前照收（C 区文件）。
+2. simp 规则先化：证明里带假设的 fact 那一支收不收（第 15 节）。
+3. selector Simpset 步数上限那一行去掉行末句号后的文字等作者逐字批（第 12 节；B 区文件 15.2 也列了这一项）。
+
+## 已知、暂未签收的代价
+
+1. header 的 `where` 用同一个 node 给出一个 view 里的两个 node，而那个 view 的 concept 的 header 自己又是这个形状、一层套一层套 k 层时，
+   通到同一条路径的路线每层翻一倍：实例上做出 2^(k+1)−2 条 node 的等式派生的 source，照 6.5 的过滤只存 k 条；多做出来的在定义实例时证出、再丢掉，代价是这份时间（6.5）。
+2. simp 规则先化若收了证明里带假设的 fact 那一支：每次 simp 调用、每条前提付一次（没有量）；
+   那一支若过不了它的门槛，证明里带假设的 fact 就不先化。
+3. 项里带 view 常量：major chain 深 d 时，最远的 field 外面套 d 个 view；匹配、化简、项的大小都要经过它们。
+   打印把 view 藏起来之后，一条规则因为 view 对不上 source 而用不上时，印出来的规则与目标里都看不到挡住匹配的那个 view；要看时用 `show_concepts`。
+4. 经过 simp 的 fact 换了说的对象：`monoid (group.monoid (group.sub G H))` 被化成关于 source 的 `monoid (sub.monoid (group.monoid G) H)`，
+   它带的是 source 的 hidden field，不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败（化之前填得上）。
+5. "view 等于 source"的等式留着条件时（6.4 只带实例的条件的、两边各带各的），要起搜索才用得上；extended cong 在那里得不到不带条件的写法。
+   如 hidden field 不是 `True` 的成员、source 里有结构变量的成员。
+6. view 的 node 的等式在声明时补出来（7.1）带来的：
+   - 这类 node 化简后是补出的等式右边的写法（`group.monoid (D.G S)`）；写在下层的同态写法上的 lemma 只经导入与补全的副本对得上，
+     按名字用要写 `r[xOF …]` 或 `r[of_concept …]`。
+   - 导入在补出的 node 上不做副本，由等式右边那个 view 处的副本管：那几层的行只从那个 view 处、以它那边的写法得到，那几层上没有 `[concept_export]` 的有名字的副本（E 区文件）。
+   - 同一个 node 被两个不同的项给两次时，补的等式会改变它下层某个名字化到哪一种。
+   - 像 `D` 这样的 concept 的实例，在同态的 view 上用参数给出一端时，每层多存一条用不到的 source。
+   - 时间：声明时每层补一条等式，每条几微秒；concept 的等式喂进补全之后，每条与对得上的规则各补一次，每次 0.12–0.25 毫秒
+     （对得上的规则有 100 条时每个 concept 多多少，没有量）。
+   - 能通过的 header 也会经一条子句的两条路，在同一个补出的 node 上得到两个项：`hcomp = f: group_hom + g: group_hom where GA = "group_hom.GB f"`，
+     `hce = h: group_hom + d: hcomp where g = h`；node `monoid_hom.MB (group_hom.monoid_hom (hcomp.f (hce.d S)))` 上做出
+     `group.monoid (group_hom.GA (hce.h S))` 与 `monoid_hom.MA (group_hom.monoid_hom (hce.h S))`。
+     存先做出的前一个（7.1），它的右边不是化到底的写法，`concept_selector` 与由它补出的副本里显示的就是它；
+     simp 用 `group_hom.GA` 的 node 的等式把它化成后一个，两个项整体对得上。
+7. 做出来的 source 存哪一条照现在的规则不变（6.5）带来的一处损失：`ee.lf G H` 是把 `v` 的各个 field 逐个写成 `G` 的对应 field 的 `ee` 的实例（所以它在 `v` 上没有 source）；
+   实例 `gw.p4` 直接给参数 `c.v = G`、又在外层 `c = ee.lf G H` 里逐 field 给一次时，simp 化成逐 field 的那一种，
+   已知 `concept G` 也证不出 `gw.w (gw.p4 G H) = G`；办法是去掉外层的子句。（`ee`、`gw` 见 7.1 的例。）
+8. 实例上带条件的 source，条件证不出时，挡住同一位置上的 node 的等式（8.2）。
+   例：`gw` 的实例 `gw.k` 写 `c.v = G`（`G` 是参数）；不知道 `concept G` 时，`ee.v (gw.c (gw.k G H))` 上那条带条件 `concept G` 的 source 用不上，
+   又挡住 gw 的 node 的等式 `ee.v (gw.c ?S) = gw.w ?S`，simp 证不出 `gw.w (gw.k G H) = ee.v (gw.c (gw.k G H))`。
+   所以"一个 node 只有一种写法"只在变量上、以及条件 simp 证得出的实例上成立。
+9. simp 规则两边都先化成下层的写法（7.2）带来的：
+   - simpset 里规则的右边也是下层的写法：`bar \<S> = units (group.monoid (group_hom.GA \<S>))`（`bar`、`units` 是任意常量）
+     在 simpset 与 simp 的 trace 里是 `bar ?S ≡ units (monoid_hom.MA (group_hom.monoid_hom ?S))`；fact 本身不变。
+   - 用户写的、说一个 node 本身的 simp 规则（左边是 `group.monoid (group_hom.GA ?S)`），对不上由别的规则的右边带进来的这个 node，那里已经是下层的写法；办法是把这条规则写在下层的写法上。
+   - 右边的 `if`、`case` 的分支也存成下层的写法：证明里带假设、左边在那个分支里用上层写法的 fact 对不上它。
+   - 一条从前用不上、现在用得上的规则，若照下层的写法写本来就会打转，现在也打转。
+   - 左边是 `if`、`case`，node 或映射的 leaf 在分支里的规则，对不上分支照原样写着的目标：simp 不改写这样的分支。
+   - 值以模式开头的函数 leaf、在一个参数位置上作用于构造子的项（`tag (f (v ?S) (?a, ?b))`），规则照写的留着、用不上。
+   - 时间：过了"这个项里有没有可化的地方"那道检查（7.2）的规则，每条多化一次右边；化简 λ 之后又能化的，两步再走一遍。
+     那道检查放行、却什么也不改的规则（view 上没有映射的 leaf；可化的地方只在一边的根上；值以模式开头的 leaf）付差不多同样的时间。
+     量到的（一个线程；这一步装着与摘掉轮流跑，取 8 轮里最少的，CPU 时间不算 GC；括号里是摘掉时的时间）：
+     - 把 fact 做成改写规则，每条多花：没过那道检查的 1 至 2 µs（Main 与 Concept 的 4028 条平均 0.9 µs（0.3 µs）；
+       concept 的块里没有带限定的 view 的规则 1.8 µs（6.3 µs）；nat 上的规则 1.1 µs（5.3 µs））；
+       过了那道检查的 15 至 30 µs（3.5 至 7.3 µs）：真的化了的，映射的 leaf 24 µs、node 30 µs；
+       放行却什么也不改的，view 上没有映射的 leaf 26 µs、可化的地方只在根上 15 µs、值以模式开头的 leaf 24 µs。
+     - `[simp]` 加进、删出 simpset：900 条各类混合的规则，每条平均多 15 µs（加 15 µs，删 23 µs）。
+     - simp 调用本身：25 次一组，各组每次多 0.9 至 6.8 µs（215 至 606 µs），在 3% 以内；
+       带 20 条本地前提的调用装着与摘掉一样（每次约 120 ms，差别在波动之内）。
+10. 实例接在 family 的成员上、那一层已有 source 时，node 的等式派生的 source 不触发（6.5）：`MA Y` 与 `group.monoid K` 是同一个 node 的两个名字，
+    作用在整个 node 上的常量在两者上 simp 不接起来。

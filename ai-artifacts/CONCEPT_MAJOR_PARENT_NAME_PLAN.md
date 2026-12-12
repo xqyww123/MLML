@@ -1,4 +1,4 @@
-# concept：`where` 左边用名字指 major parent 那部分；命名规则；`(no_type_reuse)`
+# concept：`where` 左边用名字指 major parent 那部分；命名规则；`(no_type_reuse)`【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_A_DECLARATION.md` 与 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 - 维护：concept E。这是一份专题计划：它动的是 A 区、类型层、C 区的规定，通过之后由各区的维护会话照第 8 节改各自的计划。
 - 来由：作者 2026-12-09 09:39:05 UTC 问「现在所有 concept 的 super 都有名字了是吗？那么我们在 where clause 中还需要 the super keyword 吗？是否可以直接用其名字来访问/specify？」；

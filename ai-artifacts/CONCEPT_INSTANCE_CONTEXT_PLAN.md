@@ -1,4 +1,4 @@
-# 实例作为上下文、`if` 子句的展开、结构项作命题
+# 实例作为上下文、`if` 子句的展开、结构项作命题【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_C_INSTANCE.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件是 `CONCEPT_UNARY_PLAN.md` 的分册，记三件相互关联的事：把一个 `concept_instance` 当上下文打开（第 1 节，C 区）；concept fact 的 `if` 子句展开，即 assumption destruction（第 2 节，B 区）；把结构项直接写在命题位置（第 3 节，C 区）。
 术语以公共文件 `CONCEPT_PLAN_INDEX.md` 的术语表为准；文中的"主计划 n.m"指收着那一节的分区文件。标记：【已定】作者已批，【concept C 定】作者授权之下由 concept C 定。时刻都是 UTC。
@@ -21,7 +21,8 @@
   例：theory `T` 写了 `setup ‹Sign.mandatory_path "alg"›`，`sub` 的常量是 `T.alg.group.sub`，`context alg.group.sub` 里的短名 `closed` 找到 `T.alg.group.sub.closed`，新的定义叫 `T.alg.group.sub.foo`。
   后果，也与 locale 相同：在后来一个没有这条路径的 theory `U` 里打开它，新的定义叫 `U.group.sub.foo`，与实例自己的 fact 不在同一个名字下；短名照旧找得到实例自己的 fact（查找链记着声明时的前缀）。
   体内实例声明时存下的 fact 在宿主名下；声明写在宿主的块里（`(in C)` 或 `context C begin … end`），块一打开就把所在 theory 的前缀记进宿主的查找链（contrib/concept `74eb366`），所以宿主的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到它们。
-  实例上下文里后来存下的东西只记在实例自己的查找链上：另一个 theory 里 `context group.sub` 存的 lemma `l`，在宿主的块里要写全名 `group.sub.l`，短名 `sub.l` 只在同一个 theory 里找得到。
+  实例上下文里后来存下的东西只记在实例自己的查找链上：另一个 theory `T` 里 `context group.sub` 存的 lemma `l`，宿主的块里用短名 `sub.l` 在 `T` 里找得到；
+  在后来的 theory 里只在 `T` 也打开过宿主的块时找得到（那时 `T` 的前缀已记在宿主的查找链上），否则要写全名 `group.sub.l`（照代码读出，没有测）。
   不为后一种加机制：少见，后果只是证明里报找不到这个 fact【concept C 定，照作者 2026-12-05 对少见情形加重机制的批评「至于吗？」「合理一点！」；评审 2026-12-06 提出】。
   里面的 definition、abbreviation 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.3.5、6.8）。
   里面的 `notation` 同样写这个实例自己的表：条目是符号的 key 加 type pattern，项以实例的 `for` 变量与宿主 `\<S>` 为参数。
@@ -55,6 +56,7 @@
   类型里没有类型变量的实例（`context int.group`）不固定任何类型变量。作者确认 literally 是所有实例：全局带参数实例 `concept_instance sub: group where … if G: "group G" and … for G H` 打开成 `context sub.group`，fixes `G`、`H`；全局不带参数实例 `context int.group begin … end` 没有 fixes。
   宿主一侧以 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 3 节与第 5 节第 6 项为准：宿主的 `group \<S>` 就是从 `sub_axiom` 拆出来的一条普通 concept fact（没有本地名字），和别的拆出的 concept fact 一样进 intro table、照常激活。
   不另为宿主做什么：不打开宿主 concept 的上下文。不写下标的符号与名字的读法里，宿主是排在实例项之后的一条来源（下面 notation 一条）。
+- **打开时什么都不印**，与 concept 的块、Isabelle 的 `context L begin` 一样；要看固定的变量与假设用 `print_context`【concept C 定，2026-12-12：照 Isabelle 已有的做法，不添文案】。
 - **assumes**（照 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节，那里引了作者的原话）：至多假设一条，绑一个名字。
   - **名字是实例名的最后一节加 `_axiom`**【已定，作者 2026-11-24 04:59 UTC：「实例上下文里的 _axioms 要随块里的改名改成 _axiom」】：
     `context group.sub` 里是 `sub_axiom : group (\<S>.sub H)`；`context sub.group` 里是 `group_axiom : group (sub.group G H)`；`context int.group` 里是 `group_axiom : group int.group`；
@@ -403,4 +405,3 @@ concept 的 header 里整条是一个结构项的假设是例外，它与写明 
   【已定，作者 2026-12-03 对 concept D：12:40:03 UTC「"(λx y. x * y) ⟦structure: group G⟧" 这很清楚啊，就是只限定于这个引号内的内容啊，没有任何歧义、误导啊」，13:15:22 UTC「好的，不设特例。」；
   concept C 在 concept D 的转录里核过；规则在标记计划 3.4 的 `t ⟦structure: C K⟧` 一条】。
   不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构项，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
-- 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。

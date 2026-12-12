@@ -1,4 +1,4 @@
-# concept：assumption destruction 的统一、激活与实例上下文（专题文件）
+# concept：assumption destruction 的统一、激活与实例上下文（专题文件）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_B_REASONING.md` 与 `CONCEPT_DESIGN_C_INSTANCE.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 本文件讲：一条 concept fact 进入上下文时发生什么（assumption destruction 的两个阶段：拆，激活）；
 打开 concept 的块与实例上下文怎样统一到它上面；extraction rule；header 假设带来的 notation。
@@ -956,7 +956,8 @@ selector Simpset 自己化简时收进来的前提也除外，2026-11-22 17:14�
       `module_hom` 4 条，一个短正合列 7，短正合列之间的态射 19（另带一个 module 视图时 25）；
       长度 3、5、8 的链复形 10、16、25，它们之间的态射 23、37、58（链复形这两组是研究里"改写嵌套的视图项"那一栏的数，没有照定下的范围重跑）。
       没有节点的等式时依次是 6、23、69（89）与 30、56、95、89、159、264。
-    - 随深度怎样涨：视图套视图、各层的下层结构不系在一起时指数增长（2、6、14、30…，结构本身就有这么多不同的分量）；
+    - 随深度怎样涨：视图套视图、各层的下层结构不系在一起时指数增长（2、6、14、30…，结构本身就有这么多不同的分量）
+      【已签：作者 2026-12-12 09:16:45 UTC 在会话 B3「第 6, 8, 9, 10 条签收」的第 8 条；他看到的是条数与"时间跟着涨"，没有具体的时间；补救是用 `where` 把共用的部分写成同一个】；
       每层两个、由整块的 `where` 系到带 qualifier 的视图上时是平方的（2、5、9、14…；没有节点的等式时同样指数增长）；
       `CONCEPT_NO_EXTENSION_PLAN.md` 2.9 的 hom 塔有节点的等式时是线性的：5、8、11、14（`hom` 之上一到四层，手数的；没有它时 7、14、23、34）。
     - 取消 record extension 之后每个结构项沿 major 链每层再多一条（一个 ring 3 条而不是 1 条），没有数过。
@@ -2720,7 +2721,8 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
    - family 里不定义自己常量的成员（如 `int.comm_monoid`、带参数的 `frac.field`）也可以 `context a.D`：固定这个成员自己的 `for` 变量；
      它的 fact 带前提 `concept (a.P 参数)` 时照第 1 项（隐藏字段不是 `True` 就假设这条前提），不带前提时照本项。
      名字以 `a.D` 为前缀。声明时做激活用的那个临时上下文就是它。
-   - 【没有写明，concept C 的核查小组留给本文件的】不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链是什么（第 8 项只写了体内实例与 family 的成员）。
+   - 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链：自己的 qualifier，后面接所声明 concept 的查找链，如 `[int_mod, ring, …]`
+     【作者 2026-11-12 07:47:03 UTC 在会话 concept D 里看过 `context int.group` 的链 `[int.group, group, monoid, …]`，答「没错，全局实例也可打开」；concept C 2026-12-12 照此实现】。
 5. **导出用 stock 的**【已定】：至多一条假设。有假设时 stock 的导出直接给出单条前提 `concept (group.sub ?S ?H) ⟹ …`，与 destruction lemma 的前提一致；
    没有假设时（第 4 项）lemma 导出不带前提。
    块里证的 lemma 不论证明用的是 `sub_axiom` 还是 `closed[of_concept _]`（2026-11-23 之前是拆出的本地 fact `closed`），导出时消去的都是块真正的假设。
@@ -2737,8 +2739,9 @@ concept B 2026-11-23 04:02 UTC 向他补报了这处改动；他 04:11 UTC：「
    此前这里写的是"块里的 `closed` 首先是第 3 项拆出的本地 fact，它导出后的全局形式就是 `group.sub.closed`"。】
    group 自己若有同名的 fact，仍要写 `group.closed`。
    【concept B 定，2026-11-22：作者 2026-11-22 13:07 UTC 把这一件留给 concept B（「这些我也相信你能自己解决好，如有需要可以 run Opus agent team 来专题讨论」）；
-   取的是 concept C 的小组的建议】family 里不定义自己常量的成员的上下文（第 4 项），如 `context int.comm_monoid`，查找链是 `[int.comm_monoid, int.monoid]`：
-   这个成员自己的 qualifier 在前，后面是同一个结构项上、concept 是它祖先的那些成员。有自己常量的成员照上面的不变。
+   取的是 concept C 的小组的建议】family 里不定义自己常量的成员的上下文（第 4 项），如 `context int.comm_monoid`，查找链是 `[int.comm_monoid, int.monoid, comm_monoid, monoid, …]`：
+   这个成员自己的 qualifier 在前，后面是同一个结构项上、concept 是它祖先的那些成员，再接所声明 concept 的查找链。
+   有自己常量的成员是自己的 qualifier 接所声明 concept 的查找链，如 `context int.group` 是 `[int.group, group, monoid, …]`。
    【2026-12-05 改读法，作者在会话 concept C 里 07:44:37 UTC：「赞同做法1」（做法 1 就是下面这句）；他否掉了用匹配比较结构项的做法：07:42:46 UTC
    「我以为 name binding 只是我们之前在 name space 中做的 default qualifiers 等，是只限于 name space 的，你这里怎么把这么复杂的计算也搞进来了？至于吗？」；
    concept C 经 concept B1 转来，本会话在 concept C 的转录里核过原话】"同一个结构项上"读作：结构项头上是同一个常量的那些成员，

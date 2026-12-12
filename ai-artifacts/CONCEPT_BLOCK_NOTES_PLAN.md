@@ -1,4 +1,4 @@
-# concept 的块里，定理与 declaration 怎样存
+# concept 的块里，定理与 declaration 怎样存【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_A_DECLARATION.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 状态：**第三稿，评审已通过**。concept A1 2026-11-22 16:2x UTC 写；2026-11-23 02:2x UTC 照第三轮评审改过；同日照其后的两次小范围的审又各改过一次。
 
@@ -58,7 +58,8 @@
 **按短名取定理**
 - 13:01 UTC 他提过一个想法：块里写短名时自动把定理开头的 concept 前提消掉；第二稿把它写成了第 4 节，14:42 UTC 他给那个 attribute 起名 `in_concept`。
 - 第二轮评审指出它的几个后果之后，他改了主意：
-  16:06 UTC「我建议取消 in_concept 改为 `of_concept _`」「此外我建议 xOF 在对待 concept facts 上与 of_concept 行为一致，都会做 case split」；
+  16:06 UTC「我建议取消 in_concept 改为 `of_concept _`」「此外我建议 xOF 在对待 concept facts 上与 of_concept 行为一致，都会做 case split」
+  （"都会做 case split"这一半已取消：作者 2026-12-12 03:48:09 UTC 在 concept E 的会话里定导入不做 case 分解，两者一致地都不做）；
   16:08 UTC「我提议取消短名自动 of_concept 而是要求用户手写 of_concept / 短名还是走 global form」。concept A1 三条都赞同。
 
 **concept A1 的两处读法，已告诉作者，他没有纠正**
@@ -211,7 +212,7 @@
   `_` 只是省去写项：`r[of_concept _]` 就是 `r[of_concept "D t"]`，连同查导入处的登记表，先查；块里也从 theory 建上下文
   【concept C 定，作者 2026-12-02 05:27:47 UTC 对它：「交给你自决」；采纳的是 concept E 2026-11-23 的提案，细则在 E 区文件 5.3】。
   在 concept 的块与实例上下文之外写 `_`（或不写参数）报错。
-  既然是同一个函数，它也用 selector Simpset 改写、也做 case 分解：只说 `\<S>` 自己的字段的陈述不会被改动；提到体内实例、视图或别的实例的陈述可能被改写。
+  既然是同一个函数，它也用 selector Simpset 改写（不做 case 分解，E 区文件 5.3）：只说 `\<S>` 自己的字段的陈述不会被改动；提到体内实例、视图或别的实例的陈述可能被改写。
 - 【上两条以 E 区文件 5.3 为准，那里另有两处：
   (1) `of_concept` 的参数不再是实例 `x`，是一个 concept fact 的项：`r[of_concept "P"]` 先用 `concept_fact` 证出 `P`，再照 xOF 的做法用它填 `r` 的第一条 concept 前提（作者 2026-11-23 16:30 UTC 对 concept E 确认）；
   (2) `_` 在实例上下文里也能写，指那个实例的结构项（出自 concept B 写、作者 2026-11-23 16:23 UTC 确认的一项里的一句）。】
@@ -225,8 +226,8 @@
   它的结果带 hyp `C \<S>`，再交去登记时走第 3 节"只带块的假设"那一种：副本没有改动陈述时存成与 `C.foo` 相同的定理（标签也相同）；
   改动了的，存成 `C ?\<S> ⟹` 副本的陈述，仍恰一个前提、没有 hyps、theory 与各层相同。本方案不对 E 区另提要求。
 
-作者同时定的另一件（不在本方案里，归 `rule_attributes.ML`）：xOF 填 concept 前提时也做 case 分解，与 `of_concept` 一致。
-concept B 16:2x UTC 核过，要 `Rule_Attributes` 另外导出一个"不做 case 分解"的 ML 入口（它的 intro table 要存没分解的那条）。
+作者同时定的另一件（不在本方案里，归 `rule_attributes.ML`）：xOF 对 concept fact 与 `of_concept` 一致。两者都不做 case 分解【作者 2026-12-12 03:48:09 UTC 在 concept E 的会话里定导入不做】，
+所以 concept B 当初要的"不做 case 分解"的 ML 入口（它的 intro table 要存没分解的那条）也就不需要了。
 
 **这条规则探针里量过**（把它写成 attribute `probe_short`，显式写在长名后面，实验 E12）：
 - 自己的 lemma：`mono.foo[probe_short]` 是 `op \<S> ?x ?y = op \<S> ?x ?y`。
@@ -234,7 +235,7 @@ concept B 16:2x UTC 核过，要 `Rule_Attributes` 另外导出一个"不做 cas
 - 第一条前提不是 concept 谓词的（`other_assoc`）：原样。有两条 `mono` 前提的（`mono.stated`）：只消第一条。
 - 再登记：`lemmas s_bar = mono.foo[probe_short]` 带不带标记都存成一个前提；`lemma s_filled [OF mono.a_holds[probe_short]]` 存成一个前提（直接 `[OF mono.a_holds]` 是两个）。
 - 带规则标签的：`lemmas s_cased = mono.cased[probe_short_tagged]`（仿"结果带着标签、`consumes` 减去消掉的那一条"）带标记存下后，命题与标签都与 `mono.cased` 相同。
-- `probe_short` 只做"消掉开头的前提"这一步，不做 selector 改写与 case 分解；那两步在探针里没有。
+- `probe_short` 只做"消掉开头的前提"这一步，不做 selector 改写；那一步在探针里没有。
 
 **为什么不自动变换**（第二稿第 4 节的做法，作者 16:08 UTC 撤掉）。第二轮评审指出，短名一旦给出与存下的不同的定理：
 - 凡不经过 `notes` 的按短名删除都落空：`simp del: foo`、`note foo [simp del]`、`[intro del]`，而且只出 warning（M1b）；
@@ -627,21 +628,23 @@ B 区认出、挪动 concept 前提的机制，连同它按位置数 `consumes` 
   - 函数用到 `\<S>`：处处不能用，定义的块里也不行。这是 stock 就有的限制：stock 的 locale 块里，函数用到 locale 的参数时报的是同一句。
   - 函数不用 `\<S>`：定义它的块里可用（到第一条带 `(in …)` 的命令为止；括号里这一句是读源码得的，见 6.2，没有量）；重开的块里与 theory 层不能用。stock 的 locale 重开之后是可用的，因为它重放数据；theory 层 stock 也不能用。
   原因在 6.2：theory 那份函数包数据里每条定理开头都是贴上去的 `C ?\<S>`。要修得改 HOL 的函数包，不在初版里。
-- **块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在**：新 lemma 与重新登记的定理上的 attribute、`[simp del]`、对无关定理的声明、配置开关（`declare [[…]]`）、`unbundle` 与 `unbundle no`、各个包的数据。
+- **块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在**【作者 2026-12-12 05:13:43 UTC 在 B3 的会话里签收】：新 lemma 与重新登记的定理上的 attribute、`[simp del]`、对无关定理的声明、配置开关（`declare [[…]]`）、`unbundle` 与 `unbundle no`、各个包的数据。
   实测：`declare mono.a_holds [simp]`、`unbundle`、`declare [[show_sorts]]`、datatype 的 code 设置都如此。这与 stock 的 theory target 相同，与 locale 不同；它是"块里只存全局形式、不重放"的直接后果。
   要把作用范围限制住，有两种写法（读源码，没有量）：
   - 开块时带上 bundle：`context C opening C.b begin … end`。`C.b` 的声明只在这个块里起作用，不进 theory（它在块建起来的时候直接记进 context，不经过 target）。
     代价是 stock 的：这样的块里写带 `(in …)` 的命令报 `Non-reinitializable local theory context`。
   - 证明里的 `include`、`including`。
-  写在块里的 `context notes … begin`、`context includes … begin` 是嵌套的无名 context，初版不支持。
+  写在块里的 `context notes … begin`、`context includes … begin` 是嵌套的无名 context，初版不支持【作者 2026-12-12 05:13:43 UTC 在 B3 的会话里签收】。
 - **bundle 的名字、`named_theorems` 等起的短名只在定义的块里认，并且只认到这个块里第一条带 `(in …)` 的命令为止**；别处写长名（6.2；作者接受）。
 - **规则的第一条前提是 `C ?\<S>`**，`consumes`、`elim`、`dest`、`cases`、`induct` 看到的第一个前提是它。这归 B 区的机制处理（A 区计划 2.5 末条）：
   concept B 2026-11-22 说，`cases`、`induct` 不点名规则时的自动选规则它管得到；那套机制还在 light_locale 的树里，搬进 concept 的树是 B 区欠着的事，所以这里没有量。
-- **块里 `fun` 定义的函数不能直接执行**：它的等式带着 `C ?\<S>` 前提，不是合格的 code 等式（读源码，未测）。与 locale 里相同，要经过实例。
-- **从已有定理推出新定理的命令**（`simps_of_case`、`case_of_simps` 等，它们按名字读定理）不设标记。拿全局形式去推，结果仍带着 `C ?\<S>`，存的时候再贴一次（读源码，未测）。
+- **块里 `fun` 定义的函数不能直接执行**【作者 2026-12-12 05:15:47 UTC 在 B3 的会话里「接受 3」】：它的等式带着 `C ?\<S>` 前提，不是合格的 code 等式（读源码，未测）。与 locale 里相同。
+  在实例上取等式也不行：concept B3 2026-12-12 在 HOL 的 locale 上量过同样的形状，实例上的等式被拒为 "too specific"。
+  能执行的写法：块里用 `primrec`；`fun` 写在块外、把结构当参数；或在实例上另定义一个常量，给它自己的 `[code]` 等式。
+- **从已有定理推出新定理的命令**（`simps_of_case`、`case_of_simps` 等，它们按名字读定理）不设标记【作者 2026-12-12 05:15:28 UTC 在 B3 的会话里签收】。拿全局形式去推，结果仍带着 `C ?\<S>`，存的时候再贴一次（读源码，未测）。
   要修时是在这些命令里也打开标记，那是对 HOL 源码的改动，用到时逐个提。
 - **标记是对调用方的约定。**在标记下存"并行证明的结果"的 ML 代码，存下的样子会随是否并行而变；不设标记而重新登记已有定理的 ML 代码，得到两个前提。这属于 ML 层调用方守约的事，不加运行时检查。
-- **仍会存成两个 concept 前提的写法**（实测）：用户自己把 `C \<S>` 写进陈述（`stated`）；`[OF …]` 里用全局形式（`filled`；写 `[OF a[of_concept _]]` 或 `[OF a[OF C_axiom]]` 就是一个前提）。
+- **仍会存成两个 concept 前提的写法**（实测）：用户自己把 `C \<S>` 写进陈述（`stated`；作者 2026-12-12 05:15:28 UTC 在 B3 的会话里签收）；`[OF …]` 里用全局形式（`filled`；写 `[OF a[of_concept _]]` 或 `[OF a[OF C_axiom]]` 就是一个前提）。
 
 **没有等谁定的事。**与别的分区之间还开着的：`of_concept x` 在别的上下文里怎样求值（concept E 的 Q10，等作者），它与 `_` 要用块的假设怎样并存；这不影响本方案。
 【2026-11-23：Q10 那件事已定（`of_concept` 的参数改成项，第 4 节的注）。新开着的一件：concept E 关于 `_` 的提案（同一个注的第 (3) 点），等作者；它改的是 `_` 取哪个上下文，本方案第 3 节的存法不受影响。】

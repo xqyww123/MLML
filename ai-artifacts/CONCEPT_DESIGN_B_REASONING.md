@@ -1,0 +1,2180 @@
+# concept：推理（B 区）设计
+
+本文件只写 B 区现在的设计，分两部分：
+- 第一部分（第 0 至 15 节）：concept fact、intro table、`concept_fact` 的搜索、条件的关闭、assumption destruction 与它的终止、配置选项、用户可见的文字。
+- 第二部分（第 20 节起）：fact 与规则怎样进表、item rule、user-registered entailment 与 introduction rule about an arbitrary structure、intro table 的补全、缓存。
+
+词义以 `CONCEPT_DESIGN_INDEX.md` 的术语表为准；本文件自己用的词在第 0 节与第 20 节。
+没有定的地方标【待定】，作者没有签的代价标【未签】，并在文末"待定"与"已知、暂未签收的代价"两节里各列一次。
+已定而还没有实现的部分与施工次序在文末"还没有实现的部分"一节。
+维护：concept B1（搜索、条件与缓存的部分与 concept A1 一起）。
+
+# 第一部分
+
+## 0. 用词
+
+- **concept fact**：`C t`，`C` 是一个 concept 的谓词或谓词 `concept`，`t` 是 structure term。
+- **concept intro rule**：结论是 concept fact 的规则，前提可以是零条。intro table 里存的全是它；下文说"表里的规则"指的就是它，不带前提的也算。
+- **concept 前提**：规则里形如 `C' t'` 的前提。写成 `⋀xs. H₁ ⟹ … ⟹ Hₙ ⟹ C' t'` 的也算，只要没有一个 `Hᵢ` 的结论是 concept fact。
+- **条件**：规则里不是 concept 前提的前提。"带条件的规则"只指带这种前提的规则；只带 concept 前提的规则不算带条件。
+- **introduction rule**：用 `[concept_intro]` 或 `[concept_intro!]` 登记的规则。
+- **用 `[concept_extraction]` 登记的规则**有两种，下文分开说：
+  - **普通的 extraction rule**：第一条前提不是 concept fact、又不是 introduction rule about an arbitrary structure 的（`mp`、`bspec` 这样的）；
+  - **向前用的规则**：第一条前提是 concept fact、又不能后向用的（如 `pg: group (prod ?G ?H) ⟹ group ?G`）。
+- **introduction rule about an arbitrary structure**：用户登记的、结论是裸结构变量上的 concept fact `D ?S`、
+  并且 concept 前提写在结构本身上（某条前提是同一个变量上的 `C ?S`）或都写在它的部分上的规则（3.5、第 29 节）；
+  不论用哪个 attribute 登记，都照这个名字叫；把构造拆开的（`pg`）不算。
+- **user-registered entailment**：用户登记的、恰好是 `C ?S ⟹ D ?S`、并且对所有类型成立的引理。它不算 introduction rule about an arbitrary structure。
+  单说"entailment"只指 concept fact 之间的这一种，与定义给出的那一种。
+- **`concept_entailment`**：concept 声明时写下的、定义给出的 entailment 的表。user-registered entailment 不在里面。
+- **selector-normalized form**（简作 form）：一个命题经 selector Simpset 化简之后的命题（第 4 节）。
+- **assumption destruction**：一条 fact 交给包之后做的全部事：第一阶段拆开，第二阶段 activation。用户看到的文字与选项名叫它 concept extraction。
+- **activation list**、**activation list 里的一条**（不叫"项"）、**带标记的条**、**闸**、**快的那一步**、**item rule**：第 12 节。
+- **补充的 activation**：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做的 activation（第 25 节）。
+- **告诉搜索**（一条前提）：把它记成这次搜索里一条起作用的假设，放进 intro table（补强过、带 mask），不对它做 assumption destruction。
+- **告诉内核**（一个目标）：把它交给 5.5 的内核：在解法表里查它，没有就开一项并展开；两个目标数上限数的是第一次告诉内核的目标（5.8）。
+- **查找表**、**起作用的假设**、**样子**、**condition solver**、**closing**：第 6 节。
+- **目标的距离**、**规则数**、**concept 距离 `d'`**、**leap**、**生效距离**、**presuppose**：5.3。
+- **并列的解法**：生效距离与第一个解法相同的别的解法。
+
+## 1. 本质
+
+- `concept_fact` 倒着证 concept fact：按目标的 structure term 的头从 intro table 取规则，照字面匹配，把每条 concept 前提作为新目标递归地证；
+  要么所有 concept 前提都闭合，要么失败。
+- 规则的条件不由搜索去证：交给这次调用的 condition solver 试，试不掉的作为剩下的条件交还调用方。
+- concept fact 经 assumption destruction 进 intro table：先拆开，再做 activation。
+- 向前的工作由这几样做：concept 的定义（activation list）；用 `[concept_extraction]` 登记的规则；
+  introduction rule about an arbitrary structure 与 user-registered entailment 的向前的那一半（第二部分）。introduction rule 由搜索倒着用。
+- intro table 在 theory 层由补全保持完整（第二部分）。
+- activation、导入、名字三件事各管各的：activation 不打开任何 name space；user-registered entailment 不改变短名的解析，也不引起导入。
+- 每一处工作都有界：selector Simpset 的步数、一次调用的目标数、搜索的深度与生效距离、assumption destruction 的计数与大小。
+
+## 2. `concept_fact` 的语义
+
+- 它只证 concept fact，即形如 `C t` 的目标；目标不是这个样子时算失败，不报错。
+- 语义：要么闭合所有 concept 目标，要么失败；没有部分进展。
+- 一条规则不论来自实例还是用户，它的每一条 concept 前提都递归地证；条件不由搜索展开（关一个条件时可以起嵌套的搜索，5.7）。
+- 一个解法就是所有 concept 前提都闭合的一个方案；在这样的方案里取生效距离最小的（5.4）。
+- 它从不进任何 proof method 的内部，从不用 construction rule；construction rule 只给 `concept_instance` 的 proof obligation 用。
+- 造定理只照推导重放，得到 `R₁ ⟹ … ⟹ Rᵣ ⟹ C t`，条件照次序排；它从不调 simp，从不去证 `Rᵢ`；只用实例化、消去前提与等式替换（用推导里带着的等式），不做合一。
+- 搜索交出一棵推导树或失败。推导里每一步把一个命题换成与它相等的命题时，都带着那条等式；定理由这些等式造出，不再跑 selector Simpset。
+- 结果取决于上下文里有哪些 fact 与起作用的假设；同一个上下文里重放，结果相同。同一次搜索做两遍，结果、花费与记录相同。
+- Isabelle/ML 层的调用方是可信的：contextual part 里的规则带着它出自的假设的 hyps，搜索用它之前不查这些假设是否还在上下文里。
+
+## 3. intro table
+
+### 3.1 两部分与两张表
+
+- intro table 是 `concept_fact` 唯一搜索的表。它的 static part 是 theory 的数据，contextual part 是上下文的数据。
+  intro table 里另有只给 activation 读的规则，存在 concept 名下（第一条前提是关系的规则：关系谓词名下）的键下，搜索不读这些键（31.3、31.6）。
+- construction table 另是一张表，存 construction rule（谓词定义的 intro 方向，不绑名字），只用来证新的实例。
+
+### 3.2 键与存法
+
+- 键是结论的 structure term 照写出来的样子的头常量；view 不剥掉。例：`monoid (group.monoid G)` 的键是 `group.monoid`。
+- family 的各个成员各用自己的常量作键。上下文里的变量也作键。
+- introduction rule about an arbitrary structure 存在它们自己的一个键下。
+- 每条规则只存一次，不在祖先 concept 下另存；一条规则对一个目标适用与否、距离多少，查 `concept_entailment` 与 user-registered entailment。
+- 一个键下的规则按一个固定的次序排；规则没有序号。
+- 表里一条规则记着：
+  - concept、定理、安全标记、位置；
+  - mask：搜索用这条规则之前问它一次，问它在此刻的上下文里还能不能用；
+  - 是不是用户登记的；
+  - 它出自哪里：某条规则被登记，或交给包的 fact。出自交给包的 fact 的，`[concept_intro del]` 删不掉；
+  - 是补全补出来的、或拆一条实例的声明补出来的规则得到的时：它走过的声明与深度记录（第二部分）；
+  - `through_body` 标记（E 区文件；第二部分）。
+- 表里的规则不存名字，登记时不读名字。用户仍可以自己给规则起名字。
+- 位置：用户规则记 `[concept_intro]` 关键字的位置，补强另添的规则用同一个位置；
+  系统生成的规则记声明它的地方（concept 声明的名字处，或 `concept_instance` 命令里名字的位置；补全出来的记被补的那条规则的位置）；证明里放进表的 fact 没有位置。
+- 命题相同的两条规则只留一条：
+  - 取较强的安全标记：系统给的安全 > 用户给的安全 > 不安全。theory 合并时同样。
+  - 两条都带 mask 时两条都留；contextual part 里更强的一条放在 static part 里较弱的一条旁边。
+  - 一条是表里自己的规则、一条是补全补出来的：留自己的那条。两条都是补出来的：深度记录取更开的。`through_body` 标记取不带的（第二部分）。
+- mask：simp 收进来的规则的 mask 问的是 simplifier 此刻还许不许用它出自的那条前提；theory 里的规则与 Isar 的 fact 没有 mask。
+
+### 3.3 表里有哪些规则
+
+1. 每个实例唯一的一条定义性的 intro rule。带前提的存成前提分开的样子；实例的名字绑在 iff 上，不另绑；用户写 `rule group.sub[xOF]` 来用它。
+   ambient structure 的前提只在判为推不出时出现（C 区文件）。系统给的安全。
+2. parent rule 与 field 的规则 `C c ⟹ D (C.q c)`：系统给的安全。
+   每个类型是 concept 的 field 的 view 另有一条不带前提的 `concept (C.q ?c)`，名字是 `C.q.concept`；major parent 的 view 没有这一条，它沿用整个结构的 hidden field。
+3. 跨 major chain 的 view 的 header 假设的规则：header 里一个合取项 `D u`，`u` 是 `\<S>` 外面套一层或几层 major chain 的 view 时，
+   给出规则 `C ?S ⟹ D (V ?S)`，记在 view 常量下。标记见 3.4。
+4. item rule：activation list 里不带标记的条，在声明 concept 时登记成的规则（第 12 节；第二部分）。
+   field 的 view 上的 header 假设（如 `comm_group (X.G \<S>)`）就是这样进表的。
+5. 用户的 introduction rule：`[concept_intro]` 登记的不安全，`[concept_intro!]` 登记的是用户给的安全。
+   导入的副本（E 区文件）经系统的入口登记，不算用户登记的，安全标记照原规则的这两种。
+6. assumption destruction 得到的 fact。证明里的在 contextual part，带着它出自的假设的 hyps；theory 层做的（登记规则、导入、声明实例）导出到 static part。
+   带 schematic 变量的也进，如 `group (G ?i)`。带前提的 fact 进表当一条不安全的规则。
+   前提里有、化简后的结论里没有的变量的规则（如 `?i ∈ I ⟹ group K`）照样进表。
+7. simp 的 mksimps handler（feature generic_mksimps 给 simp 的钩子：simp 把一条前提做成改写规则时，按模式与优先级把它交给登记的处理函数）
+   收进来的规则：只活在那次化简的上下文里，带 mask（11.2、11.4）。
+8. activation 存下的规则（第 12 节）、补强得到的规则（3.6）、view 下面那个 structure term 上的 `concept u`（3.6）、补全补出来的规则（第二部分）。
+- 不在表里的：
+  - destruction lemma；
+  - 普通的 extraction rule 与向前用的规则：它们向前作用，作用出的 fact 才进表；
+  - 每个实例存的 `x.of_concept : concept (x …) ⟹ D (x …)`；
+  - family 的成员证出的蕴含 `concept (a.C ?xs) ⟹ concept (source)`：它只存在类型层，用于"view 等于 source"的等式。
+
+### 3.4 安全标记
+
+- 安全的意思是等价：规则的前提也由结论推得出。parent rule 与 field 的规则按约定当作等价。
+- `[concept_intro!]` 写在库作者确信前提由结论推得出的规则上；登记时不检查。
+- 这些标记与 classical reasoner 的 `[intro!]`/`[intro]` 那张表互不相干。
+- `!` 只标规则自己存下的那一条；由它补强、activation 得到的规则照下面的规矩另定。
+- 跨 major chain 的 view 的 header 假设的规则，声明时沿 parent 边、只用定义给出的 entailment 判三种标记：
+  - 最里面那层 view 所 presuppose 的 fact 给得出前提：系统给的安全（leap 0）；
+  - 那个 fact 只连同规则的结论一起才给得出前提：与 `[concept_intro!]` 一样（leap `d'`）；
+  - 其余：不安全（leap `d'+1`）。
+- 带前提的存下的规则：theory 层存下的（activation 得到的、登记时得到的）在存下时这样判标记（下文叫"声明时的判断"）：
+  已知合法的项是规则的 structure term 本身，与由已知合法的项沿 presuppose、实例的 destruction lemma 得到的项；已知合法的项给出它所 presuppose 的；
+  实例的头另给出它的 destruction lemma；一条 concept 前提 `E' v` 由某个得到的 `E v'` 沿 parent 边到达时算给出；别的前提必须在只改它自己的变量名之下相同。
+  判得过的是系统给的安全，判不过的不安全，不出声。导入的副本带 `!` 时是用户给的安全，否则不安全。证明里存下的带前提的规则一律不安全。
+- 补强时另添的规则不安全；顶替原规则的保留原标记（3.6）。
+- 带前提的 fact、view 下面那个 structure term 上的带前提的 `concept u` 都不安全。
+- 补全补出来的规则：没有添前提时沿用被补的那条规则的标记；添了前提时照声明时的判断另定，但不安全的规则补出来的仍不安全。
+
+### 3.5 登记规则与登记时的 activation
+
+- `[concept_intro]` 与 `[concept_intro!]` 走同一条路、同一个拒绝的检查。
+- 搜索依赖的形状规矩（各句文案与细则在第二部分）：
+  - 结论必须是 concept fact。
+  - 结论的 structure term 不得是变量，除非某个前提是同一个变量上的 concept fact，或所有 concept 前提都写在这个变量的 view 或部分上（`ringI` 那种形状；第 29 节）。
+    这样的规则就是 introduction rule about an arbitrary structure；它倒着用时与普通的 introduction rule 一样匹配，另有几处不同（第二部分）：
+    只在 theory 里收；登记时不拆它的结论；`concept_instance` 的 stage one 只认写了 `!` 的。
+  - structure term 的头是 schematic 变量（如 `P ?x ⟹ grp (?F ?x)`）的拒绝；头是固定变量的可以。
+  - 在 major chain 的 view 下面是作用在项上的 schematic 变量的拒绝。
+  - 前提的形状不限、登记时不查；搜索的上限让它停下。
+  - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
+    用户规则 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 给出 `comm_monoid (group.monoid G)`，不给出 `concept G`。
+- 进表时拆结论、做 activation 的路：实例声明时；`[concept_intro]` 登记时；导入的副本进表时；concept 声明时登记 parent rule 与 field 的规则时；
+  存实例的声明补出来的规则与向前用的规则的产物时（32.4）。规则带不带 concept 前提都拆、都做。
+- 不拆结论的：introduction rule about an arbitrary structure 登记时；item rule（只登记规则本身）；concept 的声明补出来的规则（32.4）；
+  introduction rule about an arbitrary structure 与 user-registered entailment 存下的多出的条（31.2）。
+- 登记时只把规则自己的结论拆一次、做一次 activation；没有哪一步把这条规则再用到别的 fact 上。
+- activation 存下的规则带着原规则的前提：不带前提的是 fact；带前提的不起名字，theory 层存下的标记由声明时的判断给出（结论的头是用户函数时不安全），
+  证明里存下的不安全（3.4）。
+- 实例声明时 activation 存下的规则不起名字，留在 static part 里；证明里的也不起名字。
+- 一条规则对于 concept `C` 若只带一条 concept 前提，它不进 activation list，照样留在表里；activation list 只收 concept 的定义给出的。
+- introduction rule about an arbitrary structure 与 user-registered entailment：用 `[concept_intro]` 还是 `[concept_extraction]` 登记都做同一件事，倒着用之外另有向前的那一半与晚声明时的补全（第二部分）。
+
+### 3.6 补强与 view 下面的 structure term
+
+- 补强：一条规则 `C (V u)` 进表（`V` 是零层或几层 major chain 的 view），`u` 是声明为 `D` 的实例的 structure term、而 `C (V u)` 沿 parent 边给不出 `D u` 时，添一条 `D u`。
+  若 `D u` 沿 parent 边（只用定义给出的 entailment）给出 `C (V u)`，新规则顶替原规则并保留原标记；否则两条都留，新的不安全。
+  例：`[concept_intro!] P ?H ⟹ monoid (group.monoid (G.sub ?H))` 进表时成为 `P ?H ⟹ group (G.sub ?H)`，仍标 `!`。
+- 每一次往表里写都做补强：登记规则、拆 fact、activation、导入的副本、补全补出来的规则。补强出的规则不起名字。
+- 一条规则的 structure term 是 `V u`（`V` 是非空的一串 major chain 的 view），`u` 不是实例的 structure term 时，另存 `concept u`，带着这条规则的前提；
+  带前提时不安全，不带前提时保留原规则的标记；原规则照留。
+  `u` 的头是 schematic 变量或 field 的 view 时不存。这条 `concept u` 不是 activation list 里的一条，不引起补充的 activation。
+- 实例的 instance context 假设 `concept (\<S>.sub H)`，所以导出的 lemma 带 `concept (group.sub ?S ?H)`；destruction lemma 的前提是 `concept (实例的 structure term)`。
+
+### 3.7 `concept_entailment` 与 user-registered entailment
+
+- `concept_entailment` 只收同一个 structure term 上的 entailment：refinement 到它的 major parent；header 里同一类型的 `D \<S>` 假设；每个 concept 到谓词 `concept`。
+- 它按类型分成小块，每块是一个拥有类型的 concept 与它的 refinement。
+  每行记一个距离：沿 `concept_entailment` 的边（refinement 到 major parent、header 里同一类型的 `D \<S>` 假设）走的最少步数，每条边 1。
+- 到谓词 `concept` 的 entailment：只有拥有类型的 concept 走直接的一步（一层）；refinement 经它的块走最短的路。
+- 每行记距离与沿最短路的 entailment 定理；声明时由父辈的表算一次，菱形取较小的距离，距离相同按固定次序取；以后不更新。
+- 结论 concept 为 `N` 的规则用在 concept 为 `C` 的目标上，当且仅当 `N = C`（距离 0）或 `N` entail `C`。
+- user-registered entailment 另存，只在 theory 里收；它保持传递闭合（合并 theory 时重新闭合），允许成环。【待定：它存在哪里、与 intro table 的存法重用多少，在复查】
+- 搜索在匹配与 concept 距离、前提保持距离、匹配时消前提（第 26 节）三处读 user-registered entailment；声明时判标记只读定义给出的。
+- `xOF` 与 `of_concept` 随 user-registered entailment 走。
+- activation 经 user-registered entailment 传导，在每一处 activation 都如此（第二部分）。
+- 导入不随 user-registered entailment 走；短名的解析不随它变。
+
+## 4. selector-normalized form 与步数上限
+
+- form 的算法：β-η，一次有界的 selector Simpset 运行，再 β-η。
+- 谓词 `concept` 的目标：β-η，剥掉头上的 major chain 的 view，selector Simpset，β-η，再剥（用 `concept (V t) ≡ concept t`）。
+  谓词 `concept` 的目标照写出来的样子取在剥 view 之前。
+- 只有一个函数算 form。form 与键是在一处封起来的抽象类型；每一步测试、作键、比较、存放 concept fact 都拿这个抽象值，所以跳过算 form 的那一步编译不过。比较都用 form。
+- form 保证是 β-η 范式；登记的定理先 β-η 规范化。
+- 化成 form 的地方：规则进表时（连同它的前提）；交给用户的条件；目标不先化，目标照写出来的样子查表，form 是搜索里的一步（5.2）。
+- selector Simpset 的一次运行以步数为界，不以时间为界：用户选项 `concept_selector_simp_step_limit`，默认 150。
+- 一步是项真的改变一次：一条规则的实例真的用上，或一条改变了项的 congruence rule 或 congproc；一个 simproc 的结果算 1 步，不加权；
+  没有改变项的尝试、运行的开始、β 步不算。
+- 计数：嵌套的 simproc 里的步也算；一次 selector 运行嵌在另一个有上限的单位里时，"超出"一直传到最外层的单位，只有最外层停下。
+  有自己上限的一次关条件只记在自己的上限上（6.6）。
+- 到上限的一次运行交回它的输入，从不交回半个结果；那一项或那一条就照写出来的样子用。所以表里可以有没化完的规则，后面的代码不得假设化完了。
+- 类型层的固定规则改写（展开定义、投影）不计步，不受任何上限管，但一定结束。
+- 到步数上限时不出 warning；开着 `concept_fact_trace` 时，每次到上限的运行印一行（第 15 节）。`[[concept_fact "P"]]` 的报错从不提步数上限。
+- 运行之内不固定 `simp_depth_limit`。
+- 在用户的 simp 里嵌套的 selector Simpset 化简带着外层的前提；所有用处走类型层同一族有界的入口。这个入口不带外层的 simp 深度。
+- selector simproc 从不调搜索；它交回带 `concept _` 条件的等式，条件由用户 simp 里的 solver `concept_fact` 或 selector Simpset 里的 solver `concept_condition` 去证。
+
+## 5. 搜索
+
+### 5.1 取规则与匹配
+
+- 取规则：目标的键下的规则，加上 introduction rule about an arbitrary structure 的那个键下的；按 mask 筛；
+  concept 一侧按 `concept_entailment` 与 user-registered entailment 筛。一条前提与目标本身相同的规则不用。
+- 匹配只照字面：结论为 `N s` 的规则用在 `C t` 上，当且仅当 `s` 照字面对上 `t`（只实例化规则的变量），并且 `N` 是 `C` 或 `N` entail `C`。
+- 匹配时消前提：匹配一条规则时，恰好是 `C' t'`、不带变量的 concept 前提，若一条不带前提、mask 成立的表里的 fact 沿 parent 边（照搜索的走法，3.7）给出它，
+  就当场关掉，不提成目标；它只是优化，关掉它不改变能证出什么（细则在第 26 节）。
+- 搜索从不经等式把规则接到目标上：不沿实例的 source 走，不深入参数，不倒着读"view 等于 source"。
+- 同一类型的两个名字（`sub.comm_monoid G H` 与 `sub.monoid G H`）对搜索是两个不同的结构；要接起来，用户按名字取那条等式，或写一条 `[concept_intro]` 规则。
+- 字面匹配不丢东西所依靠的不变式：form 的一步在一个系统蕴含留成 schematic 的位置上面改写一个常量时，那个位置上的实例在填进它的项进表时就照 form 存下。
+  系统蕴含指系统自己登记的蕴含：`concept_entailment` 里的 entailment、view 的规则与 `concept (C.q ?c)`、跨 major chain 的 view 的 header 假设的规则、
+  实例自己的规则、系统存下的带变量的规则。保持它的是：activation 存下 form 与规则结论不同的带标记的条（12.3"存"）、view 下面的 `concept u`（3.6）与补全（第二部分）。
+- header 的 `where` 给出的 node 的等式（如 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）进 selector Simpset 与 simp，
+  所以被 simp 化简过的目标照字面对不上写在 `group.monoid ?G` 上的规则。补全把这样的规则与 node 的等式合起来的结果存下，目标就对得上（第二部分）。
+
+### 5.2 照写出来的样子查表，与 form 的那一步
+
+- 目标照写出来的样子作键、匹配。它的 form 与写法不同时，多一步：一个系统步，leap 0，唯一的前提是 form 目标。所以每个写出来的目标都通向同一个 form 目标。
+- 这一步是由等式 `W ≡ F` 惰性造出的规则 `F ⟹ W`；前提保持距离；它是内核里的一步，所以深度上限早一步到；它排在表里的规则给出的各步之后。
+- 字面的一步与经 form 目标的一路可能都在生效距离 0 上，两者用"或"合起来。
+- 每个目标带着自己的命题与一位"是不是 form 目标"。form 在目标被告诉内核时算一次；form 目标不再化。
+- 解法表的键：假设 ⟹ 目标自己的命题，加"必须不留条件地解出"与"只经 form 试"两位。
+  form 目标与写出来的目标站在同样的假设之下，继承它"必须不留条件"的那一位。
+- 算一个目标的 form 时，selector Simpset 的一条改写可能带 `concept _` 条件，由一次嵌套的搜索去证（第 4 节）。
+  这次嵌套的搜索放弃时，form 目标不告诉内核：放弃是因为碰上这条分支上正在解的某个目标时，这条分支挂在那个目标上等它；否则丢掉这条路。
+- 一次搜索之内按 form 认目标：一个写出来的目标，它连同假设的 form 等于这条分支上一个正在解的目标的 form 时，只经 form 试，它自己的规则不试；
+  比较时不看"不留条件"那一位。"正在解"只指这条分支上的祖先。目标回到自己（键相同）是内核本来的情形。
+- 写明的限制：一条从已经是 form 的目标引回它的另一种写法的规则不起作用，因为它的前提只经 form 试。
+- 跨嵌套的搜索仍按 form 认：每一层记着它正在解的各目标的 form；外面正在解一个同 form 的写法时，嵌套的搜索丢掉这个写出来的目标。
+  缓存（第 37 节）的键仍是交给搜索的命题。【待定：只凭 form 认、form 不带当时成立的假设算；带条件的目标在每一组假设下重解】
+- 每个被告诉的目标都计数，所以 form 与写法不同的目标数两个。同样的假设与同样的位之下，form 目标是一个键，每个距离进一次；一旦不留条件地解出，各距离都复用。
+- form 是算 form 的不动点；例外是搜索决定的带条件的 `concept _` 改写，那时这个键第一次被告诉时的结果为准。
+- 照写出来的样子查表补得回的，是写在 view 或实例的 structure term 上的目标：
+  proof method、attribute、`of_concept` 与由规则前提造出的子目标都照写出来的样子交目标。
+  它补不回一开始就已化成 form 的目标（simp 与 auto 交来的都是），所以 activation 时存下 form 与 view 下面的 `concept u` 仍然需要。
+- 不为把 simp 里的目标照写出来的样子交给搜索而加 congruence simproc。
+
+### 5.3 距离
+
+- **presuppose**：一个 structure term `t` presuppose 一条 concept fact `F`，意思是在证关于 `t` 的目标时，`F` 算目标本来就带着的要求，不算规则添的。
+  沿头上的 view 一层一层读：每个 view `C.q w`（field 的 view 也算）presuppose `C w`；最底下的实例的 structure term presuppose 它所声明的 concept 的 fact；
+  再加上这些沿 parent 边给出的；别的头什么都不 presuppose。
+- **concept 距离 `d'`**：只数目标的项没有 presuppose 的那几层。`d'` 是从 `N` 到 `C`、或到 `t` 在自己身上 presuppose 并给出 `C` 的某个 concept 的最少 entailment 步数；
+  不给出 `C` 的那些 presuppose 的 concept 从不作终点。所以 parent rule 与 field 的规则距离是 0。步数取 3.7 的行里记的距离。
+  【待定：concept 距离怎样数得更根本；在不成树的块上现在的数法有已知的局限】
+- **leap** 只看标记：系统给的安全为 0；用户给的安全（`[concept_intro!]`，与标得与 `[concept_intro!]` 一样的跨 major chain 的 view 的 header 假设的规则）为 `d'`；
+  不安全为 `d'+1`（`[concept_intro]`、判为不安全的跨 major chain 的 view 的 header 假设的规则、判不过的 activation 存下的规则）；
+  view 下面的带前提的 `concept u` 总是 1。到 form 目标的那一步是 0。
+- 带前提的 fact 上有 item rule 的条：被快的那一步或闸跳过的、化成 form 后没被改写的都不存，只经 item rule 到达；
+  经它到达时，生效的 leap 是 item rule 那一步与 fact 那一步各自的 leap 之和（不带前提的 fact 那一步 leap 0，和不变）。
+  被改写的条怎样存、例子，在第 26 节。
+- **一步**：规则 R 用在距离 d、规则数 n 的目标上，每条 concept 前提成为距离 `d + leap`、规则数 `n+1` 的新目标。
+  例外：目标连同它的项所 presuppose 的，沿 parent 边给出一条前提时，这条前提保持距离 d。
+- **生效距离**：一个带条件的步（条件在试过之后还有剩下）给生效距离加一次 `d + leap`，不论它有几条条件；不带条件的步不加。不带任何条件的方案的距离是 0。
+- 方案的距离就是生效距离，一个数，小者胜；不按不安全规则的个数分档，没有惩罚常数。
+- 规则数只用于深度上限。
+- form 目标所 presuppose 的从它自己的项算；写法所 presuppose 的、form 没有的，不带过去（只影响排序）。
+
+### 5.4 交回哪些方案
+
+- 不带条件的方案总在最前；有了不带条件的解，就提前截止。
+- 取所有生效距离最小的方案，每个目标一个"或"（不乘开），然后整理：去掉 `True` 与重复；`A ∨ (A ∧ B)` 成 `A`；各支共有的合取项提到外面；
+  被外面一个"或"蕴含的"或"去掉（那一个"或"的每一支都含有这一个的某一支；只比两个"或"的各支）。距离 0 时也取"或"。
+  在 `concept_fact_max_solution_number` 之下装进结果的解法可以与不做这一步时不同（都是用户少证）；这一点与"结果不随前提的次序变"都是量出来的，没有证明【未签】。
+- 方案内部的子目标同样记下并列的解法。
+- 一个并列的解法，它要的条件包含某个已收下的解法要的条件时，不记。
+  一个并列的解法在"或"与外层之外要的条件，包含同一目标某个只留这种条件的已收下的解法的全部条件时，结果说的东西不变：它照样收下，但不重算整个结果；
+  交出的条件、个数与推导取自上一次重算，所以这样收下的解法不出现在交给用户的结果里。
+- 每个"或"成为一个子目标，`⋀`/`⟹` 写成 `∀`/`⟶`。
+- 交给用户的条件先化成 form（连同它自己的前提），再去重；只化真的交给用户的条件，每条一次。
+- 只差约束变量名的两个条件算重复：约束变量的名字改回去，按命题去重。结果的个数是在这最后一次去重之前数的。
+- `concept_fact_max_solution_number`（默认 10）是死上限：整理后的结果数 1，每个"或"多出的分支各加 1，跨目标相加；到上限搜索停下，交回已有的。
+- 收集：搜索中记下并列的解法（自己的生效距离等于这个目标第一个解法的）。
+  第一个方案完了以后，结果里的目标上记下的并列解法按记下的先后逐个判收不收：把它连同它引用的、还不在结果里的目标（各带第一个解法）加进结果，
+  照造结果的办法重建条件的式子、整理，照上面的数法重数个数；超过 `concept_fact_max_solution_number` 时不收、搜索停，正好到上限时收下、搜索停。
+  每一次收下之后（第一个方案与每个并列的解法都经同一处），结果读出来不留条件就停；此外没有别的提前停的条件。
+  结果最后造：一个目标的各解法之间"或"，一个解法之内"与"，造时略去成环的。
+- 读出结果时条件全为真（一个读出不留条件）时，不再收集别的方案。
+- 定理分两半造：一半造 `Φ ⟹ C t`；另一半沿推导对各个"或"分情形，用基本的 HOL 引理造 `R₁ … Rᵣ ⟹ Φ`。分情形的走法量到的大约是 3^d，只由搜索的深度管。
+- 一个 `⋀xs. Hs ⟹` 之下的每个条件各带自己的这一层；在"或"里显示成 `(Q ⟶ A) ∧ (Q ⟶ B) ∨ D`。
+
+### 5.5 内核
+
+- 骨架：BFS，加一张表 目标 → （等待队列 | 最经济的解法）。分支是（生效距离，（目标 | 这个目标的收尾记号）列表）。
+  收尾记号：一条分支用一条规则展开一个目标时，排在这一步的各个前提目标之后的一项；分支走到它时，这一步的前提都已关上，这个目标的解在这里记下。
+  表里没有的目标开一项并展开；这一项还在等待时挂起这条分支（不重入）；已解的目标套用它的解；解出一个目标就放出等它的分支。
+- 分支带着生效距离、带条件的步数、用过的规则数与推导；队列按（生效距离，带条件的步数，用过的规则数，入队先后）取。
+- 解法表的键带着目标的距离；不带条件的解各距离共用。
+- 每个目标依次：有不带条件的解就用；在这个键上解过就用，队列的键变大了就重新入队；正在等就挂起；这条分支上有同命题的未解祖先就等它；
+  否则开一项，展开所有适用的规则。
+- 一个目标的各步的次序：能当场闭合目标的一步单独走；否则先是不留目标的步，再是留目标的步，最后是到 form 目标的那一步；给变量取了值的步排在没取值的步前面。
+- 用不上的分支可以在走到收尾记号之前就丢掉。
+- 次序稳定：一个键下的规则按固定的次序，打平按入队先后。这不保证规则最少的方案。
+- 用户规则与系统规则不分先后，只按代价比。
+- 内核的失败只有两种：没有方案；被上限停下。
+- 表里一个目标在一个距离上的那一项有三种状态：正在解（还没有解）；provisional（有一个解，但这个解的那一步的条件还没有试，或它靠着的某一项是 provisional；
+  它记着记下这个解的那条分支）；已解（不再改）。provisional 只出现在必须不留条件地解出的目标上，顶层目标从不 provisional；
+  provisional 的项不跨距离、不跨假设共用。试不过时，这一项与靠着它的各项在同一次搜索里回到"正在解"。
+  没有第一个解的搜索在队列空了时确认条件，再决定放弃还是安静地结束。
+
+### 5.6 何时试条件："只搜一次"
+
+- 一步在匹配时不关它的条件（带 concept 前提的那几组变量的取值运行除外，它们的值决定提出哪些目标，8.1）。
+  所以条件注定开着、还没有试的一步不在匹配时丢掉；它下面的目标一直被提出，直到一次关条件或最外层的搜索的目标数计数器到了上限，
+  靠近目标数上限时证得出的可能因此丢掉【未签】。
+- 每一步带着一个惰性的"试条件"；没试过的步在队列里不算带条件。
+- 条件到搜索要做收不回来的决定时才试：顶层目标的解记下之前；可以留条件的目标的一个解记下时；没有第一个解的搜索在队列空了时。
+- 匹配时，一次试条件若已在这次搜索的备忘里有答案，就当场用；必须不留条件地解出的目标上，已知关不掉的步不入队。
+- 必须不留条件地解出的目标可以带着没试过的条件先记下，别的分支照样用它；试不过时，它与靠着它的各项在同一次搜索里回到"正在解"。顶层目标从不这样先记下。
+- 只搜一次：不搜第二遍，不重启；队列的键不改。
+- 核对一个解时外面的一步先试，在第一个不成立处停。
+- 一次关条件的结果在一次搜索之内记一份备忘（6.1）。
+
+### 5.7 嵌套的搜索
+
+- 化简可以起嵌套的搜索。嵌套的搜索接着外层的距离与规则数往下数；`simp_depth_limit` 管不住这种递归。
+- 嵌套的搜索在入口查深度：起点（距离加规则数）已到 `concept_fact_max_search_distance` 时，以"没有方案"结束【未签】。
+  这种在入口的深度检查处结束的搜索连同它的起点深度记进缓存（第 37 节），只在同样的深度上重用。
+- 嵌套的搜索用自己的解法表，不读外层的解法表；整次搜索的重用只经缓存（第 37 节）。
+  碰到外层一个未解的祖先时，只丢这一路；所有路都走不通才放弃。
+- 嵌套的每一层给规则数加 1。
+
+### 5.8 上限
+
+- `concept_fact_max_search_distance`（默认 100；下文叫深度上限）：一个目标的规则数加它的距离到了它，就剪掉这一支；在用一条产生目标的规则之前查。这个上限保证终止。
+- `concept_fact_max_leaps`（默认 20）：生效距离到了它就剪掉；生效距离每增长一次查一次。
+- 碰到这两个上限只剪掉这一支；搜索失败且有分支被剪时不告诉用户（trace 例外，第 15 节）。
+- 搜索的入口可带一个"最大生效距离"；不给时用选项的值。proof method 上写作 `distance:`。
+- 一次调用的目标数：一个目标第一次被告诉内核时数一个，在算它的 form 之前；
+  给规则留下的变量取值时，每取一个解、每一步取值也各数一个（8.1）。
+  整次调用开一个计数器，上限 `concept_fact_goal_limit`（默认 10000）；每次关条件另开一个，上限 `concept_fact_condition_solver_goal_limit`（默认 1000），套在它的步数上限外面。
+  关条件里起的嵌套的搜索告诉内核的目标，记到这个计数器和外面每一层的计数器上。
+- 数到的不退还：一次没有交回结果的化简或关条件，它数掉的目标不退。
+- 一次关条件的计数器到了：这次运行停下，这个条件留着，搜索接着走。
+- 整次调用的计数器到了：最外层的搜索停下；已有走完的方案时交回它（收集被打断），没有时以"被上限停下"失败。
+  外面有计数器已到上限时，嵌套的搜索不交回值。"停没停"从计数器读。
+- 两个目标数上限由最外层的搜索读一次，整次调用用同一组值。
+- 到目标数上限时，告知里列出可能循环的规则：搜索停下那一刻正在证的目标，从顶层到它的一路上出现不止一次的规则，按次数从多到少，至多三条；没有就不加。
+  系统生成的规则也列、也带位置。
+- 已知的限制：两条规则的 concept 前提说的项都比结论的更大时（如 `vv (up (up ?S)) ⟹ vv (up ?S)` 与 `vv (up (dn ?S)) ⟹ vv (up ?S)`），
+  目标成倍展开，直到目标数上限；只有一条时不翻倍，走到深度上限为止（第 16 节）。
+
+### 5.9 带外层假设的 concept 前提
+
+- 写成 `⋀xs. Hs ⟹ C' t'` 的 concept 前提：给 `xs` 取新的固定变量，证 `C' t'`；它剩下的条件包回 `⋀xs. Hs ⟹ c`。
+- 外层假设里有 concept fact 的前提，第一版算作条件，交给用户【待定：去掉它的办法（每个目标带自己的上下文，装着它那里成立的 concept fact）设计了，没有评审】。
+- 新取的参数名在一次搜索里互不相同；推导里记着参数与假设；整理时，外面已成立的条件在这一层里去掉。
+- 两个这样的外层在把第二个的参数改名成第一个的之后假设相等，就算同一个；整理与造定理用同一个函数。
+- 造定理的后一半（5.4）沿推导对"或"分情形时，在这样一个外层处，别处打开的、说同一件事的外层下成立的"或"也读得进来。三条规矩：
+  - 这种读进来的"或"不在外层处分情形，一直带到下面的目标；
+  - 只在一个有几个解法、一个也证不出的目标处，才对带着的"或"分情形，只重走这个目标；
+  - 分情形时，第一支下造出的定理不用这一支的假设，就对每一支都成立，直接交回，别的支不走。
+  造一条定理时证出的带外层的 concept 前提记下来，再碰到它、它的假设都在手上时直接用。
+- 这一层之下的条件，不论用户把前提写成规则的写法还是显示的写法，都关得掉：第一次运行关不掉、结果里有 form、某条前提的 form 与写法不同时，
+  把前提换成 form 再跑一次；定理还原成用户的前提；每条前提的 form 一次搜索至多算一次。
+- 条件读给用户时是 selector Simpset 化简之后的样子，连同它自己的前提。关条件先试化简后的写法，关不掉且规则的写法不同时再试规则的写法，关得掉就留那种写法。
+
+## 6. 条件的关闭
+
+### 6.1 condition solver 与一次关条件
+
+- **起作用的假设**（对一个目标说）：搜索开始处已经假设下来的前提（simplifier 手里假设着的前提、证明目标自己的前提、声明实例时用户写的条件），
+  加上通到这个目标的路上各层包着它的假设（5.9）。
+- 搜索用上一条规则的一步算不算带条件，看它的条件试过之后还剩不剩，不看规则怎么写。条件什么时候试，照 5.6。
+- 关条件是设计的一部分，不是可选的优化。
+- 一个条件连同它那里起作用的假设，作为一个普通的 Isabelle 子目标 `⋀params. hyp₁ ⟹ … ⟹ hypₙ ⟹ condition` 交给 condition solver（一个 tactic）。
+  原则：solver 拿到的正是用户会拿到的那个子目标；先化成 HHF 范式，证完再换回。
+- 证明目标自己的前提与用户写的实例条件（`concept_instance` 判 ambient structure 的前提那一处）是这个子目标的前提，化简后供 solver 用；
+  其中的 concept fact 在入口拆进这次调用的 intro table。
+- simplifier 已经假设下来的前提从不丢，它们是子目标的前提，算术读得到。
+- solver 假设下来的前提（起作用的假设、条件自己的前提、条件里蕴含式的前件）固定进 solver 的上下文，在下面起任何搜索之前拆开，与方法入口、用户的 simp 里一样。
+- 例外：包自己算 form 或一条 fact 的样子时（selector Simpset 算 form；钩子化简一条 fact），假设下来的前提只告诉搜索，不拆。
+- 搜索对条件本身什么都不做，只看它给用户看的写法是不是 `True`。一个目标由它的 form 连同起作用的假设认出。
+- 一次关条件从不实例化条件里的 schematic 变量（它们被固定），所以只有对每个值都成立的条件关得掉；实例化规则留下的变量是另一种运行（8.1）。
+- 一次关条件在它自己的搜索的那一层里跑。包放进 simpset 的东西一样不拿掉（selector simproc、`concept_condition`、`concept_fact`、concept 的 mksimps handler）；
+  solver 里起的搜索是嵌套的搜索，由已有的防重入的机制管。
+- 【待定】包接进 extended cong 的 solver slot 之后，关条件用的 simpset 里要拿掉包自己放进那个槽的项；怎样做、与上一条"一样不拿掉"怎样并存没有定。
+  接进那个槽这件事本身还没有下令；接的时候，包的那一项收到的参数是照项里写的样子，不是化过的。
+- 嵌套的搜索不看自己的 `closing`，跟最外层的走；最外层的 `closing` 放在整次调用的数据里。
+- 关条件的结果在一次搜索里记一份备忘，键是（起作用的假设的条数，子目标）。给了定理的到处取用；没给定理、那次运行没有起搜索的，到处取用；
+  起了搜索的，只在同一个情形下取用（同一个距离、规则数、正在解的目标）。嵌套的搜索放弃也记下。
+  嵌套的搜索在条件化简途中放弃时，整次关条件什么都不交回【待定：改不改，量过再定】。
+- 在一步里，试到第一个关不掉的条件就停。读出时，进入结果的那些解法的条件照给用户看的写法再试一次，包括先前没试的。
+- 合并了几个并列解法的"或"条件，在搜索之后照显示的写法、在搜索起点的前提之下再交 solver 一次。显示为 `True` 的条件不送；字面是 `True` 的前提不是条件。
+- 一个条件全部关掉的步不加生效距离、不算带条件，与不带条件的分支同排；只由这种步组成的解法立刻结束搜索。不留条件的搜索可以用这种步。
+  一条条件全关掉的不安全规则可以胜过一条带条件的安全规则。
+- 条件只在读出时才关掉的解法，搜索时按带条件算；收集到的每个解法都严格地读出。
+
+### 6.2 `closing` 参数与现成的值
+
+- 关条件用什么是每次调用的参数，ML 层的用户可以任意配置；Isar 没有选 solver 的写法，也不加。
+- `closing` 有两项：一个 solver，与一个可有可无的 simplifier 步数上限；每个调用点两项都写，没有默认值。
+- 没有关掉关条件的配置选项。
+- 现成的值：不关；只查；改写加查（查；在有界的改写之下改写条件，告诉 solver 前几条前提是起作用的假设；再查；带固定的 schematic 变量的条件也改写）；
+  `simplifier`（包的每个调用点都用它）。
+- 查：把子目标的一条前提当规则用，它的前提再由子目标的前提解决；结论就是一条前提的子目标在任意深度上关得掉，`P ⟹ P` 在任何深度都关得掉。
+
+### 6.3 solver `simplifier` 与查找表里的 fact
+
+- 关条件的那一层（对每个 solver 都一样）先把条件在写出来的合取处拆开，每个合取支一个子目标，依次解，可以回溯；第一个合取支失败时后面的不试；
+  它们的闭合原本会顺手证进这次调用的表里的 concept fact 也就没有了【未签】。
+- solver `simplifier`（trace 里的名字 `the simplifier`）对每个子目标做两件事，结果接成一个序列：
+  1. 查 fact：把写出来的条件与子目标的前提、simplifier 的前提、查找表里的 fact 与它们的各部分合一；在 `∧ ⟶ ∀ ∀∈ ∨ ∃ ∃∈` 处分解；
+     等式与 `≠` 两个方向都读（`≤`、`<` 不调头）；每条路至多用两条假设规则；值只来自 fact。这一步不在 simpset 里。
+     这一步一定停：拆条件的步子有预算，等于条件到达时结论的大小（作一条规则的前提到达时重给），每拆一步减一；
+     取到的值带进的连接词多于剩下的预算时拆不完【未签】。
+  2. `asm_full_simp_tac`；在它自己的运行里，查 fact 是剩下的东西上第一个试的收尾 solver；simplifier 证条件改写规则的条件时，它不在。
+     化简改动了条件、而收尾处查 fact 有结果时，simplifier 不再试 looper【未签】。
+- 没有一条 fact 是改写规则。查找表里的 fact 只作合一的对象，在证一个子目标的那一刻，在两处：包的查找；HOL 的 unsafe solver，
+  它在每次关条件时把查找表里的 fact 作为额外的 simplifier 前提，排在原有的前提后面。所以条件改写规则的条件证得出，规则留下的变量也取得到值。
+- 改写、simproc、算术、用户的 solver、会起搜索的包的 solver 都看不到这些 fact。
+- 不加 `if_P`、`if_not_P`。每次调用只有一份 simpset。上下文里用户的 simpset（上下文里 `simp` 用的那份，与类型层文件同名）不改，用户自己的 simp 看不到查找表。没有 fact 被别的 fact 化简，没有第二遍。
+- 成立的假设是等式时，solver 的化简会改写条件，intro table 里的 concept fact 仍是改写前的写法，可能对不上【待定：intro table 一侧怎样规范化，没有设计】。
+- 后果（第 16 节）：
+  - 只在查找表里、没有 `using` 的 fact 不能在命题里面起作用（`if` 的条件、simp 规则条件的一个析取项、条件改写规则触发后把条件改离了 fact 存下的样子）；
+  - 查找表里的等式不改写任何东西；算术与序的 fact 不交给算术；补救是 `using` 或 `[simp]`；结果取决于陈述的先后；
+  - 一条假设不再被用两次；取值只来自 fact、随次序而定；带前提的、蕴含式的、有界全称的 fact 从不当规则用；
+  - 步数的计数管不住一直在试的运行；前提多时算术慢。
+
+### 6.4 查找表
+
+- 包自己的表，在证明上下文里；内容不再记成 Isabelle 的 fact。
+- 钩子（上下文索引一条 fact 的那一处，`Proof_Context.Indexed_Facts`）对每条到得了表的 fact（见下面"哪些 fact 到得了表"）立刻处理，不惰性：
+  1. 用 selector Simpset 改写它；
+  2. 用那一刻用户的 simpset（在 selector 运行之内是被换下的那一份）化简一次，步数上限是关条件的步数上限；到上限的 fact 只以前面的样子进表；
+     这次化简里 mksimps handler 只告诉搜索、不拆。
+- 一条 fact 的**样子**：表里记的原样、selector 改写后的样子、化简后的样子。表记这三样，各只在与前面的不同时记。合取拆成各支（整个的不另记）；化简成 `True` 的不进；
+  开头的 HOL `∀` 打开成 schematic 变量。出错时不印，原样进表；两步各有自己的退路；中断从不接住。
+- concept fact 从不进查找表（逐支判），包括 activation 的结果与钩子交来的 concept fact；带 meta 层前提的 fact 不进。
+  钩子交来的 fact 经 assumption destruction 得到的结果进表，concept fact 与带前提的除外；只在钩子处这样。
+- 一批 fact 整批拆完才进表。再来一条各部分都已在表里的 fact 什么都不做（对合取与 `∀`，"在"指原来的各部分都在）。
+  代价：一个新的合取式，各部分都在时，整体不化简。
+- 哪些 fact 到得了表取决于 `auto_concept_extraction`（默认关）：开着时是钩子处的每条 fact；
+  关着时只有交给包的（`[extract_concepts]`、`[concept_intro]`、代码里调的 `extract_concepts`，如 Minilang）。拆与进表一起做。
+  选项关着时，没有交给包的 fact 关不掉条件；用户写 `using` 或那个 attribute。
+  块的假设与 instance context 的 `_axiom` 总要拆（不随这个选项），它们里面不是 concept fact 的部分因此到得了表。
+- 不经钩子、不在表里的：simplifier 假设下来的前提、目标的前提与实例条件（它们都是子目标的前提）、theory 的定理、普通 locale 的假设与 lemma。不为 locale 改 Pure。
+- 一个带前提的规则的结论化成 form 时，它的前提放不放进这次化简：
+  - 放的时候：前提是 simplifier 的前提，并临时进那次运行的查找表；其中的 concept fact 只告诉搜索，什么都不拆，运行完全都没了。次序：告诉搜索，设前提，进表。
+  - 这几种情形一律放：外面开着步数或目标数的计数；导入在数它起的搜索；
+    selector Simpset 里有 selector simproc 之外的 procedure（congproc 也算），或有 extended rule（extended cong 的规则、关系的 simp 规则、solver slot 里的项都算）。
+  - 别的情形先不放前提化一遍；selector Simpset 第一次要去证条件时就停下。一次都没有去证时，这个结果就用；去证过，就放上前提重化一遍。
+    两种做法结果相同（论证过，没有证明）。
+- 性质：样子用登记那一刻的 simpset，从不重算；一条 fact 的样子取决于先来的 fact；调用之内不记 fact，所以一次调用用的表是最外层上下文的表；
+  钩子处的拆与化简在保护之下跑。
+- 已知的限制：标 `[simp]` 的等式 fact 没有化简后的样子。
+  代价：每条到得了表的 fact 付一次化简（选项开着时是钩子处的每条），不论用不用 `concept_fact`。
+
+### 6.5 用哪份 simpset
+
+- 关条件用最外层调用处上下文里用户的 simpset（规则、simproc、cong），所以 `[simp]` 声明起作用，结果像 `by simp` 一样随它变。
+  整次调用（含嵌套的搜索）用同一份。最外层的搜索由一次 selector Simpset 运行起的，用那次运行换下的那一份。
+- 关条件用的各个 solver 取自用户层那次 simp 调用时记下的 simpset；关条件装自己的 subgoaler（不带查 fact 的那个 solver 的 `asm_simp_tac`），
+  它取代用户自己设的 subgoaler。
+- theory 层的内部调用（`concept_instance` 判 ambient structure 的前提、登记与导入时存规则）用声明那一刻 theory 的 simpset，
+  所以实例的规则可以随先前的 `[simp]` 声明而不同。
+- 一次关条件从 simplifier 深度 0 起；嵌套由嵌套的搜索在入口处的深度检查管（5.7）。
+
+### 6.6 步数上限
+
+- 两个用户选项：`concept_selector_simp_step_limit`（默认 150，selector Simpset 的一次运行）；
+  `concept_fact_condition_solver_step_limit`（默认 400，有界的调用点上的步数上限，以及钩子化简每条 fact）。
+- 有自己上限的一次关条件，只把它的步数记在自己的上限上，不记在别的计数器上；它从不抛"超出"，到上限时留下这个条件。钩子化简一条 fact 同样。
+- 没有自己上限的关条件（只有用户 simpset 里的 solver `concept_fact`）把步数记在它所在的那次化简的计数器上，不开也不拆计数器【未签】。
+  所以在钩子的化简里它分那 400，在用户 simp 里的一次 selector 运行之内分那 150，在用户自己的 simp 里不设上限。
+- 用户 simpset 的入口只在搜索不留条件时成功；它的 closing 是 `simplifier`，不设自己的步数上限；目标数的两个上限照样管它。
+
+### 6.7 各个调用点
+
+- 每个起最外层搜索的地方明写自己的 `closing`，solver 都是 `simplifier`：
+  - proof method `concept_fact` 与 attribute `[[concept_fact "P"]]`：用户的上下文，步数上限取选项（默认 400）；
+  - 用户 simpset 里的 solver `concept_fact`：那次 simp 的上下文，不设自己的上限，步数记在所在的化简上；
+  - 包自己的化简里起的搜索（化简一条交来的 fact、带前提的规则化成 form、登记规则）：那次化简的上下文，不设自己的上限，记在那次化简的上限上（化简一条 fact 是 400）；
+  - selector Simpset 里的 solver `concept_condition`：最外层调用的 simpset，没有搜索包着时是被换下的那一份；选项（默认 400）；
+  - `concept_instance` 判 ambient structure 的前提：声明那一刻的 theory；选项（默认 400）；
+  - 导入的判据问"证不证得出"的那一次必须不留条件的搜索（E 区文件）；
+  - Sledgehammer 的 trigger：用户的上下文；选项（默认 400）。
+- 一次调用之内，从最外层到嵌套的搜索用同一份 simpset、同一个 `closing`。
+- 一整次 simp 或 auto 外面打开的缓存在第二部分。
+- simp 规则的 concept 条件（`mon ?G ⟹ …`）由 `concept_fact` 的入口证，所以标 `[simp]` 的 concept 子句在关条件里也起作用。
+
+## 7. `concept_fact` 的各个入口
+
+### 7.1 proof method `concept_fact`
+
+- 目标没有 schematic 变量、或写了 `(no_inst)` 时，至多一个结果，不回溯；失败时交回空序列，不报错，所以 Isar 的 `|`、`?`、`+` 照常用。
+- 失败的原因：子目标不是 `C _` 的样子；搜索找不到方案；在找到任何方案之前到了 `concept_fact_goal_limit`。
+- 成功时 concept 子目标关掉，方案剩下的条件以化简后的样子成为新的子目标（可以带"或"）。
+  为把结果抬回子目标，concept 给 Pure 的补丁让 `subgoal.ML` 多导出两个函数（`lift_import`、`lift_subgoals`），每次升级 Isabelle 都要重查【未签】。
+- 它用子目标里 `⟹` 左边的前提，与 simp 一样，所以 `group G ⟹ x ∈ carrier G ⟹ monoid G` 上 `by simp` 与 `by concept_fact` 一致。
+  子目标的全部前提先假设下来、交给 assumption destruction，拆进这次调用的 intro table 的拷贝；不是 HHF 的子目标先化成 HHF。
+- 写法：`apply (concept_fact)`；`apply (concept_fact (no_inst))`；`apply (concept_fact distance: 0)`；`apply (concept_fact (no_inst) distance: 2)`。
+  `distance:` 是最大生效距离。实例化目标变量的那一路见 8.2。
+- ML 层的入口有四个开关：实例化不实例化目标的变量；结果可否把条件留成新的子目标（proof method 可以，solver 不可以）；最大生效距离；
+  到目标数上限时发不发 warning（用户的 proof method 与 `concept_instance` 发，simp 的入口与 trigger 不发）。
+- warning 只在看得见的位置上发。
+
+### 7.2 simp 里的两个 solver
+
+- 在用户的 simp 里与在 selector Simpset 里，都是 solver，不是 simproc；两处都不产出带条件的改写，只在搜索不留条件时证掉。
+- 用户 simpset 里的 solver `concept_fact` 同时登记为 safe 与 unsafe（`auto` 的收尾只看 safe 的）。
+  - 子目标的结论是 concept fact 时它动手；前提里有 schematic 变量不妨碍；schematic 类型变量不算（搜索从不实例化目标的类型变量）。
+  - unsafe 那一个总是实例化目标的 schematic 项变量；safe 那一个从不实例化，结论带 schematic 变量时只照原样去证（变量固定）。
+  - 包自己算 form 或一条 fact 的样子时（6.1），unsafe solver 不接结论带 schematic 变量的目标。
+  - 最后剩下的子目标的前提，照 simp 与 auto 假设子目标前提的办法假设下来：每条先交给 mksimps handler，全部交完再一起成为 simplifier 的前提；
+    由前提做出的改写规则不留。
+  - mksimps handler 在包自己的化简之内只告诉搜索；前提有缓存时取存好的结果；否则拆。每条有缓存的前提都取得到。
+  - solver 与方法都交"照原样假设下来的前提"；方法证得出的，simp 从带量词的前提也证得出，从不抛异常。
+  - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提；带 schematic 变量的前提也假设下来【未签】。
+  - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
+- selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `concept t`；见到带 schematic 变量的条件就不证，从不实例化。
+- 这两个 solver 不产出带条件的改写，因此有三种损失（第一种已接受，第 16 节；后两种【未签】）：
+  - 目标是含 concept fact 的 HOL 组合（如 `(grp K ⟶ cgrp (center K)) ∧ …`）时单用 `simp` 证不出，先打开连接词；
+  - 交来的 fact 里 concept fact 作蕴含的前件时，查找表里没有那个后件的样子；【未签】
+  - 规则的一条前提是结论为 concept fact 的 HOL 蕴含时，关条件证不掉它。【未签】
+- 写成含 `concept t` 的合取式的条件不支持。selector Simpset 的等式里 concept 条件是一条单独的前提；`rewrites` 的前提分开存（合取前提的检查在 C 区文件）。
+
+### 7.3 attribute `[[concept_fact "P"]]` 与 `of_concept "P"`
+
+- attribute 作用在 dummy theorem 上，不看传进来的定理；读命题 P（允许 schematic 变量），用 `concept_fact` 证；P 的前提当子目标的前提用（用、也拆）。
+- 它与 `r[of_concept "P"]` 共用一个入口；`of_concept` 证出 P 之后像 `xOF` 那样填进 `r` 的第一条 concept 前提，剩下的条件成为结果的前提。
+- 还剩条件时不报错，交回 `conditions ⟹ P`：只有一个方案时每条条件是一条前提；几个方案时共有的条件各是一条前提，每个"或"是一条前提。
+  每条剩下的条件都带着 P 的前提。
+- P 先化成 HHF 再证，证完结论换回 P 的样子；"结论不是 concept fact"按 HHF 最里面的结论判。剩下的条件以 HHF 的样子交回。
+- P 总在 schematic 模式下读，不论上下文的模式。P 里写的 `?thesis` 与 `let` 绑的变量指上下文里绑的项。
+- 系统的 reader 与包自己的 reader（第 9 节）都读不了 P 时，放出系统 reader 自己的报错，不另写文字。
+- 剩下的条件只在不需要实例化时由 P 的前提关掉：先化成 HHF，再与 P 的一条前提照字面比；proof method 不做这一步。
+  另外，规则留下的变量从 P 的前提取值（8.1）。
+- 仍报错的情形：P 完全证不出；在任何方案之前到了目标数上限；P 的结论不是 concept fact。
+  找到了方案、但上限打断了收集别的方案时，交回定理并发 warning，只在看得见的位置。
+- attribute、`of_concept`、`concept_instance` 判 ambient structure 的前提那一处与 trigger 从不实例化目标的 schematic 变量；
+  陈述里的 schematic 变量的意思是"对任何项都成立"。
+
+### 7.4 `concept_instance` 用它的地方
+
+- stage one 用 construction rule 与 selector Simpset，不先试 `concept_fact`。
+- stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
+- stage one 问"这条子目标有没有可用的规则"：一条规则照写出来的样子或经 form 那一步对得上、并且实例化后的前提都不在"正在构造的目标"里（按 form 比，不带假设），就算有。
+  introduction rule about an arbitrary structure 只算写了 `!`、并且 concept 距离是 0 的（规则的 concept 就是 obligation 的 concept，
+  或是它的项 presuppose 的那一个，5.3）；距离更大时不算，obligation 拆成定义的公理。规则的 concept 给不给出 obligation 的 concept，照搜索读 entailment，
+  user-registered entailment 在内（第 30 节）。不在构造路径上、证不出的前提仍算；stage two 把它留给用户。（细则在 C 区文件。）
+- 判 ambient structure 的前提：从 theory 造一个上下文，在那里拆用户的条件（上限常数 50），对 ambient structure 的 concept fact 跑不留条件的搜索（C 区文件）。
+
+### 7.5 Sledgehammer 的 trigger
+
+- trigger 本身还没有实现（文末"还没有实现的部分"）；印文字与起名字的函数已经有（第 9 节）。
+- 名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
+- 它只交一个结果，就是 `concept_fact` 自己会取的那个，可以带"或"。
+- 它先照常搜，只为证得出的命题造候选。候选的命题是"用到的目标前提与剩下的条件 ⟹ `C t`"；目标的 `⋀` 参数写成 schematic 变量。
+- 它只用闭的目标前提与结论作前提。假设任何东西之前，把它们的全部 schematic 变量固定，并在每个候选里还原，所以从不印固定的名字。它从不抛异常。
+- 它没有自己的表。它试输入里闭的 structure term，与新变得相关的、不带参数的 `concept_instance` 定义出的常量与固定的变量，用搜索自己的取法；
+  对表里每条规则的 concept `N`，只在谓词或头这一轮变得相关时试 `N` 与 `N` 在 entailment 里的祖先；经 view 另试 `D (C.q t)`。
+  它从不由带 schematic 参数的常量造项。【待定：取哪些规则与祖先，写 trigger 时定】
+- 接口是惰性的：名字、定理都到用时才算。被接受的候选直接交出定理，它的文字从不求值。每个 trigger 自己对它文字的正确负责。
+- 名字在 MePo 交回结果时印，每个交回的候选都印。
+- auto_sledgehammer 要改成照 Sledgehammer 自己的办法取目标的前提与结论（前提是探针表明不带 trigger 时 MePo 选的 fact 相同）；
+  在那之前，trigger 不用带 `⋀` 参数的开着的前提（文末"还没有实现的部分"）【未签】。
+
+## 8. 实例化
+
+### 8.1 规则留下的变量
+
+- 规则留下的变量：规则的前提在匹配之后还有、目标里没有的项变量与类型变量。只出现在 concept 前提里的变量留着 schematic。
+- 它们照 Isabelle 自己的做法取值：提到这些变量的条件先在写出来的合取处拆开，按"同在一条前提里"连成组，
+  每个合取支作为同一个证明状态的一个子目标，按规则里的次序交给这次调用的 condition solver，像 simp 解一条条件改写规则的条件；
+  变量不固定，由合一取值，解不下去就回溯，取第一个解【未签】。
+- 值只来自查找表与前提里的 fact，从不来自规则；取到哪个值随 fact 的先后而定。
+- 这些条件全部解掉才用这组值，所以交给用户的条件里从不出现搜索挑的项。
+- 什么时候做：变量出现在某条 concept 前提里的那几组在匹配时做，因为它们的值决定提出哪些目标；别的组在惰性的"试条件"里做（5.6）。
+- 再取下一个解，只要它给出 concept 前提的另一个实例；只有上限让它停。到上限时，已经取到的解留着。
+- 取了值的 concept 前提必须不留条件地解出；"必须不留条件"这一位是目标的键的一部分。
+- 选项 `concept_fact_instantiate_rule_variables`（默认开）由最外层的搜索读一次。
+- 每取一个解、每一步取值各算一个目标。
+- attribute、`of_concept` 与 trigger 也从 P 的前提里取值，与别的入口一样。
+- 例：规则 `comm_group ?K ⟹ iso ?K (f ?G) ⟹ comm_group (f ?G)`，目标 `comm_group (f G)`，上下文里有 `iso H (f G)` 与 `comm_group H`：
+  `iso ?K (f G)` 交给 solver，与 `iso H (f G)` 合一，`?K := H`；`comm_group H` 作为目标不留条件地解出。
+
+### 8.2 目标自己的 schematic variable
+
+- `concept_fact` 像 `assumption` 那样，拿目标与证明里已有的 concept fact 合一，由合一实例化目标的 schematic variable；
+  从不由 `[concept_intro]` 规则、theory 里的 fact 或查找表来实例化。
+- 各调用方：proof method 默认实例化，写 `(no_inst)` 时不；用户 simpset 的 unsafe solver 总是实例化；safe solver 从不；`concept_condition` 不实例化；ML 调用方自己选。
+- 在一个子目标上：不实例化、或结论里没有 schematic 变量时，照原样搜（变量固定）。
+  否则先照原样搜，不留条件证出来了，这就是唯一的结果；然后是由 fact 得到的各组值，每组是子目标已关掉的一个证明状态；
+  可以留条件、照原样得到的是带条件的结果时，它排在最后。
+- 值的出处，各连同它沿 parent 边与 view 给出的：子目标的前提（含 `using` 交进来的）；simplifier 的前提；上下文里的 concept fact（有 mask 的在 mask 成立处）。
+  目标处展开 item rule 也给出值（第二部分）。
+  给目标的变量找值时不读 user-registered entailment（31.7 第 4 项）。
+- 次序：子目标的前提，simplifier 的前提，上下文里的 concept fact；同一出处里经过的 parent 边与 view 少的在前；
+  再按位置（子目标的前提从第一条起，simplifier 的前提照它的列表，上下文里的 concept fact 新的在前）。
+  目标的写法与 form 不同时，每个候选先照写法试、再经 form 试。
+- 候选与子目标做 resolution；只采用直接关掉目标的那组值；不为候选起搜索。两个出处给出的相同证明状态只出现一次。
+  后续的结果供回溯（`back`、`,`、`by`、simp 规则条件里的 `DEPTH_SOLVE`、`auto` 的主循环）。
+- 上下文里的 concept fact 按 concept 存，一行一个定理；写法与 form 不同时写法那一行在 form 那一行前面；
+  用户陈述过的（进过 assumption destruction 的 fact、它的一部分或两者的 form）在拆出来的前面。
+- 一条让 selector 化简的条件证得出来的规则或实例，会改变已有 fact 的 form，新的 form 可能多给出一个值，排在已有的值后面。
+- 几组值都对得上时不发 warning。
+- 后果（第 16 节）：`auto` 的第一段与 `simp_all` 不回溯，原来能过的证明可能失败；
+  补救是写出实例、让 `auto` 自己打开存在量词，或 `using r [[concept_fact_solver_in_simp = false]]`。
+
+## 9. Sledgehammer 里的文字 `[[concept_fact "P"]]`
+
+- Sledgehammer 里每条 concept fact 都写成 `[[concept_fact "P"]]`：印出命题，再读回来。没有 OF 链，没有名字表达式。
+- 搜索里的步（`concept_entailment` 的一步、"或"的结果）也照样写成 `[[concept_fact "P"]]`。
+- 打印分四级，一级不行试下一级：系统的打印；开 `show_types`；开 `show_sorts`；包自己的完全写明的打印器，由包自己的 reader 读；再不行就放弃。
+  读回的项与原项比较时不计 α、β、η。
+- 前三级就是系统的打印在这个上下文里印出来的样子：concept 的 notation 不关；上下文里已经开着 `show_types`、`show_sorts` 的那一级跳过。
+  印出的文字读不回原项的那一级不取，试下一级；第四级本来就不用任何 notation。
+  印出的文字随上下文里生效的 notation 变：存下的证明文字在那里的 notation 变了以后重放时可能读不回，那个证明就重新搜【未签】。
+- 第四级仍是标准的 lambda 语法，完全写明：常量写全名（所以一定带点），多态的常量标类型；变量标类型，名字不带点；
+  约束变量与自由变量改名分开；打印器与 reader 不做推断。
+- 名字不带点的常量多态时印 `(CONST name :: type)`，不多态时印 `(CONST name)`。
+- 它放弃的情形：没有固定的自由变量与某个固定变量的外部名字同名；带点的自由变量或 schematic 变量名；不是标识符的名字；
+  没有固定、没有声明的自由变量与一个读得到的常量同名；certify 会改变的项。
+- 重放时先用系统的 reader，读不了再用包的。
+  性质：系统 reader 读得了时，读出的与包的 reader 读出的相同，也与打印前的项相同（不计 β、η、α）；
+  打印时当场用两个 reader 各读一遍查这一点，系统 reader 读成了别的就算印不出。
+- 读命题与读项的两个函数交回 option，不抛异常。
+- 打印器与 reader 是通用的，在 Performant_Isabelle_ML 里；concept 依赖它。
+- 印不出读得回的文字时，候选照常交，名字印成 `[[]]`（dummy theorem），用它的证明因此失败。
+- 印名字时把 P 自己的 schematic 变量改名避开绑定的名字（例 `?thesis1`），在 schematic 模式下印。
+- 以后的事：`[[concept_fact "P" key]]`，推导存在 proof store 里，文字仍自足，缓存没命中时重搜。【待定：key 的格式】
+
+## 10. proof method 与 concept 前提
+
+- 没有 proof method 自动消 concept 前提：它们留成子目标，排在前面，不带 case 名。
+  concept 前提按内容认出；proof method 用一条规则之前把它们挪到其余前提之后，好照常选 major premise，方法结束前把它们留成的子目标挪到最前；
+  `consumes` 把它们算在内。
+- 规则上存的 `consumes` 是位置的个数，含它前面的 concept 前提，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
+  只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
+- `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
+- 已知的限制：在块里定义的归纳谓词上 `inductive_cases` 与 `inductive_simps` 失败；用全名。
+- 除了 `concept_fact`，没有 proof method 自动实例化结构变量，`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 都不。
+  没有固定的 `?S` 照 Isabelle 原样留着 schematic；用户写 `using group_axiom` 或 `rule: r[of \<S>]`。
+  出 case 的方法在 schematic 变量上留下的是 Isabelle 自己的报错，包不另加检查。
+- `rule`、`erule`、`drule`、`frule` 与 `OF` 不查表，也不关 `C \<S>`：每条 concept 前提都成为一个新子目标。
+
+## 11. assumption destruction
+
+### 11.1 两个阶段与钩子
+
+- 第一阶段拆开：合取、`∀`、用 `[concept_extraction]` 登记的规则、实例的 structure term；拆到的每条 concept fact 进 intro table。第二阶段 activation（第 12 节）。
+- assumption destruction 挂在上下文索引一条 fact 的那一处（`Proof_Context.Indexed_Facts`）；
+  每条 header 假设都经过它，用那一刻看得见的规则。它不绑任何名字。
+- 去重用一个"已处理过的命题"的集合。系统自己记下的 fact 带一个标记。
+  同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次【未签】。
+- 只有一个接口函数。一个参数选额外的工作（不注册语法、不加 `[intro!]`、不起名字；simp 收进来的规则带 mask），一个参数说是在哪一处调的，定上限与记什么（13.4）。
+- simp 的本地假设与 proof method 子目标的前提，在登记时立刻拆，不惰性；只留 concept fact，不是 concept fact 的 `if` 条件丢掉，不成为 simp 规则。
+- destruction lemma 只为 assumption destruction 服务，按 `concept_instance` 定义出的常量索引；不自动登记进推理。parent rule 不参与语法解析。
+
+### 11.2 simp 收进来的前提
+
+- simp 收作本地假设的前提，`concept_fact` 看得见：一个通用的、按模式的 mksimps handler 把它们临时登记进 intro table，只在那条前提所在的那次化简的上下文里。
+- 把 simp 收进来的前提交给 assumption destruction 的 mksimps handler 只有一个：模式 `Trueprop ?P`，负优先级，清空 simpset 时不留；
+  包加载时一次加进 theory 的 simpset 与 selector Simpset。
+  把 simp 规则先化成下层的写法的那一步另装在 mksimps 上（`concept_normalize`），只在用户的 simpset 里（类型层文件 7.2）。
+- 头既不是 concept 谓词、也没有 `[concept_extraction]` 登记的规则对得上时，它什么都不做（规则在调用时查）；没有 hyps 的定理也不做；
+  否则调 assumption destruction。带前提的定理同样拆。
+- selector Simpset 化简时收进来的前提只告诉搜索：不拆、不做 activation、不用 `[concept_extraction]` 登记的规则。
+- mksimps handler 收带 schematic 变量的 `C t`（由剥 `∀` 与 `⋀` 来）；这样的规则改名分开，只用匹配加一次性的实例化，从不用合一。
+
+### 11.3 何时拆证明里的 fact
+
+- `auto_concept_extraction` 默认关，TAT 上不启用；Minilang 在选项关着时经自己的钩子调 `extract_concepts`（第 22 节）。
+  关着时证明里的 fact 只经 `[extract_concepts]`、`[concept_intro]` 与 `extract_concepts` 交给包（细则在第二部分）。
+- 拆一条 concept fact `mon S` 不把祖先的、不带前提的 header 假设的结论变成查找表里的 fact。
+  包为每条只带前提 `mon ?S`、不是 concept fact、陈述里出现 `?S` 的 header 假设加一条 simp 规则 `mon ?S ⟹ A ≡ True`（A 区文件）。
+  要向前得到那个结论的，把它标成 `[concept_extraction]`。
+- 结论是关系的定理，包不存；关系之间的蕴含归 simplifier；用户把它们标 `[simp]`。
+
+### 11.4 simp 前提的缓存
+
+- `auto_concept_extraction` 关着时，每条进入证明上下文的 fact 以它的命题为键登记成一个惰性的值，带着 theory 的阶段、上限与 trace 开关。
+- 第一次假设它的 simp 在 fact 进来时的上下文里求它一次，做带 mask 的那份工作。
+  阶段、上限与 trace 相同、simplifier 还没有假设下来的前提、没有计数器在跑时，后来的 simp 复用这个值。
+- 上限或 trace 不同时，那次调用从头拆，什么都不存。
+- 值并进一次调用的数据时，用一张小表记着"并在哪一份数据上得到哪一份"，常见的情形是一次查表；
+  这张表就是 37.3 说的 assumption destruction 合并结果的缓存。
+- 与不缓存相比唯一的差别：fact 进来之后才加的东西到不了它的拆解。
+- 打开一个 concept 的块不另设缓存。
+
+## 12. activation
+
+### 12.1 activation list
+
+- 每个 concept 在定义时算一张 activation list：从它的 header 假设拆到的 concept fact，沿 parent、`\<S>` 的假设、view 等闭合，按祖先关系去重。
+  每条是一条定理 `C ?S ⟹ D (u ?S)`；有的条另带别的前提，`C ?S ⟹ Q ⟹ D v`（第 27 节）。
+- 列表留下声明时的遍历找到的每一条，包括 view 上的 fact（major parent 的在内）与跨 major chain 的 view 的 header 假设；
+  那次遍历里每一条都化成 form 并存下，不看标记。
+- 算列表时，声明处看得见的普通的 extraction rule 照常作用。
+  向前用的规则、introduction rule about an arbitrary structure 与 user-registered entailment 不参与：列表只收 concept 的定义给出的。
+- 列表由 concept 声明处的上限定：在证明里调高上限不加长它；被上限拦下的部分不补。
+- activation：一条 concept fact `C t` 进表时，把 `C` 的列表代进 `t`；带标记的条过闸（12.3），其余的条化成 form、去重（只认相同的）、放进 intro table；
+  不加 `[intro!]`，不加 notation，不起名字；这样存下的 fact 不再往下拆（后续工作除外，13.2）。
+- 处处一样：实例声明、规则登记、导入的副本、证明里的 fact、simp 的本地假设、ambient structure 的前提，都照同一种做法。
+- 声明 concept 时先登记 view 上的规则，再算列表；正在声明的 concept 的 node 的等式在算列表之前进 selector Simpset。
+- 被补强顶替的那一条在声明时的遍历里照留【待定：这种条的候选筛选，若取，要作者批】。
+
+### 12.2 标记
+
+- activation list 里只带前提 `C ?S` 的一条带标记，当且仅当：有一条声明时登记的规则字面上以它为结论
+  （parent rule 与 field 的规则、跨 major chain 的 view 的 header 假设的规则，或任一个 concept 的 item rule），
+  并且这条规则的前提 `E w` 由 `C ?S`、或由列表里另一条同样只带前提 `C ?S` 的条，经 `concept_entailment` 给出。
+- 标记记跨过的 view 的层数；几条规则都合格时取层数最少的。
+- 不带标记、能写成规则的条登记成 item rule；哪些条有 item rule 与它的细则在第二部分。
+- 次序：先由别的声明时登记的规则定标记；剩下不带标记、能写成规则的条登记成 item rule；登记之后它由自己的 item rule 打上标记，与别的带标记的条一样过闸。
+- 没有 item rule 的条（structure term 的头是 schematic 变量的、structure term 里没有 `?S` 的、谓词 `concept` 的；第 26 节）每次 activation 照常化成 form、补强，新的就存下；
+  头是 schematic 变量的做出来也不存（表不收这种键）。带别的前提的条在第 27 节的 item rule 做出来之前也这样存。
+
+### 12.3 闸
+
+- 闸的用处：带标记的条倒着由给它打标记的那条规则就够得着，存下它是多余的，除非 selector Simpset 会把它改写成规则够不着的样子。
+- 带标记的条有三个去处：声明时的列表遍历里化成 form 并存下；快的那一步跳过；否则由预测判。
+- 快的那一步对交来的 `C t` 判一次，三条都成立时，跳过列表里每一条带标记、本身不写着 `concept_instance` 定义出的常量、谓词不是 `concept` 的条，不实例化：
+  - `t` 的 form 的骨架是变量；
+  - `t` 的 form 不随上下文变；
+  - selector Simpset 里除 selector simproc 外没有一条规则，它左边的常量都在列表与 `t` 的常量之中。
+- 预测：设 `u` 是给出这条的前提的那一条在这次 activation 里记下的 form；在打标记的规则在 `u` 外面搭的那一层里，
+  看 `u` 之外每个头是常量的子项会不会被 selector Simpset 改写；都不会就跳过，否则存。
+- 存：闸不跳过的带标记的条被实例化、化成 form；只有它的 form 与规则在 `w'`（`w` 的 form）上的结论不同时才存，与这次 activation 里为 `w` 记下的每个 form 比。
+- 补充的 activation 里，带标记的条在通常的去重之后过闸与比较。
+- 闸接受的三种损失：同一项上的两条改写，带条件的那一条在 activation 途中才成立；步数上限让化简停下，补强过的规则上的条被跳过；
+  被上限拦下的工作在上下文的 selector Simpset 多了一条等式之后才接着做。
+  三种情形都是预测看不到的改写：闸跳过了本该存下的带标记的条，表里少一条 fact，照它的 form 写的目标可能因此证不出。
+  闸的论证假设 `u` 是步数上限之内达到的 form。
+- `rewrites` 等式的左边是一个项的 major parent 的 view（`group.monoid (f int.x) = foo`）时，`concept (f int.x)` 得不到；
+  头是常量或 view 的左边让闸在这个头的每个项上都不再跳过【未签】。
+- 向前用的规则对得上的条，快的那一步、闸与 item rule 都不跳过。
+
+### 12.4 计数
+
+- 一次 activation 数 1 条 concept fact，加上真正化成 form 或存下的条数；闸跳过的条不数。
+
+## 13. assumption destruction 的终止
+
+### 13.1 原则
+
+- 每条用 `[concept_extraction]` 登记的规则在它对得上的地方都作用；包不判断规则停不停。
+- 每次运行由 `concept_extraction_limit` 结束。在上限之上，循环探测让可以证明会无穷变大的循环转一圈，并把那条 fact 与那一圈的各步告诉用户；
+  探测不到的循环在上限处结束。
+- 尽力而为，不牺牲功能；维持停机的责任交给写规则的人；给工具让用户看出哪些规则在哪些项上不停。
+- 声明规则时不做拆解、不找循环、不出停机的 warning；一条会循环的规则在第一条碰到它的 fact 上报出（形状检查在第二部分）。
+
+### 13.2 计数
+
+- **关系 fact**：结论是 HOL 命题、不是 concept fact 的 fact。**一批规则**：一步里对得上一条 fact 的全部规则。
+  **后续工作**：一条 activation 结果进表之后还要对它做的事：化简使它的 structure term 成了实例的 structure term 时把它拆开；补强给它换了 concept 时做补充的 activation。
+- `concept_extraction_limit` 默认 100；每次运行有自己的计数。
+  "一条进来的 fact"是调用处交来的每一条定理（钩子处一个 name binding 的每条定理、每条 simp 本地假设、方法或 trigger 的每条前提、证明里登记的每条 fact）；
+  它的合取各支算在它名下。
+- 不按"意思"剪掉任何东西；每一步对得上的都做。只跳过已经做过的：每条进来的 fact 各有一张"拆过的命题"的表，表里同一类里已拆过的命题
+  （类有三种：第一阶段的 fact；化简改变了 structure term 的头的 activation 结果；化简没有改变头的）；表里相同的规则；记为第一阶段已做完的命题。
+  次序一轮一轮、广度优先、一遍。
+- 数的地方：一步得到的每条 concept fact（1 加它的 activation 真正化成 form 或存下的条数）；一步得到的关系 fact 上的一批规则（+1）；
+  每次开始后续工作（+1）；每份接着做的被拦下的工作（+1）；一条 concept fact 上的一批向前用的规则（+1）。
+- 不数的：打开 `∧`/`∀`；重复；没有规则对得上的关系 fact；进来的那条关系 fact 自己与它的各部分上的那批。
+- 进来的那条 fact 是 concept fact 时它自己也数，它的每个 concept fact 的部分也数。
+- 被第一阶段的集合跳过的 concept fact 不数；补强另加的 fact 的列表照数；落在一条登记的规则自己的变量上的 fact 只放、不做 activation，所以数 1；
+  补充 activation 的 form 照数；
+  表里已有的、或这次遍历里已数过的 concept fact 数 1。
+- 一个要计数的步（或一次拆开实例的 structure term）只在计数低于上限、并且命题比它的 fact 大不超过上限那么多个符号时开始。
+  对接着做的工作，"它的 fact"是记下那份工作的 fact。
+- 开始之前，检查也读一个估计：还要化成 form 的列表里的条，减去快的那一步会跳过的。
+  估计从不低于实际；只在闸后来跳过的条上偏高，所以只在那里可能提前停下（并印上限那一行）。
+- 已经开始的一步做完，所以计数可以超过上限，超出的是最后一步的产物与它们的列表里的条。任何地方都不报错。
+- 一步产物里重复的前提去掉（`A ⟹ A ⟹ B` 成 `A ⟹ B`）。`mp` 与 `bspec` 是包声明的普通的 extraction rule，照常计数（所以 `⟶` 比 `⟹` 多 1）。
+- 每次运行都结束：上限有限，每个计数的步至少加 1，selector Simpset 的运行限 150 步。
+  会停的运行，在上限足够高（fact 所在处，与列表的 concept 声明处）时一条不少；查到的循环转一圈，后面的轮次接着做；
+  查不到的循环给出第一阶段的一个广度优先的前缀。
+
+### 13.3 被上限拦下的工作
+
+- 被拒的一步成为被拦下的工作：它的那一处没有做完，这条 fact 到了上限。同一条 fact 在更高的上限下再交来时重拆。
+- activation 从不被上限拒绝：找到的每条 concept fact 都把它的整张 activation list 做完（闸照常跳过带标记的条），计数满了也一样。
+- theory 层被拦下的工作存在 theory 里，按它属于的那条规则记；theory 里已没有的规则的工作丢掉。
+  上限的值不存：存下的工作在任何上限下都接着做，用碰到它的那次遍历剩下的计数。
+- 存下的工作有两种接着做的办法：后来的遍历（证明里的 fact 或后面的声明）碰到它记在名下的那条规则时，把它收进上下文，照上下文自己被拦下的工作接着做；
+  或者一处自己正要做的一步与它是同一步、做的不比它少，这一步就算接着做了它，算这一处自己的一步，不另计数（15.4"接着做的另一处"）。
+  做完的工作由 theory 的遍历记进 theory；每个证明各自接着做。
+- 内部调用、simp 的 mksimps handler、判 ambient structure 的前提与算列表不收存下的工作。
+- 一次声明用一个开始时为空的私有上下文；后面的陈述接着做前面陈述被拦下的工作；剩下的在末尾存下。
+- 存在 theory 里的工作不存链，所以接着做时探测从头开始，一个循环每被拦下一次可以多转一圈。
+- activation list 里被拦下的工作不接到 theory 层，丢掉；把它接上的做法没有设计【待定】。
+
+### 13.4 各处与选项
+
+- 证明里的 fact：`concept_extraction_limit`，每条 fact 一个计数；被拦下的工作由后来碰到它的 fact 接着做；只在上下文看得见时 warning。
+- 内部调用（simp 本地假设的 mksimps handler；`concept_fact` 目标的前提；`use_concept` 证出的 fact 连同它的前提，在它判哪些规则要副本时）：
+  `concept_extraction_limit_in_nested`，默认 50；被拦下的工作丢掉；外面已到上限的 fact 跳过；只在 trace 下出声。它不管 concept 的块。
+- 判 ambient structure 的前提：常数 50；到上限的唯一后果是多一条 ambient structure 的前提；被拦下的工作丢掉；只在 trace 下出声。
+- theory 层（concept 的 header 陈述、实例、登记、导入、`[extract_concepts]` 的定理）：`concept_extraction_limit`，每个陈述一个计数；
+  被拦下的工作存进 theory（activation list 的工作仍丢掉）；在声明处 warning。
+- 拆实例的声明补出来的规则与晚声明的向前用的规则的产物（声明实例、登记规则、theory 开头时）：`concept_extraction_limit`，每个补出的命题一个计数；
+  上限那一行每个这样的命题印一次（32.4）。
+- 算 activation list：另一处，用声明处的上限。
+- warning 由拿着命令上下文的那一层印，不由遍历印。同一条到了上限的 fact 在同一上限下不重印；更高的上限下重拆，可以再印。
+- 上限那一行每次把 fact 交给包印一次：钩子一次收到的一组、一次 `extract_concepts` 调用各一次；attribute 每条定理一次；登记时每条规则一次；
+  每次 concept 声明一次。不另加防重复的机制。
+- theory 层晚声明的向前作用的规则怎样补到已存下的规则上，与 theory 开头拆实例的声明补出来的规则，在第二部分讲补全的一节。
+  【待定：theory 开头那两次用哪个上限值、warning 印在哪里】
+
+### 13.5 循环探测
+
+- 一条向前作用的规则将要作用在一条 fact 上，而这条 fact 的链上已经用过这条规则时，把从那次使用以来的各步合成一条规则，
+  判断重复这几步会不会无穷地造出越来越大的 fact；会，就算探测到循环并剪掉（宁可多剪）。
+- 只问可能让 fact 变深的规则（每次运行由规则的形状判一次）；`mp` 与 `bspec` 除外。
+- 一段的规则用合一合成 `A ⟹ S ⟹ B`，规则引入的变量固定。fact 保持是不动点的实例、并且某个代换在增长（项的深度、类型的深度、或额外前提里的新变量）时是循环。
+  合一不唯一或看不出增长时用闭的值再查一次。不看上限。查链上最后四次使用。
+- 一段由规则的步组成；在拆开实例的 structure term、补充的 activation、顶替或添加一条 fact 的补强、selector Simpset 的改写处断开。
+- 探测到时，将要再用的那条规则在这一圈最后那条 fact 上不再作用；这一批的其他规则照用。只转一圈，固定，不是选项。
+- 不再作用的规则：把增长部分的一片放进项里的那一步的规则；一步把增长部分与别的项接起来时，接的那一步的规则；什么都没放进去的步不算；
+  整圈没有一步往项里放东西时（只在类型、多出来的前提或命题里变大），取这一圈里最先转回来的、可能让 fact 变深的规则（可以是只做弱化的规则）。
+- 探测在上限检查之前跑；规则都不再作用的那一处不算一批、不计数、不算到了上限；有规则不再作用的那一处算作已拆。被拦下的工作带着它的链与不再作用的规则。
+- 同一个探测在内部调用、判 ambient structure 的前提与 theory 层都用。
+  要下一圈，用户把这一圈最后那条 fact 用 `[extract_concepts]` 陈述出来（选项开着时普通的 `have` 也行），或把那个构造声明成 `[concept_intro]`。
+- 性质：对只含规则的步的段可靠（会停的运行上从不触发）；对固定的一段完备：合成的规则是一阶的、由高阶 pattern 的合一得到时，
+  重复这一段会不会不停地造出新命题判得出来，至多试 `2·‖c‖` 圈（`‖c‖` 是这条 fact 连同它的类型的符号数）。
+  完备地探测所有不停机不可能，所以上限留着。
+  查不到的：没有重复的段；经实例的 structure term、补强或改写的循环；经 activation list 或 `concept_entailment` 的循环（13.6）；五次以上的使用；
+  经函数的增长由大小上限结束。
+- 探测的核心是 concept 仓库里一个单独的通用模块，接口只认定理与一串步，不认 concept：合成一段，判无界增长，算"in general"那一对，试下一圈。
+  它的约定：规则以第一条前提对上一条已有的 fact；拆过一次的命题不再拆。哪些步进一段、哪条规则不再作用、文字、上限，留在包里。
+
+### 13.6 经过 concept fact 的循环
+
+- activation 经 user-registered entailment 传导；一条 entailment 与 concept 的定义可以绕成一圈
+  （例：`hd: grp G ⟹ has_derived G`，而 `has_derived` 的定义给出 `grp (derived G)`）。这种循环要停在一圈。
+- 停住它的设计在第二部分讲向前的那一半的一节：用上一条 introduction rule about an arbitrary structure 或 user-registered entailment 的一步、
+  用上 activation list 里一条的一步都进一段；沿定义给出的 entailment 的一步不被问、不被剪；剪不掉的循环由上限结束。
+- 这一部分还没有实现；在它做出来之前，这种循环只靠上限停。
+- 循环报告里经 activation list 的一步与 entailment 的一步印成 `by the definition of "‹C›": ‹fact›`（第 15 节）。
+
+## 14. 配置选项
+
+| 选项 | 默认 | 管什么 |
+|---|---|---|
+| `concept_fact_trace` | `false` | 搜索的 trace（tracing 通道） |
+| `concept_fact_goal_limit` | 10000 | 一次调用告诉的目标数 |
+| `concept_fact_condition_solver_goal_limit` | 1000 | 一次关条件里面告诉的目标数 |
+| `concept_fact_condition_solver_step_limit` | 400 | 一次关条件的化简步数；钩子化简每条 fact |
+| `concept_selector_simp_step_limit` | 150 | selector Simpset 一次运行的化简步数 |
+| `concept_fact_max_search_distance` | 100 | 规则数加目标的距离 |
+| `concept_fact_max_leaps` | 20 | 生效距离 |
+| `concept_fact_max_solution_number` | 10 | 交回的解法个数 |
+| `concept_fact_solver_in_simp` | `true` | 用户 simpset 里的 solver `concept_fact` |
+| `concept_fact_instantiate_rule_variables` | `true` | 给规则留下的变量取值 |
+| `concept_extraction_limit` | 100 | 一次 assumption destruction 的计数与大小 |
+| `concept_extraction_limit_in_nested` | 50 | 内部调用里的同一个上限 |
+| `concept_extraction_trace` | `false` | assumption destruction 的 trace（warning 通道） |
+| `auto_concept_extraction` | `false` | 证明里的 fact 是否自动拆 |
+| `concept_strict_mode` | `false` | strict mode 与 flex mode（公共文件） |
+
+- 上限与 trace 的开关是搜索自己的，在它跑的每一处都读，包括 attribute；trace 的各行由谁印见 15.2。搜索告诉调用方它为什么停，各调用方各自处理。
+- `concept_fact_goal_limit` 的默认值等第一个真正的库移植过来之后重量【待定】。
+- 两个 `concept_extraction` 选项的说明写成声明它们的 ML 代码处的注释（15.6）。
+
+## 15. 用户可见的文字
+
+通用的规矩在公共文件：报错、warning 与 trace 的行末都不带句号；叫用户做什么的那句以 `Please` 开头（在括号里时小写）；句子里会断错的名字加双引号；
+`⌂` 是附位置；单复数由个数算出；`‹…›` 是填进去的内容。
+
+### 15.1 `concept_fact` 的 warning 与报错
+
+- proof method 在任何方案之前被目标数上限停下（warning，方法失败）：
+  `Tactic concept_fact gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+- proof method 有了方案之后被停下（warning）：
+  `Tactic concept_fact stopped collecting alternative solutions after searching 10000 goals, so the proof obligations it outputs may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+- attribute 与 `of_concept`：
+  - 完全证不出：`concept_fact could not prove "group (G.sub H)"⌂`
+  - 被目标数上限停下：`concept_fact could not prove "‹P›"⌂: it gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+  - 有了方案之后被停下（warning）：`concept_fact stopped collecting alternative solutions after searching 10000 goals, so the premises of the theorem it returns may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+  - P 不带前提、不是 concept fact：`concept_fact could not prove "x ∈ carrier G"⌂: it is not a concept fact`
+  - P 带前提、结论不是 concept fact：`concept_fact could not prove "group G ⟹ x ∈ carrier G"⌂: its conclusion is not a concept fact`
+- 数是 1 时写 `1 goal`；括号里的数是上限的两倍。
+- 上面"放弃"与"停止收集"的四句之后，有可能循环的规则时另起几行：
+  `The following rules may loop:` 下面每条一行 `  "‹规则的命题›"⌂`；只有一条时 `The following rule may loop:`。不印次数。
+- 这些只在看得见的位置印；simp 里的 solver 与 trigger 不印。
+
+### 15.2 `concept_fact_trace` 之下（tracing 通道）
+
+- 目标的那几行（"does not apply"、"is also tried in its simplified form"、"has no solution"、"needs … which was not proved automatically"、距离的提示）
+  只由最外层的带条件的搜索印（proof method、attribute、`concept_instance` 的证明）；嵌套的搜索、simp、auto 里不印；开关每次搜索读一次。
+- 关条件的那几行由每一次最外层的搜索印，包括用户 simp 里 solver `concept_fact` 起的与包化简一条交来的 fact 时起的。
+- 实例化的那一行由每一处实例化目标的 schematic variable 的地方印：proof method 与用户 simpset 里的 unsafe solver。
+- 一条 concept 对得上、结构对不上的规则：`concept_fact: the rule ‹规则的命题›‹位置› does not apply to ‹目标›: ‹原因›`；
+  原因是 `one of its premises is the goal` 或 `its structure does not match that of the goal`；目标印它自己的命题；concept 不相干的规则不印。
+- form 与写法不同的目标被告诉时，每个目标至多一次：`concept_fact: the goal "‹written›" is also tried in its simplified form "‹form›"`。只经 form 试的目标不印。
+- 搜索失败时，从原目标往下：一行 `concept_fact: the goal "G" has no solution`，
+  每条没证出的前提一行 `concept_fact: a rule⌂ for "G" needs "P", which was not proved automatically`。
+- 最外层带条件的搜索没有解、有分支被 `concept_fact_max_leaps` 剪掉时：
+  `concept_fact: the goal "…" has no solution up to distance 19. The nearest branch cut by this limit is at distance 21 (please try "concept_fact distance: 21")`
+- 实例化了目标的 schematic variable 时，每个目标一行：
+  - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 1 instantiation is found: "?G := H1" from the fact "group H1"`
+  - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 2 instantiations are found, in this order: "?G := H2" from the fact "group H2"; "?G := H1" from the fact "group H1"`
+  - 两组值之间用 `; `，一组里的几个变量之间用 `, `。
+- 关条件（只印结果里的条件）。下面引的这几行与 selector Simpset 那一行行末仍是句号；去掉句号后的文字等作者逐字批【待定】：
+  - 每个关掉的条件一条：`a condition was closed by NAME:` 下一行 `  condition: C`；现成的 solver 的 NAME 是 `the simplifier`。
+  - 到了上限的化简，同一种上限的条件合成一组印：`the simplification of a condition stopped: it reached its bound of N simplifier steps.`，
+    几个条件时开头是 `the simplification of ‹k› conditions stopped: …`；下面每个条件一行 `  simplifying: C`（N 是 1 时 `1 simplifier step.`）。
+  - 目标数的上限同样：`the simplification of a condition stopped: it reached its bound of N goals.`（`1 goal.`），下面每个条件一行 `  simplifying: C`。
+- selector Simpset 的任何一次有步数上限的运行到了上限、而 `concept_fact_trace` 开着时（不只是最外层的搜索）：
+  `the selector Simpset stopped: it reached its bound of N simplifier steps.` 下一行 `  simplifying: t`。
+- 每条用到的规则（系统的或用户的）印一行：目标、规则（命题，知道位置时连同位置）与剩下的条件；失败的原因也印【待定：这一行的文字没有拟，也没有批】。
+
+### 15.3 assumption destruction 的 warning
+
+- 撞上限（一行；声明处、计数与大小的上限都用这一行）：
+  `concept extraction stopped at its limit (concept_extraction_limit = ‹N›): some concept facts may be missing. Please prove the ones you need with the attribute extract_concepts`
+- 探测到一处循环：
+```
+concept extraction stopped a loop of rules after one round: repeated, the round below would make larger and larger facts without end
+  fact: ‹F›
+  the round:
+    ‹M›
+    by ‹r1›: ‹P1›
+    …
+    by ‹rk›: ‹N›
+  in general: "‹D›" becomes "‹D'›"
+```
+- k ≥ 2 处：第一行是 `concept extraction stopped loops of rules after one round, at ‹k› places: repeated, each round below would make larger and larger facts without end`；
+  前三处各印一块；共四处时末尾 `  and 1 more place`，五处以上 `  and ‹k − 3› more places`。
+- 规则的一步印 `by ‹rule›: ‹fact›`。经 activation list 的一步与 `concept_entailment` 的一步印 `    by the definition of "‹C›": ‹fact›`：
+  这一行随 13.6 的那部分一起做，现在的代码里没有。
+  文字里不出现 activation list、item、view、marked。
+- 声明 concept 时：`  fact: ‹F›` 换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述（不带包加的 `C \<S>`，变量照包存的样子印，如 `?x`）；一圈的各行也不带那条前提。
+- 只在类型里变大的一圈：`in general` 那一行下面，每个改了的类型变量一行，如 `    the type "?'a" becomes "?'a list"`。
+- 同一次运行既探测到循环又撞了上限：两条各印各的。每条 fact 至多一条循环的提示。
+- 何时印：fact 由命令进入证明时与声明处作为 warning；simp、proof method 内部与判 ambient structure 的前提处只在开着 `concept_extraction_trace` 时印。
+  TAT 与 AoA 不把这两条 warning 交给 agent（公共文件 7.3）；strict mode 下循环的提示是否变成报错【待定】（公共文件 7.3）。
+  除了改规则没有开关。不印不再作用的规则，也不印怎样得到下一圈。
+  warning 里不另印一段讲 assumption destruction 怎样工作的话（那些话在选项说明里，15.6）【待定】。
+- 句子里的命题加双引号，单独成行的不加；规则照 Isabelle 印 fact 名的样子印名字，没有名字的印成加引号的命题；concept 的名字在句子里加双引号。
+  超过 100 个字符的命题截成前 100 个字符加 `… (‹n› symbols)`。【待定：100 这个数】
+- simp、proof method 内部与判 ambient structure 的前提那一处，上限那一行的写法【待定】；
+  现在的代码在这几处不印这一行，开着 `concept_extraction_trace` 时只印循环的提示与 15.4 的各行。
+
+### 15.4 `concept_extraction_trace` 之下（warning 通道；关着时一条都不出）
+
+- 一条 fact 的工作被上限拦下：
+```
+concept extraction stopped the work on a fact at its limit (‹N›)
+  fact: ‹F›
+  not taken further: ‹p›
+  without its further work: ‹R›
+  instance not taken apart: ‹C›
+```
+  （后三种行各有几条印几行。）
+- 没有重拆：`concept extraction did not take a fact apart again: the limit stopped work below it at 300, and the limit is 300` 下一行 `  fact: ‹F›`
+- 重拆：`concept extraction takes a fact apart again: the limit stopped work below it at 300, and the limit is now 600` 下一行 `  fact: ‹F›`
+- 接着做：`concept extraction continued 2 pieces of work that the limit had stopped`（单数 `1 piece of work`）下接 `  entry: ‹E›` 与 `  counted for: ‹F›`。
+- 接着做的另一处（一处自己的一步顶替了 theory 里存下的工作）：
+  `concept extraction continued 2 pieces of work that the limit had stopped at declarations, while taking the fact apart`
+  （单数 `concept extraction continued 1 piece of work that the limit had stopped at a declaration, while taking the fact apart`），
+  下面每份工作一行 `  at: ‹p›`，再一行 `  counted for: ‹F›`。
+- 没有接着做：`concept extraction did not continue 1 piece of work that the limit had stopped: the fact that reached it is at its limit (‹N›)`；
+  复数 `concept extraction did not continue ‹n› pieces of work that the limit had stopped: the fact that reached them is at its limit (‹N›)`；
+  下接 `  entry: ‹E›` 与 `  fact: ‹F›`。
+- `‹N›` 是那一处的上限（判 ambient structure 的前提处是 50）。
+
+### 15.5 登记的文字
+
+- 两个 attribute 的说明、登记与删除的报错、local context 里的 warning、拒绝形状的各句：在第二部分（只留那一份）。
+
+### 15.6 选项的说明（ML 注释）
+
+```
+concept_fact_solver_in_simp (default true)
+  Whether the simplifier calls concept_fact to prove a subgoal that is a concept fact.  Set it
+  to false, for a theory by "declare" or for one proof step by "using", to switch that off.
+```
+
+```
+concept_extraction_limit (default 100)
+  How much work concept extraction does on one fact that is handed to it or declared in a
+  theory, before it stops.  Each concept fact counts 1, the fact itself included, and so does
+  each fact that concept extraction works out from the definition of a concept; a fact that a
+  rule of the concept gives anyway is not worked out and counts nothing.  Each further fact
+  that an extraction rule is applied to counts 1.  No extraction rule is applied to a
+  proposition that is more than this many symbols larger than the fact.
+
+  When the limit is reached, concept extraction keeps what it has found and warns.  Prove a
+  missing concept fact with the attribute extract_concepts, or raise the limit and state the
+  fact again.
+
+  That extraction rules come to an end is up to whoever declares them; where they do not,
+  the limit is reached however high it is.  But where concept extraction can show that
+  repeating a round of rules would make larger and larger facts without end, it makes the
+  round once, stops there and shows the round in a warning.  To obtain the next round, prove
+  the last fact of the round with the attribute extract_concepts.
+
+  Inside simp and proof methods, concept extraction says none of this unless
+  concept_extraction_trace is on.
+```
+
+```
+concept_extraction_limit_in_nested (default 50)
+  The same limit as concept_extraction_limit, for concept extraction inside the run of
+  another tool: on a premise that the simplifier assumes while it works on a goal (a fact
+  given by "using" becomes one), on the premises of the goal of concept_fact, and on a fact
+  that use_concept proves, with its premises, when it decides which rules of the concept need
+  a copy there.  What this limit stops is said only where concept_extraction_trace is on.
+```
+
+- 讲循环的那一段要说到"一圈里的步也可以是 concept 的定义给出的步"：随 13.6 的那部分实现时补【待定】。
+
+## 16. 第一部分已接受的代价
+
+搜索：
+1. 深度上限与解法表合起来：一个目标先在深处被问、在那里被剪，解法表记下剪过的结果，浅处再问时证得出的目标失败或多出条件。
+   一个目标的各步在它第一次被进入的深度上做，所以丢不丢一条别的分支（如第 12 条不记的并列解法）会改变结果：
+   与不丢相比，靠近深度上限时两个方向都有，证得出的证不出，证不出的证得出。
+2. 嵌套的搜索在外面正解一个同 form 的写法时丢掉写出来的目标（5.2）。
+3. 一条从已经是 form 的目标引回它的另一种写法的规则不起作用（5.2）；
+   在一个正在解的目标之下先被问到的目标，对别的分支也证不出它下面 form 相同的目标。
+4. 两条规则的前提都比结论复杂时目标成倍增加，直到上限：证不出时单独调用约 0.3 秒并提示，在 `simp` 里约 0.5 秒、不提示。补救是不把这种规则登记给 `concept_fact`。
+5. 规则留下的变量只从上下文里的 fact 取值，从不从规则取（8.1）。
+6. 规则绕成环时，证得出的目标可能不出声地失败。
+7. 到深度上限时，单独一条链不给 warning；上限调得很小时结果随规则的先后而定。
+8. 开不开缓存结果可能不同的三种情形：工具里有"只用一次"这类带记忆的 simproc；工具在 simp 中途换规则再调 simp；调用有时间限制（第二部分）。
+9. 每次搜索把每条规则的条件用 simp 化简一次；这个花费不随上下文里 fact 的多少变。
+10. 一条假设不再被 solver 用两次。嵌套的搜索因碰上外层一个未解的目标而放弃时，外层的这条分支挂在那个目标上等；
+    那个目标一直解不出时，这条分支不再被取起，证得出的目标不出声地失败（只在规则绕圈时碰得到，同第 6 条）。
+11. 一个条件第一次被发现关不掉（只用一次的 simproc 已用完、solver 超时），在这次搜索剩下的部分里都算关不掉（6.1）。
+12. 不记"要的条件包含某个已收下的解法要的条件"的并列解法（5.4）带来的：在 `concept_fact_max_solution_number` 之下装进结果的解法可能不同，两个方向都有；
+    嵌套的搜索放弃与否可以随一个目标的两条规则的先后而不同。
+
+关条件与查找表：
+13. 条件改写规则触发后把条件改离了 fact 存下的样子时，查找表里的 fact 关不掉它（6.3）。
+14. `asm_full_simp_tac` 在前提多时慢：160 条无关前提约 2.4 秒；160 条等式前提约 30 秒。
+15. 目标是含 concept fact 的 HOL 组合时单用 `simp` 证不出（7.2）。
+16. 6.3 列的后果里其余几条；6.4 的三条（新的合取式各部分都在表里时整体不化简；每条到得了表的 fact 付一次化简，选项开着时是钩子处的每条；
+    标 `[simp]` 的等式 fact 没有化简后的样子）。
+17. 给目标的 schematic variable 取值带来的：`auto` 的第一段与 `simp_all` 不回溯（8.2）。
+
+assumption destruction：
+18. activation list 由声明处的上限定，被拦下的部分丢掉；theory 里永不结束的存下的工作被每个碰到它的证明接着做，每次都印上限那一行；
+    只在闸跳过的条上可能提前停下；simp 前提的缓存管不到的前提每步重拆；打开一个 concept 的块里每个 lemma 约多 0.2 毫秒。
+19. 闸接受的三种损失（12.3）。
+20. 结构一层层成对地套、各层不共用时，activation list 的条数按层翻倍（2、6、14、30），时间跟着涨；补救是用 `where` 把共用的部分写成同一个。
+21. 每个探测到的循环只转一圈（13.5）：要第二圈才得到的 fact 没有，即使它说的是原来那条 fact 自己
+    （`g2q x ⟹ g2q (ff x)` 与 `g2q (ff (ff x)) ⟹ grp (kk x)`，从 `g2q ta` 得不到 `grp (kk ta)`）；
+    判 ambient structure 的前提时要第二圈才有的结论也没有；一个对称的关系两个参数上的构造也只转一圈。经过 concept fact 的循环（13.6）同样只转一圈。
+22. 不再作用的规则是尽力选的，选得不好时少一些东西，都不影响会停的运行（一条规则同时做两个构造；共享的一步自己也把变大的部分和别的项拼在一起；变大不在项里的循环）。
+23. 两条链到达同一条命题时，谁先到可以决定一圈。
+24. 探测看不出来的循环仍跑到上限；规则不停时，上限调多高都会撞到。
+25. 大小的上限：规则会停、但中间要造出很大命题的推导（展开一个长定义）要调高上限。
+26. `⟶` 比 `⟹` 计数多 1（13.2）。
+27. 不循环时探测本身的开销：一条链上没有规则重复的 fact 多 4% 到 7%；普通规则集的长链 0 到 13%；长环 2 到 17%；每一步都造新项 19 到 29%；
+    经过头上是变量的规则或带着函数 11 到 53%；撞上限而没有被探测到的运行约 37%。带着函数并应用它的长环 2.1 到 5.9 倍。
+28. 探测到循环与撞上限的 warning 关不掉（15.3）。
+
+# 第二部分
+
+## 20. 范围与用词
+
+- 第二部分管：fact 怎样交给包；拆与 activation 怎样写进 intro table；item rule；用 `[concept_extraction]` 登记的规则；introduction rule about an arbitrary structure；
+  user-registered entailment；这两种规则的向前的那一半；intro table 的补全；被上限拦下的工作；删除与局部上下文；simp 的本地假设；缓存。
+- 第一部分的词照用。另有：
+  - 拆：用 destruction lemma 与 `[concept_extraction]` 登记的规则把 fact 拆开，拆到的每条 concept fact 进 intro table。
+  - 被改写的条：structure term 在化成 form 时被 selector Simpset 改写了的 activation list 里的一条。
+  - 定义给出的 entailment：concept 声明写下的那些：refinement 到它的 major parent、同类型的 header 假设 `D \<S>`、每个 concept 到谓词 `concept`。
+  - 这两种规则：指 introduction rule about an arbitrary structure 与 user-registered entailment；它们的形状写作 `… ⟹ D ?S`。
+  - 部分：从一个结构经 view 或带别的参数的 field 取出的子结构（`ring.add ?R`、`graded.comp ?S i`）；"写在部分上的前提"指 structure term 是这样一个项的 concept 前提。
+  - 向前的那一半：这两种规则在 activation 时做的向前的工作（第 31 节）。
+  - 向前作用的规则：这两种规则，加上向前用的规则。
+  - 标准做法：把一条规则在每条对得上的 fact 上向前用一次，结论当作新的 fact 进表并照常补强、拆、activation。向前的那一半拿它当比功能的标准。
+  - 补强：3.6；补充的 activation：第 25 节。
+  - 补全：给已经存下的 concept intro rule 补做一遍，只往表里加，不重做 activation（第 32、33 节）。
+  - concept 的等式：node 的等式与 header 的 `where` 映射的 leaf 的等式。实例的等式：实例的 source 的等式（view 等于 source）、selector 在实例上的值、`rewrites` 等式。
+  - 被上限拦下的工作：13.3；theory 层里存下、以后接着做的见第 34 节。
+  - 缓存：concept fact 的纯缓存（第 37 节）。
+- 例子（下文反复用）：
+  - `fdu: domain ?R ⟹ finite (carrier (ring.monoid ?R)) ⟹ ufield ?R`，introduction rule about an arbitrary structure；
+    实例 `Zr: domain where monoid = Zm add = Za`，`ring.monoid Zr` 化成 form 是 `Zm`；
+    `ufield` 的 activation list 比 `domain` 的多 `comm_group (units (ring.monoid ?S))` 与 `comm_monoid (group.monoid (units (ring.monoid ?S)))`。
+  - `cc: cyc ?G ⟹ comm_group ?G`，user-registered entailment；实例 `Z7: cyc` 建在 `Z7m: monoid` 上，`group.monoid Z7` 化成 form 是 `Z7m`。
+  - `cgI: group ?G ⟹ comm_monoid (group.monoid ?G) ⟹ comm_group ?G`：别的前提都是 concept fact。
+  - `Lp: comm_group (ring.add ?R) ⟹ monoid (ring.monoid ?R) ⟹ P ?R ⟹ ufield ?R`：concept 前提都写在部分上（HOL-Algebra 的 `ringI`、`cringI` 是这种形状）。
+  - `ringI_q: q ?R ⟹ comm_group (ring.add ?R) ⟹ monoid (ring.monoid ?R) ⟹ ring ?R`：第一条前提是关系。
+  - `pg: group (prod ?G ?H) ⟹ group ?G`：向前用的规则。
+  - `hd: grp ?G ⟹ has_derived ?G`，user-registered entailment；`has_derived` 的定义给出 `grp (derived \<S>)`，与定义绕成一圈。
+
+## 21. 本质
+
+- 一条 concept fact 进到上下文，包默认什么都不做；明确交给包之后，assumption destruction 先拆、再做 activation，结果存进 intro table；
+  `concept_fact` 从 intro table 倒着证 concept fact。
+- 一般地后向优于前向；前向要有充分的理由，最好是量过的，包括在不用它的证明上量。
+- 后向是一种优化：规则的结论还要接着做 assumption destruction 的地方，那份工作照向前的做法做。
+  与标准做法比，功能上只许少这几类：上限边上的情形（被上限停下的地方不同）；给 schematic variable 找的值与它们的先后；31.7 列出的、已接受的各项差别。
+  不以"少见"为理由；别的地方不许少证出东西。
+- 为了时间，尽量少做 assumption destruction，认真考虑基于缓存的做法；按典型证明（AoA 产出的那种）的整体耗时判断，搜索的时间也算；实现一个机制花的力气不算代价。
+- 名字、activation、导入三者各管各的：
+  - 块里的短名只经 name space 解析（default fact qualifiers，lookup chain 由声明定下）；activation 从不打开 name space。
+  - 导入只读 lookup chain 上的表。
+  - user-registered entailment 影响 activation、搜索、xOF 的填法，以及靠搜索做的各种判断（第 30 节）；不引起导入，不改短名。
+- 进 intro table 的各条路照同一套规矩拆、做 activation（实例声明、规则登记、导入的副本、证明里的 fact、simp 的本地假设、判 ambient structure 的前提）；
+  这几种登记时不拆结论：item rule、introduction rule about an arbitrary structure、concept 的声明补出来的规则、这两种规则存下的多出的条（31.2）；
+  实例的声明补出来的规则与向前用的规则的产物照这套规矩拆（32.4）。
+- intro table 在 theory 层由补全保持完整：存下的规则碰上一条会改变它的声明，合起来的结果存一次；补全只加、不重做（第 32 节）。
+  证明里、导入的副本与列出的几种例外仍可以过时。
+
+## 22. fact 怎样交给包
+
+- 配置选项 `auto_concept_extraction`，默认关；theory 层可以写 `declare [[auto_concept_extraction = false]]`。
+- 关着时，fact 进上下文包只登记 11.4 的惰性的值，不拆、不进表；证明里的 `have`、`obtain` 也一样。
+- 开着时，上下文按命题给一条 fact 建索引的那一处的钩子把它交给 assumption destruction。
+  - 收：`assume`；`have`、`show` 的结果与 `have … if` 的前提；`obtain`；`note`；`{ … }` 的结果；陈述里的 `assumes`、`if`、`notes` 与 `obtains` 的 `that`；
+    `subgoal premises`；`case`；证明里 `interpret` 证出的 locale 谓词；无名 `context … assumes … begin` 的假设与它的 `notes`；声明 locale 时它的假设。
+  - 不收：theory 层与 local theory 层证的定理（`lemma`、`lemmas`、`declare`、`definition`、`context … begin` 里证的 lemma）；`interpretation`；
+    证明里 `interpret` 带来的 locale fact；重新打开的 locale（`context L begin`）里的假设；calculation；`include`、`includes` 带来的 bundle 的 fact。
+  - 同一条 fact 可能来不止一次；处理过的不再处理；便宜的判断看出没东西可给的跳过。
+  - `using`/`from`/`with`/`note` 里点名的全局定理只进这个上下文，不进 static part；每次多一次便宜的判断（命题里有没有 concept fact），真有 concept fact 的才拆。
+- 不论选项开关，总交给包的：
+  - 写了 `[concept_intro]` 或 `[extract_concepts]` 的 fact；
+  - concept 的块的 `C_axiom`；
+  - instance context 的 `x_axiom`。
+- attribute `[extract_concepts]`：不论选项，把 fact 交给包；同一条不处理两次；说明文字 `extracting the concept facts that follow from a theorem or lemma`。
+  - 在 theory 层：把拆到的 concept fact 存进 theory；不记不是 concept fact 的部分；照声明处的上限，被拦下的工作存下（第 34 节）；
+    locale 里的限制与 `[concept_intro]` 相同。
+- ML 函数 `extract_concepts`：处理给它的 fact；重复调用无害。
+- 陈述的假设上写了 `[concept_intro]` 时当场拆，不论选项。后果：TAT 每次求值都付这份工夫。
+- 撞 `concept_extraction_limit` 的 warning 让用户用 attribute `extract_concepts` 证出要的那几条（15.3）。
+- TAT 不开这个选项。
+- Minilang：选项关着时，在每个得到 fact 的命令（含 `Intro`）之后经自己的钩子调 `extract_concepts`；证明开始时把陈述的假设交给它。
+- Define（TAT 的 node）自己跑的 `lexicographic_order` 与 `pat_completeness auto` 不另交 fact：它们照 `fun` 跑它们的样子跑，成品文件里写的也是裸的 `by …`。
+  等式的条件是这两个 method 的子目标的前提；method 里每次 simp、auto 假设这些前提时由 mksimps handler 拆（11.2），不随 `auto_concept_extraction`。
+  method 证不出时目标照 Define 的设计交给 AoA，走 Minilang 的那一路。
+  - 代价：extraction rule 从前提做出的不是 concept fact 的 fact（关系 fact）不经这条路进查找表，只靠它才关得掉的条件留着，method 失败、目标交给 AoA【未签】；
+    method 里每次 simp 在嵌套的上限 50 之下重拆前提，即第 16 节第 18 项那种代价。
+
+## 23. 拆
+
+- 拆是 assumption destruction 的第一步：用实例的 destruction lemma 与 `[concept_extraction]` 登记的规则把 fact 拆开；
+  拆到的每条 concept fact 进 intro table，然后做 activation（第 25 节）。
+- 拆不绑名字；去重看已处理过的命题；系统自己记下的 fact 带一个标记（11.1）。
+- 带前提的 fact（前提里有没有 concept fact 都一样）处处拆、做 activation、计数，与不带前提的一样。
+- 前提带在定理上，不假设；每一步读结论、做匹配（不做合一）；登记与算 activation list 用同一个遍历，带着前提 `C S`。
+- `⟶` 与有界量词由普通的 extraction rule `mp`、`bspec` 打开（包声明它们），不写在代码里；`∧`、`∀` 是内建的。
+- 规则的第一条前提经 net 匹配；别的前提留在得到的定理上；规则的 schematic 变量的下标抬到 fact 的之上；每个得到的定理都留下。
+- 计层：一步 `bspec` 或 `mp` 算一层；`∧`、`∀` 不算。
+- 便宜的判断把规则的结论展开到深度 10，在 β-η 范式上看命题里有没有 concept fact。
+- `⋀i. i < n ⟹ kc (F i)` 这种条件由 condition solver 在这些假设下证，不另做局部的绕法。
+- notation 不经这些规则；notation 只来自用户写的 mark。
+- 某一步得到的东西等于 fact 自己的某个 concept 前提（或它的补强）时，这一步什么都不存、不做 activation、不拆（进来的那条 fact 自己除外）；比较的是实际要存的东西。
+- 什么都不筛：前提里的变量在化成 form 后的结论里不再出现的也留着（`?i ∈ I ⟹ group K`）。
+- 交给包的每个入口都拆；只告诉搜索、不拆的只有包自己算 form 或化简一条 fact 时假设下来的前提（6.1），那不是给调用者的入口。
+- concept 的 header 里不带前提的假设不自动进查找表（11.3）。
+
+## 24. 写进 intro table
+
+- static part 只经一个私有的函数写：先在不含这条 fact 的 theory 上算，再把 fact 与算出的一切一次写进去。
+- 往里登记的入口：实例的命令写一次它的 intro rule 与 fact；系统的规则成批登记（导入的副本也走这个入口，安全标记由调用方给，每条带着 `through_body` 标记的值）。
+- theory 层用户登记、删除 `[concept_intro]` 规则时，导入要知道，好把形状合适的记成 concept 的表里的行（E 区文件）。
+- 声明 concept 时，每条 parent rule、field 的规则与 `concept (C.q ?S)` 经系统的入口进表，结论照常拆、做 activation。
+- 挡住并全存：登记一条规则时，包从 theory 建一个临时的上下文，固定规则自己的变量（前提带在定理上，不假设），在里面拆规则的结论、做 activation；
+  拆与 activation 放进这个临时上下文的 intro table 的规则（下面叫临时表），再带着原规则的前提一次写进 static part（下面说的"导出"）。
+  - 表里已有一模一样的规则时，挡住它的再次 activation；
+  - 一次登记把拆时放进临时表的每条规则，带着原规则的前提全导出；
+  - 规则、导入的副本、实例（含带条件的）都照这一条；
+  - 闸跳过的 activation list 里的条不导出。
+- 两处收窄：
+  - 登记时，structure term 的头是规则自己的（固定的）变量的那些进临时表，但不做 activation；
+  - 规则自己的那一条不再导出，所以用户的 `[concept_intro]` 规则永远不被抬成系统给的安全。
+- 实例上从 parent 推出的结论由实例自己的 activation（带标记的条）存，不另写代码。
+- 两条规则只在整个命题相同时算一样：`P ⟹ C t`、`Q ⟹ C t`、`C t` 是三条。
+- 进表前，规则在自己的前提成立的假设下化成 form（6.4）；前提里的 concept fact 只告诉搜索，不拆。
+- 安全标记：不带前提的是系统给的安全；带前提的在证明里不安全；theory 里存下的取声明时的判断；带前提的不加 `[intro!]`。
+- activation list 在 concept 声明时写一次，之后不变：后来声明的规则、合并、这两种规则都不改它；这些规则走到的条也不并进任何列表。
+- 后来的声明不重做早先 fact 的 activation。表里因此缺的，由补全补上（第 32 节）。
+- 导入的副本保留原规则的安全标记：不带 `!` 的不安全，带 `!` 的是用户给的安全；位置是做副本的那条命令（合并时没有位置）。
+
+## 25. activation
+
+- activation list：12.1。
+- activation：把 activation list 在 `t` 上实例化、化成 form、去重（只认一模一样）、存进 intro table；不加 `[intro!]`、不给 notation、不起名字。
+- 这样存下的 fact 不再走 assumption destruction（列表已是闭包；后续工作除外，13.2）；做过的不再做。
+- 带标记的条、闸、快的那一步：12.2、12.3。补充几点细则：
+  - 条的标记记着：规则的结论套在这一条的 structure term 外面的那一层、给出前提的是哪一条、是不是经 item rule 打的；几条规则都合格时取外面那一层里常量层数最少的。
+  - 别的 concept 的 item rule 从它们的 activation list 读。
+  - 预测：在那一层里、`u` 之外每个头是常量的子项上问 selector Simpset 会不会在那里改写，全都不会才跳过。
+  - "不写着 `concept_instance` 定义出的常量"这个条件只留给快的那一步，对预测放开。
+- 向前用的规则对得上的条（直接或经 entailment），快的那一步、闸、item rule 的标记都不跳过：实例化、化成 form、交给那条规则。
+- 没有 item rule 的条（第 26 节那三类）照常实例化、在前提下化成 form、补强，新的才存（structure term 的头是 schematic 变量的不存）。
+- 补充的 activation：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做；其中带标记的条在去重之后照样过闸与比较。
+- 碰到：activation 经过它跳过的条、或已到过的条时，算碰到这一条：记在它名下的被上限拦下的工作（上下文里的或 theory 里存的）接着做；
+  只在有这种工作时才做；为此做的化成 form 不计数。
+- 计数：12.4、13.2。
+- 上限的估计：一条的前提一路都是被跳过的条、追到 fact 时，闸的去向在估计时就定了；只有闸不跳过的条算作要化成 form 的；所以估计不低于实际化成 form 的条数。
+- activation 也用这两种规则够得着的 concept 的列表，在每一处 activation 都这样（第 31 节）。
+
+## 26. item rule
+
+- 本质：不带标记的一条只取决于 concept，不取决于交来的 `C t` 的 `t`；所以 concept 声明时把它登记成一条后向的规则，activation 不再每次把它化成 form、存下。
+- 哪些条有自己的 item rule：同时满足
+  - 没有声明时登记的规则给它打标记；
+  - 唯一的前提是 `C ?S`（带别的前提的见第 27 节）；
+  - 谓词不是 `concept`；
+  - structure term 的头不是 schematic 变量，并且 `?S` 出现在 structure term 里。
+  - 提到 `concept_instance` 定义出的常量的条也一样登记。
+  - 有自己 item rule 的：部分、带别的参数的 leaf、部分上的普通函数、部分的 refinement 上的条；后代的与嵌套部分的条没有，祖先或部分的 item rule 已给它打标记。
+  - 没有 item rule、照第 25 节做的：structure term 的头是 schematic 变量的（做出来也不存：表不收这种键）；structure term 里没有 `?S` 的（每次 activation 都存）；
+    谓词是 `concept` 的。
+- 登记：
+  - 登记规则本身：补强过的那一条，加上它在 view 下面那个 structure term 上的 `concept u`；结论不拆。
+  - 存在 static part，键是 structure term 的头；与 activation list、标记在同一次写入里写。
+  - 登记时断言：每条登记的 item rule 字面上给出它该给的结论。
+  - 它不是用户登记的：`[concept_intro del]` 删不掉，对它的定理写 `del` 报 `Not a declared concept_intro rule:`；
+    parent rule、field 的规则、跨 major chain 的 view 的 header 假设的规则、`C.q.concept` 也是这样。
+  - 位置：concept 的声明处。
+  - 安全：照声明时的判断：`u S` 沿它的 view 所 presuppose 的 fact 沿 parent 边给出 `C S` 时是系统给的安全，否则不安全。
+  - 名字：声明 concept 时系统生成的规则都有 name binding（`concept_entailment` 里通往谓词 `concept` 的那一行不起名，A 区文件 4.2）；item rule 的名字绑在 activation list 里的条本身（`C ?S ⟹ D v`）上，
+    存进 intro table 的补强过的那一条与它旁边的 `concept u` 不起名字。
+    - 陈述与 header 假设的 fact `C.a` 相同的 item rule 用那个名字；
+    - 其余按列表次序合成一条 fact `C.item_rules`：空时不绑，不带 attribute，导入不复制，`context C` 里读作 `item_rules`；
+    - `item_rules` 在每个 concept 里是保留名，三句报错：
+      - `The name "item_rules" is reserved and cannot be used as the name of an assumption`
+      - `You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
+      - `The name "item_rules" is reserved and cannot be used as the name of a theorem`
+  - intro table 里的规则不记名字；补强与补全得到的规则不起名字。
+  - item rule 与表里别的规则一样参加补全（第 32 节）；这不代替在实例上存被改写的条。
+- 搜索那边：
+  - 匹配时消前提：匹配一条规则时，恰好是 `Trueprop (E w)`（没有 `⋀`、`⟹`、schematic 变量）的 concept 前提，
+    若一条不带前提、mask 成立的表里的 fact 沿 parent 边给出它，就当场关掉，不提成目标。
+    - 盖住：字面的 fact、refinement、嵌套的部分、打开的带量词的 fact、theory 里的 fact；
+      盖不住：带前提的 fact、只经假设或另一条 item rule 才到的前提、目标里局部假设的前提。
+    - 它只是优化：完全关掉也不改变能证出什么。
+    - 每个解的生效距离与条件不变；并列的解谁在前可以变，但选取要稳定；`concept_fact_goal_limit` 的定义不变，数到的目标变少。
+  - 给目标的 schematic variable 找值是后向的：目标来时，展开上下文 fact 里经 item rule 带标记的条；不在 activation 时把它们放进上下文的 concept fact。
+    - 取 fact `D t` 的条件：目标的 concept 在 `D` 给出的 concept 里，或在 `D` 的经 item rule 带标记的条够得着的 concept 集合里（声明时算好、随列表存下）。
+    - 展开的条在 fact 的 form 上实例化，按列表逆序放在 fact 最新的那一行；化成 form 但没存下的条连同它的 form 记下。
+    - 拆出的 fact 永远排在用户陈述的 fact 之后；展开的条读在拆出的那一部分里、fact 最新那一行的位置。
+    - 只有不带别的前提的条参加给目标的变量找值。
+    - 沿 parent 边走只进能给出目标 concept 的 concept；每个 concept 的这个集合在声明时算好存下，找值用它；这些集合只按定义给出的 entailment 算。
+      匹配时消前提照搜索的走法沿 parent 边走，也读 user-registered entailment（3.7、第 30 节）。
+    - 与 activation 时存下相比的差别：一轮之内的次序；实例上没改写的写法多给一个值；陈述的 theory fact 也给出它的条；
+      一条照写出来的样子陈述、form 不同的 fact，同一个候选值可能给两次（是重复，不丢东西）；
+      补强给出的 `concept u` 不作为 `concept ?x` 这种目标的候选值。
+    - 【待定】把展开做成每行惰性算出的一部分：整体做出来量过再定。
+  - 生效距离：带前提的 fact 上的条：快的那一步或闸跳过的只经 item rule 到达；不跳过的化成 form，没被改写的不存，被改写的照下一条存。
+    经 item rule 到达时，生效距离是 item rule 那一步与 fact 那一步各自的 leap 之和（`H ⟹ graded T`：1 变 2）。
+  - 带前提的 fact 上被改写的条存成 item rule 在那个项上的实例，不带 fact 的前提，不安全；与向前的那一半同一种存法。
+    例：`graded` 带别的参数的 leaf 是 `graded.comp`（第 20 节）；selector Simpset 里有等式 `graded.comp (mkm x) i = Fm x i`。
+    交来 `H ⟹ graded (mkm c)` 时，条 `comm_group (graded.comp (mkm c) ?i)` 化成 form 是 `comm_group (Fm c ?i)`，被改写了；
+    存下的是 `graded (mkm c) ⟹ comm_group (Fm c ?i)`，不是 `H ⟹ comm_group (Fm c ?i)`。
+  - `concept_fact_max_leaps` 默认 20；照本节的数法（各自 leap 之和），在这个上限处丢的目标是已接受的。
+- 向前用的规则在 item rule 的结论上的产物必须有：向前用的规则对得上的条 activation 时不跳过（第 25 节）；规则晚声明时由补全做出（第 32 节）。
+  【待定：规则先于 concept 声明时，是不是在登记 item rule 时就做出来】
+- `concept_instance`：stage one 只要有 item rule 用得上一个 obligation，就把它原样留给 stage two；
+  stage two 在生效距离 0 上跑 `concept_fact`（不安全的规则只在不留条件时用得上，C 区文件 8.5）；失败时用户拿到原样的 obligation。
+- 合并与声明：列表与规则出自同一次声明，所以合并时共同祖先的条跳过；每条自己的 item rule 在表里多一条规则；声明时那次遍历什么都不跳；item rule 不挡住后来的声明。
+- 导入不复制 item rule：它不是 concept 的表里的行。
+- 删掉一条登记的规则，它让 activation 跳过的条也一起没了。
+- 用户看得到的：数到的目标与 activation 变少；trace 里出现 item rule；实例上没改写的写法多一个目标；`C t` 证得出、但从没交给包时，`t` 的部分上的目标（如 `comm_group (twin.a t)`）现在经 item rule 证得出；
+  声明时表里的规则变多；前提只经另一条 item rule 才到时每步多一个目标。
+- 被声明处上限拦下的一种很窄的形状（activation 的结果就在实例项本身上、它的 concept 与实例的 concept 互不给出、再往下的工作在声明处被拦下、
+  实例的 concept 有带别的前提的条）：证明里的 activation 不补出那些条；属于上限边上的情形。
+
+## 27. 带别的前提的 item rule
+
+- 带别的前提的条 `C ?S ⟹ Q ⟹ D v` 也只取决于 concept：声明时登记成一条带 `Q` 的后向的规则；
+  凡有声明时的规则给回它的结论、只留下恰好 `Q` 或什么都不留的地方，activation 跳过它。
+- 这一部分还没有实现；做出来之前这种条照第 25 节化成 form、存下。它的代价量完再报【未签】。
+- 分类：同第 26 节，去掉"唯一的前提是 `C ?S`"；提到 `concept_instance` 定义出的常量的（别的前提里也算）照样登记；不登记的三类同第 26 节。
+- 登记：键是 `v` 的头；位置是声明处；不是用户登记的；与不带别的前提的 item rule 同一次写入；登记补强过的条加它的 `concept u`；不拆；名字照第 26 节。
+- 安全：声明时的判断读每条前提：结论所 presuppose 的 fact 给出 `C ?S`、也给出每条别的前提时是系统给的安全；所以别的前提不是 concept fact 的都不安全。
+- 带标记推广为：条 `C ?S ⟹ Q ⟹ D v` 带标记，当且仅当某条声明时的规则 `E ?x ⟹ R ⟹ D (…)` 字面上给出 `D v`，并且
+  - `R` 为空，前提由 `C ?S` 或列表里另一条不带别的前提的条给出；或
+  - `R` 恰好是 `Q`，前提由 `C ?S` 本身给出。
+  - `Q` 为空时就是第 26 节的定义。
+- 【待定】第三种：经列表里另一条恰好也带 `Q` 的条打标记。两种做法都量过之后定；另一种做法是这些条在共用的 view 的键上各有自己的规则。
+- 带别的前提的规则只在 `C ?S` 处算作打标记的规则，不经列表里的条；这保住留下条件的那条路。
+- 快的那一步不看别的前提里的常量；闸不改。
+- 搜索不加新代码：匹配时消前提盖住 `C t` 与是 concept fact 的别的前提；条件按次序关；规则留下的变量交给找值那一步。
+- selector Simpset 在 `t` 上改写了一条是 concept fact 的别的前提、而这一条仍被跳过或化成 form 而不存时，规则里的前提仍是声明时的写法，
+  匹配时消前提对不上已是新 form 的 fact：这个前提作为目标提出、经它的 form 证出，多 1 个目标，生效距离不变。
+- `concept_instance` 的 stage one 原样留下它们用得上的 obligation；它们不参加给目标的 schematic variable 找值。
+- 多余的自己的规则留着，无害。
+- 【待定】条自己的 `Q` 关掉同一个项上两条改写之一的条件时，闸跳过它会丢目标；这个缺口做之前必须设计掉，做法没有定。
+
+## 28. 用 `[concept_extraction]` 登记的规则
+
+- `[concept_extraction]` 只在 theory 里收；证明里写它报 `Cannot declare a concept_extraction rule inside a proof context`。
+- 形状：至少一条前提；第一条前提经 net 匹配；结论里的变量都要出现在某一条前提里（不限于第一条），结论的头是变量时要出现在第一条前提里（拒绝的第 8、9 句）；
+  结论不是 HOL 命题的拒绝。"结论只说第一条前提里已有的东西"是下面跟着模式走的检查，不是形状。
+- 检查只读文本，在结论里找第一条前提没有的东西：
+  1. 打开结论：`⟶`、`∧`、`∨`、`¬`、`∀`、`∃`、`∀x∈A`、`∃x∈A` 一层层打开，剩下一个个原子命题；量词绑定的变量此后算被绑定的变量；`⟷` 不打开。
+  2. `t ∈ c a₁ … aₙ`（`c` 不是 field 也不是 view，`t` 是函数类型）读作头是 `c`、参数是 `t, a₁, …, aₙ` 的原子命题（`?h ∈ hom ?G ?H`）。
+  3. 头是变量的原子命题不往里看（`mp` 的 `?Q`、`bspec` 的 `?P ?x`）。
+  4. 头是常量的原子命题，每个参数从外往里走；走到子项 `t`，照第一条对得上的办：
+     - 是第一条前提的子项（量词之下只比被绑定的变量站在哪里）、不含变量、或是被绑定的变量：不算；
+     - 是 field 或 view 恰好作用在它的结构上（`carrier ?G`、`ring.add ?R`）：不算，接着走那个结构；
+     - 是 `?F u₁ … uₖ`、`?F` 在第一条前提里：不算，接着走各 `uᵢ`；
+       `t` 是结构项、`uᵢ` 不含第一条前提的变量时那个 `uᵢ` 不走（一族结构的下标，`fam ?F ?I ⟹ ?i ∈ ?I ⟹ group (?F ?i)` 的 `?i`）；
+     - 是被绑定的变量作用在参数上：不算，接着走各参数；
+     - 是第一条前提没有的变量，或这样的变量作用在参数上：查出；
+     - 是 field 作用在结构之外还有别的参数上（`mult ?G ?x ?y`），或是 λ 抽象：查出；
+     - 头是别的常量（造出来的项：`sub ?G ?H`、``?h ` carrier ?G``）：查出。
+     查出的子项不再往里走。
+  5. 什么都没查出：通过。
+  结果三种：通过；不收、提示改用 `[concept_intro]`（`[concept_intro]` 收它的形状时）；不收、提示用 Isabelle 自己的办法（别的）。
+- 配置选项 `concept_strict_mode`（默认 `false`，即 flex mode）：检查不收的引理，flex mode 报 warning 并登记，strict mode 报错、什么都不登记。
+  - TAT 与 AoA 用 strict mode（公共文件讲 TAT 的一节）。
+  - strict mode 的报错不提这个选项。
+  - 给工具用的、说一条引理该用哪个 attribute 的函数，等 TAT 那边的设计定了再导出。
+- 原则：能证明不是误杀的拒绝在两种模式下都是错误；否则包不替用户决定：flex 报 warning、strict 报错。误杀指照提示改了之后会丢掉的正当用法。
+  - 两种模式都报错的：结论（或只隔着 `∀` 的那条 concept fact）的 structure term 头上的变量不在第一条前提里。
+  - 证明不了安全、跟着模式走的：第一条前提不是 concept fact 的；第一条前提是 concept fact、结论是关系的；
+    结论以常量开头的（`center_comm: grp ?G ⟹ cgrp (center ?G)` 一类：flex 报 warning 并向前用，strict 报错）。
+- flex mode 下包不替用户另外登记东西；是关系、什么也不造的引理（`normal ?N ?G ⟹ subgroup ?N ?G`）`[concept_extraction]` 收下，它是普通的 extraction rule。
+- 关系的条件归 simplifier：用户把这种引理标 `[simp]`（与 `[intro]`）；包不为关系之间的蕴含另开表，不存结论是关系的定理。
+- 一条引理该用哪个 attribute：两种检查都收的走后向（`[concept_intro]`）；`[concept_intro]` 的检查收的后向用；
+  其中第 29、30 节的两种形状，结论后面还要做 assumption destruction 的地方由向前的那一半照标准做法做；
+  第一条前提是 concept fact、`[concept_intro]` 的检查不收的只向前用。
+  `[concept_extraction]` 从不把一条应该是 introduction rule 的引理悄悄登记成 introduction rule，而是照模式报 warning 或错误并提示改用 `[concept_intro]`。
+- 结论头是常量就够后向用。
+- 向前用的规则（不能后向用的，如 `pg`）：一条对得上的 concept fact 出现时向前用一步，结论接着拆。
+  - 每条 fact 上跑对得上它的那一批；表里已有一模一样的规则时跳过这一批（遍历的根除外）；有规则对得上才开始一批。
+  - selector Simpset 里、规则自己的变量上不作用。
+  - 层级检查：结论 `E t` 的 `E` 是 `D′` 或 `D′` 的祖先时，不作用在 `D′ t` 上。
+  - 停机：它的步进循环探测；绕回自己的规则只转一圈；不做"每条链至多一步"。
+  - activation 不跳过它对得上的条（第 25 节）；晚声明时由补全补上，这是硬要求（第 32 节）。
+  - 角落 `grp (mk ?F) ⟹ grp (?F 0)` 允许向前用。
+  - 结论以常量开头的引理（`center_comm`）的结论不会自动成为上下文里的 concept fact：它后向用，不是 `blast`、`auto` 的 safe introduction rule；
+    用户要它在上下文里时，把结论陈述出来并标 `[extract_concepts]`。
+  - 它的时间做出来再量【未签】。
+  - 结果随声明的先后不同的四种情形：
+    - 实例处的形状：先于实例声明的规则的产物带着实例的 `of_concept` 的前提，后于实例声明的带着实例的条件，两者都对；
+    - 晚声明的普通的 extraction rule 不补（32.9）；
+    - 存下的一个产物可以挡住后来的 family 成员；
+    - `concept_instance` 判 ambient structure 的前提用那一刻的规则，后来的向前用的规则本可让某条前提变得多余，那条前提仍留着。
+    此外，碰到上限或有循环被剪时结果也可以随先后不同，补全可能让一个循环多转一圈。
+- 第一条前提是 concept fact、结论是关系的引理可以向前用。
+- 普通的 extraction rule 晚声明时不补（后来的声明不重做早先 fact 的 activation）。
+- 拒绝的文案（规则本身不印，写 `your rule`；两条以上前提时第 4 至 7 句的 `premise` 换成 `first premise`，第 8 句的 `in the premise` 换成 `in the premises`）：
+  1. `A concept_extraction rule must have at least one premise`
+  2. `A concept_extraction rule cannot have a conclusion that is not a proposition of HOL: "?x ≡ ?y"`
+  3. `A concept_extraction rule cannot have a conjunction as its conclusion. Split your rule into one rule for each conjunct`
+  4. `A concept_extraction rule cannot have a concept fact as its premise`（向前用的规则实现之后这一句不再印）
+  5. `A concept_extraction rule cannot have a conjunction as its premise. The "A ∧ B" in your rule is split before any concept_extraction rule is tried`
+     （全称量词的一句同此，写 `a universal quantification`）
+  6. `A concept_extraction rule cannot have a premise that fits any proposition. The ?P in your rule must not be a variable`
+  7. `A concept_extraction rule cannot have a premise that applies a variable to a term. The ?f in your rule must not be applied to "?g x"`
+  8. `A concept_extraction rule cannot have a conclusion containing a variable unconstrained in the premise: ?K`；
+     多个变量时 `… containing variables unconstrained in the premise: ?K and ?L`
+  9. 只在两条以上前提时：`A concept_extraction rule cannot have a conclusion starting with a variable unconstrained in the first premise: ?D`
+- `[concept_intro]` 的两句：
+  - `A concept_intro rule cannot have a conclusion that is not a concept fact. The conclusion of your rule must have the form "concept_predicate structure"`
+  - `A concept_intro rule cannot have a conclusion about an arbitrary "grp" structure. The ?S in your "grp ?S" must not be a variable`
+- 检查的文案：每条两句，规则只有一条前提时 `its first premise` 换成 `its premise`；印成一行，两句之间一个句号，行末没有句号；warning 写 `should not`，报错写 `cannot`。
+  - 第一句：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain`；
+    查出不止一个时 `… containing terms that its first premise does not contain`。
+  - 第一句的另一种（第一条前提是 concept fact、结论是 structure term 的头为常量的 concept fact）：
+    `A concept_extraction rule should not have a concept fact as its premise and a concept fact about the structure "C.q ?S" as its conclusion`
+  - 第二句之一：`Please declare your rule [concept_intro] instead`
+  - 第二句之二：`Please use your rule as an ordinary lemma instead: declare it [simp], or use it by its name with the attribute OF`
+  - 两种模式都报错的：`A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise: ?K. Please move a premise that contains ?K to the front`
+  - 那个变量由结论自己的 `∀` 绑定时：`A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise. Please use your rule as an ordinary lemma instead: declare it [simp], or use it by its name with the attribute OF`
+- 两个 attribute 的说明文字：`concept_extraction`：`declaring a so-called extraction rule, used to extract concept facts from the applicable propositions`；
+  `concept_intro`：`declaring an introduction rule, used to prove that a structure is a concept`。
+- 【待定】把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示。没有批的草稿：
+  `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] to apply it to each fact that matches "group (prod ?G ?H)"`；
+  批之前照上面 `[concept_intro]` 的第二句。
+
+## 29. introduction rule about an arbitrary structure
+
+- 结论是裸结构变量上的 concept fact `D ?S` 的用户规则。分两种，用描述的话区分：
+  - concept 前提写在结构本身上的：某条前提是同一个变量上的 concept fact `C ?S`；它排第几不论，有没有别的前提不论；
+    类型受限的也算（`fin_domain (?S::int ring) ⟹ field ?S`）。
+  - concept 前提都写在部分上的：`?S` 本身上没有 concept 前提；至少一条谓词不是 `concept` 的 concept 前提在 `?S` 的 view 或部分上
+    （major parent 的 view 与带别的参数的部分 `graded.comp ?S i` 都算）；别的项上没有 concept 前提。
+  - 分类只在登记时做一次，只为决定收不收与印不印 warning；搜索不读它。
+- 不属于它的：恰好 `C ?S ⟹ D ?S`、对所有类型成立的（user-registered entailment）；结论头是常量的（普通的 concept intro rule）；
+  把构造拆开的（`pg`，向前用）；结论不是 concept fact 的。
+- 包在 `⋀`/`⟹` 里的 concept 前提对所有规则都收，提成目标：搜索打开它，固定 `⋀` 绑定的变量，把假设当已知；条件 `c` 以 `H ⟹ c` 交给 solver（5.9）。
+- `[concept_intro]` 与 `[concept_extraction]` 都收它，做同一件事：后向用作优化，加上向前的那一半（第 31 节）与晚声明时的补全（第 32 节）；两个 `del` 都删得掉。
+- 别的前提全是 concept fact 的（`cgI`）也收，那些前提照常提成目标。
+- 唯一的 concept 前提是 `concept ?G` 的也收；登记时印一次 `A concept_intro rule whose only concept premise is "concept ?G" performs poorly⌂`
+  （`[concept_extraction]` 登记时把 `concept_intro` 换成 `concept_extraction`）；`concept ?S` 旁边还有别的 concept 前提时不印。
+- 只在 theory 里收；证明里报错：`[concept_intro]` 报 `Cannot declare a concept_intro rule about an arbitrary structure inside a proof context`，
+  `[concept_extraction]` 报 `Cannot declare a concept_extraction rule inside a proof context`。
+- 在 locale、class 的 target 里，或经 bundle 的 `include`、`interpret` 带进来时：
+  `[concept_intro]` 印 `A concept_intro rule about an arbitrary structure⌂ cannot be added to a local context; it takes effect only in the theory`；
+  `[concept_extraction]` 印第 35 节它的那一句。
+- 存法：intro table 里的规则，放在它们自己的键下；static part 与 contextual part 一起读；合并照常；安全标记跟用户写的 attribute 走（不带 `!` 的不安全）；登记本身不拆定理。
+  - 同一个 form 的两个陈述并成一条；同一个定理在两个 theory 里 form 不同时成两条。
+  - activation 要取的，另存一条只给 activation 读的表里的规则，在第 31 节说的键下。
+- 与 entailment 的数据分开：concept 距离、lookup chain、祖先的计算、concept 声明时的 activation、导入都不读这些规则；
+  导入不给块里写的这种规则做副本，只有 `[concept_export]` 在 intro table 里放一份带名字的副本。
+- 搜索里两种都是普通的规则：
+  - 目标 `G t`：先造目标的键下取到的规则的步；有能当场关掉目标的步时只返回第一条这样的步，不读这种规则（对所有目标都这样）；
+    否则结论给出 `G` 的这种规则照常匹配、造步；没有别的检查（规则的前提就是目标时照常丢掉）。
+  - concept 前提写在部分上的那种与普通的 concept intro rule 用法完全一样：结论对得上就是候选，concept 前提照常证，条件晚试；目标 `concept t` 上也不排除。
+    整体回到部分的循环由搜索截住。
+  - 匹配时消前提不为包着的前提加宽：只按写法匹配前提，只读不带前提的规则。
+  - 安全标记与距离：不带 `!` 的不安全、leap `d′+1`；带 `!` 的由用户担保安全、leap `d′`；第一条前提沿用目标的距离；系统不检查 `!`。
+- 内核里一项的三种状态、停下的判断、试不过时的收回与放弃的登记见 5.5，对每个必须不留条件地解出的目标都一样。
+- `concept_instance`：stage one 只把登记时带 `!`、对得上、concept 前提里没有正在构造的目标的这种规则算作"有规则可用"；不带 `!` 的照旧把 obligation 拆成定义的公理；
+  `ringI!`、`cringI!` 时另一个结构上的 obligation 原样留给 stage two。
+- trace：这些规则不另印一行；失败时印 15.2 的那几行，只在 `concept_fact` 里印，simp、auto 里不印。
+- 标 `[concept_extraction]`、第一条前提不是 concept fact 的这种形状（`ringI_q`）也后向用；结论还要接着做 assumption destruction 的地方由向前的那一半做。
+- 用户看得到的：这些规则可以登记、被 simp、auto、`concept_fact` 用；多出的工作可能让一次调用撞上限；trace 与推导里出现它们；
+  解会变（并列的用"或"连起来，更近的解替换原来的，规则在它的前提的 concept 给出的目标上也是候选）；
+  `!` 规则用得上时 obligation 在 `concept_instance` 里原样留下；判 ambient structure 的前提依赖声明的先后；structure term 是 schematic 的目标不经这些规则证。
+- 用户带着部分证公理时，每条以 `ring R` 为条件的 `[simp]` 规则都再试一遍公理，靠缓存减轻，不另加机制。
+- 搜索里的代价：目标计数用完时丢原来证得出的证明；先进入共用目标的分支不同时远离上限处也丢；放弃变少的一个方向丢原来证得出的证明；
+  失败调用的目标数增长；带着部分证公理时 simp 的额外时间【未签】。
+
+## 30. user-registered entailment
+
+- 形状：恰好 `C ?S ⟹ D ?S`、对所有类型成立的引理；`[concept_intro]` 与 `[concept_extraction]` 都把它登记成"`C` entails `D`"，行为一致；
+  `[concept_intro!]` 与 `[concept_intro]` 相同。例：`fd: fin_domain ?S ⟹ field ?S`，`cc`。
+- 类型受限的 `C ?S ⟹ D ?S` 不登记成 entailment，它是 concept 前提写在结构本身上的 introduction rule about an arbitrary structure。
+- 它不是搜索用的表里的规则，也不是向前用的规则。可以成环。
+- 存法：
+  - 搜索读的是闭包：(X, Y) 对，带最短距离与路径，沿定义给出的祖先向上闭、传递闭，合并时再闭；"N entails C"也可以经一条存下的对成立，距离取最小。
+  - activation 读的那一条放在 intro table 里只给 activation 读的键下（第 31 节）；搜索读的闭包存在哪里【待定】（3.7）。
+- 读它的：搜索的匹配、concept 距离、前提保持距离、匹配时消前提；activation；
+  靠搜索做的判断（判 ambient structure 的前提、实例的 obligation、导入的判据问"证不证得出"的那一步、`[[concept_fact]]`、`of_concept`）。
+- 只读定义给出的 entailment 的：concept 声明时写的 `concept_entailment`；lookup chain（连同 instance context 的与类型短名的表）；祖先的计算；补强；
+  导入怎样分组；算 activation list 与声明时的标记；item rule 存下的那些 concept 集合（第 26 节）。
+- xOF 与 `of_concept` 的填法随它走；判"填不上"的那一步跟着改，两句文案不变（A 区文件、E 区文件）。
+- 导入不随它走：导入只读 lookup chain 上的表；用户要在 `C` 的实例上用 `D` 的块里改写过的规则，自己写 `use_concept` 或 `of_concept`（E 区文件）。
+- 短名不随它走：块里短名只经 name space；在 `cyc` 的块里要写全 `comm_group.r`。
+- 只在 theory 里收；证明里登记（含 `note fd [concept_intro]`）报第 29 节证明里的那两句。locale、class、bundle 层上的 `[concept_intro]` 印第 29 节那句 warning。
+  【待定：那句 warning 用在这种形状上，还没有给作者过目】
+- 两个 `del` 都删得掉它，不加新文案；删除时删它那一条只给 activation 读的规则，并收回它引起存下的条（第 31 节）。
+- activation 随它传导（第 31 节）；晚声明时补全（第 32 节）。
+- 登记一条定义已经给出的 entailment（`C = D`，或 `concept_entailment` 有 `C` 到 `D` 的一行，到谓词 `concept` 的也算）：印一条 warning 并忽略，不报错。
+  - 忽略：什么都不存，闭包里不添任何一对，concept 距离照定义的；对它写 `del` 印 `Not a declared … rule:`。
+  - 两个 attribute、flex mode 与 strict mode 都一样；warning 只在登记作用到看得见的 theory 时印。
+  - 这个判断不随登记与合并的先后变：定义给出的 entailment 在声明 concept 时定下，以后不变。
+  - 用户不能靠直接登记缩短定义给出的 concept 距离；这条 warning 在 theory 每次看得见地处理时都印，直到去掉 attribute【未签】。
+  - warning 的文字【待定：等作者逐字批】。
+- `concept_instance` 的 stage one 问"有没有规则可用"时照搜索的匹配读 entailment：结论只经 user-registered entailment 才对得上 obligation 的规则也算可用，
+  与经定义给出的 entailment 对得上的一样；entailment 登记时写没写 `!` 不论。
+  例：登记了 `fd` 之后，`mkfd: P ?x ⟹ fin_domain (mk ?x)` 在 obligation `field (mk a)` 上算可用；登记了 `cc` 之后，fact `cyc Z7` 让 obligation `comm_group Z7` 有可用的规则。
+  "只算写了 `!`、concept 距离是 0 的"（7.4）说的是对上 obligation 的那条规则自己是 introduction rule about an arbitrary structure 的情形，不说 entailment；
+  所以经一条 entailment（定义给出的或用户登记的）才对得上的这种规则，距离大于 0，不算。
+  后果：登记了 `fd` 之后，`P a` 关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理；哪些 obligation 原样留下随 entailment 是否先于实例登记而变【未签】。
+- 给目标的 schematic variable 找值时不沿它走（8.2、31.7 第 4 项）。
+
+## 31. 向前的那一半
+
+### 31.1 本质与标准
+
+- 本节的规则是那两种（introduction rule about an arbitrary structure，两个 attribute 登记的都算；user-registered entailment），一条这样的规则写作 `L: … ⟹ D ?S`。
+- 本质：这件事与 item rule 是同一件事。`D` 的 activation list 与每一条的标记在声明 `D` 时就算好了，带标记的条各有一条倒着用的规则够得着；
+  `L` 自己倒着够得着 `D t`。所以 `L` 对 activation 来说只是"`C t` 的 activation 多用几条列表里的条"：
+  `D` 的列表里多出的条，标记照 `D` 的列表，走列表里的条走的同一段代码。`D t` 本身不存；每条都被跳过的地方什么都不造、不数、不存，那就是后向的优化。
+- 规矩：后向用是一种优化；规则的结论后面没有 assumption destruction 要做的地方才只后向用；还要做的地方，那份工作照做。两种规则、两个 attribute 都一样。
+- 目的：减少向前做的 activation 的数目，不为后向搜索未必用得到的实例化与化简付时间；
+  达不到这个目的的地方宁可照标准做法做，或只在有意义的地方做小的优化。
+- 功能的标准：与标准做法比，只许丢第 21 节说的那几类；不以"少见"为理由；用户照常理会期待证出的都要证出。
+  设计里的两处优化（31.2 收整个列表、32.6 合并时跳过 parent 补过的）不改变证得出的目标。
+- 例：后向用 `fdu` 证不出 `comm_group (units Zm)`：`ufield` 的 item rule 的结论 `comm_group (units (ring.monoid ?S))` 对不上 `units Zm`，等式不倒着读。
+  向前的那一半在 `domain Zr` 的 activation 里取到 `fdu`，把 `ufield` 的列表里多出的 `comm_group (units (ring.monoid ?S))` 在 `Zr` 上化成 form，
+  得到 `comm_group (units Zm)`，它被改写了，于是存下 `ufield Zr ⟹ comm_group (units Zm)`。`assume "domain R"`（`R` 是变量）时两条多出的条都被快的那一步跳过，什么都不做。
+
+### 31.2 多出的条、产物、存法
+
+- 走到的 fact：assumption destruction 的遍历正走到的一条 concept fact `K t`。
+- 多出的条：`D` 的 activation list 里，走到的 fact 的 concept 的列表与 `L` 自己的各条 concept 前提都没有给出的条。
+  - 每次遍历对每个（规则，走到的 fact 的 concept）现算一次，不存、不在数据里另开一格；与补充的 activation 共用一个在项上算差的函数（命题相同才算给出）。
+  - 这些条保留 `D` 的列表里的标记，走与 activation list 里的条同一段代码：快的那一步或闸决定跳不跳，不跳的化成 form，被改写的才存；不带标记的每次都化成 form、存下。
+  - 每处一次 activation，收多出的条；事先看得出可能多出的那几条都会被跳过时，不去算哪些是多出的，收整个列表（每条都被跳过，结果相同）。
+  - 例：`fdu` 在 `domain` 的 fact 上多出 `units` 上的两条；`cc` 在 `cyc` 的 fact 上多出 `comm_group` 的列表里 `cyc` 的列表没有给出的条；`cgI` 没有多出的条。
+- 产物：走到的 fact（不带前提的）填进 `L` 的那条前提得到的定理，别的前提留着。
+  - 填 concept 前提与 `of_concept`、xOF、导入用同一个函数：它自己沿定义给出的 entailment 与 major parent 的 view 把 fact 带到前提的 concept 与项上
+    （这个函数也沿 user-registered entailment 走，那一半还没有实现，A 区文件）；前提是关系的照拆 fact 时的做法填。
+  - 产物从不进表。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
+- 存法：
+  - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，前提是 `D t`：
+    `fdu` 在 `Zr` 上存 `ufield Zr ⟹ comm_group (units Zm)`。
+  - 产物不带前提时站在那里的是产物本身，存下的条不带前提：`cc` 在 `Z7` 上存 `comm_monoid Z7m`。
+  - 几条规则给出同一个带前提的 `D t` 时只存一条；一条产物不带前提、一条带前提时存两条。
+  - item rule 那边用同一种存法（第 26 节）。
+  - 定理 fact 晚造：真碰到记在某一条名下的被上限拦下的工作、或有一条要化成 form 时才造。
+  - 带前提的定理化成 form 的做法见 6.4。
+- `D t` 不进表，没有例外：它由搜索经 `L` 倒着证。
+- 不在产物上补强、不拆它的 structure term：同一个项上那条走到的 fact 做过。`t` 上没有走到过 concept fact 的那两路（31.3 第一条前提对上的那一路、关系那一路）例外，在那里做。
+- 多出的条里不带标记的（带别的前提的；structure term 里没有 `?S` 的；谓词是 `concept` 的）每次做出、存下；structure term 的头是 schematic 变量的做出来也不存。
+
+### 31.3 从哪里取到规则
+
+登记时定下规则的哪一条前提对 fact、规则记在哪个 concept 名下。
+- concept 前提写在结构本身上的规则，与每条 user-registered entailment：对 fact 的是第一条顶层的、写在 `?S` 本身上的 concept 前提，记在它的 concept 名下。
+  那个 concept 或它的后代的 concept fact 上取到，`?S := t`，不做别的匹配。只包在 `⋀`/`⟹` 里的前提不引起什么，与标准做法相同。
+- 第一条前提是关系的规则（`ringI_q`）：记在关系的谓词名下，只由拆到的关系 fact 取到，拿第一条前提去匹配它，`?S` 由匹配定。
+  不记在类型的 owner concept 名下：关系前提不会被改写藏起来，记在那里只会在那个类型的每条 concept fact 上白做向前的工作。
+- concept 前提都写在部分上的规则（`Lp`、`ringI`）由两处开始：
+  - 结构本身上的任何一条 concept fact：规则记在 `?S` 的类型的 owner concept 名下。部分在实例上被改写时，写在部分上的第一条前提对不上任何 fact，而结构本身上的 fact 总在。
+    所以 `domain Zr` 一做 activation 就取到 `Lp`，存下的与 `fdu` 的是同一条 `ufield Zr ⟹ comm_group (units Zm)`。
+  - 第一条前提对上一条走到的 fact（标准做法从这里开始）：规则也记在第一条前提的 concept 名下；
+    那条 fact 的 concept 给出那条前提的 concept，structure term 的头与前提的部分的头是同一个常量（先比头，对上了再匹配）。
+    要它，是因为上下文里只有部分上的 concept fact、结构本身上没有 concept fact 的地方（`assume "comm_group (ring.add R)" "monoid (ring.monoid R)" "P R"`），标准做法给出东西。
+    在实例上这一路不起作用（部分上的 fact 在那里本来就是实例自己的规则，不再进表）；实例上靠记在 owner concept 名下的那一路。
+  - 两处都引起时存下的是同一些规则，不重复。
+- 一个 concept 前提都没有的规则（`qq ?R ⟹ pu ?R ⟹ ufu ?R`）不是这种形状。
+- 搜索不受这些影响：它照规则写出来的样子读。
+- 【待定】两路都没有补的一个角落（标准做法也没有）：结构本身上没有 concept fact，而第一条前提里的部分自己被 node 的等式改写了。
+
+### 31.4 在走到的 fact 上取，与接着取
+
+- 在走到的 fact `K t` 上，按 `K` 与它的每个祖先的名字取，每个名字每次遍历取一次；同一个项上、这条路上更早走到的 fact 取过的名字不再取。一条规则都没有时只问一次"有没有"。
+- 取到的 `L` 用在这里，三样都要成立：
+  - `L` 的 `?S` 的类型对得上 `t` 的类型，sort 也查；
+  - `D t` 没有被这条路上同一个项上的某条 fact 经定义给出（只看定义给出的祖先，否则 `cyc Z7` 会把 `cc` 自己挡掉）；
+  - 这次遍历里 `L` 还没有在 `D t` 上用过（被上一条挡住的也记进去）。
+- 接着取规则的地方有五种：进表的新规则；补充的 activation 的规则；一次 activation 做出的条，存不存都算；一次 activation 跳过的条，在为它记下的 form 上；走到的 `D t`。
+  - 后两种没有现成的定理：下面真有条要做时才造；下面每条都被跳过时什么都不造。
+  - 链（`D t` 上又取到 `L2: D ?S ⟹ … ⟹ E ?S`）照走；只走到、什么都没做的也记下，同一次遍历里再走到时不再往下走。
+- 向前用的规则也在 `L` 走到的每个 `D t` 上查，照它们在任何 fact 上的查法，但只查 `D` 与 `D` 的定义给出的祖先里、这条路上同一个项上的 fact 还没有盖住的那些。
+  对上了才造站在 `D t` 位置上的那条定理；产物是下一轮要走的 fact，这一批数 1。`D t` 仍不进表。
+  例：`cc` 与 `F: comm_group (gprod ?G ?H) ⟹ comm_group ?G`，`assume "cyc (gprod A B)"`：`comm_group A` 证得出。
+- 不作用的地方与向前用的规则相同：算 activation list 的那次遍历里、selector Simpset 里、登记的规则自己的变量上的 fact。
+
+### 31.5 停机、计数、被上限拦下的一批
+
+- 同一个结构上的链自己会停：concept 有限，同一个项上不回到路上已有的 concept，同一条规则在同一个 `D t` 上一次遍历只用一次。两个 concept 互相 entail 的环因此自己停。
+- 会一圈圈变大的只有经过 activation list 里一条的环（`hd`）。它照 13.5 的探测停，一段里多两种步：
+  - 用 `L` 的一步：规则是把对 fact 的前提挪到最前的 `L`，命题是 `D t`；走到的 fact 的 concept 是 `L` 所记的 concept 的真后代时，链上先有定义给出的 entailment 那一步。
+    每次都问，可以被剪；被剪的 `L` 在那一处不用，同一处别的规则照用。
+  - activation list 里的一条、上面取了规则的（化成 form 的或被跳过的都算）：也是链上的一步；不为它造定理。
+  - 定义给出的 entailment 的一步从不问、从不剪。
+- 探测放过的环由上限停。单位是一处上的一批规则：
+  - 取到的、过了 31.4 三样检查的是一批；探测剪掉的离开这一批；一条都不剩就什么都不做。
+  - 这一批里有一条在这一处的链上已经用过（重复）时，这一批数 1，整批开始或整批被拦下；否则这一批不数、不进估计、从不被拦下。
+  - 什么都不做的规则不进估计：估计到一轮的末尾才清，算进去会把真要做的一步提前拦下。
+- 不取更粗的停法"一条规则不在它自己之下再用"。
+- `hd` 在 `grp G` 上（`G` 是变量）：取到 `hd`，`has_derived` 多出的 `grp (derived G)` 被快的那一步跳过；在它上面又取到 `hd`，探测判这一圈会一直变大，剪掉。取两次，什么都不造。
+  在实例 `Zg: grp` 上第一次转回来时不剪（structure term 的头是 `concept_instance` 定义出的常量），多走一圈。
+- 计数：做出的每条数 1；造产物、造 `D t ⟹ D t` 不数；走到而什么都没做出的不数，也不进估计；有重复的一批数 1；没被跳过的多出的条进"还要化成 form"的估计。
+  标准做法另数每个产物 1、每批规则 1；这里数得少，所以同一个上限下做出的只多不少（部分被改写的实例上、规则记在 owner concept 名下的那一路除外）。
+- 被上限拦下的一批另记一种被拦下的工作，带着走到的 fact、在这一处被剪掉的规则、链；它不记成"activation 结果的后续工作"。
+  接着做的那一段重新取规则、去掉被剪的，只数自己的 1，不再查上限，不存关于规则或条的任何东西，也不放上下文的 fact。
+  同一处的一批在一次遍历里被拦下两次时只有一份。
+
+### 31.6 存在哪里、删除、找值
+
+- 向前的那一半读的规则存在 intro table 里（static part 与 contextual part），不另开数据。
+  - introduction rule about an arbitrary structure 除了搜索读的那一条，另有一条只给 activation 读的，记在它所记的 concept 的键下；各条的来源都是规则的命题。
+    concept 前提都写在部分上的规则记在两个名字下（owner concept 与第一条前提的 concept），所以有两条。
+  - user-registered entailment 只有只给 activation 读的那一条；搜索读闭包（第 30 节）。
+  - 第一条前提是关系的规则的那一条记在关系谓词的键下。
+  - activation 时按 concept 与它的每个祖先各取一次。
+- 删除：按（键，命题）收要删的规则。规则引起存下的条（activation 时与补全时存下的被改写的多出的条）存时各记下来源（存它的规则；theory 那一部分的时间没有量【未签】）；
+  删规则时这些条随它删掉，别的来源还在的照留，它们经等式补出来的也随之；规则也从待补的声明的记录里去掉，否则它经合并回来时不再补。两个 `del` 都这样。
+- 找值：给目标的 schematic variable 找值不读这两种规则，也不读多出的条；少的值属于可以丢的那一类。
+  item rule 在目标处展开、保住被跳过的条给的值；这里规则够得着的条不闭合进任何列表，没有列表可展开。
+
+### 31.7 与标准做法的差别
+
+1. `D t` 不在上下文里的 concept fact 里，也不进 intro table：匹配时不能拿它当场关前提，改成提目标（照样证出）；目标 `D t` 经规则到达多一步不留条件的步，生效距离不变。
+   只在打平时露出：并列解的先后、超过 `concept_fact_max_solution_number` 时留下哪些；`blast` 这类只看上下文里 fact 的方法看不见 `D t`。
+2. 被改写的条在产物带前提时存成 `D t ⟹ E v′`，经它证要两步，生效距离是两步的 leap 之和：
+   `fdu`、`Zr` 上 `finite …` 关不掉时，`comm_group (units Zm)` 的距离 1 变 2，`concept_fact distance: 1` 失败。向前用的规则在带前提的 `D t` 上的产物同样存。
+3. 同一种存法的另一面：化成 form 时带着的前提是 `D t`，不是规则别的前提；这种存法与"带着产物的前提存"各有对方证不出的目标。
+4. 给目标的 schematic variable 的值少：登记了类型受限的 `fd_int: domain (?S::int ring) ⟹ field ?S`（concept 前提写在结构本身上的
+   introduction rule about an arbitrary structure）、上下文里有 `domain R` 时，目标 `field ?A` 得不到 `R`。找值的候选出现的先后也不同。
+   找值不读 user-registered entailment：登记了 `cc: cyc ?G ⟹ comm_group ?G`、有 `cyc G` 时，目标 `comm_monoid ?M` 得不到 `?M := group.monoid G`。
+5. 上限边上停下的地方不同；一批里有被拦下的重复时，第一次用的规则随这一批等到接着做。
+   站在 `D t` 位置上的定理带前提时，为碰被拦下的工作而做出的条碰不到记在不带前提的那一条名下的工作（标准做法同样碰不到）。
+6. 每个循环只转一圈（`hd` 在变量上那一圈不做）。
+7. 闸没有盖住的情形与 activation list 里的条相同（12.3）。
+8. 闸预测不准时，记在被跳过的条名下的被拦下的工作碰不到（item rule 一侧同此）。
+9. `concept_instance` 的 stage one：存下的规则对得上的 obligation 原样留给 stage two，不拆成公理。
+10. 删掉一条规则，它引起存下的条随它删掉（还有别的规则也存它的照留）：`[concept_intro del] fdu` 之后、没有 `Lp` 时，目标 `comm_group (units Zm)` 证不出。
+    标准做法的产物是拆出来的，删规则不收回。
+11. 第一条前提是关系的规则晚声明时，早先交来的关系 fact 不补（与标准做法相同）；作为补全的缺口，它在文末未签的清单里（32.9）。
+12. `D` 的用户写的、结论落在部分上的 `[concept_intro]` 规则，到不了只经这两种规则才是 `D` 的结构：
+    用户规则 `ufield ?S ⟹ group (units2 (ring.monoid ?S))` 在 `Zr` 上没有副本，目标 `group (units2 Zm)` 证不出；用户写 `use_concept "ufield Zr"` 或 `of_concept`
+    （与标准做法相同：`ufield Zr` 作为 fact 进表也不引起导入）。
+13. 合并时跳过 parent 补过的（32.6）：合并后的 theory 带着 parent 当时没有的改写等式时，表里可以少一条；证得出的目标相同。
+
+## 32. intro table 的补全
+
+### 32.1 总则
+
+- intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
+- 会改变它的声明有两类：五种等式（第 33 节）；向前作用的规则（32.5）。
+- 补全在三个时刻发生：声明被记下时；一条 concept intro rule 在 theory 层登记时；一个 parent 不同的 theory 开头时。
+- 声明的先后不同，默认上限下证得出的目标相同，除了：32.9 列的各项；32.2 说的、走过的声明取并带来的那种只在一种先后的路上才到得了的组合；第 28 节列的向前用的规则的几种情形。
+  等式补出来的规则，至少有任一种先后会给出的（可能多一条旧写法的，标记与上限边上可以不同）；
+  登记时 activation 存下的东西可以随先后不同，那些由补全过的 item rule 倒着够到。先后的测试以"默认上限下证得出的目标相同"为准，表的其余不同只报告。
+- 只加，不重做：不重做 activation，activation list 不变，搜索仍照字面匹配、不倒着用等式。
+- 证明里不补。块的层只为这两种规则补（32.7），不为等式补。
+- 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到改写过的副本：
+  import site 打开时、规则加进 concept 的表时、theory 合并时，做一次、判一次，以后不重判（E 区文件）。另有两条路让它们碰上 concept 的等式：
+  - 块里存下的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
+    这一步不是 import site（E 区文件）。
+  - 在包管得到入口的地方，规则进来时就化成那个工具化出来的样子：intro table 一向如此；simp 规则在进 simpset 之前先化成下层的写法（类型层文件）。
+- item rule、这两种规则存下的条与表里别的规则一样参加补全；在实例上 activation 时存被改写的条照旧，补全不代替它。
+- 新情形怎样判：是 intro table 里的规则碰上一条声明吗？是，就在三个时刻补，花的时间与对得上的条数成正比。
+  是工具的规则吗？是，就在 import site 做副本（块里的另照上面那一步）。在证明里吗？是，就不补。
+  要重做 activation、倒着用等式、或做 32.3 以外的组合吗？是，就列为例外并给补救。
+
+### 32.2 记录
+
+- 记录有三样：
+  - 待补的声明的记录（theory 一份）：收每一种会改变表里已存规则的声明，每条记着种类、是哪一次声明与它的全部等式；三个时刻读同一份记录、走同一遍。
+    其中待补的是一个明确存着的集合：theory 开头时，它是各个 parent 的待补集合的并，加上一个 parent 有、另一个 parent 没有的每条声明。
+    一个 theory 补过一条声明，指它记着这条声明、这条声明又不在它的待补集合里。
+  - 来源（每条存着的规则）：登记它的规则；补出它的那条存着的规则的命题；
+    或"拆的结果"：拆（连同 activation）得到的条，不论拆的是登记的规则、实例的声明、导入的副本，还是实例的声明补出来的规则（32.4、第 35 节）。
+    删除读它（32.8）。
+  - 每条存着的规则走过哪些声明、它的深度记录（32.3）与 `through_body` 标记（33.4）。
+    表里自己的规则，指不是补出来的、也不是拆补出来的规则得到的那些（登记的规则、实例与导入放进来的、拆它们得到的）：没有走过的声明，深度记录为空。
+    一条声明的那一遍跳过走过它的规则。同一个命题的两条合并时，表里自己的那条胜，否则走过的声明取并：等式的那一遍因此一定结束。
+    后果（因为走过的声明取并）：一条组合只在"先走声明二、再走声明一"的路上才到得了、而这条规则又经声明一来过时，可能补不出；没有见到这样的例子【未签】。
+  - 块的一层在 contextual part 里有同样的待补的声明的记录（32.7）。
+- 一张从常量查到规则的索引：一条等式只看含它左边的头的那些规则，不扫整张表。
+- `Context.join_thys` 不做这一遍。
+
+### 32.3 深度
+
+- 一条规则一次只和一个声明的等式一起补（同一个声明的几条等式可以同时作用在几处）；补出来的可以接着经过任意多个 concept 的等式；
+  一旦用上一个实例的等式就到此为止，之后既不接 concept 的等式，也不接别的实例的等式（照它现在的样子改写的除外）。
+- 不自动把两个不同声明的等式组合在同一条规则的两个互不相干的变量上；也不自动把一个实例套在另一个实例的参数上。
+  理由：组合出的条数是 (c+1)^k（c 是同一个 view 上一个声明的等式的条数，对实例而言是那个 view 上有 source 的实例数；
+  k 是规则里互不相干、可以各自代值的出现数），都落在这条规则的键下，而目标在这个键下每多一条对不上的规则就多付一点时间，是证明里每次都付的。
+- 更深的组合只在用户要时做：块里写 `import_concept`、`use_concept`、`r[of_concept …]`。
+- 已经补出来的规则，后来的等式只要能照它现在的样子改写它（不给它的变量代值），仍照改。
+- 写法：
+  - 深度记录：每条补出来的规则带一份，记两样：是否已经用过实例的等式（"关上"）；最近一次代值的那一步带进来的项变量与类型变量在命题的标准次序里的位置。
+    表里自己的规则，记录为空。
+  - 代值：一步把规则的某个变量映成新变量以外的东西。改名不算；把规则的两个变量认成同一个算；把类型变量代成不是类型变量的类型算。与合一时朝哪边绑无关。
+  - 允许的步：记录为空的规则，一次碰一个声明，作用在任意非空的一组出现上；
+    记录不空的规则，只在没关上、且每个被代值的变量都在记录里时才走代值的一步；不代值的一步总是走，记录不变。
+  - 一个声明是什么：一个 concept 定义的 node 的等式与映射的 leaf 的等式是一个声明；一个实例声明的全部等式（`rewrites`、source 的等式、selector 的值）是一个声明。
+    补全的入口一次收一个声明：声明的标识连同它的全部等式（一个实例的 `rewrites`、source 的等式、selector 的值；一个 concept 的 node 与映射的 leaf 的等式），
+    由声明的命令一次造好交进来；同一个声明的等式不会分两批到。
+  - 同一个命题的两条合并：表里自己的那条胜；否则取更开的：两条都关上才关上；位置取两条里还开着的那些的并（关上的记录不再代值，它的位置不算）。
+- 后来的 concept 的等式左边跨两层 view、外面那层来自规则本身时也要组合得出。
+  例中 `gh1`、`monoid_hom`、`semigroup_hom` 是同态的一串 concept，`GA`、`MA`、`SA` 是它们定义域一侧的 view；`X` 是一个实例：
+  - 规则 `P ?S ⟹ Q (monoid.semigroup (group.monoid ?S))`；
+  - 经 `gh1` 的 node 等式 `group.monoid (gh1.GA ?h) = monoid_hom.MA (gh1.monoid_hom ?h)` 得 `P (gh1.GA ?h) ⟹ Q (monoid.semigroup (monoid_hom.MA (gh1.monoid_hom ?h)))`；
+  - 它的 form 经 `monoid_hom` 的 node 等式 `monoid.semigroup (monoid_hom.MA ?g) = semigroup_hom.SA (monoid_hom.semigroup_hom ?g)`
+    是 `P (gh1.GA ?h) ⟹ Q (semigroup_hom.SA (monoid_hom.semigroup_hom (gh1.monoid_hom ?h)))`；
+  - 再经实例 `X` 的等式 `semigroup_hom.SA (monoid_hom.semigroup_hom (gh1.monoid_hom (X.H ?y))) = X.SG ?y`，得 `P (gh1.GA (X.H ?y)) ⟹ Q (X.SG ?y)`。
+- 例（不组合）：规则 `P2 ?G ?H ⟹ cmon (pr (group.monoid ?G) (group.monoid ?H))`。
+  - `gh1` 的两条 node 等式（上面那条，与 `GB`、`MB` 的同样一条）是一个声明，两处照补，两处各用自己的变量：
+    `P2 (gh1.GA ?h1) (gh1.GB ?h2) ⟹ cmon (pr (monoid_hom.MA (gh1.monoid_hom ?h1)) (monoid_hom.MB (gh1.monoid_hom ?h2)))`。
+  - 两个声明 `K`（`gh1.monoid_hom (k1 ?x) = m1 ?x`）与 `L`（`gh1.monoid_hom (l1 ?y) = n1 ?y`）各在任一处补；`K` 在两处同时也补。
+  - 第一处用 `K`、第二处用 `L` 的 `P2 (gh1.GA (k1 ?x)) (gh1.GB (l1 ?y)) ⟹ …` 不存。
+  说在 `group.monoid ?S` 上的规则，不会自己到 `group.sub int.group H` 或 `group.sub (GA h) H` 上；只在块里写了 `import_concept sub` 或用了 `use_concept` 时才到。
+
+### 32.4 补出来的规则
+
+- 补出来的规则按声明的种类存：
+  - concept 的声明（node 的等式与映射的 leaf 的等式）补出来的：只存它自己（照登记规则时那样补强），结论不拆、不做 activation。
+  - 实例的声明（`rewrites` 等式；第 4 步起还有 source 的等式，与 selector 的值（若喂进，33.1））补出来的：照登记一条系统的规则那样存，
+    即存它自己，并把结论拆开、做 activation。拆得的每一条带这条补出来的规则走过的声明、深度记录（32.3）与 `through_body` 标记（33.4），
+    算补出来的规则、不算表里自己的规则：合并、跳过与允许的步都照补出来的规则。
+    记录里的位置换到拆得的那一条自己的命题上：照拆时给变量的改名（项变量与类型变量都算），取同一些变量在那一条命题的标准次序里的位置；
+    那一条里没有的变量不记。
+  - 理由：实例的声明补出来的规则落在实例上，实例有只有拆才拿得到的东西（destruction lemma、source）；
+    concept 的声明补出来的规则留在 concept 自己的 view 上，item rule 倒着够得到它的一切。
+  - source 的等式与 selector 的值补出来的默认也拆；第 4 步的门槛（38.3）与对照（38.4 第 3 项）确认或推翻这一点；
+    推翻时只这两种等式补出来的只存它自己，`rewrites` 补出来的照旧拆。
+  - 向前用的规则的产物不论规则早声明还是晚声明都照第 28 节接着拆，受 `concept_extraction_limit` 管（32.5）：
+    晚声明时只存它自己会丢拆才够得着的东西（存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg` 时，
+    产物 `P ⟹ group (group.nrm zG zN)` 只经拆才到 `P ⟹ group zG`），并让结果随声明的先后不同。
+- 等式自带的条件前提都放在规则的前面，也只放这些：`rewrites` 等式的一条（`concept t`），source 的等式的两条（实例那一边与 source 那一边的 `concept _`）。
+  form 在全部前提下取；等式的用户前提不放，要被这些前提消掉，否则不存；只在与原规则不同时才存。不起名字。
+- 安全标记：没有加前提时保留原规则的标记；加了前提时取声明时的判断，但不安全的规则补出来的仍不安全，用户标为不安全的规则补出来的也仍不安全；
+  带 `!` 的规则带条件的补全取判断（可以成为系统给的安全）。同一个命题合并时取更强的标记。
+- 登记一条碰上 node 的等式的规则多 0.4–0.6 毫秒（一次性）；存一条 concept 的声明补出来的规则 0.006 毫秒【未签】；
+  实例的声明补出来的规则另有拆与 activation 的时间（下面第二条）。
+- concept 的声明补出来的规则不受 `concept_extraction_limit` 管：它只存自己，不走任何遍历，也就碰不到被上限拦下的工作。
+- 实例的声明补出来的规则，拆与 activation 是一次遍历，与登记一条规则时一样：照 13.2 计数，受 `concept_extraction_limit` 管，
+  可以印上限的 warning、留下被拦下的工作（第 34 节）。声明实例时、登记规则时、theory 开头时都这样；theory 开头那一次的上限值与 warning 印在哪里同 32.5 的待定项。
+  一个实例的声明补出的每个不同的命题各遍历一次；第 4 步加进 source 的等式与 selector 的值以后变多，由 38.3 "声明一个实例多花的时间"那一行量【未签】。
+  晚声明的向前用的规则的产物照样拆，也是这样一次遍历（同一个【未签】）。
+  向前作用的规则的那一遍（32.5）是在存着的规则上做第 31 节的工作，那是 activation 的工作：照 31.5 计数，受 `concept_extraction_limit` 管，
+  碰到被上限拦下的工作时与任何 activation 一样接着做。
+
+### 32.5 向前作用的规则晚声明时
+
+- 补哪些：
+  - 这两种规则，两个 attribute 登记的都补。不补的话，同样的规则与实例只因登记先后不同，一个证得出、一个证不出
+    （例：300 个整环的实例之后才声明"整环且元素有限则是域"）。
+  - 向前用的规则：补，这是它的硬要求。
+  - 普通的 extraction rule：不补。第一条前提是关系的那种规则晚声明时，早先交来的关系 fact 也不补。
+- 做法：规则登记时把 theory 里存着的、够得着它的规则走一遍，以每条为走到的 fact 做第 31 节的取与接着取，只做新规则之下的；theory 开头为不是每个 parent 都有的那些再走一遍。
+  不与导入的"保持最新"合并（两边记法不同，只共用 theory 开头的钩子）。
+- 只做新规则之下的：
+  - 存着的规则先化成 form 一次；与存着的命题相同时照存着的样子当走到的 fact，不再放进表；不同时整条照走。
+  - 它自己列表里的条、旧规则多出的条只当作通往下面的路：一条只在它的 concept 够得着新规则所记的 concept 时才看；不看的只记一份 form，不造定理；
+    看的条做出的若是这一遍自己也要走的一条存着的规则，就不往下走。
+  - 看的条的去向在记下的 form 上由闸重定；闸不跳过的条为取记录重新化一次 form，不计数、不重存。
+  - 做出的照任何登记进 theory；表里已有的不再放。
+- 够得着：对（concept，structure term 的头）这样的对取闭包。
+  - 头是一个常量，或"不知道"；存着的规则自己的对是它的 concept 与它存着的 structure term 的头；祖先保留头；列表里的条从标记记着的外面那一层取头。
+  - 沿 `?S := t` 的那几路结论保留头；经"第一条前提对上"那一路之后头不知道；那一路记下的、只给 activation 读的规则只在头相同或有一边不知道时接。
+  - 同一个定义用在登记时、合并时、块的层上，以及晚声明的向前用的规则上。
+- 晚声明的向前用的规则也经这两种规则的链补：照同一个"够得着"走存着的规则，以规则前提的 concept 代替新规则所记的 concept；
+  在这样的规则上只为新规则做第 31 节；新规则对得上的 `D` 多出的条不跳过；产物照第 28 节接着拆，受 `concept_extraction_limit` 管（32.4）。
+- 同一遍里两类声明互相作用：等式补出来的规则也是向前作用的规则要走的 fact；这两种规则存下的被改写的条也受后来的等式补全。两种先后的结果要相同。
+  - 向前的一步不代值：产物继承所走的那条规则的深度记录与 `through_body` 标记。
+  - 这两种规则的产物的来源同时写出规则与所走的那条规则，两者任一被删它就删（向前用的规则的产物见 32.8 末条）。
+  - 混着等式与向前作用的规则的那一遍会结束：等式那边每条规则只走允许的步、走过的声明不再走；向前那边照 31.5 停。
+- 【待定】theory 开头补的那一遍用哪个上限值、warning 印在哪里：向前作用的规则的那一遍，与在 theory 开头拆实例的声明补出来的规则的那一次（32.4）。
+
+### 32.6 合并时跳过 parent 补过的
+
+- 按（存着的规则，待补的声明）判，只算新的组合：一个 parent 的规则对另一个 parent 带来的声明；两个 parent 都补过的一条不补。
+- 一个 parent 的那条规则让合并跳过一条声明，要同时成立：那个 parent 补过这条声明；它那里这条规则的深度记录不比合并后的更关；
+  安全标记不比合并后的弱；它只在合并后的那条带 `through_body` 标记的地方带。两边完全相同是其中的一种。
+- 例外：合并把两个 parent 里不同的两份并成的一条，可以比哪一份都更开（或标记更强）；这样的一条对碰得上它的每条声明都补，
+  两个 parent 都补过的声明也补，除非某个 parent 的那一份盖得住它。
+- 这两种规则的判法：有一个 parent 有这条存着的规则，并且合并后的 theory 里它够得着的每条这两种规则，那个 parent 都补过（32.2），就不走；否则照走。
+  要"每条够得着的"：两个 parent 各自补过自己的规则时，经两条规则接成的链谁都没走过。
+- 合并后的 theory 记着 parent 当时没有的改写等式时也跳过，留下 parent 的结果。表里可以少一条整个再走才会存下的规则；证得出的目标相同（31.7 第 13 项）。
+
+### 32.7 `context … begin … end` 块
+
+- 这两种规则的登记作用到块的一层时，那一层照同一个补全补，走那一层的上下文里存着的 concept fact；每一层各补，正在写的那个上下文也补。
+- 最底下的 target 是 locale 或 class 的层不补；判据出声的施加（如 bundle 带进来的）也不补，只印第 29 节那句 warning（D 区文件 11.4）。
+- 那一层的待补的声明的记录放在 contextual part。
+- 块里删掉规则时，那一层上由它补出的条随它删掉，别的来源还在的照留。
+- 块的层不为等式补，不为向前用的规则补，不为普通的 extraction rule 与关系 fact 补。
+- 上限与循环的边上，补过的块与新开的同样的块所含的可以不同。上限那一行与循环的 warning 印在块里那条声明上，每条这样的声明各印一次【未签】。
+- 在带 `assumes` 的无名块里声明或证出的这种规则，导出到 theory 时带上块的假设作前提：
+  concept 前提都写在部分上的因此被拒；写在结构本身上的收下，但后向用不上。补全对它没用；这种规则在块外声明。
+
+### 32.8 删除
+
+- 删一条规则，连它补出来的一起删；别的来源还在存的留着。不建反查的索引：删除把表扫两遍。
+- 拆一条实例的声明补出来的规则得到的条不随它删：拆的结果是自己的来源（第 35 节），与登记的规则拆出来存下的一样（31.7 第 10 项末句）【未签】。
+  例：规则补出 `Qg zq ⟹ comm_group (group.nrm zG zN)`，拆它得 `Qg zq ⟹ group zG`；删掉规则以后前一条随它删，后一条留着。
+- 一遍里由一条这两种规则与一条存着的规则合出来的产物，两者任一被删它就删。
+- 删一条向前作用的规则时，也把它从待补的声明的记录里去掉。
+- 【待定】向前用的规则经补全做出的产物随不随它删（第 35 节）。
+
+### 32.9 仍不补的
+
+各有补救：目标照原样交给 `concept_fact`；`use_concept`；`r[of_concept …]`；`r[xOF …]`；把那条 fact 证出来。
+- 证明里：contextual part、simp 收进来的本地假设、证明里假设的规则。
+- 上限与循环的边上。
+- 带用户前提、而规则的前提给不出那些前提的等式。
+- 不是 pattern 的出现，与 binder 下的出现【未签】；只在前提里出现的变量。
+- 右边是变量的等式；自己喂自己的等式一步之外。
+- 晚声明的普通的 extraction rule（第 28 节的四种情形之一）。
+- 第一条前提是关系的规则晚声明时，早先交来的关系 fact【未签】。
+- `Context.join_thys` 之后、下一个 theory 开头之前。
+- 导入的副本不重判。
+- 32.3 不做的组合。
+- 导入另用 `concept_import_simp` 改写的那种写法，补出来的规则里没有。
+
+## 33. 等式的补全
+
+### 33.1 五种等式
+
+- concept 的等式（定义 concept 时定下）：node 的等式；header 的 `where` 映射的 leaf 的等式。两种由类型层一个函数统一给出（类型层文件）。
+- 实例的等式（声明实例时定下）：实例的 source 的等式；selector 在实例上的值；`rewrites` 等式。
+- source 的等式对全局的、带参数的、带条件的、nested concept instance 都喂进补全。
+- selector 在实例上的值喂不喂，由导入那边的对照检查定（文末"还没有实现的部分"）：
+  丢了"实例上 selector 直接作用在变量上的 leaf"那种目标就喂；没丢就不喂，那种目标列为例外【未签】。【待定】
+
+### 33.2 一步
+
+- 一条存着的规则第一次遇到一个声明的等式 `l = r` 时，包在 `l` 出现的地方实例化它、取它的 form（此时读作 `r`），存一次：
+  concept 的声明补出来的只存它自己，实例的声明补出来的还拆开、做 activation（32.4）。搜索不变。
+- `l` 的每次出现各用一份等式的拷贝合一；一次作用在同一个声明的任意非空的一组出现上（32.3）。
+- 等式自带的条件前提放在前面，用户前提不放；其余照 32.4。
+- 自己喂自己的等式（`units (mprod ?A ?B) = gprod (units ?A) (units ?B)`）每条规则只补一步。
+
+### 33.3 导入退下的部分
+
+- 导入不再给 concept intro rule 做副本，view 处与实例处都由补全做（E 区文件讲导入那边）。
+- 导入保留的：块里用 `import_concept` 打开的 nested concept instance 处、在 instance context 里打开的、`use_concept`，仍由导入做 concept intro rule 的副本。
+  这些副本是登记的规则，照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
+- 导入退下之后，补出来的规则的第一条前提是 view 上的 fact（`group (GA ?h)`），不是 view 所在的那个结构上的 fact（`group_hom ?h`）：搜索多一步。
+- theory 层用户写的 `[concept_intro]` 规则照旧进 intro table（locale 的 interpretation 也照旧登记它）；
+  其中只有一条 concept 前提、形状合适的，另成为 concept 的表里的行，只在导入保留的地方做副本（E 区文件）。
+
+### 33.4 `through_body` 标记
+
+- 意思：这条规则经过了一个 nested concept instance。
+  nested concept instance 处的副本是表里自己的规则，补全把它带到这个实例所在的 concept 的 view 与实例上；它不再多走一步进别的 nested concept instance。
+- 标记就是导入的行上已有的那一个；导入给 nested concept instance 处的副本加上，随规则存下；补出来的规则与向前的产物继承它。
+  它的值按做副本的那一处定：在 nested concept instance 处做的副本带标记，即使它所出自的那一行不带。
+- 带 `through_body` 标记的规则不与 nested concept instance 的声明一起补，代值的一步与照现在的样子改写的一步都不走；concept 的等式、全局实例的等式、向前作用的规则照走。
+- 用 nested concept instance 的声明补出来的规则也带上标记。同一个命题的两条合并时，不带 `through_body` 标记的胜。
+- 一个实例是不是 nested concept instance，补全、导入与 `concept_instance` 用同一个判断（一个函数）。
+
+### 33.5 文字
+
+- 多余的 `rewrites` 等式（两边化简后相同）印 `The rewriting "…"⌂ is redundant and thus ignored`。
+- 【待定】`rewrites` 等式的左边是实例的 major parent 的 view 时：建议在声明时报错，文字没有批；`where P = t` 给出同一条等式（带前提的一种除外，拒绝它可以接受）；
+  批之前接受这种等式。它带来的损失：实例自己的 view 在 C 区文件未签的清单里；别的项的 view 在本文件未签的清单第 4 项。
+
+## 34. 被上限拦下的工作
+
+- theory 层声明里被 `concept_extraction_limit` 拦下的工作存进 theory、记在它的规则名下（13.3）；
+  后来的 fact 或声明碰到这条规则（第 25 节"碰到"）时，从记下的断点用自己的计数接着做，不加条件。
+- 撞上限的 warning 只在遍历真的到了上限的新地方时印；同一步、同一条命题的两份存下的工作算一份；
+  `[concept_intro del]` 把真的离开 theory 的规则的名字从存下的工作里拿掉；接着做的循环可以多转一圈。
+- trace 的两组文字在 15.4。
+- 【待定】activation list 那一阶段被拦下的工作怎样存、怎样接着做（13.3）。
+
+## 35. 删除与局部上下文
+
+- `del` 与 `simp del` 一样，只在 theory 层；`add` 是同义词。
+- `[concept_extraction del]` 删命题相同的规则；与仍有它的 theory 合并时规则回来；普通的 extraction rule 拆出来存下的结果不收回。
+  【待定】向前用的规则经补全做出的产物随不随它删。
+- `[concept_intro del]` 精确删：一条规则留着当且仅当还有别的来源放它（来源：声明、补全、拆的结果）；按陈述的命题找规则；它补出来的一起删（32.8）。
+- introduction rule about an arbitrary structure 与 user-registered entailment 的删除见 31.6。
+- item rule、parent rule、field 的规则、跨 major chain 的 view 的 header 假设的规则、`C.q.concept` 不是用户登记的，删不掉。
+- 删一条没有声明的规则印 warning：`Not a declared concept_extraction rule:` 或 `Not a declared concept_intro rule:`（定理印在下一行）。
+- 用户在证明里直接写删除报错：`Cannot delete a concept_extraction rule inside a proof context` 或 `Cannot delete a concept_intro rule inside a proof context`。
+- 证明里经 `interpret` 或 bundle（`include b`、`including b`）带进来的：`[concept_intro]` 的添加与 `[extract_concepts]` 照常登记；
+  只在 theory 里生效的不生效，每条存着的声明印一条 warning（D 区文件 11.5）。
+- 局部上下文里不能生效的登记，哪里报错、哪里印 warning、哪里不出声，照 D 区文件的判据；印 warning 时用下面这几句：
+  - `A concept_intro rule⌂ cannot be added to a local context; it takes effect only in the theory and in proofs`
+  - `A concept_extraction rule⌂ cannot be added to a local context; it takes effect only in the theory`
+  - `A concept_intro rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
+  - `A concept_extraction rule⌂ cannot be deleted in a local context; the deletion takes effect only in the theory`
+  - `An extract_concepts fact⌂ cannot be added to a local context; it takes effect only in the theory and in proofs`
+  - `concept_import_simp` 用 `concept_extraction` 那两句的句式，名字换成 `concept_import_simp`。
+- 哪些地方算"作用到了局部上下文"、由 Pure 的哪个通用的机制判，在 D 区文件。证明里的 `interpret` 印 warning。
+- locale 或 class 的假设上写的、只在 theory 里生效的登记（D 区文件那一组）印 warning、不报错；lemma 的假设与 `context … assumes`、`context … notes` 上写的报错。
+
+## 36. simp 的本地假设
+
+- simp 在化简中收作本地假设的前提，经 11.2 的 mksimps handler 拆，拆出的规则带着那条前提的 mask 进 intro table 的 contextual part，
+  只在 simplifier 还许用那条前提时可用；本节说这些规则怎样存、怎样用。
+- 同一个命题在 contextual part 里只占一项：要么是一个不带 mask 的定理，要么是每条前提一个、带那条前提的 mask 的定理；
+  任一个 mask 成立就可用，交出当前在的那条前提的定理；一个安全标记，取最强的；一条前提在处理它自己的部分时算在；mask 从不比较。
+- 一次 simp 调用里，后一条前提不接着做前一条前提下被拦下的工作；带前提的本地假设也拆。
+- mksimps handler 在三处：用户的 simp、auto、clarsimp 用前提的 mask 拆；关条件时把 solver 假设的前提固定、拆；包算 form 的地方只把前提告诉搜索（11.1、11.2）。
+- simp 前提的缓存：11.4。
+- simp 规则进 simpset 之前先化成下层的写法；证明里带假设的 fact 走不走这一支，等它的测试（类型层文件）。
+
+## 37. 缓存
+
+### 37.1 concept fact 的纯缓存
+
+- 性质：有没有缓存，每次搜索的结果与代价都一样；所以所有并行的任务共用一份缓存，搜索与重放一致。
+- 每次搜索（最外层的与嵌套的）连同结果与代价（simp 步数、目标数）记下；之后一次在它的位置上会做完全相同工作的搜索，拿到记下的结果、付记下的代价。
+- 接口：`with_concept_cache: (Proof.context -> 'a -> 'b * Proof.context) -> Proof.context -> 'a -> 'b * Proof.context` 在上下文里放一份新的空缓存；
+  退出时把槽恢复原样；嵌套时里面那次总是新的一份，退出后外面那份回来。
+- `with_concept_cache`、`without_concept_cache`、`tactic_entry`、`simp_entry` 经钩子 `Concept.Cache_Slot` 操作缓存的槽，都在 concept 给 Pure 的补丁里；
+  没有 theory Concept 时钩子是空的，它们不改上下文；调用方对没有这个补丁的 Isabelle 用试编译的办法兼容。
+- 范围：一份缓存至多活一次 tactic 调用，出口处丢掉；两次包起来的调用不共用；一次 auto_sledgehammer 调用（连同它的分支与重放）算一次。
+- 前提条件：缓存活着时上下文一层的东西不变：上下文的假设、intro table 的 contextual part、查找表、theory 的数据（含 user-registered entailment、activation list、item rule）、
+  消条件里 simp 与 solver 读的、concept 之外的选项【未签】，以及 simpset 之外的三样登记（登记的关系、`[sym]` 规则、`[cong entailment]` 规则）。它们不进键，违反的风险由用户承担。
+- simplifier 运行中假设的前提留在键里。
+- 单位是一整次搜索：最外层与嵌套的用同一份缓存、同一套规矩；搜索里的子目标不记也不查；内核自己那张已解出的目标的表照留。
+  单个关条件的结果不记进缓存。（以后若在能开的最大范围下数出"搜索取不到、关条件却取得到"的次数值得，再做；那时只在真正关条件的地方查，不在匹配规则时查。）
+- 开缓存的四处：
+  - `with_concept_cache`：总是新的一份；
+  - simp 的入口：已有就用，没有就每次 simp 调用一份；
+  - 最外层搜索的入口：已有就用，没有就开；
+  - 一次 tactic 调用的入口：没有才开，不记 simpset；clarsimp、auto、force、fastforce、slowsimp、bestsimp 六个入口与 `concept_fact` 的方法、attribute（子目标没有前提时）用它。
+- 一份缓存由所有任务共用；给 selector Simpset 与 solver 的上下文带着它，嵌套的搜索用同一份。
+- 谁在一次 tactic 调用里改了上下文的假设、fact 或选项，谁在改的地方开新的一份或把缓存拿掉。
+  - 包在四处拿掉：假设一条前提的那一处（拆与只登记两支）；`concept_fact` 证一个带前提的子目标时，方法与 attribute 各一处；带前提的 fact 化成 form 时转换结论的那一处。
+    没有前提时这几处不拿。
+  - 证明上下文里 attribute `concept_intro` 与 `extract_concepts` 把缓存拿掉（不放回）。
+  - 改 concept 选项的 attribute 无害：值在键里；改别的选项（Isabelle 自己的、别的工具的，如 `[[simp_depth_limit = n]]`）的 attribute 拿不掉缓存，
+    归前提条件【未签】。
+  - 只改规则的 attribute（`of`、`OF`、`THEN`）无害；`simp` 与 `cong` 由键的第 6 项盖住。
+- 键（七项）：
+  1. 这次搜索许的最大的生效距离（不是 `concept_fact_max_search_distance`）与"必须不留条件"，以及这次搜索与它的工作（关条件、selector Simpset 的运行、
+     mksimps handler）读的 concept 选项的值；实现时照代码里搜索的各条路上读的选项定出这一组。今天是 `concept_fact_max_search_distance`、
+     `concept_fact_max_solution_number`、`concept_fact_goal_limit`、`concept_fact_condition_solver_goal_limit`、`concept_fact_instantiate_rule_variables`、
+     `concept_selector_simp_step_limit`、`concept_extraction_limit`、`concept_extraction_limit_in_nested`、`concept_fact_solver_in_simp`，
+     类型层给 form 时若读 `concept_major_view_coercions` 也算；`concept_fact_max_leaps` 的值已在这一项里，关条件的步数上限在第 4 项，
+     `concept_making_form`（内部选项，即第 7 项的"进来时是不是正在算 form"）在第 7 项。
+  2. 目标照它写的样子，按 `aconv` 比；可以有 schematic 变量；不推广，不取 form；
+  3. 入口处三个前提列表，按有序的列表比：包自己记的前提、simplifier 的前提、simplifier 假设的前提；
+  4. 这次调用的 closing：solver 按 `Simplifier.eq_solver` 比，步数上限按值比；
+  5. 这次调用的 simpset 的前提，作为列表；
+  6. 用户的 simp 调用入口处的 simpset，按 `pointer_eq` 比：在两个 simp 入口先到先记；最外层搜索在任何 simp 调用之外开始时也填；
+     selector Simpset 的运行不在任何 simp 调用与搜索里时，换上 selector Simpset 之前填被换下的那一份；
+     有这一项，simpset 里的 simp 规则不需要前提条件，一份缓存可以管很大的范围；
+  7. 进来时是不是正在算 form，加上下文里处理过的前提的列表（按处理先后），每项是带假设的命题、处理方式（拆、只登记、并入）与处理时 simplifier 的前提；
+     handler 在一次搜索的工作中起了搜索时，这一项取一个新的序号，于是与别的项都不相等，这种搜索只是不命中。
+  - 第 4、5 项由最外层搜索算一次。
+- 前提要相等，不只是包含：少前提下证出的不在多前提处重用。
+- 记录：返回的结果原样（成功、带条件、没有解、被停下的最外层结果）；一个 simp 步数；一个目标数（含被拒的目标）；起点与搜索到达的最大深度；
+  碰没碰过带条件的步（碰过则记它开始处的距离）；碰过的 form 的集合；
+  最后数目标时所在的那条路（这次搜索连同它嵌套的搜索最后一次数目标时，从顶层到那个目标一路上的规则；5.8 的 warning 从这条路列可能循环的规则）。
+  后四项由搜索与它的嵌套搜索向外累积。
+- 记不记：
+  - 搜索碰过的 form 里有正被外层在解的，不记；
+  - 深度放不下的仍记，带起点，只在同一起点取；
+  - 不记：以异常结束的；有打开的步数计数超了上限的；`concept_fact_trace` 或 `concept_extraction_trace` 开着时（也不查）；
+  - 被停下的最外层搜索记下，只给最外层搜索取。
+- 取：取第一条键相等、过四项检查的记录：碰过的 form 都没有正被外层在解，并且深度放得下；距离对得上（碰过带条件的步时）；目标数付得起（只对嵌套的）；步数付得起。
+  命中时收目标数（只对嵌套的）与步数、并入平移过的账、返回带新下标的结果；过不了检查就真搜。
+  嵌套的搜索命中时，还把这次调用"最后数目标时所在的那条路"设成记下的那条路、后面接上取用处开始时的那条（最外层的取用处不设）；
+  它定目标数上限的 warning 里点哪些规则可能在循环。
+- 搜索进门先做两件不搜索的事（目标不是 concept fact 时照答；导入问"要不要起搜索"的计数开着时加一并退出），再定键、查缓存；正常返回时记下。
+  带着那个计数的上下文从不查也不记。
+- 步数由搜索在自己的上下文上开的计数量，只在真搜时开；有自己步数上限的关条件只算在自己新开的计数上，没有上限的算在它运行处每个打开的计数上；
+  命中时先问够不够再收；计数的上下文上不 fork。
+- 推导里惰性的规则值，搜索不强制；记录不存造好的定理，调用方每次从推导重造。
+- "同样的结果"指同一个值、每个打开的计数上同样的代价。
+  例外：只用一次的规则（auto_sledgehammer 的 fastforce 分支与 Minilang 的 agent 化简）；外面的工具从上下文的名字表里取的名字；时间。
+  一般的带状态的 simproc、运行中换规则再调 simp 的工具也是例外（第 16 节第 8 项）。
+  不是例外：参数名、留下的 schematic 变量的下标（命中时重编号）、规则的次序。
+- 命中时，不属于目标的 schematic 变量与类型变量取新下标；目标自己的变量不动。
+- 为了"同样的工作"，搜索守住四件事：
+  - 参数名：每次搜索一张单调的名字表，从键里各项的自由名字开始；打开前提时取一个专用的内部名字的变体；规则的约束变量名留着，所以给用户看的条件与定理保留规则的名字。
+  - 固定的 schematic 变量用 Pure 的约束计数命名，类型变量用包自己的计数；计数不进键。用户看得到的：固定的变量排在所有常量与名字之前。
+  - 关条件用的 simpset 的两个 solver 列表取自记下的入口 simpset，不取搜索运行处的；每次关条件重造 solver。
+  - simplifier 的前提列表次序统一：每批倒过来放，严格是最新的在前。
+    后果：HOL 的 solver、lin_arith 与一些 simproc 看到的次序变了，证明可能与没有补丁的 Isabelle 不同。
+- 还靠前提条件的两种情形：工具在 simp 运行中换一套规则再调 simp、而包的 simproc 还在；simpset 里有带自身状态的 simproc。
+- 一次调用之内不另设已证 fact 的表，不把表里的事实推广回 schematic 变量。后果：极少数情形 `concept_fact` 的结果与设表时不同；少前提下证出的不在多前提处重用。
+- 调用方：
+  - Minilang 包四处：`SIMP'` 的两次尝试各包一次；`SIMPLIFY_GOAL_AND_PREMISES'` 里的 clarsimp；high_auto_mode 里的整体改写；`COMPUTE` 里的化简。
+    经 raw_apply 用的 Isar 方法、function 的 pattern completeness 与 termination、agent 的预处理不包，靠 simp 的入口。
+    Minilang 的 `extract_concepts` 在 fact 进来时、tactic 调用之间跑。
+  - auto_sledgehammer 在入口与 Minilang agent 的 `FactInTime` 处每次调用开一份；并行的分支、成功检查与存下的证明的重放共用它；
+    重放也用缓存，耗时与首次运行相近；文本带 `simp:` 修饰时首次运行与重放通常互相取不到记录。
+  - 量到的时间存作重放时限（CPU 1.5 倍加 1 或 3 秒；墙钟 2 倍加 3 秒）；时间在缓存开着时量。
+- 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享；不记的那几种搜索总是真做；
+  两次包起来的调用不共享；没有人包的 Isar 方法每次 simp 调用（或每个 tactic 入口）一份。
+
+### 37.2 一次搜索之内的重用
+
+- 解在一次搜索之内只经两条路共享：内核自己的表（一个不带条件的解服务后来 form 相同、成立的假设包含它所用假设的目标）；关条件结果的 memo。
+- memo：每次搜索一个，键是（成立的假设个数，子目标）；带定理的结果处处用；不带定理的（含放弃）若它的运行没起搜索就处处用，否则只在同样的处境用；
+  匹配时完全由 memo 答出的尝试成为现成的值；必须不留条件的目标上丢掉已知条件关不掉的步；memo 从不从缓存读。
+- 一个条件第一次被发现关不掉（只用一次的 simproc 已用完、solver 超时）就在这次搜索剩下的部分里都算关不掉。
+
+### 37.3 通用的缓存模块
+
+- `Generation_Cache` 是 feature extended_cong 里通用的 Pure 模块，不是 concept 的缓存；它的设计在 `GENERAL_CACHE_MODULE_PLAN.md`；
+  关系 entailment 的文件（第 2 节、第 10 节）讲它在 engine 里的那个实例。
+- concept 里用它的：assumption destruction 合并结果的缓存（11.4 的那张小表）要做成它的一个实例，以所依赖的表为键的一部分、按 `pointer_eq` 比来保证生效与失效；
+  键是命题加假设加调用的值，依赖是 theory 的 stage 与起始的数据（按指针比）；第一版不限每个键下的列表长度。
+  现在的代码里它还是一个替身（文末"还没有实现的部分"）。
+- 搜索的缓存不是这个模块的用户；类型层自己的缓存也不做成它的实例。
+
+## 38. 还没有实现的部分与施工次序
+
+### 38.1 已定而没有实现的
+
+第一部分：
+- 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
+- auto_sledgehammer 照 Sledgehammer 自己的办法取目标的前提与结论（7.5）；在那之前 trigger 不用带 `⋀` 参数的开着的前提。
+- 带前提的定理化成 form 时"先不放前提试一次"（6.4）：类型层的一半与 reasoner、搜索的一半都写好了，在代码评审里，还没有提交。
+- Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
+- 搜索每用一条规则印一行的 trace（15.2）。
+- assumption destruction 合并结果的缓存（37.3）：现在是一个只留最新 16 项的替身，等换成 `Generation_Cache` 的实例。
+
+第二部分：
+- user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
+- 向前用的规则（第 28 节）：在它做出来之前，`[concept_extraction]` 拒绝第一条前提是 concept fact 的引理（第 28 节拒绝的文案第 4 句），
+  introduction rule about an arbitrary structure 除外（它先被认出、收下）。
+- 向前的那一半（第 31 节）：已提交的只有 introduction rule about an arbitrary structure 后向的那一半；31.1 的例子现在证不出。它与 13.6 一起施工。
+  删规则时收回它引起存下的条所要的来源（31.6）也在其内。
+  施工前的探针：带 `assumes` 的无名块里写的恰好是 `C ?S ⟹ D ?S` 的引理，导出后登记成什么
+  （预计登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment；32.7）。
+- item rule 一侧"带前提的 fact 上被改写的条"的存法（第 26 节）：已提交的代码仍带着 fact 的前提存，要照改。
+- 带别的前提的 item rule（第 27 节）。
+- 补全（第 32、33 节）：已提交的只有 `rewrites` 等式的补全，并且补出来的规则照登记的规矩拆；其余照 38.2。
+- Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
+- 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
+- 缓存的键里搜索读的 concept 选项的值（37.1）：要测两次搜索在同一个选项的不同值下不共用记录，过代码评审。
+
+### 38.2 补全的施工次序
+
+0. 准备（concept B1，与 concept A1）：
+   - 待补的声明的记录；等式自带的条件前提都放在前面；"用户标为不安全的规则补出来的仍不安全"那一行的修正；从常量查到规则的索引；
+   - 深度规则（32.3，连同那里的两个例子与"同一个命题一条开着、一条关上的合并，两种声明次序"的测试）；补出来的规则按声明的种类存（32.4）；合并时的跳过（32.6）；
+   - `through_body` 标记：导入那边在第 1 步之前交出，补全读它；
+   - 向前作用的规则经同一遍补全作用在补出来的规则上（32.5），必测 `hd` 加 `derived (FG ?k) = FG (Suc ?k)`。
+   - 这一步在原型里写好了、测过了，在代码评审里，还没有提交；其中向前作用的规则那一项随向前的那一半做。
+1. node 的等式与映射的 leaf 的等式喂进补全（concept A1 与 concept B1），由类型层给出等式。
+   - 测试：原型的 60 项；登记与合并时刻的测试；每对声明种类的先后测试（以证得出的目标为准）；每种等式的删除测试；"拆"对"不拆"的对照里属于这一步的几项（38.4）。
+   - 打开之前在替身库与同态层级上量：最大的 concept 定义 1 秒报警、绝不超过 10 秒；
+     宽 `where` 的合成世界里每个 concept 花在对不上的 leaf 候选上的时间，超过约 100 毫秒先经 net 匹配；
+     最挤的键下目标的时间，超过 1.5 倍先建键里的索引；一条规则从一个声明得到的最多补全条数，超过约 1000 报给作者。
+     打开之前还要量：深度规则；映射的 leaf 的等式；合并加了跳过以后的数；索引的维护；真实的库里各 view 上的条数。
+   - 然后默认打开；导入那边做对照检查（定义在 E 区文件"还没有实现的部分"）；通过后导入在 view 处不再做 concept intro rule 的副本。
+   - 都不行时退回：这一步关掉，导入在 view 处照做副本，作为两条路报给作者。
+2. simp 规则进 simpset 之前先化（concept A1），与第 1 步并行（类型层文件）。
+3. theory 层的工具规则记成 concept 的表里的行的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
+4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能与目标合一的全部规则、次序照旧）。
+   - 在 38.3 的材料上量 38.3 的门槛，也量实例的 source 的等式与 selector 的值；过 38.4 第三项里 300 个实例的那一半。
+   - 然后导入那边的对照检查决定 selector 在实例上的值喂不喂（33.1）；然后导入在实例处不再做 concept intro rule 的副本。
+   - 报告：整张 import 图上 theory 开头的总时间；一条规则从一个声明得到的最多补全条数。
+5. 第一个移植过来、带 AoA 写的证明的库上，全部重量一遍；数一数晚声明的普通的 extraction rule 会碰到多少。
+
+### 38.3 第 4 步的门槛（指引，不是死线）
+
+材料：照 HOL-Algebra 的规模生成的一个合成的替身，加上十份库的替身；第一个真正移植过来的库到了以后在第 5 步重量。
+补全全开、导入退下的副本扣掉；基准是同一棵树上全部关掉时；另列一栏"只开 concept 的等式"。
+
+| 量什么 | 门槛 | 超了怎么办 |
+|---|---|---|
+| intro table 的 static part | 基准的 3 倍以内；超过 2 倍就把数告诉作者 | 退路 |
+| 声明一个实例多花的时间 | 中位数 100 毫秒以内；超过 1 秒报给作者；绝不超过 10 秒 | 退路 |
+| 登记一条规则多花的时间 | 中位数 100 毫秒以内；超过 1 秒报给作者 | 退路 |
+| 最大的 concept 定义 | 1 秒报警；绝不超过 10 秒 | 退路 |
+| 最挤的键下目标的时间 | 基准的 1.5 倍以内；典型证明的重放 1.05 倍以内 | 键里的索引不够时再看 |
+| 键里的索引的验收 | 合成世界里，一个 view 上有 source 的实例从 10 个到 1000 个，一个键下目标的时间在约 1.1 倍以内 | 改索引 |
+| theory 开头的合并 | parent 都已补过时一条不补；真正的合并只算新的组合，不超过在声明时算它们的 1.2 倍 | 不打开 |
+| 功能 | 对照检查；每对声明种类的先后测试；38.4 第三项 | 不打开 |
+
+退路依次：只给导入自己打开的与用户打开的实例喂 source 的等式；仍不行，导入继续在实例处做副本，作为两条路报给作者。
+
+### 38.4 补出来的规则拆与不拆的对照
+
+每一项都是"拆"对"不拆"的对照，按声明的种类判：哪一种声明补出来的规则不拆时丢了目标，那一种声明补出来的照旧拆（32.4）。
+唯一的例外：第 4 步对 source 的等式与 selector 的值补出来的单独判（32.4）。
+1. `rewrites` 补出更强的 concept、落在 view 有 source 的实例上的情形，加上原有的 108 项检查（照 32.3 改过的）。第 1 步、打开之前。
+   结果（测量）：实例的声明不拆时丢目标：view 有 source 时更强的 concept（`comm_monoid zm`）证不出；
+   108 项检查的表里少一条只有拆才存下的 `pa imon ⟹ mon imon`，它也证不出。所以实例的声明补出来的照旧拆。
+   concept 的声明补出来的不拆时没有丢目标，表里也没有少一条，所以只存它自己。
+2. 这两种规则与向前用的规则经同一遍补全作用在补出来的规则上，两种先后都测。这两类规则做进去时。
+   另查晚声明的向前用的规则的产物照拆：存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg`，要有 `P ⟹ group zG`。
+3. 带 destruction lemma 的实例（第 1 步、打开之前），与 300 个实例的世界（第 4 步用去掉 `fdu`、`Lp` 的那一套；带 `fdu`、`Lp` 的随第 2 项）。
+   前一半的结果（测量）：实例在 concept 里、有 ambient 时，实例的声明不拆就丢了 ambient 给的 fact（`group zG`），同第 1 项的结论。
+   后一半在第 4 步确认或推翻 source 的等式与 selector 的值默认拆（32.4）。
+
+## 39. 第二部分已接受的代价
+
+fact 怎样进来、item rule：
+1. 陈述的假设上写了 `[concept_intro]` 时当场拆，TAT 每次求值都付这份工夫。
+   每次 `using`、`from`、`with` 多一次便宜的判断（命题里有没有 concept fact），真有 concept fact 的才拆（第 22 节）。
+2. item rule 带来的：数到的目标与 activation 变少；trace 里出现 item rule；实例上没改写的写法多一个目标；前提只经另一条 item rule 才到时每步多一个目标；
+   照第 26 节的数法，默认距离上限处丢的目标；删掉一条登记的规则，它让 activation 跳过的条也一起没了。
+3. item rule 一侧的五项：闸预测错时记在被跳过的条名下的被上限拦下的工作碰不到（向前的那一半同此）；
+   被声明处上限拦下的一种很窄的形状在证明里不再补出（第 26 节）；并列解的先后变；被跳过的条不存，`blast` 看不见；
+   带别的前提的 item rule 上，被改写的 concept fact 前提作为目标提出时多一个目标（第 27 节）。
+4. 给目标的 schematic variable 找值与在 activation 时存下相比的差别（第 26 节）。
+
+规则：
+5. 向前用的规则：每次 activation 多查一次；晚声明时要走存着的规则补全，theory 开头 parent 的规则不同时再走；第 28 节列的四种情形下结果随声明的先后不同；
+   补全可能让一个循环多转一圈。
+6. 结论以常量开头的引理（`center_comm` 一类）的结论不会自动成为上下文里的 concept fact（第 28 节）。
+7. introduction rule about an arbitrary structure 带来的、用户看得到的变化（第 29 节）：多出的工作可能让一次调用撞上限；trace 与推导里出现它们；解会变；
+   `!` 规则用得上时 obligation 在 `concept_instance` 里原样留下；判 ambient structure 的前提依赖声明的先后；structure term 是 schematic 的目标不经这些规则证。
+   theory 里存下的、被上限拦下的工作接着做时，循环可以多转一圈（第 34 节）。
+8. 导入不随 user-registered entailment、也不随 introduction rule about an arbitrary structure 走（31.7 第 12 项）。
+
+向前的那一半（基准：没有这一半的代码，同一次构建里比，本机一个线程；括号里是现行写法重量的数，都比签的小）：
+9. 31.7 的各项差别。
+10. 有规则但这次交的 fact 一条都取不到：在离散之内（`ufield Zr` 233 → 236 微秒，`domain R` 26 → 27 微秒）。
+11. 变量上取到而没事做（交 `domain R`）：挂 `fdu`、`Lp` 26 → 50 微秒（44）；`ring` 名下挂 1、4、16 条 27 → 62、108、374 微秒（54、87、233）。
+12. concept 前提都写在部分上的规则（交 `domain R`）：挂 1、4、16 条 27 → 77、205、1660 微秒（57、101、321）；取到的规则数仍随条数平方涨，多半被比头便宜地挡掉。
+13. 多出的条里不带标记的：265 → 318 微秒。
+14. 真有条被改写的地方：声明 `Zr` 1252 → 1428 微秒；交 `domain (Zp c)` 703 → 915 微秒；目标 `comm_group (units Zm)` 原来 125 微秒证不出，之后 591 微秒证出。
+15. `hd` 的环在循环探测做出来之前只由上限停：变量上的 `group G` 23 → 1941 微秒（上限 100）、593 微秒（上限 50）。
+16. 补全（300 个实例，先声明 `fdu` 再声明 `Lp`，再到两个合并的 theory 的开头，四步合计）：56.5 → 577 毫秒（419.4）。
+17. 第一条前提对上的那一路：变量上只交部分上的 fact 97 → 126 微秒；挂 16 条写在部分上的规则时 116 → 1960 微秒。
+18. 整段重放 104 项：63.17 → 66.72 毫秒。
+19. 比标准做法慢的三处：用到存下的条的目标多一步（618 对 762 微秒）；部分被改写的实例上挂 16 条写在部分上的规则（交一条 fact 949 对 3784 微秒）；
+    补全的两步（晚声明 `Lp` 93.7 对约 180 毫秒；一个合并的 theory 的开头 156.8 对约 225 毫秒）。别处都比标准做法快，四步合计也快。
+
+补全，功能上的：
+20. 不同声明的等式不在同一条规则的两个互不相干的变量上自动组合（32.3）。原来两个实例的 `rewrites` 等式落在一条规则的两处时会组合
+    （`pa imon ⟹ grp (gprod int_units int_center)`），现在不存。
+21. 用上一个实例的等式以后就到此为止；一个实例套在另一个实例的参数上不自动做（32.3）。
+22. concept 的声明补出来的规则不拆（实例的声明补出来的照旧拆，32.4），搜索要多走一步。默认上限下在跑过的材料上没有丢目标；
+    在很紧的上限下（距离 3、leap 2）有深层目标证不出：一份替身库 522 条中 27 条、另一份 2000 条中 200 条；同态层级上有 2 到 5 个带条件的回答没了。
+    并列解的先后可能变；`blast` 看不见原来拆开存下的、不带前提的 fact。
+23. 导入退下之后，补出来的规则的第一条前提是 view 上的 fact，搜索又多一步（33.3）。
+24. 原来证不出的目标，现在可能给出带条件的回答。
+25. 32.9 列的仍不补的各项（其中"binder 下的出现"与"第一条前提是关系的规则晚声明时早先交来的关系 fact"两项见文末未签的清单）。
+26. 导入另用 `concept_import_simp` 改写的那种写法，补出来的规则里没有；theory 层用户写的 `[concept_intro]` 规则里形状不合的（两条以上 concept 前提等）不成为 concept 的表里的行，
+    对它们只剩照原样交给 `concept_fact`、`r[of_concept …]`、写进块或 `(in C)`。
+27. 在带 `assumes` 的无名块里声明的这两种规则，补全对它没用（32.7）。上限与循环的边上，补过的块与新开的同样的块所含的可以不同。
+28. 合并时跳过 parent 补过的，表里可以少一条（32.6）。
+29. 按名字用原规则（`rule`、`OF`、`subst`）对 simp 化过的项对不上，要写 `r[xOF …]` 或 `r[of_concept …]`；没挂任何声明的 lemma 不得到副本。
+30. 几处小的：`rewrites` 补全的标记不跟着原规则后来的加强走；带用户前提的等式丢掉共用实例的补全；证明遇到没完没了的存下的工作时每个证明都重做到自己的上限；
+    与 `simp del` 不同的三处 warning；删掉较强的规则后留下的那条带着较强的标记；
+    simp 的本地假设里同一条 fact 被两条前提各拆一次，还要另一条前提的那一项停在收进来时的样子。
+
+补全，时间上的（基准：同一次构建里把这一项关掉时；"一次性"指付在定义 concept、声明实例、登记规则、theory 开头时，不在证明里；数都来自没有深度规则的原型）：
+
+| 项 | 量到的 | 性质 |
+|---|---|---|
+| node 的等式喂进补全（不拆） | 定义 `group_hom` 47.6 → 50.7 毫秒；三个替身库的重放 ×1.03、×1.10、×1.12；表 ×1.42–1.48 | 一次性 |
+| 同上，压力测试：780 条规则提到 `group.monoid` | 定义 `group_hom` 47 → 322 毫秒；表 ×3.8 | 一次性 |
+| 每补一条 | 计算 0.12–0.25 毫秒 | 一次性 |
+| 定义带 node 的等式的 concept 时与有待补声明的 theory 开头时扫整张表 | 每条 1.4 微秒；7.8 万条时 +110–136 毫秒；建了从常量查到规则的索引以后没有 | 一次性 |
+| 证明里，目标在自己的键下 | 每多一条对不上的规则 +1.5–3 微秒；别的键不变；键里的索引在 source 的等式打开之前建好 | 每次都付 |
+| concept 的声明补出来的不拆使路径变长 | 原来直接对得上拆开存下的那些目标，搜索时间 +2%（同态层级）、+16%、+21%（两份替身库）；补出来的规则本身作为目标快 2–4% | 每次都付 |
+| theory 开头的合并 | 加了跳过以后的数待量；每个 parent 不同、有待补声明的 theory 各付一次 | 一次性 |
+| 块里的这两种规则 | concept 自己的块 0.78 → 0.94 毫秒；一层 20 条实例假设 1.49 → 14.13 毫秒；三层每层 20 条 3.61 → 63.80 毫秒 | 一次性 |
+| 删除一条规则 | 把表扫两遍，每 1 万条 0.72–0.95 毫秒 | 一次性 |
+
+缓存：
+31. 37.1 的已知的限制；simplifier 的前提次序统一带来的变化；不另设已证 fact 的表带来的极少数不同结果。
+32. 开不开缓存结果可能不同的情形：37.1 列的例外（第 16 节第 8 项那三种，加外面的工具从上下文的名字表里取的名字）。
+
+## 待定
+
+第一部分：
+1. user-registered entailment 存在哪里、与 intro table 的存法重用多少（3.7、第 30 节）：在复查。
+2. concept 距离怎样数得更根本（5.3）。
+3. `concept_fact_goal_limit` 的默认值在第一个真正的库上重量后再定（第 14 节）。
+4. 包接进 extended cong 的 solver slot 之后，关条件用的 simpset 里怎样拿掉包自己放进那个槽的项（6.1）。
+5. trigger 取哪些规则与祖先（7.5）。
+6. `[[concept_fact "P" key]]` 的 key 的格式（第 9 节）。
+7. activation list 那一阶段被上限拦下的工作怎样接到 theory 层（13.3、第 34 节）：没有设计。
+8. theory 开头补的那一遍用哪个上限值、warning 印在哪里：晚声明的向前作用的规则的那一遍，与拆实例的声明补出来的规则的那一次（13.4、32.4、32.5）。
+9. 文字：15.2 关条件与 selector Simpset 那几行去掉行末句号后的文字；超过 100 个字符的命题的截断与 100 这个数（15.3）；
+   simp、proof method 内部与判 ambient structure 的前提那一处上限那一行的写法（15.3）；每用一条规则那一行 trace 的文字（15.2）；
+   选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
+10. strict mode 下循环的提示是否变成报错（15.3；公共文件 7.3 的【待定】）。
+11. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
+    外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
+12. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
+13. 嵌套的搜索在条件化简途中放弃时整次关条件什么都不交回：改不改，量过再定。
+14. activation list 里被补强顶替的条的候选筛选：若取，要作者批。
+
+第二部分：
+15. item rule 给目标找值时的展开做不做成每行惰性算出的（第 26 节）：量过再定。
+16. 向前用的规则在 item rule 的结论上的产物：规则先于 concept 声明时，是不是在登记 item rule 时就做出来（第 26 节）。
+17. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
+18. 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示（第 28 节）：文字没有批。
+19. user-registered entailment：登记一条定义已经给出的那句 warning 的文字没有批；局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
+20. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
+21. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
+22. selector 在实例上的值喂不喂进补全（33.1）：由对照检查定。
+23. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错的文字（33.5）：`where P = t` 给出同一条等式（带前提的一种除外），等作者批文字。
+
+## 已知、暂未签收的代价
+
+第一部分：
+1. 没有自己步数上限的关条件把步数记在它所在的化简上：钩子里一个长条件结束整条 fact 的化简（那条 fact 只以原样进表）；
+   用户的 simp 里一次 selector Simpset 的运行之内的嵌套关条件只得到那 150 步剩下的。
+2. 嵌套搜索入口的检查：正好在深度上限处、一条 fact 就能关掉的目标算找不到。
+3. 两个 solver 不产出带条件的改写带来的三种损失里的后两种（7.2）；solver 也假设带 schematic 变量的前提。
+4. `rewrites` 等式的左边是一个项的 major parent 的 view（`group.monoid (f int.x) = foo`）时，`concept (f int.x)` 得不到；
+   头是常量或 view 的左边让闸在这个头的每个项上都不再跳过（12.3）。
+5. auto_sledgehammer 改之前，trigger 不用带 `⋀` 参数的开着的前提（7.5）。
+6. concept 给 Pure 的补丁多碰一个文件（`subgoal.ML`），每次升级 Isabelle 都要重查（7.1）。
+7. 同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次（11.1）。
+8. 靠近目标数上限时证得出的可以丢：条件注定开着的一步不在匹配时丢掉，它下面的目标一直被提出，直到一次关条件或最外层的搜索的目标数计数器到了上限（5.6）。
+9. 关条件：第一个合取支失败时后面的不试，它们的闭合原本会顺手证进表里的 concept fact 也没有（6.3）；
+   化简改动了条件、而收尾处查 fact 有结果时 looper 不出手；拆条件的预算在取到的值带进的连接词多于剩下的预算时让拆不完（6.3）。
+10. 给规则留下的变量取值（8.1）：开着时，关掉时证得出的目标可能报 gave up after searching N goals；
+    回溯时失败的尝试不计数（一组 k 个条件、各 n 个候选时至多 n 的 k−1 次方次）；结果随 simpset 与 fact 的先后变；启用或添加 fact 时带条件的结果可能变一次。
+11. 去掉被外面的"或"蕴含的"或"：在 `concept_fact_max_solution_number` 之下装进结果的解法可以与不做这一步时不同（都是用户少证）；
+    这一点与"结果不随前提的次序变"都是量出来的，没有证明（5.4）。
+12. Sledgehammer 的文字随上下文里生效的 notation 变：存下的证明文字在那里的 notation 变了以后重放时可能读不回，那个证明就重新搜；
+    读不回的那一级白付一次打印与一次读（第 9 节）。
+
+第二部分：
+13. 块里的补全撞上限或剪掉循环时，提示印在块里那条声明上，每条这样的声明各印一次（32.7）；
+    "走过哪些声明"在合并时取并，可能漏掉只在一种先后的路上才到得了的组合（32.2）。
+14. 仍不补的各项里的两项：binder 下的出现；第一条前提是关系的规则晚声明时，早先交来的关系 fact（32.9）。
+15. selector 在实例上的值若不喂进补全：实例上 selector 直接作用在变量上的 leaf 那种目标是例外（33.1）。
+16. 登记一条碰上 node 的等式的规则多 0.4–0.6 毫秒（一次性）；存一条 concept 的声明补出来的规则 0.006 毫秒（32.4）。
+17. 删除时收回规则引起存下的条，要每条存时多记一份来源：theory 那一部分的时间没有量（31.6）。
+18. 向前用的规则的时间：做出来再量（第 28 节）。带别的前提的 item rule 的代价：量完再报（第 27 节）。
+19. introduction rule about an arbitrary structure 在搜索里：目标计数用完时丢原来证得出的证明；先进入共用目标的分支不同时远离上限处也丢；
+    放弃变少的一个方向丢原来证得出的证明；失败调用的目标数增长；带着部分证公理时 simp 的额外时间（第 29 节）。
+20. 缓存的前提条件也包括消条件里 simp 与 solver 读的、concept 之外的选项：缓存开着时用 attribute 改了它们
+    （如 auto_sledgehammer 的事实清单里写 `[[simp_depth_limit = 5]]`），之后取到的记录是在原来的选项下做的（37.1）。
+21. 补全在导入一侧与类型层一侧的几项在 E 区文件与类型层文件各自的这一节：块里 `import_concept` 只带过了判据的副本；
+    theory 层的工具规则记成行时，没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不成行，
+    先声明后删除留成一对行，每条合适的声明的时间；
+    块在自己身上导入时别的 import site 可能多做重复的副本；simp 规则先化时证明里带假设的 fact 那一支。
+22. 实例的声明补出来的规则与晚声明的向前用的规则的产物拆时受 `concept_extraction_limit` 管：
+    声明实例、登记规则、theory 开头时各可能印上限的 warning、留下被拦下的工作；每个补出的不同的命题各遍历一次，第 4 步起变多（32.4）。
+23. 拆一条实例的声明补出来的规则得到的条不随规则删（32.8）。
+24. 登记一条定义已经给出的 entailment 只印 warning、忽略：用户不能靠它缩短定义给出的 concept 距离；对它写 `del` 印 `Not a declared … rule:`；
+    warning 在 theory 每次看得见地处理时都印，直到去掉 attribute（第 30 节）。
+25. `concept_instance` 的 stage one 把结论只经 user-registered entailment 才对得上 obligation 的规则算作可用：登记了 `fd` 之后，
+    `P a` 关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理；哪些 obligation 原样留下随 entailment 是否先于实例登记而变（第 30 节）。
+26. Define 自己跑的两个 method 不另交 fact：只有关系 fact 才关得掉的条件留着，method 失败、目标交给 AoA；
+    method 里每次 simp 在嵌套的上限 50 之下重拆前提（第 22 节；第 16 节第 18 项）。
+
