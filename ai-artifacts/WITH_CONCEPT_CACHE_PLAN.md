@@ -1,6 +1,6 @@
 # concept fact 的纯缓存，与 `with_concept_cache`（方案，第六版）
 
-**本文件的地位**：会话 concept fact cache 写的方案。Pure 的那一部分在 concept 的树里（4.11）；搜索里的缓存已提交（`contrib/concept` `6d8054d`，2026-12-08，concept A1 写的，测试见 8.1）；调用方的包装还没有代码。
+**本文件的地位**：会话 concept fact cache 写的方案。Pure 的那一部分在 concept 的树里（4.11）；搜索里的缓存已提交（`contrib/concept` `6d8054d`，2026-12-08，concept A1 写的，测试见 8.1）；调用方的包装也已提交（第 6 节，测试见 8.3）。方案里定下要做的都做完了（第 12 节）。
 
 - 第六版，写于 2026-11-30 09:54。时刻一律是 UTC。它把第五版的改动（原先单列的第 13 节）并进了正文，并对着搜索那一侧新提交的代码逐项重核了 4.2。
   **这一版的简短核对找出一处漏洞：参数的名字（4.14）。** 它在此前各版里就有。修法 2026-12-01 定了，随缓存一起实现了（`6d8054d`）。
@@ -19,7 +19,9 @@
   其后的 `b1d64f2`（`tidy` 的走法，只改做定理的那一步）与 `7328b05`（concept E 的 `concept_import.ML`），本会话 2026-12-07 读过，都不改变一次搜索读什么（11.4 末）；
   其后到 `6d8054d` 的各次（起名 `7f2ed29`；trace 的 `245290c`、`26f978c`；C、D、E 区的几批；缓存本身 `6d8054d`），2026-12-08 由一个只读的 Opus agent 核，缓存的要紧几处本会话自己读过，没有运行（11.5）；
   其后到 `69a99c5` 的各次（item rules `2131ab4`、`69a99c5`；L1 `41d86db`；`6ddbc4f`、`150e013` 等），2026-12-09 由一个只读的 Opus agent 核，没有运行（11.6）；
-  concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept` 的 `7718fa9`（`src/…` 的路径都在这棵树里）；`contrib/Isa-Mini` 的 `eb8d4ee`；`contrib/auto_sledgehammer` 的 `7e9ad4c`（`fastforce` 分支改成对它存下的文本求值，6.2）。
+  concept 的 Isabelle patch 的树 `contrib/concept/worktrees/Isabelle2026-concept`（`src/…` 的路径都在这棵树里）：本方案在那里的改动到 `394ade4`（`clasimp.ML` 的入口，4.10）；
+  其后 concept A1 把它的 base 换成 extended_cong（`64ba2a0`，2026-12-11），由一个只读的 Opus agent 核，要紧的几处本会话自己读过，没有运行（11.7）；
+  `contrib/Isa-Mini` 的 `4b7e655`、`contrib/auto_sledgehammer` 的 `ecc0b91`（调用方的包装，第 6 节；`fastforce` 分支对存下的文本求值是 auto_sledgehammer `7e9ad4c` 起的，6.2）。
   按函数名说位置，不按行号。
 - **缓存排在搜索那一侧另外两批改动之后才实现**（第 9 节）："规则留下的变量取什么值"，与取消 record extension 的重写。两批都已提交；每一批提交之后本会话对着新代码重核 4.2。
   `c82988f` 那一批（设计在 `CONCEPT_FACT_CACHE_PLAN.md` 第 9 节）带来的、本文件用到的：
