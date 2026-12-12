@@ -792,7 +792,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   4. theory 合并之后：合并会让一边隐藏、另一边没隐藏的名字又露出来，所以对"在某个 parent theory 里被隐藏、不是在每个 parent theory 里都被隐藏"的 locale
      在 theory 开头补隐藏一次，用合并后的记录算出名字，一定结束。
      各个 parent theory 对被隐藏的 locale 意见不一的 theory 都有这一步，典型的是 import 了隐藏过的 theory、又 import 了别的库的 theory 的每个用户的 theory；
-     这一步要扫一遍名字空间再隐藏全部名字。【未签：这一步的时间，做出来量了再报】
+     这一步要扫一遍名字空间再隐藏全部名字。
+     【未签：实测（2026-12-13），要把全部 locale 再隐藏一遍时，Main 上 243 个 locale、5549 个名字一次约 0.19 至 0.24 秒，Main 加 Multiset 约 0.15 至 0.18 秒；每个这样合并的 theory 开头付一次】
 - 隐藏是单向的，不提供恢复。
 
 ### 10.6 声明新 locale 的命令
@@ -1212,7 +1213,8 @@ Locales are disabled and replaced by the concept command
 
 ## 13. 还没有实现的部分
 
-- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：设计已定，还没有实现，排在补全的施工里它的几步之后。
+- header 的几个 `assumes` 子句与各自的 `for`（1.4、2.2）：A 区的部分已在；D 区的部分（检查一个子句时设的那个标记、`for` 上 `(structure)` 的共用检查）随 D 区接进 session `Concept` 一起做，
+  在那之前 `(structure)` 由 A 区的一个小函数用 D 区 12.4 的文案拒绝。
 - D 区的 notation 与 mark 还没有并进 session `Concept`（D 区文件"还没有实现的部分"；块与 instance context 里的类型的短名、局部上下文的 warning 已经在）。
   本文件里交给 D 区做的步骤因此都还不在：
   - 读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）：现在要自己写出 view；
@@ -1317,4 +1319,7 @@ Locales are disabled and replaced by the concept command
      要哪一个就把 structure 写出来：`x *⇘G⇙ y`。
    - `for` 变量与 field、类型是 concept 的 field、`\<S>` 同名时不出声地遮住它们：
      `+ assumes a: "0 ≤ norm x" for norm x` 说的是对一切 `norm`、`x` 都有 `0 ≤ norm x`，不成立，这个 concept 是空的。
+   - `for` 里有、子句的命题里都没有的变量不出声地收下，类型写的是什么都一样（与 `lemma … for x` 相同）：
+     `+ assumes a: "0 ≤ norm y" for x :: 'b` 收下，本想写 `y` 却写了 `x` 的人得不到提示，不是类型参数的 `'b` 也不报；
+     同一个 `'b` 写在命题里的 binder 上（`"∀x :: 'b. 0 ≤ norm y"`）报 `Extra type variable`（12.21）。
 

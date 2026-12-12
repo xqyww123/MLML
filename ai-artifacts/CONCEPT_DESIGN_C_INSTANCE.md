@@ -732,10 +732,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
        给的就必须正是路径所指那个 node 自己的常量（作用在本成员自己的参数上）：那时与不写相同，命令把这条子句去掉；否则报错，文案点名的恒是 L 与 `a.P`。
        路径所指的 node 没有自己的常量时总是报错。
        判"给的正是它"比的是照写的项、在类型检查之前、不先化简：头是那个常量，各参数依次是本成员的参数，
-       参数外面写不写 major chain 的 view 都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`）。
+       参数外面写不写 major chain 的 view 都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`）；
+       直接套着的几个 view 写成一个 composite name 也算（D 区文件 7.3），一个一个写的 view 与 composite name 也可以混着写：
+       `sub.semigroup (group.semigroup G) H` 与 `sub.semigroup (monoid.semigroup (group.monoid G)) H` 都算。
+       参数外面套的 view 或 composite name 不在参数类型的 major chain 上时也算（这条子句不经类型检查就去掉，不会有错的值进来）。【未签】
        这次比较不问 D 区一个短名有哪些候选。照常写那个常量的名字时，D 区的 notation 载入前后结果相同：比较看的名字，D 区都不改它的读法（D 区文件 2.4）。
        那个常量是 family 的成员：成员只定义在 theory 层（7.1），常量在 family 的 qualifier 之下，名字恒带着这个 qualifier（`sub.monoid`）；
-       它不是名字类 key，裸写的短名读不到它。参数是固定的变量；major parent 的 view 不是名字类 key，写的是它的长名（`group.monoid`）。
+       它不是名字类 key，裸写的短名读不到它。参数是固定的变量；major parent 的 view 与 composite name 都不是名字类 key，写的是长名（`group.monoid`、`group.semigroup`）。
        头写成裸写的短名时，它不是那个常量的名字，照旧报 16.6 的那一句，那一句里写着该写的项。
        不写那个常量的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation，D 区又把这个写法读成 trigger shape 时，也报那一句。【未签】
      - 4d. 类型：隐含的 `P = a.P 参数` 通得过类型检查（10.4）。
@@ -1063,12 +1066,12 @@ Proved the concept fact
 ```
 
 ```
-Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used.
+Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used
 Proved the concept fact
   int.comm_monoid: comm_monoid int.monoid
 ```
 
-- 第三种只用于 family 里不定义常量的成员。它第一行行末的句号照 16.1 要去掉，去掉之后的文字【待定：等作者逐字批】，批了之前照上面的样子印。
+- 第三种只用于 family 里不定义常量的成员。
 - 第二个样例里的 `⟷` 是示意：实际照 Isabelle 平常的样子印，iff 印成 `=`（9.7）。
 
 ### 16.3 field 的值
@@ -1487,8 +1490,6 @@ instance group.sub
 
 - `rewrites` 等式的左边是实例的 major parent 的 view 时的报错（8.2）：还没有拟稿。
 - 判断 `C \<S>` 推不推得出时那几次拆撞上限（7.4）的 trace 行：还没有批；这一处只在 `concept_extraction_trace` 之下印，不报错、不出 warning。
-- 结束时的提示第三种（16.2）去掉行末句号之后的第一行：
-  `Defined no new constant: comm_monoid shares the type of monoid, so the existing int.monoid is used`
 
 ## 17. 已接受的代价
 
@@ -1529,7 +1530,6 @@ instance group.sub
 3. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
 4. 实例的 source 等式喂进 intro table 的补全时门槛量下来的结果（6.2；B 区文件 38.3）。
 5. selector 在实例上的值喂不喂给 intro table 的补全，由 E 区的对照检查定（6.4；B 区文件 33.1）。
-6. 结束时的提示第三种去掉行末句号之后的文字，等作者逐字批（16.2）。
 
 ## 已知、暂未签收的代价
 
@@ -1548,3 +1548,5 @@ instance group.sub
    D 区把这个写法读成 trigger shape 时（那个名字是某个 concept 的名字类 key，或那个符号的产生式被某个 concept 的 template displace 了，D 区文件 2.6），
    命令认不出这条子句给的正是那个常量，报 16.6 的"… must be …"那一句；D 区的 notation 载入之前这样写是接受的。
    出路：写常量的名字（10.3 的 4b）。
+5. 同样的子句里，参数外面套的 view 或 composite name 不在参数类型的 major chain 上（`s.monoid (cmark.monoid G) H`，G 是 `'a marked`）时也算"与不写相同"：
+   这条子句照写的项比、不经类型检查就去掉，所以写错的类型不报；成员照旧由 `a.P` 建出，不会有错的值进来（10.3 的 4b）。
