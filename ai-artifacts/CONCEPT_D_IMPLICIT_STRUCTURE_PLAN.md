@@ -1,4 +1,4 @@
-# concept：由用户显式指定 implicit structure（D 区）
+# concept：由用户显式指定 implicit structure（D 区）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_D_NOTATION.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 由会话 concept D 写并维护。2026-11-27 起稿，2026-11-29 按主题重写。
 
@@ -126,9 +126,11 @@ term (structure "G" :: "'a group") "x * y"
   `⟦A; B⟧ ⟹ C` 照旧；`⟦group M ⟦structure⟧; x ∈ carrier M⟧ ⟹ P` 可以写。【自决，小组 `wf_3373713c-431`】
 - 范围【自决，同上】：管到它的结构项里的变量还有意义的最大范围。
   结构项里没有被绑定的变量：整条语句，`lemma` 一族与证明里的语句还包括它的证明体。
+  concept 的 header 里，每条假设、每个 `where` 的右边各是一条语句，写在里面的标记只管它自己（D 区文件 6.9 的 H1.2）。
+  【作者 2026-12-11 经会话 TAT concept 转来「把"管的是整个 header"这个行为仅作用于 lemma 之类的」；`where` 的右边：同日「赞同 where 的右边照同样的规则」】
   结构项里有被绑定的变量：最靠里的那个 binder 的体；这样的标记进不了证明体（证明里 `fix M` 之后是一个新的变量）。
   结构项里有 −200 定不下来的符号或名字时（它有几个候选、要等类型推断来挑），范围按 −200 读出来的结构项定，其中每个还没定的候选的结构项都算在内：只要某个候选提到被绑定的变量，就照它定。
-  【自决，小组 `wf_290322ef-a5f`，2026-12-03；小组 `wf_3373713c-431` 的裁定里原有这一句】
+  【自决，小组 `wf_290322ef-a5f`，2026-12-03；小组 `wf_3373713c-431` 的裁定里原有这一句；代价作者 2026-12-12 09:03 UTC 在会话 B3 签收「第 4 组代价全部签收」（第 3 条）】
   例：`∀M :: nat group. group M ⟦structure⟧ ⟶ comm_group (quotient N) ⟦structure⟧ ⟶ …`，外面另有一个标记过的群 `G`。`quotient` 的候选是 `M` 的与 `G` 的，所以第二个标记的范围是 `∀M` 的体，哪怕类型推断最后挑的是 `G` 的。
   要它管整条语句，就写 `comm_group (quotient⇘G⇙ N) ⟦structure⟧`。
   这样定的理由：每个标记的范围与先后在 −200 就定下，不随后来的类型推断变，加减一个类型标注不会改变远处一个符号的读法；不在任何 binder 之内的标记不受影响。
@@ -176,7 +178,7 @@ term (structure "G" :: "'a group") "x * y"
 | `fun`、`definition`、`inductive`、`term` 等 | 3.3 的括号与 3.4 的都行 |
 | `concept_instance` | 3.3 的括号；`for` 变量上的 `(structure)`；`if` 子句后面的 `(structure)`；各处项里面 3.4 的两种，都不报错（见表下）：`if` 子句里的 `C K ⟦structure⟧` 管整条声明；注解 `t ⟦structure: C K⟧` 写在哪里都只管 `t` |
 | `locale`、`experiment`、`class`，`interpretation` 等的表达式 | 管整条语句的标记报错，不支持（见表下）；被 binder 限住的标记可用；非 concept 类型上的 `(structure)` 是 Isabelle 的结构（块外 warning，strict mode 下报错；`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.2） |
-| concept 的 header | 整条 `C K` 的假设本来就给 notation（4.6），写在它上面的标记不另起作用；被 binder 限住的标记可用；别的管整条语句的标记报错（D 区文件 6.9 的 H1.2）；字段的 mixfix 位置上的 `(structure)` 报错 |
+| concept 的 header | 整条 `C K` 的假设本来就给 notation（4.6），写在它上面的标记不另起作用；写在一条假设或一个 `where` 的右边里面的标记只管它自己（3.4；D 区文件 6.9 的 H1.2）；字段的 mixfix 位置上的 `(structure)` 报错 |
 | `obtains` 的变量、每条等式后面的 `for`、`interpretation … for` 上的 `(structure)` | concept 类型上的报错；非 concept 类型上的是 Isabelle 的结构（块外 warning、strict mode 下报错，块里报错）；没写类型的报错（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 3.2） |
 
 - `context fixes G structure "G" :: "_ group" begin …` 要能写。【作者 2026-11-27「要允许 `context fixes G  structure "group G" begin ...` 这种语法」】
@@ -198,7 +200,7 @@ term (structure "G" :: "'a group") "x * y"
     `obtain`（`Obtain.obtain_cmd`）与 `define` 各一处同样的调用；两个文件都在 7.4 的单子上，那里本来就写槽。
     命题后面的 `(structure)` 见 7.2：`Parse.propp` 读到它，记在命题字符串的输入标注上【作者 2026-12-05「可以的」】。
 - 不能写的地方一律报错，不会悄悄不起作用。【自决，小组 `wf_a0d5ea22-902`】
-- 表里说"管整条语句的标记报错"的各行（locale 一族、concept 的 header），说的是语句头上的标记与带命题的 `C K ⟦structure⟧`。
+- 表里说"管整条语句的标记报错"的那一行（locale 一族），说的是语句头上的标记与带命题的 `C K ⟦structure⟧`。
   注解 `t ⟦structure: C K⟧` 只管它注解的项（3.4），从不管整条语句，所以在这些地方照常可用，命令不必为它做任何事。【自决，随作者 2026-12-03 对 3.4 的决定】
 - `context assumes "group G ⟦structure⟧" begin` 而没有 `fixes G`：Isabelle 把 `G` 绑成 `⋀G`，标记指的变量不存在，报错。【同上；探针 10】
 - **`locale`、`experiment`、`class` 的元素里，以及 `interpretation`、`global_interpretation`、`sublocale`、`interpret` 的 locale 表达式里（实例项与 `rewrites` 等式），管整条语句的标记报错，不支持。**
@@ -276,7 +278,7 @@ term (structure "G" :: "'a group") "x * y"
 先写的标记影响后写的标记自己的结构项的读法，反过来不影响。
 例：`structure "G" :: "'a group" and "H ((x::'a) * y)" :: "_ some_concept"` 里 `*` 是 `G` 的；`lemma "group G ⟦structure⟧ ⟹ comm_group (quotient N) ⟦structure⟧ ⟹ …"` 里 `quotient` 是 `G` 的。
 【作者 2026-11-27「先左边生效，然后可影响右边的」】
-语句的其余部分用全部标记读。同一段文本在某个标记里面与在语句别处因此读得不同时，不出声。【自决】
+语句的其余部分用全部标记读。同一段文本在某个标记里面与在语句别处因此读得不同时，不出声。【自决；代价作者 2026-12-12 09:03 UTC 在会话 B3 签收「第 4 组代价全部签收」（第 2 条）】
 
 **类型定不下来时**（一个符号的几个候选类型不同，而文本没有把它的类型定下来，如群的块里操作数没写类型的 `x * y`，候选是群的乘法与 Isabelle 的 `times`）：
 报错，不按先后兜底。
@@ -368,6 +370,7 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
   (b) 只有那一处按 concept 读在类型上也说得通时才提示（`assumes "group G" shows "card (carrier G) + 1 > 0"` 的 `+` 在 `nat` 上，不提示）。
   判断只用读符号时已有的东西（表里哪个 concept 提供哪个符号、类型），不做 concept extraction。
 - 名字同样：名字类 key 在没有标记的地方读成 Isabelle 在那里的常量，而项里的 concept 谓词提供这个名字时，也提示（`CONCEPT_TAT_NOTES.md` 第 17 节）。
+  【待定：concept D 2026-12-05 自定，没查到作者的委托；会话 B3 的待问清单第 39 条，建议采纳、只提示不拒绝】
 - 判断由 D 区提供函数；"每个 node 一次"是 TAT 的实现。记在 `CONCEPT_TAT_NOTES.md` 第 15、17 节。
 
 ## 6. 同一个 record 类型上，一个符号或短名只有一个意思
@@ -379,8 +382,12 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
 对建好之后的表说，继承来的条目都算。
 1. refinement 不把它从来源拿到的 key 绑到别的项。新增 key 可以。
    符号还包括变相的覆盖：自己的条目的 type pattern 等于或是拿到的条目的 pattern 的实例、而项不同。
-   例：群的 refinement 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；标量作用 `'b ⇒ 'a ⇒ 'a` 是另一个 key，允许。
-2. 同一个 record 类型上的两个 concept，在条目的结构类型有重叠处，不把一个 key 绑到不同的项。
+   拿到的条目是 refinement 在自己的类型参数上拿到的样子（经 major parent 或视图，哪条路都算）；比的时候两边的类型变量都当变量。
+   比的时候在同一个结构上比：两边共用 refinement 的类型参数（可以取任何类型），拿到的条目自己的类型变量也可以取，新条目自己的类型变量不动、类型参数取的类型里也不能有它们（D 区文件 6.16 第 1 条）。
+   例：群的 refinement 声明 `*` 于 `nat ⇒ nat ⇒ nat`，拒绝；标量作用 `'b ⇒ 'a ⇒ 'a` 是另一个 key，允许；`*` 于 `'a set ⇒ 'a set ⇒ 'a set`，允许。
+   `nat monoid` 上的 refinement 拿到的 `+` 是 `nat ⇒ nat ⇒ nat`，它另声明 `+` 于 `nat set ⇒ nat set ⇒ nat set`，允许。
+2. 同一个 record 类型上的两个 concept，在条目重叠处不把一个 key 绑到不同的项。
+   重叠：把两个条目当作结构的函数，名字比结构类型、符号比"结构类型 ⇒ 条目的类型"，两边的类型变量都当变量，能合一（与两个 concept 的类型参数叫什么无关）。
    `natm = "nat monoid" + assumes …` 算在 monoid 的类型上；`natm` 与 `intm` 各有一个 `half` 不重叠，不冲突。
 3. 实例的表只添 key：实例的块里不能把结构的类型上已有意思的 key 绑到别的项。
    挂在同一个常量上的几张实例的表不要求一致，按实例上下文的查找链的先后取，自己的在前（D 区文件 6.3.5）【作者 2026-12-06「可以」，取代"要一致"】。
@@ -417,7 +424,7 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
   按 key 名挡住的只有一种：major parent 的类型的拥有者的表里有这个 key 名时，从更上面的类型来的同名条目都不进来，不论 pattern（D 区文件 6.3.3）。
 - refinement 之间不排先后；意见不同而一处读法同时碰到时报错。
 - 按类型读 `k⇘r⇙`：`r` 的类型的拥有者绑了 `k`，用它的；否则用这个类型上各个 concept（拥有者与共用它的 refinement）里绑了 `k` 的条目，不排先后。
-  拥有者绑了 `k`、而共用类型的 refinement 自己声明的 `k` 是另一个项时（只在 theory 合并之后），两者都是候选、报歧义（D 区文件 6.3.9）【作者 2026-12-05「赞同」】。
+  拥有者绑了 `k`、而共用类型的 refinement 自己声明的 `k` 改绑了它拿到的拥有者的那条时（6.1 第 1 条；只在 theory 合并之后），两者都是候选、报歧义（D 区文件 6.3.9）【作者 2026-12-05「赞同」】。
 - 于是一个 concept 的表与按类型的读法不会给出不同的项。
   例：comm_monoid 与 group（有自己的类型）各有 `finprod`，`comm_group = group + cm: comm_monoid \<S>`；comm_group 的表与 `finprod⇘K⇙` 都读 `group.finprod`。
 - 取代 D 区文件 6.10 的 (2)"后代的声明盖住祖先的"与来源之间的"先并的赢"。
@@ -425,13 +432,14 @@ header 里整条就是"concept 谓词作用到一个结构项"的假设（`C K`�
 ### 6.4 声明处的检查
 
 D 区提供一个函数，凡是命令自己写下一条绑定的地方都调它，冲突时拒绝这条命令：
-header 里的 qualifier；块里的 definition、abbreviation（含包生成的常量）、`notation`；块里声明的实例名；实例的块里的同类声明。
+块里的 definition、abbreviation（含包生成的常量）、`notation`；块里声明的实例名；实例的块里的同类声明。
 调用方是 A 区、C 区的命令。
+header 里的字段与 qualifier 不用查：有它们的 concept 拥有自己的类型（类型层把 view 的叶子算作它的叶子），它下面还没有别的 concept。
 
 **拿这条绑定与什么比**【自决】。设命令给 concept `C` 写下 key `k`：
 1. 与同一个类型上别的 concept **自己声明的** `k` 比（6.1 第 2 条，结构类型有重叠处）；
 2. `C` 是 refinement 时，与 `C` 从它的来源拿到的 `k` 比（6.1 第 1 条）；
-3. 别的 refinement 自己声明过 `k`、又会因这条声明多拿到一条时，同样算冲突（第 1 条从另一边看；所以拥有者或上面的类型后来声明 `k` 时，两种先后都查得到）。
+3. 别的 refinement 自己声明过 `k`、又会因这条声明多拿到一条时（经 major parent 或视图，哪条路都算），同样算冲突（第 1 条从另一边看；所以拥有者或上面的类型后来声明 `k` 时，两种先后都查得到）。
 三样的关系【自决，评审 `concept_D_overdesign_review_2026-12-05` 2.7】：
 - 同一个类型的拥有者与共用它的 concept 之间，第 1 样已经比到（拥有者的例外只管从上面的类型来的 key，6.1）。
 - 第 3 样补的是 key 从上面的类型来、或经第 2 类 header 假设来的情形。例：`comm_group` 已声明 `center`，之后加 `(in monoid) center`。
@@ -487,7 +495,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   所以过了 −200 还带着 `Pure.implicit_structure` 的，恰好是管整条语句的标记。【自决，评审 `concept_D_marks_positions_review_2026-12-06` S2】
   结构项复制到别的 binder 深度上的符号旁边时照常移 de Bruijn 下标。
 - **Pure 在每一次项检查的唯一出口把常量去掉**（`Syntax_Phases.check_terms`）。同一步去掉因此变空的最外层 `⋀`。
-  `Syntax.check_terms_marks` 是同一个函数，另外把去掉的管整条语句的标记交回来；调它的是读语句的两处（`Expression.check`、`Proof_Context.prep_propp`）、`concept` 命令检查 header 全部假设的那一处（D 区文件 6.9 的 H1.7），以及证明里的 `fix`、`obtain`、`define`（3.5 表下）。
+  `Syntax.check_terms_marks` 是同一个函数，另外把去掉的管整条语句的标记交回来；调它的是读语句的两处（`Expression.check`、`Proof_Context.prep_propp`）、`concept` 命令逐条检查 header 的假设与 `where` 的右边的那几处（交回的丢掉，D 区文件 6.9 的 H1.7），以及证明里的 `fix`、`obtain`、`define`（3.5 表下）。
   不需要任何开关：忘了调它的读法，最多是标记出不了它自己那段文本，不会把常量留在项或定理里。`(is …)` 模式匹配的是去掉常量之后的命题。
   它交回的只有带命题的标记 `C K ⟦structure⟧` 与语句头上的标记；注解 `t ⟦structure: C K⟧` 与括号的常量按常量名分得出，从不交回（3.4），这个函数不为它带任何模式或记号【作者 2026-12-03 13:12 UTC「犯不着为此专门 dirty hack」】。
   `concept_instance` 也调它，在第 1 步的最后一次检查上【自决，小组 `wf_2c2c1cff-6fa`】：交回的标记照 `context` 块的读法放进下一条说的槽（添进去，再并进外层语句与块的那一部分），然后才调类型层。
@@ -575,7 +583,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   D 区读标记的 −200 经 Pure 的 `Syntax_Phases.marks_term_check` 登记（阶段号与名字由 D 区给）；Pure 每次检查只调它一次，在它交回的 context 里记下它交回的项里余下的每个标记的位置。
   D 区只要让余下的每个标记的头上留着位置约束。位置只能在 −200 取：过了 −100 的 coercion 推断，位置约束都被剥掉了（`subtyping.ML` 末尾的 `Type_Infer.finish`）。
   标记的个数与位置的个数对不上时位置留空、不报错：一个缩写把参数写两遍，在 stage 0 展开后标记就多一个，这是合法的输入。
-  位置按列表的下标配对：缩写或 `case` 的写法在 stage 0、1 把两个管整条语句的标记所在的参数换了次序时，个数不变、配对错开（位置对调，证明里两者的先后与语句读时相反）；少见，接受。
+  位置按列表的下标配对：缩写或 `case` 的写法在 stage 0、1 把两个管整条语句的标记所在的参数换了次序时，个数不变、配对错开（位置对调，证明里两者的先后与语句读时相反）；少见，接受。【已知，暂未签收：作者 2026-12-12 09:24 UTC 在会话 B3「请把所有的代价都列为已知，暂不签收」】
   【自决，评审 `concept_D_stored_vs_computed_audit_2026-12-08` 第 10 条】
   `Syntax.check_terms_marks` 留下检查流程最后的 context（今天 `check` 丢掉它，`syntax_phases.ML:968`），把每个标记连同位置交回；槽存下位置，给 10.1 里 `⌂` 指向槽里的标记的那些句子。
   这些在单子上的 `parse.ML`、`syntax_phases.ML` 与 session `Concept` 里，量小，算在作者批的量里【concept D 判断，告诉作者】。
@@ -595,8 +603,8 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
 ### 7.5 已知的限制与后果
 
 - 一段文本有几棵语法树时，Isabelle 在 parse 时逐棵树单独检查。写在同一段文本里的标记与括号里的标记那时看得到；语句头上的标记与写在别的命题里的标记看不到。
-  某棵树用到只有后者提供的符号时，每棵树都失败，这条语句读不出来（不只是歧义）。绕法是消掉歧义或写下标。第一版保留这条限制。
-- 会调换参数的写法里，书写先后与文本不同（4.1）。
+  某棵树用到只有后者提供的符号时，每棵树都失败，这条语句读不出来（不只是歧义）。绕法是消掉歧义或写下标。第一版保留这条限制。【作者 2026-12-12 09:03 UTC 在会话 B3 签收「第 4 组代价全部签收」（第 4 条）】
+- 会调换参数的写法里，书写先后与文本不同（4.1）。【已知，暂未签收：作者 2026-12-12 09:24 UTC 在会话 B3「请把所有的代价都列为已知，暂不签收」】
 - `⟦structure⟧ ⟹ P`（变量名恰是 `structure`、紧贴方括号）读不出，加空格。
 - 抄了读语句代码的 AFP 工具（AOT 等）：引号里的标记只管那条语句；structure 子句抛 `Match`。
 - 带下标而结构没写类型、文本里也没有任何位置要它是某个 concept 时，报"类型未定"，要写类型或标记（D 区文件 6.6 的 R2.3）。
@@ -704,11 +712,12 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   细则在下面"D 区的那一步"与本节末尾的清单里；它们由 concept D 带小组迭代设计、自决，只有偏离作者原话的地方才请作者定。
   设计小组的文件在 `ai-artifacts/concept_D_step_design_team_2026-11-30/`。
 - major parent 的视图同时登记成 Isabelle 自己的 coercion，`Concept.thy` 不打开 `coercion_enabled`。
-  所以在开关开着的 theory 里（Complex_Main 上的都是），stage −100 的 coercion 检查再补上 D 区那一步管不到的位置：类型要经推断才知道的参数，如 `monoid.Units (id G)`。
+  所以在开关开着的 theory 里（Complex_Main 上的都是），stage −100 的 coercion 检查再补上 D 区那一步管不到的位置：参数里有只靠 concept 知道、没有声明类型的结构的（下面"给的项是复合的式子"一条里"不读的"）。
+  `G` 声明了类型时 `monoid.Units (id G)` 由那一步自己读（同一条）。
 - 先后：D 区的那一步在前。变量直接作参数的位置先由它按整批文本定好、不依赖书写先后；Isabelle 的 coercion 只碰到它留下的位置。
 
 **这样定的后果**：
-- 同一段文本在开关开着的 theory 里读得出、在没开的 theory 里可能是类型错误（`monoid.Units (id G)`）。
+- 同一段文本在开关开着的 theory 里读得出、在没开的 theory 里可能是类型错误（参数里有没声明类型的结构时）。
 - 两者都开时，凡是只开 D 区那一步就读得出的文本，读法不变（实测）。
   模型改成每个 concept 一个 type constructor、把三个 major parent 视图登记成 coercion 之后，按三种配置各跑一遍：只开那一步、两者都开、只开 Isabelle 的 coercion
   （`concept_D_view_insertion_probes/judge/RESULTS_Y.md`；theory `View_Insertion_Model_Y.thy`、`View_Insertion_Model_Y_Coercions.thy`；concept D 抽查过，`Hide_Check_Y.thy`）。
@@ -727,7 +736,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   - 那一步随后从类型槽取 bound 变量的 concept，与从上下文取声明了类型的变量一样。
   - 效果（实测）：写了类型的 bound 变量与 `fixes` 声明的变量读法相同，Isabelle 的 coercion 对它不再悄悄读错；不含 concept 类型的文本一个都不变；
     不开 coercion 时读法不变，只是用错处的报错从 "Failed to meet type constraint" 变成 "Type error in application"。
-  - 从读得出变成报错的：`∀H :: 'a grp. H = M`、`∀H :: 'a grp. Qs {H}`，与 `fixes H :: "'a grp"` 时相同。
+  - 从读得出变成报错的：`∀H :: 'a grp. H = M`、`∀H :: 'a grp. Qs {H}`，与 `fixes H :: "'a grp"` 时相同。【作者 2026-12-12 09:03 UTC 在会话 B3 签收「第 4 组代价全部签收」（第 1 条）】
   - 那一步"它改动的每一段文本，不改动时都是类型错误"这句性质要加一个例外：或者是 coercion 开着时，把 bound 变量读成了不是 binder 上所写类型的那种读法。
   - 不对所有类型做这个修复。这个缺陷不限于 concept 类型：Complex_Main 上 `∀n::nat. sqrt n ≤ n - 1` 今天读成实数上的减法，加一个无关的 `∧ 0 < Suc n` 就读成自然数上的减法；
     对所有类型修了，现有的数值读法与依赖它的证明会变（实测：AFP 里那种形状的 `by metis` 修后不通过）。
@@ -764,7 +773,8 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
   - 重复做，结果不变；结果不依赖书写先后。对一个已经检查过的项再检查一遍，也不改动它（实测，`round3/probes/RESULTS_v2.md` 末尾）。
   - 它单独读得出的文本，后面再跑任何"不改动类型正确的项"的 coercion 引擎，读法不变。
   - 印出来的文本在同一个上下文里读回去是同一个项，coercion 开或关都一样；有几棵 parse tree 时可能报 "Ambiguous input"，不会读成别的项。
-- **次序**（都在 −200 的这一次检查里）：先展开整批项里的合成名（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.2）；把 binder 上写的类型抄进类型槽；算各变量的 concept；D 区读标记、下标与记号；在 D 区的输出上再算一遍各变量的 concept；插入（写进占位旁表的候选也走，D 区文件 6.6 的 R6.5）。
+- **次序**（都在 −200 的这一次检查里）：先展开整批项里的合成名（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.2）；把 binder 上写的类型抄进类型槽；D 区读标记、下标与记号；在 D 区的输出上算各变量的 concept（占位旁表里的候选也算）；插入（写进占位旁表的候选也走，D 区文件 6.6 的 R6.5）。
+  D 区之前不算各变量的 concept：D 区的读入按 D 区文件 6.6 的 R6.1 挑表，不用这一步对这一批的判断（规格 3.4 的 A1 与 A2 第一条不做，A3 是唯一的一张表，9.4 因此不再有；D 区文件 6.4"用到的数据"）。
   D 区把一个结构按祖先 concept 读时（`structure "G" :: "_ monoid"`、`Units⇘monoid G⇙`），把那串视图复合到结构项本身上。
 - **一个位置要哪个 concept**，看头自己的类型：常量（含 abbreviation）；上下文声明了类型的变量；类型槽里有类型的 bound 变量与 λ；D 区的占位（按它记下的类型）。
   写出来的类型约束 `(t :: T)` 本身也是一个要 `T` 的位置，所以 `[of G]`、`[where S = G]`、`rule_tac`、标记的类型都管到。
@@ -870,7 +880,7 @@ theory 合并之后才出现的冲突同样处理：导入时不查，读到有�
 - 合成在这一步之后，是 D 区 uncheck 的最后一件事；隐藏了的视图断开一串（`CONCEPT_D_VIEW_CHAIN_ABBREV_PLAN.md` 3.3）。
 - **给 A 区、C 区**：不需要新函数。header 的假设在 A 区平常的检查里就得到视图，前提是类型层在读 header 之前已登记新 concept 的类型与它的 major parent 视图。
   `where` 里整个节点由后代类型的项给出时，可以在节点类型的约束下读，也可以读完再用类型层的那串视图复合，两种结果相同，由 A 区、C 区选。
-- **代码**：D 区的一个 ML 文件，约 300 行；"类型推断之前看得出什么"的判断只有一个，读入、打印与 D 区文件 6.6 的 R6 共用；类型缩写用 Isabelle 的 `Proof_Context.cert_typ` 展开；打印用的记号常量放在 `Concept.thy`，不改 Pure。
+- **代码**：D 区的一个 ML 文件，约 300 行；"类型推断之前看得出什么"的判断只有一个，供这一步的插入、隐藏与打印（D 区文件 6.8 的 P1.1）用；D 区的读入不用它（D 区文件 6.4"用到的数据"）；类型缩写用 Isabelle 的 `Proof_Context.cert_typ` 展开；打印用的记号常量放在 `Concept.thy`，不改 Pure。
 - **开销**（在模型上实测，替身类型，每项五遍取最小；作者 2026-11-30「能实现一个原型然后测量给我看吗」；全表在 `round3/probes/RESULTS_v2.md` 末尾，theory `View_Step_Speed.thy`）：
   - **两处必须有的提前返回**【自决；不改变任何结果，1000 条上逐条相同】：
     读入时，这一批文本里没有哪个头自己的类型、也没有哪个写出来的类型提到 concept 类型，就原样返回；

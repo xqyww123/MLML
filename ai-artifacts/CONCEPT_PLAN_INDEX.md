@@ -1,4 +1,4 @@
-# concept 设计计划：总览与公共部分
+# concept 设计计划：总览与公共部分【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_INDEX.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 concept（一元的结构定义）的设计计划从 2026-11-19 起分成几个文件，本文件是入口。它由冻结的主计划 `CONCEPT_UNARY_PLAN.md` 拆出，收各区公用的部分：实施方式与分区、术语表（第 0 节）、目标与本质（第 1 节）、代码位置（第 9 节），以及第 10、11 节里不属于单个区的几条。
 
@@ -14,6 +14,7 @@ concept（一元的结构定义）的设计计划从 2026-11-19 起分成几个�
 | `CONCEPT_C_INSTANCE_PLAN.md` | C 区，实例 |
 | `CONCEPT_D_NOTATION_PLAN.md` | D 区，notation 与解析：表里存什么、一处符号或名字怎样在候选之间定下、怎样打印、D 区的文案。2026-12-03 由 concept D 全文改写（节号与规则的编号不变，6.3 分成十段，新增 6.16）；它与 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 合起来是 D 区的设计。改写前的全文在 `concept_D_notation_plan_before_rewrite_2026-12-03.md`（不提交） |
 | `CONCEPT_E_IMPORT_PLAN.md` | E 区，导入 |
+| `CONCEPT_F_LOCALE_HIDING_PLAN.md` | F 区，隐藏已有的 locale，为 concept 让路（会话 concept F 维护，2026-12-10 新写；作者 2026-11-22 11:09 UTC「在确认后请你书写一个新的计划到 F 区，然后走评审」） |
 
 专题文件，各自单独成文。拆分之前就有的，拆分时没有动；标着"新写"的两行是拆分之后各区会话写的：
 
@@ -344,6 +345,7 @@ concept 的全部参数装进一个 record，concept 谓词只收这一个 recor
     - D 区别的改动见标记计划 7.4（作者 2026-12-06 批了量，做法交 concept D；它有几处在"只加钩子或一处调用"之外，列在 7.4）与下面"D 区的 indexed syntax 一批"；
     - `Syntax/syntax.ML`（新加一个导出的通用函数 `Syntax.remove_xprods`，把满足给定条件的产生式从文法与各 print mode 的打印条目里去掉并交回来；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的一处，作者 2026-11-22 14:22 UTC 把这件事交 concept D 设计：「这个你可以自主设计」；dot_syntax 已在同一文件加过同类的 `Syntax.has_notation`；D 区文件 6.12 的 (7)）；
     - `sign.ML`（signature 里加一行，导出已有的 `Sign.map_syn`，同上）；
+    - `Syntax/syntax.ML` 再加 signature 一行，导出已有的 `Syntax.update_syntax`；`Syntax/mixfix.ML` 把 `pretty_mixfix` 拆出 `pretty_mixfix_items`（约 15 行，印法不变）。两处都为模板存产生式（D 区文件 6.12 的 (7)；作者 2026-12-12 交 Fable agent 决定，定了照做）；
     - `Isar/subgoal.ML`（`SUBGOAL` 的签名里加两行，导出已有的内部函数 `lift_import`、`lift_subgoals`；它不是钩子也不是一处调用，是"只加钩子或一处调用"之外的又一处；proof method `concept_fact` 的实现用它们；B 区文件 7.1"实现"一段；concept B 2026-11-22 定，作者 16:14 UTC「交给你自主决定了」）；
     - `Isar/rule_cases.ML` 及 proof method 的几处（`Rule_Cases.concept_get`，Minilang 依赖、名字不变；concept 前提的识别与挪动、major premise 选择、`consumes` 计数，即原提案列的那几样；连同 11.5 里 Minilang 要的 `Tools/induct.ML` 两个导出函数，都属 B 区，B 区评审时定细节）。
   - **D 区的 indexed syntax 一批**（`CONCEPT_D_INDEXED_SYNTAX_PLAN.md` 第 4 节，D 区文件 6.15；作者 2026-12-06 在会话 concept D 里「批准」，批的是量，做法交 concept D）：

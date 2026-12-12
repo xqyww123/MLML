@@ -1,4 +1,4 @@
-# D 区：导入了 `Concept` 的 theory 里保留 Isabelle 的 indexed syntax（方案）
+# D 区：导入了 `Concept` 的 theory 里保留 Isabelle 的 indexed syntax（方案）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_D_NOTATION.md` 为准；本文件不再改，只留作来历、测试与测量的记录】
 
 状态：方案。评审 `wf_ebb51db9-5da`（`concept_D_indexed_syntax_review_2026-12-05/JUDGMENT.md`）之后照它的 A1 至 A14 改过；复审（同目录 `REREVIEW.md`）判"改完列出的几处即可接受"，那几处（F1 至 F8）已改；D 区文件、标记计划、公共文件里随之要改的句子都已改。它取代 `CONCEPT_D_NOTATION_PLAN.md`（下称 D 区文件）6.15 与 6.1 里"禁用 Isabelle 原有的 `\<index>` 语法与 `(structure)`"那一条（6.15 已改写成只留钩子）。
 标记计划指 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md`。Isabelle 的路径相对 `contrib/Isabelle2026/src/`。
@@ -111,7 +111,7 @@
     与已有的两处一致：flex mode 报警的，strict mode 报错（`[concept_extraction]` 的检查；header 里写在合取里面的 concept fact，标记计划 4.6）。
     strict mode 下仍能用已有库：打开库里的 locale（`lemma (in Group.group) "x ⊗ 𝟭 = x"`），或写出结构（`x ⊗⇘G⇙ 𝟭⇘G⇙ = x`，不需要 `(structure)`）。新声明带 `\<index>` 的记号没有替代，改用 concept。
 - 这条 warning 不看 context 是否可见：语句头与 `locale` 的 `fixes` 只在设成不可见的 context 里经过 `read_var`（`expression.ML:414-420`），照 Isabelle 平常的样子只在可见时打，最典型的两种旧写法就永远看不到它。
-- theory 层的定义命令（`definition` 等）与 `axiomatization` 带新写的 `\<index>` mixfix 时，这条 warning 打两次：读头的变量时一次（`definition` 等：`specification.ML:107-109`；`axiomatization`：`specification.ML:235` 的 `Proof_Context.read_stmt`，`proof_context.ML:1488, 1538`），声明常量时一次（`generic_target.ML:189-197` 到 `sign.ML:429-456`；`theory.ML:293-295`）。接受：读法与原版相同，治它要靠猜，为的只是外观。
+- theory 层的定义命令（`definition` 等）与 `axiomatization` 带新写的 `\<index>` mixfix 时，这条 warning 打两次：读头的变量时一次（`definition` 等：`specification.ML:107-109`；`axiomatization`：`specification.ML:235` 的 `Proof_Context.read_stmt`，`proof_context.ML:1488, 1538`），声明常量时一次（`generic_target.ML:189-197` 到 `sign.ML:429-456`；`theory.ML:293-295`）。接受：读法与原版相同，治它要靠猜，为的只是外观。【已知，暂未签收：作者 2026-12-12 09:24 UTC 在会话 B3「请把所有的代价都列为已知，暂不签收」】
   只留一处不行：`record` 的字段只经 `Sign` 那一处（`record.ML:2063-2064`），而 `record … (infixl ‹⊗\<index>› 70)` 正是最典型的新写的 indexed 声明。原型若找到干净的只打一次的办法，concept D 可以直接换。
 - 重放永远到不了这个钩子：它们走 `cert_var`（`proof_context.ML:1206, 1348`）。读文本这条路上唯一的重放是 `locale` 命令重读导入的 locale 的隐含参数（`expression.ML:138, 424`），D 区文件 6.15 那处修改（改为 certify）留着，所以 `locale my_group = group + fixes c` 不报。
 - 用已导入的 indexed notation、打开库里的 locale、打印：永远不报。否则基于 HOL-Algebra 的 theory 每一行都在报。
@@ -143,6 +143,7 @@
 | `expression.ML` 那处修改（隐含参数改为 certify） | 要 | 要，不变 |
 | 钩子"这个写出来的类型是不是 concept 类型"，与标记计划 7.2 那个函数里的一处调用（那个文件已在标记计划 7.4 的清单上） | 不要 | 要，约 10 到 15 行 |
 | `Syntax.remove_xprods`、`Sign.map_syn` 的导出 | 6.12 的 (7) | 6.12 的 (7)，不变 |
+| `Syntax.update_syntax` 的导出（signature 一行）、`Mixfix.pretty_mixfix` 拆出 `pretty_mixfix_items`（约 15 行，印法不变） | 不要 | 要（D 区文件 6.12 的 (7)，模板存产生式） |
 
 - 这一件涉及的文件从 8 个（`syntax_ext.ML`、`syntax.ML`、`local_syntax.ML`、`proof_context.ML`、`sign.ML`、`local_theory.ML`、`proof.ML`、`expression.ML`）减到 6 个（不再有 `syntax_ext.ML`、`local_syntax.ML`）；`syntax.ML` 里只剩钩子的声明。
 - 去掉的是侵入最深的那一块：每次更新文法、每次合并 theory 都要过滤的新字段。加的是一个钩子与一处调用。

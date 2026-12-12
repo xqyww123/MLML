@@ -1,4 +1,4 @@
-# 一串 major 链的视图的合成名（方案）
+# 一串 major 链的视图的合成名（方案）【已冻结（2026-12-12）：以 `CONCEPT_DESIGN_D_NOTATION.md` 第 7.3 节与 `CONCEPT_DESIGN_T_TYPE_LAYER.md` 第 3.3 节为准；本文件不再改，只留作来历、测试与测量的记录】
 
 状态：方案。评审 `wf_cbe86b67-fa3`（`concept_D_view_chain_abbrev_review_2026-12-05/JUDGMENT.md`）之后照它的 Fix 1 至 7 改过（作者答了它的问题 1）；复审（同目录 `REREVIEW.md`）判"改完列出的几处即可接受"，已改；它的问题 2（两句报错）作者 2026-12-06 已定（3.1）。注册那一部分落在类型层（`CONCEPT_TYPE_LAYER_NO_EXTENSION_PLAN.md`，A 区，concept A1 维护），已提交（`contrib/concept` `a15ae59`）；体内实例的名字检查由 C 区的 `read_spec` 调，已提交（`1109778`）；读入与打印的两处由 D 区做。
 用词照类型层计划第 0 节"major 链的视图"一条：`C.P` 是 concept `C` 到它的 major parent `P` 的视图常量（`group.monoid :: 'a group ⇒ 'a monoid`）；几个连着写叫"一串 major 链的视图"。
