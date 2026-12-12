@@ -14,7 +14,8 @@ concept（一元的结构定义）的设计计划从 2026-11-19 起分成几个�
 | `CONCEPT_C_INSTANCE_PLAN.md` | C 区，实例 |
 | `CONCEPT_D_NOTATION_PLAN.md` | D 区，notation 与解析：表里存什么、一处符号或名字怎样在候选之间定下、怎样打印、D 区的文案。2026-12-03 由 concept D 全文改写（节号与规则的编号不变，6.3 分成十段，新增 6.16）；它与 `CONCEPT_D_IMPLICIT_STRUCTURE_PLAN.md` 合起来是 D 区的设计。改写前的全文在 `concept_D_notation_plan_before_rewrite_2026-12-03.md`（不提交） |
 | `CONCEPT_E_IMPORT_PLAN.md` | E 区，导入 |
-| `CONCEPT_F_LOCALE_HIDING_PLAN.md` | F 区，隐藏已有的 locale，为 concept 让路（会话 concept F 维护，2026-12-10 新写；作者 2026-11-22 11:09 UTC「在确认后请你书写一个新的计划到 F 区，然后走评审」） |
+| `CONCEPT_F_LOCALE_HIDING_PLAN.md` | F 区，隐藏已有的 locale，为 concept 让路（会话 concept F）。已冻结，只留来历；设计以 `CONCEPT_DESIGN_A_DECLARATION.md` 第 10 节为准。已实现：concept 私有树 `6e28204`，测试在 `contrib/concept/tests/Locale_Hiding` |
+| `SEARCH_VISIBILITY_PLAN.md` | patch feature `search_visibility`（concept 的 base）：哪些名字不让 find_theorems 或语义检索找到（会话 concept F 维护）。已全部实现 |
 
 专题文件，各自单独成文。拆分之前就有的，拆分时没有动；标着"新写"的两行是拆分之后各区会话写的：
 
