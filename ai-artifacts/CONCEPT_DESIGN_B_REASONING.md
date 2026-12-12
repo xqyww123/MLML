@@ -932,14 +932,16 @@ concept extraction stopped a loop of rules after one round: repeated, the round 
 - 声明 concept 时：`  fact: ‹F›` 换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述（不带包加的 `C \<S>`，变量照包存的样子印，如 `?x`）；一圈的各行也不带那条前提。
 - 只在类型里变大的一圈：`in general` 那一行下面，每个改了的类型变量一行，如 `    the type "?'a" becomes "?'a list"`。
 - 同一次运行既探测到循环又撞了上限：两条各印各的。每条 fact 至多一条循环的提示。
-- 何时印：fact 由命令进入证明时与声明处作为 warning；simp、proof method 内部与判 ambient structure 的前提处只在开着 `concept_extraction_trace` 时印。
+- 何时印：fact 由命令进入证明时与声明处作为 warning；
+  循环的提示在 simp、proof method 内部与判 ambient structure 的前提处只在开着 `concept_extraction_trace` 时印；上限那一行在这几处不印（本节末条）。
   TAT 与 AoA 不把这两条 warning 交给 agent（公共文件 7.3）；strict mode 下这两条仍是 warning（公共文件 3.4、7.3）。
   除了改规则没有开关。不印不再作用的规则，也不印怎样得到下一圈。
   warning 里不另印一段讲 assumption destruction 怎样工作的话（那些话在选项说明里，15.6）【待定】。
 - 句子里的命题加双引号，单独成行的不加；规则照 Isabelle 印 fact 名的样子印名字，没有名字的印成加引号的命题；concept 的名字在句子里加双引号。
-  超过 100 个字符的命题截成前 100 个字符加 `… (‹n› symbols)`。【待定：100 这个数】
-- simp、proof method 内部与判 ambient structure 的前提那一处，上限那一行的写法【待定】；
-  现在的代码在这几处不印这一行，开着 `concept_extraction_trace` 时只印循环的提示与 15.4 的各行。
+  循环的提示里的命题印成一行；超过 100 个字符的截成前 100 个字符加 `… (‹n› symbols)`，`‹n›` 是整条命题的字符数。
+  字符照 Isabelle 的 symbol 数，`⟹` 算一个。15.4 的各行里的命题整条印出，不截。
+- simp、proof method 内部与判 ambient structure 的前提那一处不印上限那一行，开不开 `concept_extraction_trace` 都一样。
+  开着时这几处印循环的提示与 15.4 的各行；到了上限这件事由 15.4 第一条那一段说出，`‹N›` 是这一处的上限。
 
 ### 15.4 `concept_extraction_trace` 之下（warning 通道；关着时一条都不出）
 
@@ -1364,9 +1366,10 @@ assumption destruction：
   - 那个变量由结论自己的 `∀` 绑定时：`A concept_extraction rule cannot have a conclusion about a structure unconstrained in the first premise. Please use your rule as an ordinary lemma instead: declare it [simp], or use it by its name with the attribute OF`
 - 两个 attribute 的说明文字：`concept_extraction`：`declaring a so-called extraction rule, used to extract concept facts from the applicable propositions`；
   `concept_intro`：`declaring an introduction rule, used to prove that a structure is a concept`。
-- 【待定】把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示。没有批的草稿：
-  `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] to apply it to each fact that matches "group (prod ?G ?H)"`；
-  批之前照上面 `[concept_intro]` 的第二句。
+- 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时，`[concept_intro]` 的第二句换成指向另一个 attribute 的一句：
+  `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] instead`。
+  只在 theory 里、而且 `[concept_extraction]` 的检查收下同一条定理（不报错、也不报 warning）时印；别处照上面的第二句。
+  向前用的规则做出来时启用：在那之前 `[concept_extraction]` 不收这种形状，这一句印不出来。
 
 ## 29. introduction rule about an arbitrary structure
 
@@ -2114,8 +2117,7 @@ fact 怎样进来、item rule：
 6. `[[concept_fact "P" key]]` 的 key 的格式（第 9 节）。
 7. activation list 那一阶段被上限拦下的工作怎样接到 theory 层（13.3、第 34 节）：没有设计。
 8. theory 开头补的那一遍用哪个上限值、warning 印在哪里：晚声明的向前作用的规则的那一遍，与拆实例的声明补出来的规则的那一次（13.4、32.4、32.5）。
-9. 文字：超过 100 个字符的命题的截断与 100 这个数（15.3）；
-   simp、proof method 内部与判 ambient structure 的前提那一处上限那一行的写法（15.3）；每用一条规则那一行 trace 的文字（15.2）；
+9. 文字：每用一条规则那一行 trace 的文字（15.2）；
    选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
 10. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
     外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
@@ -2127,12 +2129,11 @@ fact 怎样进来、item rule：
 14. item rule 给目标找值时的展开做不做成每行惰性算出的（第 26 节）：量过再定。
 15. 向前用的规则在 item rule 的结论上的产物：规则先于 concept 声明时，是不是在登记 item rule 时就做出来（第 26 节）。
 16. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
-17. 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时的提示（第 28 节）：文字没有批。
-18. user-registered entailment：局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
-19. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
-20. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
-21. selector 在实例上的值喂不喂进补全（33.1）：由对照检查定。
-22. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错的文字（33.5）：`where P = t` 给出同一条等式（带前提的一种除外），等作者批文字。
+17. user-registered entailment：局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
+18. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
+19. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
+20. selector 在实例上的值喂不喂进补全（33.1）：由对照检查定。
+21. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错的文字（33.5）：`where P = t` 给出同一条等式（带前提的一种除外），等作者批文字。
 
 ## 已知、暂未签收的代价
 

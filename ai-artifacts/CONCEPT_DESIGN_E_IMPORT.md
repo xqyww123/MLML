@@ -967,8 +967,10 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 写进用户文档的两句（合并 theory 时一个分支上的删除；副本被试的先后）。第一句讲写在块里的与写在 theory 层的删除：
 
-- "A deletion of a rule of a concept, such as `declare (in m) foo [simp del]` in the context of the concept or `declare m.foo [simp del]` at the top level of a theory, written in one of two theories that do not import each other, is not reliable in a theory that imports both: as with any deletion in Isabelle, the declaration comes back from the other theory, here on the rule and on some of its copies and not on others. Write the deletion again in the importing theory, or the declaration, whichever is wanted; it then holds for the rule and all its copies."
+- "When one of two theories that do not import each other deletes a declaration of a rule of a concept, for example by `declare (in m) foo [simp del]` in the context of the concept or by `declare m.foo [simp del]` at the top level of the theory, the deletion is not reliable in a theory that imports both: as with any deletion in Isabelle, the declaration comes back from the other theory, here on the rule and on some of its copies and not on others. Write the deletion or the declaration again in the importing theory, whichever is wanted; it then holds for the rule and all its copies."
 - "The order in which a tool tries the copies of the rules of a concept is not specified."
+
+（`m`、`foo` 换成文档里例子的名字。）
 
 ## 14. 还没有实现的部分与施工次序
 

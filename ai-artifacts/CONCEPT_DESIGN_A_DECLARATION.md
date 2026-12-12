@@ -793,7 +793,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
      在 theory 开头补隐藏一次，用合并后的记录算出名字，一定结束。
      各个 parent theory 对被隐藏的 locale 意见不一的 theory 都有这一步，典型的是 import 了隐藏过的 theory、又 import 了别的库的 theory 的每个用户的 theory；
      这一步要扫一遍名字空间再隐藏全部名字。
-     【未签：实测（2026-12-13），要把全部 locale 再隐藏一遍时，Main 上 243 个 locale、5549 个名字一次约 0.19 至 0.24 秒，Main 加 Multiset 约 0.15 至 0.18 秒；每个这样合并的 theory 开头付一次】
+     【未签：实测，要把全部 locale 再隐藏一遍时，Main 上 243 个 locale、5549 个名字一次约 0.19 至 0.24 秒，Main 加 Multiset 约 0.15 至 0.18 秒；每个这样合并的 theory 开头付一次】
 - 隐藏是单向的，不提供恢复。
 
 ### 10.6 声明新 locale 的命令
