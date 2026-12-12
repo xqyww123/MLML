@@ -485,12 +485,25 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 等式的一条前提是合取（顶层的 `∧`，嵌套的摊平），而某个合取支整个是一个 concept 谓词作用在一个项上（`concept` 与每个声明出来的 concept 的谓词都算）：
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
-- 【待定】等式的左边是实例的 major parent 的 view 时：方向是在声明时报错，报错的文案要作者逐字批；在那之前接受这种等式。
-  - `where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`），拒绝它可以接受。
-  - 接受它时丢的【未签】：这条等式把存下的规则里的 `V u`（V 是 major parent 的 view，u 是实例的 structure term）改写成右边，
-    规则里没有了 `P (V u)`（P 是 major parent 的 concept），补强从这些规则再也得不出 u 的 concept。
-    这条等式带前提 `concept u`（9.4），只在 `concept u` 查得到时改写。
-  - 左边是别的项的 view 时（`group.monoid (f int.x) = foo`），只对实例自己的 view 报错管不到它（B 区文件"已知、暂未签收的代价"）。
+- 等式的左边是实例的 structure term 外面套着一个或几个 major chain 的 view 时（下面写作 `V X`；`rewrites "group.monoid int.group = int.monoid"`），在声明时报错（文案在 16.7）。
+  - 理由：`where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`），拒绝它可以接受。
+    收下这种等式时，它把存下的规则里的 `V X` 改写成右边，规则里没有了 `P (V X)`（P 是 V 通到的那个 node 的 concept），补强从这些规则再也得不出 X 的 concept。
+  - 看的是读出来的等式，不是照写的文本：composite name 在读入时已经展开，`marked.monoid X = t` 与 `group.monoid (marked.group X) = t` 同样报错；读入时补上的 view 也算。
+  - 左右两边照"前提 ⟹ 左 = 右"的形状读出，与判多余的那一条是同一步；带不带前提都报错。等式写在量词底下或合取里面时读不出左右，不查【未签】。
+  - 左边去掉头上那串 major chain 的 view 之后，要与实例的 structure term 是同一个项（aconv）。不定义常量的成员的 structure term 是 `a.P 参数`（第 1 节），它的等式同样查。
+  - 只看左边：右边是 `V X` 的等式照常收下（`under X = group.monoid X`）。
+    左边只是一个常量、右边是 `V X` 时（`int.monoid = group.monoid int.group`），simp 把这条规则掉转方向来用，命令不查【未签】。
+  - flex mode 与 strict mode 相同，都是报错。
+  - 这一条先查：报了这个错的等式，不再发合取的那条 warning 与多余的那条 warning。
+  - 照常收下、不归这一条管的：
+    - `V X` 在左边里面、左边本身不是它（`dbl (group.monoid X) x = 2 * x`）；
+    - 左边是 field 的 view 作用在实例上（`holder.part X = t`）；
+    - 左边就是实例的 structure term（`X = s`）；
+    - 左边是别的项的 view（`group.monoid (f int.x) = foo`；实例的常量作用在别的参数上的项也是别的项），损失在 B 区文件"已知、暂未签收的代价"。
+  - 报错第二行的 `where` 子句由等式得出：路径是左边的类型的 owner concept 的名字（`monoid`），值是读出的右边照平常的样子印。
+    - 等式带前提时这一行多半句（16.7）：`where` 子句不带前提，等式不靠前提也成立时才能这样改。
+    - 命令不预先判断这条子句写上去通不通得过；通不过时由 `where` 已有的文案报
+      （右边提到新实例自己或等式的变量；family 里那个 node 沿用的是 `a.P`；已经写了 `名字: "t"`；与已给的值不同）。
 
 ### 8.3 陈述的命题
 
@@ -1466,6 +1479,24 @@ The rewriting "group K ∧ x ∈ carrier K ⟹ f (sub K) x = g x"⌂ should not 
 The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group K H) x = g x"⌂ should not have the concept facts "group K" and "concept (sub.monoid K H)" inside a conjunction. Please write each as a premise of its own
 ```
 
+- `rewrites` 等式的左边是实例的 structure term 外面套着 major chain 的 view（8.2；报错，两种模式相同，发在那条等式的位置上；第一个引号里是用户写的等式；
+  `part` 前面是左边的类型的 owner concept 的名字，`of` 后面是正在定义的实例；第二行引号里是"那个名字 = 读出的右边"）：
+
+```
+The rewriting "group.monoid int.group = int.monoid"⌂ cannot have the monoid part of "int.group" as its left side
+Please write the where clause "monoid = int.monoid" instead
+```
+
+  - 等式带前提时第二行末尾多半句；前提是一条时写 `its premise`，两条及以上写 `its premises`：
+
+```
+The rewriting "0 < n ⟹ group.monoid (zm n) = zmm n"⌂ cannot have the monoid part of "zm" as its left side
+Please write the where clause "monoid = zmm n" instead, if the rewriting holds without its premise
+```
+
+  - 套着几个 view 时说的是最外层那个 view 通到的部分：`monoid.semigroup (group.monoid int.group) = s` 与 `group.semigroup int.group = s` 的首行都是
+    `… cannot have the semigroup part of "int.group" as its left side`，第二行是 `Please write the where clause "semigroup = s" instead`。
+
 ### 16.8 instance context
 
 ```
@@ -1488,7 +1519,6 @@ instance group.sub
 
 ### 16.9 待批的【待定】
 
-- `rewrites` 等式的左边是实例的 major parent 的 view 时的报错（8.2）：还没有拟稿。
 - 判断 `C \<S>` 推不推得出时那几次拆撞上限（7.4）的 trace 行：还没有批；这一处只在 `concept_extraction_trace` 之下印，不报错、不出 warning。
 
 ## 17. 已接受的代价
@@ -1525,16 +1555,17 @@ instance group.sub
 
 ## 待定
 
-1. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错：`where P = t` 给得出同一条等式（带前提的除外，8.2）；等作者逐字批文案（8.2、16.9）。
-2. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
-3. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
-4. 实例的 source 等式喂进 intro table 的补全时门槛量下来的结果（6.2；B 区文件 38.3）。
-5. selector 在实例上的值喂不喂给 intro table 的补全，由 E 区的对照检查定（6.4；B 区文件 33.1）。
+1. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
+2. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
+3. 实例的 source 等式喂进 intro table 的补全时门槛量下来的结果（6.2；B 区文件 38.3）。
+4. selector 在实例上的值喂不喂给 intro table 的补全，由 E 区的对照检查定（6.4；B 区文件 33.1）。
 
 ## 已知、暂未签收的代价
 
-1. `rewrites` 等式的左边是实例的 major parent 的 view 时暂且接受：它把存下的规则里的 `V u` 改写掉，规则里没有了 `P (V u)`，
-   补强从这些规则再也得不出 u 的 concept（8.2）。
+1. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的两种写法照旧收下，
+   损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
+   - 等式写在量词底下或合取里面（`∀y. group.monoid X = M`）：命令读不出它的左右，simp 照样把它做成改写规则；
+   - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用。
 2. `others = t`、`= t` 的 t 必须是 structure term（3.3、16.4）带来的：
    - 多一句文案，连同它的一个测试；
    - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切；

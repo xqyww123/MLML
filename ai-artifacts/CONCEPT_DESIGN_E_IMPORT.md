@@ -852,8 +852,7 @@
   `monoid.pow (ring.monoid int.ring) x n = x ^ n` 存成、印成 `monoid.pow int.monoid x n = x ^ n`。
   这样同一个结构的两个实例不会给同一个常量两种不同的写法。
 - 存下的等式加进 selector Simpset（6.5），并喂给 intro table 的补全（B 区文件）。
-- 【待定】等式的左边是实例的 major parent 的 view 时：方向是在声明时报错。`where P = t` 给得出同一条等式（带前提的除外，拒绝它可以接受；C 区文件），
-  等作者逐字批报错的文案；在那之前照常接受这种等式。
+- 等式的左边是实例的 structure term 外面套着 major chain 的 view 时，在声明时报错，flex mode 与 strict mode 相同：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
 - view 没有 `rewrites`。没有事后追加：已有的副本不变，同名 fact 不能再声明；事后证出的等式只是普通 lemma，不回溯。
 
 ## 13. 用户可见文案
@@ -1043,11 +1042,10 @@ Bad syntax⌂. The correct syntax of import_concept is:
 ## 待定
 
 1. `concept_import_simp` 默认一批的具体名单（6.6）。
-2. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错：等作者逐字批文案（第 12 节）。
-3. 库里怎样写 cong 规则的下标前提（4.4）。
-4. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-5. 对照检查的结果，与写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
-6. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
+2. 库里怎样写 cong 规则的下标前提（4.4）。
+3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
+4. 对照检查的结果，与写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
+5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
 
 ## 已知、暂未签收的代价
 

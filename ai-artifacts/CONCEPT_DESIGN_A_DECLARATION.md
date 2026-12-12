@@ -793,7 +793,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
      在 theory 开头补隐藏一次，用合并后的记录算出名字，一定结束。
      各个 parent theory 对被隐藏的 locale 意见不一的 theory 都有这一步，典型的是 import 了隐藏过的 theory、又 import 了别的库的 theory 的每个用户的 theory；
      这一步要扫一遍名字空间再隐藏全部名字。
-     【未签：实测，要把全部 locale 再隐藏一遍时，Main 上 243 个 locale、5549 个名字一次约 0.19 至 0.24 秒，Main 加 Multiset 约 0.15 至 0.18 秒；每个这样合并的 theory 开头付一次】
+     实测：要把全部 locale 再隐藏一遍时，Main 上 243 个 locale、5549 个名字一次约 0.19 至 0.24 秒，Main 加 Multiset 约 0.15 至 0.18 秒；每个这样合并的 theory 开头付一次。
+     调用 `hide_all` 的 theory 自己已经 import 了这些库 theory 时，之后 import 它与这些库的 theory 只剩一个 parent theory，不合并，不付。
 - 隐藏是单向的，不提供恢复。
 
 ### 10.6 声明新 locale 的命令
@@ -836,8 +837,13 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - theory 的数据：每个 locale 的记录（合并取并）；被隐藏的 locale 的集合（取并）；"调用过 `hide_all`"（取或）；
   要补隐藏的 locale 的集合（两边的并，再并上两边"被隐藏的集合"的对称差）。不存被隐藏的名字：只由记录算出。
 - 代码在 concept 的 Isabelle 树里：`locale.ML`、`named_target.ML`、`expression.ML`、`class_declaration.ML`。
-- 已知的限制：locale 的定义在 theory 的 axiom 表里另有一条，不隐藏（Isar 里不能按名字引用 axiom）；
-  不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不记录。【未签】
+- 已知的限制：
+  - locale 的定义在 theory 的 axiom 表里另有一条，不隐藏（Isar 里不能按名字引用 axiom）；
+  - 不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不记录，所以不隐藏（HOL 里没有找到这样的代码）；
+  - 用户给被隐藏的 locale 的名字起的别名留不住：再隐藏这个名字时（theory 合并后补隐藏，或之后的 `Locale.hide`、`Locale.hide_all`）别名被去掉，不出声；
+    在被隐藏的 locale 的 target 里新产生的名字，它们的别名到 target 关闭时去掉。要短名就另起一个（`abbreviation`、`lemmas`）。
+- 测试里没有直接断言"各 parent theory 隐藏了同一组 locale 时，开头不再补隐藏"：隐藏的数据不导出。
+  这里出错的代价只是这样的 theory 各多补隐藏一次（约 0.2 秒）；合并后名字仍隐藏这一点有测试。
 
 ## 11. 对 Pure 的改动与 ML 接口
 
@@ -1229,8 +1235,6 @@ Locales are disabled and replaced by the concept command
   并进之前，块里起的 bundle、attribute、method 的短名只在声明它们的那个块里读得到。块打开时记前缀那一步已经提交。
 - 块在自己的结构变量上的那一次导入，与 theory 层的工具规则记成 concept 的表里的行（7.5、11.1）：在补全的施工次序的第 3 步（B 区文件、E 区文件）。
 - 块里的 `record`：等 `localized_record`。
-- 隐藏 locale（第 10 节）：还没有代码。
-- feature `search_visibility`：表、find_theorems 一侧与语义检索一侧（Semantic_Embedding `530c832`）都已实现，concept 已建在它上面。
 
 ## 14. 已接受的代价
 
@@ -1267,6 +1271,12 @@ Locales are disabled and replaced by the concept command
 26. 隐藏不能撤销（10.5）。
 27. `locale_deps` 把建在被隐藏的 locale 上的可见的 locale 画成没有 parent locale 的点（10.8）。
 28. 语义检索的前两处后果（10.7）。
+29. theory 合并后，在某个 parent theory 里被隐藏、不是在每个 parent theory 里都被隐藏的 locale，在 theory 开头再隐藏一遍（10.5）：
+    这一组是 Main 的全部 locale（243 个、5549 个名字）时约 0.15 至 0.24 秒，每个这样的 theory 一次。
+30. 隐藏的两处已知的限制（10.9）：locale 的定义在 axiom 表里的那一条不隐藏；不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不隐藏。
+31. 用户给被隐藏的名字起的别名，再隐藏时不出声地去掉（10.9）。
+32. 没有测试直接断言"各 parent theory 隐藏了同一组 locale 时，开头不再补隐藏"（10.9）。
+- 第 29 至 32 条：作者睡前授权 Fable agent 决策，由一个 Fable agent 签收。
 
 ## 待定
 
@@ -1280,11 +1290,8 @@ Locales are disabled and replaced by the concept command
 1. `[OF …]` 里用 global form 的 fact 时，存下两个 concept 前提（7.5）。
 2. `copy_bnf` 对 quotient 类型走的那条路用到上下文的 simpset，与 `global_form` 的判据不符（7.7）。
 3. 块里声明的 attribute 或 method 用了内建的名字（`standard`、`simp`）时，在 lookup chain 上有这个 concept 的各个块与 instance context 里取代内建的那个（7.4；C 区文件）。
-4. theory 合并后补隐藏的时间（10.5）：做出来量了再报。
-5. 隐藏 locale 的两处已知的限制（10.9）：locale 的定义在 axiom 表里的那一条不隐藏；
-   不经声明 locale 的函数、`class`、也不在 `L` 的 target 里为 `L` 产生的名字不记录。
-6. 块在自己的结构变量上导入（7.5）：别的 import site 可能多做出重复的 classical 副本（E 区文件 3.9）。
-7. header 假设上的 attribute 先作用在照写出来的假设上（4.5）带来的：
+4. 块在自己的结构变量上导入（7.5）：别的 import site 可能多做出重复的 classical 副本（E 区文件 3.9）。
+5. header 假设上的 attribute 先作用在照写出来的假设上（4.5）带来的：
    - `OF` 填假设自己的前提：`r_imp [OF TrueI]: "True ⟹ rx x x"` 可行；想用 `[OF th]`（`th : C t`）填 `C ?\<S>` 的不再可行，声明之后写 `C.r_imp[OF th]`。
    - `of`、`where` 数假设自己的变量：`[of a b]` 的第一个位置不再是结构；在 header 里代换结构或类型参数（`[of t]`、`[where \<S> = t]`、`[where 'a = nat]`）不再可行。
    - `rotated`、`unfolded`、`simplified`、`folded` 不碰 `C ?\<S>`：`[unfolded C_def]` 不再展开这个前提。
@@ -1299,13 +1306,13 @@ Locales are disabled and replaced by the concept command
      例：field `rx`、`ry` 是两个关系，写在说 `rx` 的假设上的 `[cong "ry"]` 被拒绝（结论不是关系 `ry` 的命题），不再不出声地把它登记成 `rx` 的。
    - 时间：这个做法整条约 2 至 2.5 ms，至多是一次声明（约 170 至 200 ms）的 1.2%；
      其中量到的增量，即声明性 attribute 在丢掉的 theory 上下文里多作用的那一次，0.3 至 0.4 ms。
-8. 通往谓词 `concept` 的那一行不起名（4.2）：
+6. 通往谓词 `concept` 的那一行不起名（4.2）：
    - `C t ⟹ concept t` 这一步没有 fact 可引；要它作定理时经 `concept_fact`、xOF 或 `of_concept`，没有 major parent 的 concept 也可以从 `C_def` 得到。
    - "系统生成的 concept intro rule 都有名字"带着范围读：声明时登记进 intro table 的规则。
-9. header 假设里的 `(is …)` 不起作用（1.4）：
+7. header 假设里的 `(is …)` 不起作用（1.4）：
    - header 不能为后面的假设简写一个项，重复的项要再写一遍。
    - 报错是 Isabelle 的句子：说的 "context element" 不是 concept 文案里的词，也不告诉用户去掉 `(is …)`。
-10. header 的 `for`（1.4、1.6、2.2）带来的：
+8. header 的 `for`（1.4、1.6、2.2）带来的：
    - `for` 之后的变量表写错时报 Isabelle 的原话，不报 concept 的 Bad syntax：`for x x` 报 `Duplicate fixed variable(s): "x"`；
      `for` 后面直接写 `begin` 报 `Outer syntax error⌂: name expected, but keyword begin⌂ was found`。
    - `for` 之后接着写假设（`… for x and b: "Q x"`）时，`⌂` 指在 `b` 后面的 `:` 上，不在 `and` 上：`b` 先被读成第二个变量。

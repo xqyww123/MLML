@@ -908,13 +908,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - Pure 的一个钩子：答案是登记的函数本身或"没有"；在三处问：声明类型的基本的那一步（取代 stock 的别名）、
   声明类型缩写时（右边提到块里固定的类型变量、没有 schematic、变量都是参数或固定的时）、下游的包（在决定把类型参数藏起来之前问）。
   "没有"走 stock 的路与 stock 的报错。
-- 给了短名之后不读回检查；不因名字读成别的类型而拒绝声明。按名字拒绝的只有三种：10.4 的第 3 条、第 5 条，与某个 concept 的类型同名。
+- 给了短名之后不读回检查；不因名字读成别的类型而拒绝声明。类型的短名这一侧按名字拒绝的只有三种：10.4 的第 3 条、第 5 条，与某个 concept 的类型同名；
+  包生成的常量另照名字类 key 的规则（3.5，见下）。
 - D 区登记在这个钩子上的函数读一格"在哪里"（在 concept C 里、在实例 x 的 instance context 里、在外面）：C 的块里，声明提到的块里固定的类型变量都是 C 的类型参数时登记
   （一个都不提的也登记，如 `datatype tr`、`typedecl u`），有一个不是 C 的类型参数时答"没有"；concealed 的类型不给短名；
   instance context 里第一处答"没有"、后两处报专门的错；别处答"没有"。
   entry 是 theory 的数据，在声明的块、重开的块、`(in …)` 与块外都一样。
 - instance context 里依赖它固定的类型变量的声明第一版拒绝；【未签】别的照 stock（短名只在那个块里）；
   与实例的 concept 提供的短名同名的类型可以声明，从声明起到块结束读成它。
+  但包为它生成的常量是名字类 key（2.4）：实例的 concept 已经有同名的常量时（如它自己的块里同名的 datatype 生成的 `case_tr`），
+  这条声明按 3.5 被拒绝（12.3 那几行）；换一个名字。【未签】
 - 经表读的类型（提到类型参数的 `type_synonym`、带隐藏的参数的 datatype）带 mixfix 时第一版在登记前拒绝。
   stock 的路的块里的类型的 mixfix 照旧进 theory 的文法、处处可读、不看 mark；所以这样的类型，短名要有结构提供才读得出，记号不用。【未签】
 
@@ -1834,9 +1837,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
   - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - composite name 的读入（stage −200 的展开）与打印（7.3）；
-  - 实例的表的 entry 的身份与取代、instance context 里按类型读的 entry、几张实例的表之间按 lookup chain 的查找（3.5、3.8）；
-    实例的表的打印行还缺槽位与"完全实例化"的检查；类型要推断才知道的结构上，还没有按写出来的 structure term 的形状查实例的表；
-  - 名字的 explicit form 的两个守卫（8.4）；候选行按带类型的项去重（12.1）；
+  - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - 打印的几处（下标里省 view 的两种情形、binder 的 template 在报错里的样子）、`show_concepts`、符号列表与它的两句（8.6、8.7、12.7）；
     读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）；
   - header 的假设按子句、`where` 的右边逐条检查（第 6 节；A 区那一半）；D 区读 A 区设的子句标记、把子句里每条命题当单独的语句读，
@@ -1963,4 +1964,6 @@ view 的插入：
 22. theory 合并之后，refinement 自己声明的 entry 与它拿到的不同的 entry 落在同一个 key 上时，表里只留它自己的（3.7）：
     它的块里与点名它的 mark 下不报，另一支里原来读成拿到的那一条的写法悄悄改读；那一条是它自己块里的导入带来的时，按类型读也不报。
     refinement 先声明一个 key、后来它自己块里的导入带来这个 key 的另一个项时，不拒绝也不报（3.7）。
+23. instance context 里声明的 datatype 与实例的 concept 自己的 datatype 同名时，它生成的常量（`case_tr` 等）已是那个 concept 的名字类 key，
+    这条声明被拒绝，要换名字（10.3）。
 

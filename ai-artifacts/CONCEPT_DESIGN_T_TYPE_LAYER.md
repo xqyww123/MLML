@@ -447,7 +447,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 化参数用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个。
 - 化完之后两边成了同一个项的等式（判断时右边的参数也化）发一条 warning 并忽略：不登记为 simp，不进 `x.rewrites`，没有 proof obligation（文案在 C 区文件）。
 - 这样存下的等式印出来的左边不是用户写的样子（第 14 节）。
-- 左边是实例的 major parent 的 view 的 `rewrites` 等式：方向是在声明时报错，报错的文案等作者逐字批【待定】；在那之前照收（C 区文件）。
+- 左边是实例的 major parent 的 view 的 `rewrites` 等式：声明时报错（规则在 C 区文件 8.2，文案在 C 区文件 16.7）。
 
 ## 9. `C.equality`
 
@@ -597,7 +597,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 ## 15. 还没有实现的部分
 
 1. simp 规则先化成下层的写法（7.2）：不带 hyps 的定理那一步已经在；列出一个 concept 的等式的函数写好了、测过了、过了代码评审，已交给 B 区，随补全的第 1 步提交。
-   - 证明里带假设的 fact 那一支（待定 2），两样都过才收：代码评审；带 1、5、20 条本地前提的 simp 调用（有、没有要先化的项各一组）时间在原来的 1.05 倍以内。
+   - 证明里带假设的 fact 那一支（待定 1），两样都过才收：代码评审；带 1、5、20 条本地前提的 simp 调用（有、没有要先化的项各一组）时间在原来的 1.05 倍以内。
      这一支功能上做得出；没有量的只是时间那一项。收了的话，它是每次 simp 调用、每条前提都付的时间，量到的数要另列。
    - 量一次已经在的这一步的时间：按规则的种类分行（含"检查放行、却什么也不改"的那一种，以及每条规则的 `[simp]` 与 `[simp del]`），与关掉这一步时并列。
 2. 打开 concept 的等式喂进补全之前量一处：一个合成的例子，header 的 `where` 映射很宽、leaf 的头是 `carrier` 这类常见常量，
@@ -609,8 +609,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 
 ## 待定
 
-1. `rewrites` 等式的左边是实例的 major parent 的 view 时在声明时报错：方向已定，文案等作者逐字批；在那之前照收（C 区文件）。
-2. simp 规则先化：证明里带假设的 fact 那一支收不收（第 15 节）。
+1. simp 规则先化：证明里带假设的 fact 那一支收不收（第 15 节）。
 
 ## 已知、暂未签收的代价
 
