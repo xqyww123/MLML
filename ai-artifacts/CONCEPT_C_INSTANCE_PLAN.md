@@ -767,6 +767,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     - 判断用的上下文从 theory 另建：固定 `\<S>` 与 `for` 变量，只假设用户写的条件。宿主的块里的假设（宿主的 fact，header 的各条假设拆出来的东西）不在里面，否则判断恒为"推得出"。
       所以判断看得到的是 theory 里存下的内容（激活列表、导出的条目、`[concept_intro]` 登记、导入副本），加上它自己拆用户的条件放进去的条目。
       它多出的成本是把用户写的条件再拆一遍、再做一次搜索。
+    - 代价【作者 2026-12-12 09:16:45 UTC 在会话 B3 里签收：「第 6, 8, 9, 10 条签收」，第 6 条是它】：判断按声明那一刻 theory 里已有的内容做，所以同一段声明在不同 theory 里可能一个带宿主谓词、一个不带。
+      两种都推得出 `C ?G`：`ambient` 在两种下都有，名字与内容不变。差别只在 iff 里多不多这一项、`xOF` 填前提时多不多一个位置；声明之后不再变。
     - 用户写的每条条件照写的先后各作为一次拆，由 `Thm.assume` 交进去，不经 `note_thmss`；然后对 `C \<S>` 跑从不展开带条件规则的那个搜索
       （与 selector Simpset 里针对 `concept _` 的 simproc 不同，这里只用不留条件的推导，B 区为它留着那个入口；`CONCEPT_DEFINING_CONTEXT_PLAN.md` 4A.3，concept B 照授权定，写进计划是作者 2026-11-22 17:14 UTC 准的：「可以把停机方案写进计划」）。
     - 这几次拆的上限固定为 50【已定，作者 2026-11-23。先对 concept A1 定为 30：11:56 UTC「建议仅在此处，固定 the 宽度 limit 为 30，这样对于用户（默认 300）会更加安全」，12:11 UTC「定」；
@@ -1075,7 +1077,8 @@ concept_instance (in group) sub: group where … if … for H :: "'a set"
     所以同一个结构项上两个实例（`int.comm_monoid` 与 `int.monoid`）各自的等式不必分开挑。
     带参数时 notation 怎样读 `⇘frac.ring D⇙`，归 D 区。
     `context a.D` 的查找链在 B 区【concept B 2026-11-22 13:09 UTC 定；作者 13:07 UTC 把它留给 concept B 定：「这些我也相信你能自己解决好，如有需要可以 run Opus agent team 来专题讨论」】：
-    `context int.comm_monoid` 的查找链是 `[int.comm_monoid, int.monoid]`，这个成员自己的 qualifier 在前，后面是结构项头上是同一个常量（所接的 `a.P` 与同样接在 `a.P` 上的成员）、concept 是它祖先的那些成员；有自己常量的成员照旧不变。
+    `context int.comm_monoid` 的查找链是 `[int.comm_monoid, int.monoid, comm_monoid, monoid, …]`，这个成员自己的 qualifier 在前，后面是结构项头上是同一个常量（所接的 `a.P` 与同样接在 `a.P` 上的成员）、concept 是它祖先的那些成员，
+    最后是所声明 concept 的查找链。有自己常量的成员与不在 family 里的全局实例是自己的 qualifier 再接 concept 的查找链（作者 2026-11-12 07:47:03 UTC 对 concept D；实例上下文计划第 1 节"名字"一条）。
     不比较结构项，成员写在 `a.P` 的不同类型上时也算（作者 2026-12-05 07:44:37 UTC 定；细节与后果在分册第 1 节"family 里不定义常量的成员"一条）。
   - 带条件的定义自己的常量【已定，作者 2026-11-21 11:38 UTC：「sub.monoid 跟 sub.comm_monoid 不能是同一个常量」】。
     `sub.comm_monoid G H` 的字段沿用 `sub.monoid G H` 的，各条条件存在它自己的隐藏字段里，所以从 `comm_monoid (sub.comm_monoid G H)` 反推得出每条条件。

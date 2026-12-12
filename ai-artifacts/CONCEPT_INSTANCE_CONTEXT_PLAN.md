@@ -20,7 +20,7 @@
   命令在声明实例时记下这几段与给出它的 concept fact 的那条定理，打开上下文时用，不从常量的全名倒推【concept C 定，作者 2026-12-06 03:47 UTC「否则我交给你自决」】。
   例：theory `T` 写了 `setup ‹Sign.mandatory_path "alg"›`，`sub` 的常量是 `T.alg.group.sub`，`context alg.group.sub` 里的短名 `closed` 找到 `T.alg.group.sub.closed`，新的定义叫 `T.alg.group.sub.foo`。
   后果，也与 locale 相同：在后来一个没有这条路径的 theory `U` 里打开它，新的定义叫 `U.group.sub.foo`，与实例自己的 fact 不在同一个名字下；短名照旧找得到实例自己的 fact（查找链记着声明时的前缀）。
-  体内实例声明时存下的 fact 在宿主名下，命令把所在 theory 的前缀记进宿主的查找链，所以宿主的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到它们。
+  体内实例声明时存下的 fact 在宿主名下；声明写在宿主的块里（`(in C)` 或 `context C begin … end`），块一打开就把所在 theory 的前缀记进宿主的查找链（contrib/concept `74eb366`），所以宿主的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到它们。
   实例上下文里后来存下的东西只记在实例自己的查找链上：另一个 theory 里 `context group.sub` 存的 lemma `l`，在宿主的块里要写全名 `group.sub.l`，短名 `sub.l` 只在同一个 theory 里找得到。
   不为后一种加机制：少见，后果只是证明里报找不到这个 fact【concept C 定，照作者 2026-12-05 对少见情形加重机制的批评「至于吗？」「合理一点！」；评审 2026-12-06 提出】。
   里面的 definition、abbreviation 写的是这个实例自己的表，不写宿主 concept 的 static notation table；printing table 的行由这张表算出，不由命令写（D 区文件 6.3.5、6.8）。
@@ -82,7 +82,8 @@
       既没有参数也没有条件的全局实例（`int.group`）：不假设。
       带参数而没有任何条件的全局实例（`concept_instance int_mod: ring … for n`）：不假设，`int_mod_axiom : ring (int_mod n)`，lemma 导出时不带前提。
       family 里不定义常量的成员（`int.comm_monoid`、带参数的 `frac.field`）：固定它自己的 `for` 变量；所接成员带条件时假设 `concept (a.P 参数)`，不带时不假设（C 区文件 5.6）。
-      它的查找链是 `[int.comm_monoid, int.monoid]`：自己的名字在前，后面是同一个 family 里结构项头上是同一个常量、concept 是它祖先的那些成员，近的祖先在前（concept B 2026-11-22 定）。
+      它的查找链是 `[int.comm_monoid, int.monoid, comm_monoid, monoid, …]`：自己的名字在前，后面是同一个 family 里结构项头上是同一个常量、concept 是它祖先的那些成员，近的祖先在前（concept B 2026-11-22 定），
+      再接所声明 concept 的查找链，与别的全局实例一样（下面"名字"一条）。
       "头上是同一个常量"指：所接的成员 `a.P` 本身，以及同样接在 `a.P` 上、不定义常量的成员；这由声明时记下的"接在哪个成员上"读出，不比较结构项
       【作者 2026-12-05 07:44:37 UTC：「赞同做法1」，做法1 就是这一句。此前 07:42:46 UTC 他否了比较结构项（把一个成员的结构项代换变量去对另一个的）的做法：「我以为 name binding 只是我们之前在 name space 中做的 default qualifiers 等，是只限于 name space 的，你这里怎么把这么复杂的计算也搞进来了？至于吗？」】。
       后果，作者接受了：成员写在 `a.P` 的不同类型上时也算，短名可能找到用不上的 lemma，用它时在证明里报错。
@@ -110,6 +111,9 @@
 - **名字**：体内 `definition foo` 得全局常量 `group.sub.foo`，参数是 `\<S>`、`H` 里右边用到的那些（照 stock 的规则，主计划第 9 节；只用到 `H` 时是 `group.sub.foo ?H`；全局实例同理，是 `for` 变量里右边用到的那些；`int.group.foo` 没有参数）；
   lemma 导出为 `group.sub.bar : concept (group.sub ?G ?H) ⟹ …`，只有**这一条** concept 前提（上下文里唯一的假设，stock 的导出直接给出），和体内 lemma 的 `group ?S ⟹ …` 一样是单条前提，`rule`、`concept_fact` 照旧。
   查找链（`default_fact_qualifiers`）是 `[group.sub, group, monoid, …]`。
+  全局实例的查找链是自己的 qualifier，family 里接着同一个常量上的那些成员（上面 assumes 一条里"family 里不定义常量的成员"那一行），再接所声明 concept 的查找链：
+  `context int.group` 是 `[int.group, group, monoid, …]`，不在 family 里的 `context int_mod` 是 `[int_mod, ring, …]`
+  【已定，作者 2026-11-12 07:47:03 UTC 对 concept D：给他看的 `context int.group` 写着"查找链 `[int.group, group, monoid, …]`"，他答「没错，全局实例也可打开」；concept C 在 D 的转录里核过】。
   - 短名照查找链读：块里的 `closed` 落到查找链上的全局形式，即 destruction lemma `group.sub.closed : concept (group.sub ?G ?H) ⟹ …`（作者 2026-11-21 对 concept B，`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 2.5 节），它的前提与块里 lemma 导出后的前提一致。
   - 要不带前提的本地形式，写 `closed[of_concept _]`，与 concept 的块里 `assoc` 的规矩一致：实例上下文里 `_` 指这个实例的结构项 `t`。
     不写参数的 `closed[of_concept]` 与 `closed[of_concept _]` 等价
@@ -399,5 +403,4 @@ concept 的 header 里整条是一个结构项的假设是例外，它与写明 
   【已定，作者 2026-12-03 对 concept D：12:40:03 UTC「"(λx y. x * y) ⟦structure: group G⟧" 这很清楚啊，就是只限定于这个引号内的内容啊，没有任何歧义、误导啊」，13:15:22 UTC「好的，不设特例。」；
   concept C 在 concept D 的转录里核过；规则在标记计划 3.4 的 `t ⟦structure: C K⟧` 一条】。
   不写标记时读得出的：体内实例的声明写在宿主的块里（`(in C)`），宿主是块的结构项，它的短名与符号可以裸写；全局实例的声明里没有来源，参数的运算写下标（`mult⇘G⇙`，按类型读）。
-- 不在 family 里的全局实例的上下文（`context int_mod`、`context f`）的查找链没有写明，归 B 区。
 - 打开实例上下文时印不印 fixes 与 assumes；印的话没有假设时不印 assumes 一行。
