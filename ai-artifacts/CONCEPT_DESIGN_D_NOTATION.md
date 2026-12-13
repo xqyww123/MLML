@@ -782,6 +782,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   【待定：D 区折回 notation 这一步的时间的门槛，等量到的数再由作者定】
 - 藏 view：只藏读回去会被重新插入的 view，不计类型地判断，不看 `coercion_enabled`；看得见的 view 不帮着藏别的；Isabelle 的 coercion 插进来的 view 照原样印。
   折回的 notation 的操作数上的 view 不藏（`hom_to (ordered_group.group O)`）。【未签】
+  直接套在折回的 notation 上面的那个 major parent 的 view 也不藏，它外面的 view 照常藏：
+  `units (grp.mon (rng.add R))`（`units` 是块外定义的常量，参数的类型是 `'a mon`）印成 `units (grp.mon add⇘R⇙)`，不印成 `units add⇘R⇙`；印出来的读回去是同一个项。
+  缘由：藏 view 的那一步不看折回的 notation 里面，定不下它的结果属于哪个 concept。【未签】
 - 一条规则的结论里有一个 view 下面的变量、而目标在那里是实例的 source 时，规则用不上，打印藏着 view，看不出为什么；
   办法是打开 `show_concepts`（8.6），或靠 TAT 的 notice（9.5）。
 - 不另设按上下文的缓存；需要时只在一次读入或打印的调用里记。
@@ -1970,4 +1973,8 @@ view 的插入：
     refinement 先声明一个 key、后来它自己块里的导入带来这个 key 的另一个项时，不拒绝也不报（3.7）。
 23. instance context 里声明的 datatype 与实例的 concept 自己的 datatype 同名时，它生成的常量（`case_tr` 等）已是那个 concept 的名字类 key，
     这条声明被拒绝，要换名字（10.3）。
+24. 直接套在折回的 notation 上面的那个 major parent 的 view 不藏（8.5）：`units (grp.mon (rng.add R))` 印成 `units (grp.mon add⇘R⇙)`，不印成 `units add⇘R⇙`。
+    只多印一个 view，读回去是同一个项，不花时间。
+    碰得到的只有结果的类型是 concept 的类型、又被折回成 notation 的运算（如类型是 concept 的 field 的名字），
+    并且它作不折回的常量的参数、那个位置要的是它的 concept 的祖先。
 
