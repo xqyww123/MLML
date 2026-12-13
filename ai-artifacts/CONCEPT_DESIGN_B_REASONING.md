@@ -83,7 +83,8 @@
   - 它出自哪里：某条规则被登记，或交给包的 fact。出自交给包的 fact 的，`[concept_intro del]` 删不掉；
   - 是补全补出来的、或拆一条实例的声明补出来的规则得到的时：它走过的声明与深度记录（第二部分）；
   - `through_body` 标记（E 区文件；第二部分）。
-- 表里的规则不存名字，登记时不读名字。用户仍可以自己给规则起名字。
+- 表里的规则记下登记时那个 fact 的名字（它的 name hint），没有就空着；用的时候不按命题找名字。
+  包补出来的规则（补全、补强、拆 fact、activation 存下的、导入的副本）没有名字。名字给 TAT 列规则时印（作者 2026-12-13）。
 - 位置：用户规则记 `[concept_intro]` 关键字的位置，补强另添的规则用同一个位置；
   系统生成的规则记声明它的地方（concept 声明的名字处，或 `concept_instance` 命令里名字的位置；补全出来的记被补的那条规则的位置）；证明里放进表的 fact 没有位置。
 - 命题相同的两条规则只留一条：
@@ -209,6 +210,9 @@
 
 - 取规则：目标的键下的规则，加上 introduction rule about an arbitrary structure 的那个键下的；按 mask 筛；
   concept 一侧按 `concept_entailment` 与 user-registered entailment 筛。一条前提与目标本身相同的规则不用。
+- 目标的键下的规则按定理的次序一条一条取、一条一条造步；造出一条能当场关掉目标的步就停，键里后面的规则不再读、不再造步，
+  交回的与整键造步后只留第一条这样的步时相同（索引见 38.2 第 4 步）。`concept_fact_trace` 打开时整键照读（15.2）。
+  停下的那条规则自己的各步照造、照记目标数；它后面的规则不再匹配、不造步，也不记进目标数，所以原来撞到目标上限的调用现在可能走得更远（第 39 节第 33 项）。
 - 匹配只照字面：结论为 `N s` 的规则用在 `C t` 上，当且仅当 `s` 照字面对上 `t`（只实例化规则的变量），并且 `N` 是 `C` 或 `N` entail `C`。
 - 匹配时消前提：匹配一条规则时，恰好是 `C' t'`、不带变量的 concept 前提，若一条不带前提、mask 成立的表里的 fact 沿 parent 边（照搜索的走法，3.7）给出它，
   就当场关掉，不提成目标；它只是优化，关掉它不改变能证出什么（细则在第 26 节）。
@@ -543,6 +547,7 @@
 - stage one 用 construction rule 与 selector Simpset，不先试 `concept_fact`。
 - stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
 - stage one 问"这条子目标有没有可用的规则"：一条规则照写出来的样子或经 form 那一步对得上、并且实例化后的前提都不在"正在构造的目标"里（按 form 比，不带假设），就算有。
+  补全用实例的等式代值补出来的规则（32.3 关上的）不算。
   introduction rule about an arbitrary structure 只算写了 `!`、并且 concept 距离是 0 的（规则的 concept 就是 obligation 的 concept，
   或是它的项 presuppose 的那一个，5.3）；距离更大时不算，obligation 拆成定义的公理。规则的 concept 给不给出 obligation 的 concept，照搜索读 entailment，
   user-registered entailment 在内（第 30 节）。不在构造路径上、证不出的前提仍算；stage two 把它留给用户。（细则在 C 区文件。）
@@ -661,6 +666,8 @@
 - 把 simp 收进来的前提交给 assumption destruction 的 mksimps handler 只有一个：模式 `Trueprop ?P`，负优先级，清空 simpset 时不留；
   包加载时一次加进 theory 的 simpset 与 selector Simpset。
   把 simp 规则先化成下层的写法的那一步另装在 mksimps 上（`concept_normalize`），只在用户的 simpset 里（类型层文件 7.2）。
+  前一个 handler 排在 `concept_normalize` 之前（`concept_normalize` 的优先级更低）：它对上下文做的事只有交出规则才留得住，
+  所以它交出的是排在它后面的那些 handler 给的规则；带 hyps 的定理与前提因此也化成下层的写法。
 - 头既不是 concept 谓词、也没有 `[concept_extraction]` 登记的规则对得上时，它什么都不做（规则在调用时查）；没有 hyps 的定理也不做；
   否则调 assumption destruction。带前提的定理同样拆。
 - selector Simpset 化简时收进来的前提只告诉搜索：不拆、不做 activation、不用 `[concept_extraction]` 登记的规则。
@@ -692,6 +699,8 @@
 
 - 每个 concept 在定义时算一张 activation list：从它的 header 假设拆到的 concept fact，沿 parent、`\<S>` 的假设、view 等闭合，按祖先关系去重。
   每条是一条定理 `C ?S ⟹ D (u ?S)`；有的条另带别的前提，`C ?S ⟹ Q ⟹ D v`（第 27 节）。
+- 由 `C` 自己的规则给出的条（只带前提 `C ?S`、由 `C` 的 parent rule、field 的规则、header 假设的规则或 item rule 标记的）在声明时带上那条规则的名字
+  （`C.<parent>`、`C.q`、`C.a`、`C.item_rules(i)`）；别的条没有名字。
 - 列表留下声明时的遍历找到的每一条，包括 view 上的 fact（major parent 的在内）与跨 major chain 的 view 的 header 假设；
   那次遍历里每一条都化成 form 并存下，不看标记。
 - 算列表时，声明处看得见的普通的 extraction rule 照常作用。
@@ -1670,15 +1679,17 @@ assumption destruction：
 
 - 补出来的规则按声明的种类存：
   - concept 的声明（node 的等式与映射的 leaf 的等式）补出来的：只存它自己（照登记规则时那样补强），结论不拆、不做 activation。
-  - 实例的声明（`rewrites` 等式；第 4 步起还有 source 的等式，与 selector 的值（若喂进，33.1））补出来的：照登记一条系统的规则那样存，
+  - 实例的 `rewrites` 等式补出来的：照登记一条系统的规则那样存，
     即存它自己，并把结论拆开、做 activation。拆得的每一条带这条补出来的规则走过的声明、深度记录（32.3）与 `through_body` 标记（33.4），
     算补出来的规则、不算表里自己的规则：合并、跳过与允许的步都照补出来的规则。
     记录里的位置换到拆得的那一条自己的命题上：照拆时给变量的改名（项变量与类型变量都算），取同一些变量在那一条命题的标准次序里的位置；
     那一条里没有的变量不记。
-  - 理由：实例的声明补出来的规则落在实例上，实例有只有拆才拿得到的东西（destruction lemma、source）；
+  - 理由：实例的 `rewrites` 补出来的规则落在实例上，实例有只有拆才拿得到的东西（destruction lemma、source）；
     concept 的声明补出来的规则留在 concept 自己的 view 上，item rule 倒着够得到它的一切。
-  - source 的等式与 selector 的值补出来的默认也拆；第 4 步的门槛（38.3）与对照（38.4 第 3 项）确认或推翻这一点；
-    推翻时只这两种等式补出来的只存它自己，`rewrites` 补出来的照旧拆。
+  - 实例的 view 与它的 source 的等式（第 4 步）补出来的：只存它自己，不拆（38.4 第 3 项量过：不拆时没有丢目标）。
+    拆得的那些都是 concept 自己的规则给的；每个实例的 source 的等式都喂进补全以后，补全的补全已经给出它们。
+  - 每条记下的等式带着它补出来的拆不拆：实例的 `rewrites` 拆，concept 的等式与 source 的等式不拆；
+    补全的一步用到的等式里有一条要拆，这一步补出来的就拆。selector 的值（若喂进，33.1）补出来的拆不拆，喂进时再定。
   - 向前用的规则的产物不论规则早声明还是晚声明都照第 28 节接着拆，受 `concept_extraction_limit` 管（32.5）：
     晚声明时只存它自己会丢拆才够得着的东西（存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg` 时，
     产物 `P ⟹ group (group.nrm zG zN)` 只经拆才到 `P ⟹ group zG`），并让结果随声明的先后不同。
@@ -1691,7 +1702,7 @@ assumption destruction：
 - concept 的声明补出来的规则不受 `concept_extraction_limit` 管：它只存自己，不走任何遍历，也就碰不到被上限拦下的工作。
 - 实例的声明补出来的规则，拆与 activation 是一次遍历，与登记一条规则时一样：照 13.2 计数，受 `concept_extraction_limit` 管，
   可以印上限的 warning、留下被拦下的工作（第 34 节）。声明实例时、登记规则时、theory 开头时都这样；theory 开头那一次的上限值与 warning 印在哪里同 32.5 的待定项。
-  一个实例的声明补出的每个不同的命题各遍历一次；第 4 步加进 source 的等式与 selector 的值以后变多，由 38.3 "声明一个实例多花的时间"那一行量【未签】。
+  一个实例的声明补出的每个要拆的不同的命题各遍历一次；source 的等式补出来的不拆，不加遍历；selector 的值喂进时由 38.3 "声明一个实例多花的时间"那一行量【未签】。
   晚声明的向前用的规则的产物照样拆，也是这样一次遍历（同一个【未签】）。
   向前作用的规则的那一遍（32.5）是在存着的规则上做第 31 节的工作，那是 activation 的工作：照 31.5 计数，受 `concept_extraction_limit` 管，
   碰到被上限拦下的工作时与任何 activation 一样接着做。
@@ -1889,9 +1900,14 @@ assumption destruction：
   1. 这次搜索许的最大的生效距离（不是 `concept_fact_max_search_distance`）与"必须不留条件"，以及这次搜索与它的工作（关条件、selector Simpset 的运行、
      mksimps handler）读的 concept 选项的值；实现时照代码里搜索的各条路上读的选项定出这一组。今天是 `concept_fact_max_search_distance`、
      `concept_fact_max_solution_number`、`concept_fact_goal_limit`、`concept_fact_condition_solver_goal_limit`、`concept_fact_instantiate_rule_variables`、
-     `concept_selector_simp_step_limit`、`concept_extraction_limit`、`concept_extraction_limit_in_nested`、`concept_fact_solver_in_simp`，
-     类型层给 form 时若读 `concept_major_view_coercions` 也算；`concept_fact_max_leaps` 的值已在这一项里，关条件的步数上限在第 4 项，
+     `concept_fact_condition_solver_step_limit`（`closing_rewrite` 直接读它）、`concept_selector_simp_step_limit`、`concept_extraction_limit`、
+     `concept_extraction_limit_in_nested`、`concept_fact_solver_in_simp`；
+     `concept_fact_max_leaps` 的值已在这一项里，关条件的步数上限另在第 4 项（closing 里的那个），
      `concept_making_form`（内部选项，即第 7 项的"进来时是不是正在算 form"）在第 7 项。
+     不在键里：`concept_major_view_coercions`（只在声明 concept 时读）、`concept_extraction_strict`（只在检查 extraction rule 时读）、
+     `auto_concept_extraction`（fact 进上下文时读，在两次调用之间）、trace 类选项、
+     只给测试用、没有 attribute、只能由 ML 设的 `concept_fact_cache`；
+     `concept_pattern_values` 只在声明实例时比较字段的值（`define_instance`）里设为真，那里没有表跨过它的变化：那次比较里的每次 simp 调用、每次最外层搜索各开各的表。
   2. 目标照它写的样子，按 `aconv` 比；可以有 schematic 变量；不推广，不取 form；
   3. 入口处三个前提列表，按有序的列表比：包自己记的前提、simplifier 的前提、simplifier 假设的前提；
   4. 这次调用的 closing：solver 按 `Simplifier.eq_solver` 比，步数上限按值比；
@@ -2009,8 +2025,12 @@ assumption destruction：
 3. theory 层的工具规则记成 concept 的表里的行的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
    - 这一步已提交；剩下的只有 E 区文件第 14 节里在第一个移植过来的库上量的那几项，随第 5 步。
 4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能匹配目标的全部规则、次序照旧；匹配照 5.1：只实例化规则的变量，目标自己的 schematic variable 固定）。
-   - 索引是每个键里与表并存的一个 Pure `Net`，按 structure term 存；读的时候先把目标的 structure term 化成 β、η 范式，再在网里取能匹配的，
-     对缩短了的表照今天的代码走，结果与次序不变；`concept_fact_trace` 打开时整键照今天读，15.2 那几行照旧印。【未签：代价见文末第 27、28 项】
+   - 索引与每个键里的表并存：键里的条按结论的 structure term 分组，一个 Pure `Net` 里每个 structure term 存一次；
+     每组的条按定理的次序排（同次序时按命题降序），组变了以后第一次读时排，排好的存着给以后的读用。
+   - 读的时候先把目标的 structure term 化成 β、η 范式，在网里取能匹配的组；theory 的部分按次序一条一条交出，上下文的部分的几条排好后合进去（两条定理同次序时 theory 的在前），
+     读的一方停下就不再往下读这个键（5.1）。交出的条与次序与整键读出、再按定理排序时相同
+     （量到：十个测试 session 里每次读都与整键读比较，300 个实例的世界与十份替身上每条 entry 的结论各比较一次，都没有不同）。
+     `concept_fact_trace` 打开时整键照今天读，15.2 那几行照旧印。【未签：代价见文末第 27、28 项】
    - 键里的索引已建好、已提交（在第 1 步打开之前）。
    - 在 38.3 的材料上量 38.3 的门槛，也量实例的 source 的等式与 selector 的值；过 38.4 第三项里 300 个实例的那一半。
    - 然后导入那边的对照检查决定 selector 在实例上的值喂不喂（33.1）；然后导入在实例处不再做 concept intro rule 的副本。
@@ -2038,6 +2058,11 @@ E 区原有的十份库的替身是在 AFP 的 heap 上用 locale 代替 concept
 
 退路依次：只给导入自己打开的与用户打开的实例喂 source 的等式；仍不行，导入继续在实例处做副本，作为两条路报给作者。
 
+第 4 步量到的（2026-12-13；倍数是同一次构建里开对关）：
+- 静态部分 1.36–1.63 倍（38.4 第三项）；声明一个实例中位数多 1–2 毫秒；登记规则中位数不变；典型证明的重放 1.007–1.022 倍。
+- 最挤的键：300 个实例的世界键 `Zm` 下 602 条，有了 5.1 的扫描与 38.2 第 4 步的分组之后，目标 0.62–1.01 倍（之前 2.7–4.7 倍，几乎全花在读键上）；
+  十份替身上开关都证得出的目标 0.58–1.22 倍；只有开了才证得出的不可比。超出的只有 Jordan_Hoelder 替身两个开关都证不出的目标（7.6、8.4 倍），作者接受（第 39 节）。
+
 ### 38.4 补出来的规则拆与不拆的对照
 
 每一项都是"拆"对"不拆"的对照，按声明的种类判：哪一种声明补出来的规则不拆时丢了目标，那一种声明补出来的照旧拆（32.4）。
@@ -2050,7 +2075,8 @@ E 区原有的十份库的替身是在 AFP 的 heap 上用 locale 代替 concept
    另查晚声明的向前用的规则的产物照拆：存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg`，要有 `P ⟹ group zG`。
 3. 带 destruction lemma 的实例（第 1 步、打开之前），与 300 个实例的世界（第 4 步用去掉 `fdu`、`Lp` 的那一套；带 `fdu`、`Lp` 的随第 2 项）。
    前一半的结果（测量）：实例在 concept 里、有 ambient 时，实例的声明不拆就丢了 ambient 给的 fact（`group zG`），同第 1 项的结论。
-   后一半在第 4 步确认或推翻 source 的等式与 selector 的值默认拆（32.4）。
+   后一半的结果（测量，第 4 步）：300 个实例的世界与十份替身上，只有拆才得到的条（每处 0 至 290 条）在只存它自己时全都证得出，0 条丢了；
+   所以 source 的等式补出来的只存它自己（32.4）。替身上 intro table 的静态部分因此是基准的 1.36–1.63 倍（拆时 1.76–2.70 倍）。
 
 ## 39. 第二部分已接受的代价
 
@@ -2120,10 +2146,15 @@ fact 怎样进来、item rule：
 | theory 开头的合并 | 一个 parent 时一条不补；780 条规则与 tower 在两个 parent 时补出 2340 条、多 291–294 毫秒，在声明时补同样的组合多 303 毫秒（0.97 倍）；7800 条对不上的规则时没有差别；每个 parent 不同、有待补声明的 theory 各付一次 | 一次性 |
 | 块里的这两种规则 | concept 自己的块 0.78 → 0.94 毫秒；一层 20 条实例假设 1.49 → 14.13 毫秒；三层每层 20 条 3.61 → 63.80 毫秒 | 一次性 |
 | 删除一条规则 | 把表扫两遍，每 1 万条 0.72–0.95 毫秒 | 一次性 |
+| 第 4 步：最挤的键下开关都证不出的目标 | Jordan_Hoelder 替身两个目标 19 → 160、18 → 137 微秒（8.4、7.6 倍；键下的规则 1 → 26 条，失败的搜索每条都试）；证得出的目标都在 0.58–1.22 倍之内（38.3）；作者 2026-12-13 接受 | 每次都付 |
 
 缓存：
 31. 37.1 的已知的限制；simplifier 的前提次序统一带来的变化；不另设已证 fact 的表带来的极少数不同结果。
 32. 开不开缓存结果可能不同的情形：37.1 列的例外（第 16 节第 8 项那三种，加外面的工具从上下文的名字表里取的名字）。
+
+搜索：
+33. 目标的键下的规则按定理的次序取，遇到第一条能当场关掉目标的规则就停（5.1）：它后面的规则不造步、不记进目标数。
+    记的数只会比整键造步时少，所以原来没撞目标上限的调用结果不变，原来撞了的现在可能走得更远（推断；测试里没有不同）。作者 2026-12-13 认可。
 
 ## 待定
 
@@ -2201,7 +2232,11 @@ fact 怎样进来、item rule：
 26. Define 自己跑的两个 method 不另交 fact：只有关系 fact 才关得掉的条件留着，method 失败、目标交给 AoA；
     method 里每次 simp 在嵌套的上限 50 之下重拆前提（第 22 节；第 16 节第 18 项）。
 27. 键里的索引（38.2 第 4 步）；写明"量到的"是合成世界里的数（实例的 source 共用一个头，10、100、1000 个实例，有索引与没有索引的两棵树），其余是估计：
-   - 证明里每读一次键，theory 的部分与上下文的部分的网各多走一遍（先把目标的 structure term 化成 β、η 范式）；整键都是候选时交回原表。
+   - 证明里每读一次键，theory 的部分与上下文的部分的网各多走一遍（先把目标的 structure term 化成 β、η 范式）。
+   - 分组与存着的次序（第 4 步的最挤的键上加的）：一组的条变了以后第一次读时排一次序（n 条约 n log n 次比较），排好的存着；搜索只取到第一条当场关掉目标的为止。
+     量到的（300 个实例的世界，键 `Zm` 下 602 条，结构项全是 `Zm`，网分不开）：取第一条 1–2 微秒，整键读出再排序约 470 微秒（机器负载约 20）；
+     这个键下的目标，第 4 步开对关从 2.7–4.7 倍变成 0.62–1.01 倍。存着的次序每组多一张表，内存没有量。
+   - 以下是分组之前（网里存每条命题）量的。
      量到的：1000 个实例时读一次键约 0.6–1.2 微秒（没有索引时 470–820 微秒），每个目标拿到的条数不随实例数变（2 至 3 条；没有索引时 1000 个实例约 2000 条）；
      10 到 1000 个实例，各种目标的时间在 0.98–1.01 倍之内（没有索引时 3.5 至 66 倍）。
      整键都是候选的小键（16 条）上，读一次键多约 0.3 微秒，一个目标多约 4%（188.6 对 181.2 微秒）。

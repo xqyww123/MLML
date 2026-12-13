@@ -295,6 +295,7 @@ concept_instance (in ordered_group) subog: ordered_group
   所以 field 取自一个没人知道性质的 structure term 时（`where ord = some_order`），等式只在 `concept some_order` 查得到时生效；
   查不到时 view 的项不变，stage one 照构造拆。以后新加的"把新实例的一部分换成别的 structure term"的等式或步骤都带这个条件。
 - 这些"view 等于 source"的等式还喂给 intro table 的补全；什么时候打开、有什么门槛在 B 区文件。同类型的 `X = s` 不喂。
+  用它们给规则的变量代值补出来的规则，stage one 不算可用的规则（8.4）。
   【待定：门槛量下来的结果】
 
 ### 6.3 整个 view 由一个项给出
@@ -542,6 +543,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     所以没有用 `[concept_intro!]` 登记的那种引理时，多数"把已有实例加强成更强的 concept"的声明不试顶上的那一步。
   - 规则的某条 concept 前提正是此刻正在构造的目标时，这条规则不算可用。
     "正在构造的目标"指顶上的目标，以及从它到这条子目标一路上构造的各个目标；有同类型 source 时，source 上自己没有可用规则的 `D s` 也算。
+  - 补全补出来的规则里，深度记录已经关上的不算（B 区文件 32.3：补出它的某一步用一个实例的等式给规则的变量代了值；拆这样一条规则得到的同此）。【未签】
+    这样一条规则是原来那条规则读在那个实例上：它的 concept 前提说的是那个实例，不是这条子目标的项。
+    补全给每个 view 有 source 的实例都补这样一条，不论那个实例是不是前提说的那个 concept，所以有这样一条规则，不说明表里知道这条子目标。
+    原来那条规则照旧自己判；concept 的等式补出来的规则、只照原样改写而没有代值的补出来的规则照旧算。
+    别的实例的 activation 存下的是表里自己的规则，照旧算。
 - 有可用的规则就交 stage two；它证不出，子目标原样留给用户，不再构造。
 - 递归到根剩下 `concept (V X)`（逐个 leaf 给的 field 的 view 是 `concept (C.q X)`），由 selector Simpset 的 solver `concept_condition` 关掉：
   `concept X` 是记进上下文的 fact，`concept (C.q X)` 是 view 那条不带前提的 fact。用户看不到 `concept` 子目标。
@@ -563,6 +569,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     `comm_monoid (group.monoid zadd)` 化成 `comm_monoid (group.monoid int_add.group)`，对得上的 `comm_group ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是
     source 上自己没有规则的 `comm_group int_add.group`，不算可用，构造；用户只证交换律。
   - `int: cring`（family `int` 里有 `int.ring`、没有 `int.monoid`）：`comm_monoid (ring.monoid int.ring)` 对得上的规则的前提正是顶上的目标，不算可用，构造；用户只证交换律。
+  - `zcg: cgrp = zg`（cgrp 是 group 加 `assumes cm: "comm_monoid (group.monoid \<S>)"`），表里已有 `(in group) same: group where monoid = \<S>  inv = "group.inv \<S>"`：
+    补全存着 `concept (group.same ?S) ⟹ cgrp (group.same ?S) ⟹ comm_monoid (group.monoid ?S)`，对得上 `comm_monoid (group.monoid zg)`，它关上了，不算；
+    `cgrp ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是 source 上自己没有规则的 `cgrp zg`，也不算；构造，用户只证交换律。
   - `normal: group where subgroup: "sub N"`：目标换成 `group (sub N)`，就是假设 subgroup，stage two 关掉，证明只写 `.`。
   - `m: monoid where h: "group.sub G H" for G H`：目标 `monoid (group.monoid (group.sub G H))` 由 parent rule 接到假设 h，证明只写 `.`。
   - `zg: group = int_add.group`：顶上的目标由 `group int_add.group` 关掉，什么都不留。
@@ -582,6 +591,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   留下的条件可能是几个距离最小的方案的条件的"或"（个数上限 `concept_fact_max_solution_number`）；有不留条件的方案时只取它。
 - 碰到 `concept_fact_goal_limit` 时出 warning（文案在 B 区文件）。
 - 不实例化 schematic variable（obligation 里没有）。
+- 搜索读 intro table 里全部的规则；8.4 里不算可用的那一种（深度记录已经关上的补出来的规则）它照常用。
 
 ### 8.6 交给用户
 
@@ -1569,3 +1579,7 @@ instance group.sub
    出路：写常量的名字（10.3 的 4b）。
 5. 同样的子句里，参数外面套的 view 或 composite name 不在参数类型的 major chain 上（`s.monoid (cmark.monoid G) H`，G 是 `'a marked`）时也算"与不写相同"：
    这条子句照写的项比、不经类型检查就去掉，所以写错的类型不报；成员照旧由 `a.P` 建出，不会有错的值进来（10.3 的 4b）。
+6. stage one 不算深度记录已经关上的补出来的规则（8.4）带来的：一条子目标只有这样的规则给得出时被构造成公理，虽然 stage two 本来证得出它。
+   - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
+     `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
+   - 导入在实例处不再做 concept intro rule 的副本之后（E 区文件第 14 节第 4 项的第二步），块里用 `[concept_intro]` 登记的规则在实例上的那一份只由补全给出，同此。
