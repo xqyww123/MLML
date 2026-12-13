@@ -603,8 +603,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 
 ## 15. 还没有实现的部分
 
-1. simp 规则先化成下层的写法（7.2）交给系统 simplifier 的那一版，连同精确的检查与证明里带假设的 fact 那一支：代码评审已过，还在 A 区的副本里，没有提交。
-2. 宽 `where`（映射的 leaf 的头是 `carrier` 这类常见常量）时每定义一个 concept 花在"映射的 leaf 没对上的候选"上的时间：
+1. 宽 `where`（映射的 leaf 的头是 `carrier` 这类常见常量）时每定义一个 concept 花在"映射的 leaf 没对上的候选"上的时间：
    超过约 100 ms 时先经一张 net 找出现处再匹配。第 1 步打开时量过、还不用建；第 4 步打开之前与第 5 步各再量（B 区文件讲补全的施工次序的那一节）。
 
 ## 待定

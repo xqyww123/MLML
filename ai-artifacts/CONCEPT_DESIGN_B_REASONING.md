@@ -386,7 +386,7 @@
 - 一次关条件在它自己的搜索的那一层里跑。包放进 simpset 的东西一样不拿掉
   （selector simproc、`concept_condition`、`concept_fact`、concept 的 mksimps handler、系统 simplifier 的 solver slot 里 concept 那一项）；
   solver 里起的搜索是嵌套的搜索，由已有的防重入的机制管。
-- 系统 simplifier 的 solver slot 里 concept 那一项：接受每个是 concept fact 的条件，不带自己的求解函数，所以条件交给 simplifier 的 prover，
+- 系统 simplifier 的 solver slot 里 concept 那一项：交到槽里的项凡是 concept 前提（第 0 节）它都接受，不带自己的求解函数，所以这些项交给 simplifier 的 prover，
   由它的 solver `concept_fact` 证，与条件改写规则的 concept fact 前提走同一条路【作者 2026-12-13 13:38 UTC 令接；concept B2 2026-12-13 定这一项的样子】。
   包的那一项收到的参数是照项里写的样子，不是化过的。
 - 嵌套的搜索不看自己的 `closing`，跟最外层的走；最外层的 `closing` 放在整次调用的数据里。
@@ -1994,7 +1994,6 @@ assumption destruction：
 - Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
 - 搜索每用一条规则印一行的 trace（15.2）。
 - assumption destruction 合并结果的缓存（37.3）：现在是一个只留最新 16 项的替身，等换成 `Generation_Cache` 的实例。
-- 系统 simplifier 的 solver slot 里 concept 那一项（6.1）：在它提交之前，带条件 `C ?S` 的关系的自反性、传递性在化简时用不上。
 
 第二部分：
 - user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
@@ -2009,7 +2008,6 @@ assumption destruction：
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
-- 缓存的键里搜索读的 concept 选项的值（37.1）：要测两次搜索在同一个选项的不同值下不共用记录，过代码评审。
 
 ### 38.2 补全的施工次序
 
