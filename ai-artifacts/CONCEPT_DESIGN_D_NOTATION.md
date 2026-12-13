@@ -1462,11 +1462,11 @@ Please use a different name
 header 的一条假设把 concept fact 写在合取里面（flex mode 是 warning；strict mode 报错，`should` 换成 `must`）：
 
 ```
-The concept fact "comm_monoid \<S>" should be an assumption of its own, but in assumption c⌂ it appears inside a conjunction
+The concept fact "comm_monoid \<S>" should be an assumption of its own, but in assumption "c"⌂ it appears inside a conjunction
 ```
 
 ```
-The concept facts "comm_monoid \<S>" and "finite_group \<S>" should each be an assumption of their own, but in assumption c⌂ they appear inside a conjunction
+The concept facts "comm_monoid \<S>" and "finite_group \<S>" should each be an assumption of their own, but in assumption "c"⌂ they appear inside a conjunction
 ```
 
 header 里说别的结构的假设，structure term 的类型里有不是 X 的类型参数的类型变量：

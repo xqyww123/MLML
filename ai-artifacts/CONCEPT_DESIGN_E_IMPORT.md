@@ -203,7 +203,6 @@
   - 块里的 lemma 多带一条 concept 前提时是行，所以块里与 theory 层在这一点上不同。
 - 删除：有 handler 的声明的删除（`[simp del]`、`[rule del]`、`[iff del]`、extended cong 的删除、`[concept_intro del]`）记成删除行，照第 4 节的"删除"跟到各处的副本。
   写在 theory 层的与写在块里的（包括 `declare (in C) …`）用同一个办法找行。
-  theory 层的 `[concept_intro del]` 在第 14 节第 4 项的第二步之前与 `[concept_intro]` 一样走那里说的另一个入口。
   - 找哪些行：concept 自己的行（块的、header 的、theory 层的）里工具认得出是这条规则的，每个命题各取最近记下的那条，各记一条删除行；不先判形状。
   - 块里的删除，被删的 fact 自己的命题不另找：这次 note 记下的那一行带着这条删除，它就是这个命题的删除行。
     别的命题的删除行排在它前面，所以同一条命令里写在删除后面的添加（`[simp del, simp]`）在各处最后生效，与 theory 里一致。
@@ -268,7 +267,7 @@
 - 一行的声明都没有 handler、又没标 `[concept_export]` 时，这一行在这一处不做副本。
 - handler 只从 ML 登记，不加 Isar 语法，没有用户可见的文案。它有两个函数：
   - `needed`：这条声明在这个 import site 要不要。它在 theory 自己的上下文里跑，收到：
-    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行、这一处是不是 view；
+    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行、这一处是不是 view 或全局实例；
     - 判据"对到的是不是这一处的结构"那一步要的三样：这一处的变量还固定着的副本、填进去的那个 fact 的 structure term、问一条 concept fact 在这一处证不证得出的函数。
   - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置。
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
@@ -278,6 +277,7 @@
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
   - 可以注明"攒一批"：它的添加不逐条做，在下一条删除之前与调用结束时一次交给 `declare`。
   - 可以注明连只经 selector Simpset 改写的那种形式（6.1）一起声明。
+  - 可以注明它的删除只交给这一处挂过它的添加的键（4.6）；内置的只有 `[concept_intro]` 注明。
 - 只关心"工具拿规则的哪一部分去匹配"的包，用现成的 `needed` 与默认的 `declare` 即可。
 - 每对"行与 import site"至多做一次副本，几个 handler 共用；只有某个 `needed` 要它时才做。
 
@@ -292,7 +292,7 @@
   所以同一组规则在两处被试的先后可以不同；一处最后有哪些声明不受影响。副本被试的先后不作保证。
 
 ### 4.3 `[concept_intro]` 的 handler：只在三种地方做副本
-- intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整，补全做的正是这个 handler 在 view 处与实例处做的事。所以它的 `needed` 在这两种地方是"永远不要"。
+- intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整，补全做的正是这个 handler 在 view 处与全局实例处做的事。所以它的 `needed` 在这两种地方是"永远不要"。
 - 仍做 `[concept_intro]` 副本的三种地方：
   - concept 的块里 `import_concept` 打开的 nested concept instance 处；
   - instance context 里打开的 import site；
@@ -307,7 +307,7 @@
     与这一处由这条副本做出的行相同，即在 nested concept instance 处做的为真，由带标记的行做的也为真；
   - 在开着的块的各层什么都不做（各层读 theory 那一部分）；
   - 在证明上下文里把 attribute `[concept_intro]` 挂在副本上（行带 `!` 时带 `!`，两种形式都挂）。
-  - 删除不攒：对存着的每种形式挂 `[concept_intro del]`。
+  - 删除不攒：对挂过 `[concept_intro]` 的键下存着的每种形式挂 `[concept_intro del]`（4.6）。
 - 这样登记的副本是登记的规则，照 B 区对系统登记的规则的规矩拆开、activation（7.2）；
   与补全补出的规则是同一个命题时两条合并：留下的是登记的这一条，标记取两条里不带的那一个（两条都带才带）。
 - nested concept instance 处的副本照旧是所在 concept 的表里的行，带 `through_body`；补全把它登记的规则带到所在 concept 的 view 与实例上，
@@ -315,7 +315,7 @@
   - 带标记的规则不与 nested concept instance 的声明一起补，代值的一步与照现在的样子改写的一步都不走；
   - concept 的等式、global concept instance 的等式、向前作用的规则照样作用在它上面，得出的仍带标记；
   - 补出来的规则与向前的产物继承标记；用 nested concept instance 的声明补出来的规则也带上标记。
-- 这一条分两步实现，view 处在前、实例处在后，各有打开的门槛（第 14 节）：view 处已经不做副本；实例处在第二步之前照旧做副本。
+- view 处与全局实例处都已经不做副本，每一步之前做过对照检查（第 14 节第 4、5 项）。
 
 ### 4.4 其余七个
 - `simp`、`iff`、`intro`、`elim`、`dest`：判法照第 5 节；`declare` 是默认的。
@@ -353,6 +353,8 @@
   内置的八个都用不到它。
 - 删除：一条声明是删除（第一个参数是 `del`）时不做副本、不跑判断，在每个 import site 把这条规则存着的副本交给它的 `declare`；这一处没有存着的副本时不挂。
   存着的副本按删除那一行自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。`[concept_intro]` 的副本两种形式都删。
+  `[concept_intro del]` 只在这一处、这个键下给这条规则挂过 `[concept_intro]` 时才交给 `declare`；存着的副本只是为别的声明（如 `simp`）留的时不挂。
+  所以在 view 处与全局实例处它只到标了 `[concept_export]`、与标记一起写了 `[concept_intro]` 的 lemma 的副本；那里补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
 - 删除要跟到所在 concept 的表：在副本会进表的 import site（view 处，块里打开的 nested concept instance 处），这一处在删除那一行自己的键下做出过表里的行时，
   删除也在表里记一行（定理就是那一行的定理，不做副本；原规则、落在的项、标记与那一行相同），照保持最新一层层传下去。
   - 例：group 里写 `declare foo [rule del]` 之后，ring 的表里经 `ring.add` 做出的那一行也带上这条删除，`int.ring` 上已有的副本被删掉，以后的 import site 也不再挂它。
@@ -973,7 +975,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件是 concept E 做的。第 1 至 3 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），只剩在第一个移植的库上量的结果；第 4 项做了第一步；其余还没有实现。
+下面几件是 concept E 做的。第 1 至 4 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；其余还没有实现。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成行（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记行的命令的时间分成扫表与做副本两部分看：
@@ -986,16 +988,17 @@ Bad syntax⌂. The correct syntax of import_concept is:
    挑出要改写的行用类型层随"simp 规则先化成下层的写法"一起给出的那道不改写的检查；改写经做副本的那一个函数（6.1），不另开一条路。
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
-4. `[concept_intro]` 的 handler 在 view 处与实例处不再做副本（4.3），分两步，每一步之前做下面的对照检查：
-   - 第一步，view 处：已经做了（`needed` 在 view 处为假），对照检查的结果见第 5 项。
-   - 第二步，实例处：B 区把实例的 source 等式喂进补全、并且"selector 在实例上的值"那一项的检查做完之后。
-   - 第二步之前，theory 层的 `[concept_intro]` 规则与它们的删除走另一个入口成行（标了 `[concept_export]` 的规则上的 `[concept_intro]` 也是，不在标记的行上），只收更窄的形状：
-     第一条前提是 `C ?x`，结论的 structure term 里有 `?x` 的一部分、而且那一部分上面还套着别的东西（如 `ring R ⟹ group (units (ring.monoid R))`）；
-     这种行在 view 处不做副本，在别的 import site 都做。第二步时这个入口拿掉，改走 3.7 的钩子。
+4. `[concept_intro]` 的 handler 在 view 处与全局实例处不再做副本（4.3）：已经实现，分两步，每一步之前做了第 5 项的对照检查。
+   - 第一步，view 处：`needed` 在 view 处为假。
+   - 第二步，全局实例处：B 区把实例的 source 等式与 leaf 的值喂进补全之后，`needed` 在全局实例处也为假。
+     导入里没有 site 的调用（证明里的 `use_concept`、concept 自己的结构变量）另成一种，不算全局实例。
+   - theory 层的 `[concept_intro]` 规则与它们的删除照 3.7 由 theory target 的钩子成行，与别的声明一样；标了 `[concept_export]` 的规则上的 `[concept_intro]` 在标记的行上。
 5. 对照检查（concept E 做）。它比的是证得出的目标，不比表里有哪些规则。
    - 第一步的结果：通过。handler 在 view 处关掉的那一遍，测试材料里 intro table 少的只有 handler 在 view 处做的副本，`concept_fact` 都证得出；
      同时关掉补全的那一遍少得多、有证不出的，所以检查看得见丢失。测试的输出只有钉住 view 处副本的那条检查变了；净时间在测试材料上量不出差别。
-   - 第二步的结果【待定：结果】
+   - 第二步的结果：通过。丢的目标先查出来都是"selector 在实例上的值"那一种（目标照 field 在实例上的值写，如 `{0..7}`、`UNIV`），照第 6 项 B 区把这种值喂进了补全。
+     再查时，handler 在全局实例处关掉的那一遍，intro table 少的只有导入在实例处做的副本，`concept_fact` 都证得出，只有一条 `concept_import_simp` 的写法证不出（第 15 节第 4 项，已接受）；
+     同时关掉实例的等式与值的那一遍少得多、有证不出的。测试的输出只有钉住实例处副本的检查变了；净时间在测试材料上量不出差别。
    1. handler 开着的那一遍里，intro table 的 static part 里每一条 concept intro rule（连同拆开导入的副本存下的），把变量固定、前提作假设，
       在 handler 关掉的那一遍里由 `concept_fact` 在默认界限下证出；只试关掉的那一遍里没有这个命题的就够。
    2. 九个测试 session 的输出不变（B 区的深度规则带来的测试改动除外）。
@@ -1020,7 +1023,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 2. `intro`、`elim`、`dest`、`iff` 只看匹配位置（第 5 节）：只有其余前提被改写的规则不做副本；
    `blast`、`fast` 用原规则时得到的子目标是没改写的形式（如 `a ∈ carrier int.group`），`auto`、`simp` 不受影响。补救是 `use_concept`。
 3. 只带 `if` 子句、常量是多态的 global concept instance 不自动导入，用户要写 `import_concept`（2.2）。
-4. `[concept_intro]` 的副本在 view 处与实例处改由补全给出之后（4.3）：
+4. `[concept_intro]` 的副本在 view 处与全局实例处由补全给出（4.3）：
    - 补出的规则第一条前提是 view 上的 fact（`group (GA ?h)`），不是所在 concept 的 fact（`group_hom ?h`），搜索多走一步；
    - 导入额外用 `concept_import_simp` 改写的那种写法，补出的规则里没有。
 5. theory 层写的规则记成行的范围（3.7）：两条以上 concept 前提的、locale 的 fact、ML 里加的都不进。
@@ -1046,7 +1049,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 1. `concept_import_simp` 默认一批的具体名单（6.6）。
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-4. 第二步（实例处）的对照检查的结果，与写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
+4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
 
 ## 已知、暂未签收的代价
