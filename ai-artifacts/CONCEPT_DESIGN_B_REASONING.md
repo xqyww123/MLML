@@ -1204,6 +1204,8 @@ assumption destruction：
 - 补充的 activation：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做；其中带标记的条在去重之后照样过闸与比较。
 - 碰到：activation 经过它跳过的条、或已到过的条时，算碰到这一条：记在它名下的被上限拦下的工作（上下文里的或 theory 里存的）接着做；
   只在有这种工作时才做；为此做的化成 form 不计数。
+  碰的是这一条在 fact 的前提下的样子（activation 在 fact 的前提下得到的命题）；第 26 节存下的样子与它不同时，两样都碰。
+  碰不随存法变【concept B2 2026-12-13 定】。
 - 计数：12.4、13.2。
 - 上限的估计：一条的前提一路都是被跳过的条、追到 fact 时，闸的去向在估计时就定了；只有闸不跳过的条算作要化成 form 的；所以估计不低于实际化成 form 的条数。
 - activation 也用这两种规则够得着的 concept 的列表，在每一处 activation 都这样（第 31 节）。
@@ -1258,7 +1260,14 @@ assumption destruction：
     - 【待定】把展开做成每行惰性算出的一部分：整体做出来量过再定。
   - 生效距离：带前提的 fact 上的条：快的那一步或闸跳过的只经 item rule 到达；不跳过的化成 form，没被改写的不存，被改写的照下一条存。
     经 item rule 到达时，生效距离是 item rule 那一步与 fact 那一步各自的 leap 之和（`H ⟹ graded T`：1 变 2）。
-  - 带前提的 fact 上被改写的条存成 item rule 在那个项上的实例，不带 fact 的前提，不安全；与向前的那一半同一种存法。
+  - 带前提的 fact 上被改写的条，凡带标记的，存成标记它的规则在它前提所说的项上的实例，不带 fact 的前提，不安全；与向前的那一半同一种存法。
+    标记它的规则是 item rule 还是登记在 view 上的规则都一样：挪动过的条与没挪动的同样计数【concept B2 2026-12-13 定】。
+    存下的那一条总是不安全，不再随 fact 带 `!`：`[concept_intro!] grp G ⟹ grp (pam.grp G H)` 上被挪动的 view 的条存成
+    `grp (pam.grp ?G ?H) ⟹ mon (pam.mon (grp.mon ?G) ?H)`，不安全；它仍在生效距离 0 上证出，推导多一步。
+    量过：300 个实例的世界与十份替身上没有一个目标的距离、条件或安全变了，重放 0.93–1.01 倍；
+    特意搭的深的例子（`G5_Wasted`）上一次搜索做的步数与提的目标从 4 变 8。
+    照旧带着 fact 的前提存的，只有既不带标记、又没有自己 item rule 的条（上文"没有 item rule、照第 25 节做的"那三种），
+    以及补充的 activation 里、给它前提的那一条已在去重时去掉的带标记的条（这次 activation 没有为那一条记下 form，12.3）。
     例：`graded` 带别的参数的 leaf 是 `graded.comp`（第 20 节）；selector Simpset 里有等式 `graded.comp (mkm x) i = Fm x i`。
     交来 `H ⟹ graded (mkm c)` 时，条 `comm_group (graded.comp (mkm c) ?i)` 化成 form 是 `comm_group (Fm c ?i)`，被改写了；
     存下的是 `graded (mkm c) ⟹ comm_group (Fm c ?i)`，不是 `H ⟹ comm_group (Fm c ?i)`。
@@ -2003,7 +2012,6 @@ assumption destruction：
   删规则时收回它引起存下的条所要的来源（31.6）也在其内。
   施工前的探针：带 `assumes` 的无名块里写的恰好是 `C ?S ⟹ D ?S` 的引理，导出后登记成什么
   （预计登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment；32.7）。
-- item rule 一侧"带前提的 fact 上被改写的条"的存法（第 26 节）：已提交的代码仍带着 fact 的前提存，要照改。
 - 带别的前提的 item rule（第 27 节）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。

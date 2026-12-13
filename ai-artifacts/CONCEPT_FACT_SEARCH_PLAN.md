@@ -397,7 +397,7 @@ concept_entailment:  {distance: int, entailment: thm, path: Thm_Name.T list opti
 | 用户用 `[concept_intro]` 登记的规则 | 不安全 | 【已定】上文 |
 | 不定义常量、沿用已有常量的声明登记的规则 | 用户标；不标按不安全 | 【已定】见表后第三条 |
 | 不带任何前提的事实 | 填真，实际无所谓 | 【实现】见表后第四条 |
-| 激活得到的、带着实例原前提的条目（2.1 第六类） | 声明时判断：通过的安全，不通过的不安全 | 【已定】见表后第五条 |
+| 激活得到的、带着实例原前提的条目（2.1 第六类） | 没有标记的条：声明时判断，通过的安全，不通过的不安全；有标记、被改写的条存成打标记的规则的实例，不安全 | 【已定】见表后第五条 |
 | 补强时换掉结论的条目（2.1"补强"，结论的 concept 是实例所声明的 concept 的严格祖先） | 沿用原来的标记 | 【concept A1 定】存的结论蕴含原来的结论 |
 | 补强时另添的条目（2.1"补强"，两个 concept 互不为祖先） | 不安全 | 【concept A1 定】由安全的定义推出 |
 
@@ -442,13 +442,15 @@ concept_entailment:  {distance: int, entailment: thm, path: Thm_Name.T list opti
     - 别的头（不带前提的全局实例、用户的函数、变量、字段值）：什么也不加。
     - 通过：条目的每条前提都得到了。非 concept 的前提要与得到的某一条写法相同；concept 前提 `E' v` 要有得到的 `E v`，`E` 是 `E'` 或它的后代。
     - 不通过时不报错、不发 warning，条目照样进 intro table，只是记不安全。
-  - 【待改：B 区文件第 26 节起，有 item rule 打标记的条在带前提的 fact 上存成 item rule 的实例、记不安全，不经这里的判断（2.1 第六类）。
-    这个例子（`\<S>.sub H` 上的条）与下面"通过的"那几种都属于这一类，所以这一节只还管没有 item rule 的条；
-    体内实例的 fact 带宿主前提，也算带前提的 fact，同样照第 26 节存（concept B1 读代码答；它在存法的测试里加一例实测）；
-    没有标记的条、由登记在视图上的规则打标记的条，照旧与 fact 合成，带着 fact 的前提，仍由这一节判断。
-    等 concept B1 的存法提交、那一例测过之后照实际代码改写这一节。】
-    例子里：`(foo.X a).sub (K a)` 合法，`sub` 的 `ambient` 给出 `group (foo.X a)`；条目的前提 `concept (foo.X a)` 是 concept 前提，得到的 `group (foo.X a)` 里 `group` 是 `concept` 的后代，通过。
-  - 通过的：header 假设说的是 `\<S>.sub H`、`\<S>.normal N`、`\<S>.quotient N` 及它们的嵌套；逐个字段填的视图上的子结构（靠穿过视图）。
+  - **这个判断只管没有标记的条。** 带前提的 fact 上，有标记的条（item rule 打的，或登记在视图上的规则打的）不与 fact 合成：
+    没被改写的不存，经打标记的规则到达；被改写的存成打标记的规则在项上的实例，不带 fact 的前提，记不安全，不经这里的判断
+    （B 区文件第 26 节；B2 2026-12-13 定的"(b)"把视图规则的标记也算进来；`contrib/concept` 811bda3）。
+    体内实例的 fact 带宿主前提，也是带前提的 fact，同样这样存（811bda3 的测试 `Items_Moved` 里有块里的实例一例）。
+    例：`pam_grp [concept_intro!]: grp G ⟹ grp (pam.grp G H)` 移动了的视图条存成 `grp (pam.grp ?G ?H) ⟹ mon (pam.mon (grp.mon ?G) ?H)`，
+    不再继承 fact 的 `!`，生效距离仍是 0，多一步。
+    所以上面 `foo.h` 那个例子（`\<S>.sub H` 上的条，有 item rule 打标记）现在存成 item rule 的实例、记不安全；下面"通过的"几种也都属于有标记的条。
+    这一节的判断还管的是没有标记的条：structure term 里没有 `\<S>` 的（如下面 `zmod.group` 的例子）、谓词是 `concept` 的。
+  - 通过的（没有标记时）：header 假设说的是 `\<S>.sub H`、`\<S>.normal N`、`\<S>.quotient N` 及它们的嵌套；逐个字段填的视图上的子结构（靠穿过视图）。
   - 不通过的：用 `\<S>` 的字段值另搭的结构；整块用已有实例填的视图；用户的函数（`center \<S>`），这一种偏保守。
     第一种的例子：header 写 `group (zmod.group n)`，实例带 `if prime p`，得到 `prime ?p ⟹ group (zmod.group ?p)`。目标对 `p = 4` 也成立，`prime p` 确实多要了，记不安全是对的。
   - 沿用已有常量的声明（表后第三条）激活出的带前提的条目也按这个判断定标记，通常不通过；用户在声明上给的标记只管声明自己的那条规则。

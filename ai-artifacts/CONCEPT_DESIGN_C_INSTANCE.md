@@ -656,7 +656,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - activation list 里不带标记、有 item rule 的条，声明实例时照 B 区文件的规则处理：多数跳过，由 item rule 在表里替它们；
   在实例上被 selector Simpset 改写的、向前用的规则对得上的照旧存。
   没有 item rule 的条（B 区文件列的三类）每次照常化成 form、补强，新的才存（structure term 的头是 schematic 变量的不存：表不收这种键）。
-- activation 存下的 concept intro rule 带着 `x.of_concept` 的那条前提 `concept (实例的 structure term)`，导出到 intro table 的 static part；不是实例的 premise list。
+- 实例的 fact 带前提 `concept x`（x 是实例的 structure term）时，被 selector Simpset 改写的条凡带标记的，存成标记它的规则在 x 上的实例，
+  不带 `concept x`，不安全；标记它的是 item rule 还是登记在 view 上的规则都一样（B 区文件第 26 节）。
+  例：`cond: "int group" where monoid = zint  inv = "uminus" if c: "b ∨ ¬ b" for b` 的部分 `group.monoid (cond b)` 被改写成 `zint`，
+  存下的是 group 的 view 的规则在 `cond ?b` 上的实例 `group (cond ?b) ⟹ monoid zint`，不是 `concept (cond ?b) ⟹ monoid zint`。
+- 其余 activation 存下的 concept intro rule 带着 `x.of_concept` 的那条前提 `concept (实例的 structure term)`，导出到 intro table 的 static part；不是实例的 premise list。
   hidden field 字面是 `True` 时这条前提当场消掉，存下的就是不带前提的 fact（`int_mod` 的不带 `concept (int_mod ?n)`）。
 - 声明时的 activation 在从 theory 建起的上下文里做，不在 ambient structure 的块里，所以导出的只带 `concept (实例的 structure term)`，不带 `C ?S`。
 - 导出这次拆真正存下的全部，有两处收窄：
@@ -665,7 +669,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     放进临时的表但不做 activation
     （声明 `X.cen` 时拆出的 `X S` 不对它算 X 的 activation list）。
 - activation 存下的 concept intro rule 不起名，留在 intro table。
-- 每条带前提的，存下时照 B 区文件的"声明时的判断"定标记：判得过的记系统给的安全，与实例的 intro rule 同样对待；判不过的记不安全。
+- 存成标记它的规则的实例的那些一律不安全（上文）；其余每条带前提的，存下时照 B 区文件的"声明时的判断"定安全不安全：判得过的记系统给的安全，与实例的 intro rule 同样对待；判不过的记不安全。
   在项上查，不做证明，不报错、不警告。
 - 化简后结论的 structure term（去掉头上的 major chain 的 view）是变量的、带前提的不进 intro table；
   前提里的变量在化简后的结论里不出现的照样进（`P ?a ⟹ lattice int.order`）。
