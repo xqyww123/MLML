@@ -11,7 +11,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
   一条规则陈述的 relation `T`（如 rewrite rule `conds ⟹ U l r` 里的 `U`）只有蕴含此处的 relation `S` 时，才能在此处用。
 - relation entailment engine 只回答一个 question：一个 relation `T` 是否蕴含一个 position 上的 relation `S`。
 - 谁蕴含谁，只由用户用 `[cong entailment]` 声明的 entailment rule 给出。
-- engine 只看 relation 选 path，自己不证任何 condition；condition 由调用方（extended cong 的 simplifier）去证。
+- engine 只看 relation 选 path，自己不证任何 condition；condition 由调用方（系统的 simplifier）去证。
 - 回答是 `No_Rule`，或 `Entails {first, ties}`：`first` 是 engine 找得到的 path 里按固定次序最前的那条；`ties` 被调用时才去找与 `first` 的 cost 完全相同的别的 path。
 - path 在提问时搜索，不预先算 closure。
 - 回答只取决于 `T`、`S`、table 与提问的 context 的 theory 的 class algebra，所以缓存在 table value 上，跨多次化简重用。
@@ -45,7 +45,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - **normal form**：第 5 节。
 - 强与弱：`T` 蕴含 `S` 时说 `S` 比 `T` 强（它允许的改动更多）；`≡` 最弱。
 - **class algebra**：一个 theory 的 class 与 arity。
-- **solver slot**：extended cong 的 simplifier 在 simpset 里留的、证 condition 用的那张表。
+- **solver slot**：系统的 simplifier 的 simpset 里证 condition 用的那张表（feature `extended_cong` 加的；用 `Raw_Simplifier.add_condition_solver` 往里登记）。
 - **visible proof context**：`Context.Proof ctxt`，并且 `Context_Position.is_visible ctxt`。
 
 ## 2. 范围、位置、性能要求
@@ -70,7 +70,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 ### 3.1 登记
 
 - 用户在 reflexivity 定理上写 extended cong 的 `[cong "R"]` 登记 relation，transitivity 取自已在 `[trans]` 里的规则（`EXTENDED_CONG_PLAN.md` 3.1）；
-  extended cong 由此调 `register_relation`。
+  `[cong "R"]` 由此调 `register_relation`。
 - `register_relation conv {relation, reflexivity, transitivity}` 把一个 relation pattern 连同它的 reflexivity 与 transitivity 定理登记进 registry。
 - reflexivity 与 transitivity 必须对整个类型成立。
 - reflexivity 与 transitivity 可以带 condition；condition 只能提到 relation 的 parameter（如 `monoid M`），不能提到 related terms。
@@ -86,12 +86,12 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - `P` 与给的两条定理都相同的再登记什么也不改。
 - 登记不能撤销。
 - `≡` 一开始就登记着（`Drule.reflexive_thm`、`Drule.transitive_thm`），不能删，也不会重复。
-- registration 不带 symmetry 定理；engine 的搜索从不用 symmetry。要把规则调头的一方（extended cong）在调头时到当前 context 的 `[sym]` 里找。
+- registration 不带 symmetry 定理；engine 的搜索从不用 symmetry。要把规则调头的一方（系统的 simplifier）在调头时到当前 context 的 `[sym]` 里找。
 - registry 与 table 是 engine 数据的两部分：登记只改 registry，不往 table 里放任何规则，不碰 table，也不碰 table 的缓存。
 
 ### 3.2 读 registry 的函数
 
-- `has_relations ctxt`：registry 里除了 `≡` 还有别的 registration 时为真；extended cong 在一个也没有时整个跳过它的新功能。
+- `has_relations ctxt`：registry 里除了 `≡` 还有别的 registration 时为真；一个也没有时，系统的 simplifier 整个跳过 extended cong 加的功能。
 - `read_statement ctxt prop`：拿命题查一次 registry，对取到的各条 registration 从后登记的起，先用 `P`、再用 `P′`（有的话）单向匹配这个命题；
   第一个匹配上的给出命题所说的那个 instance 和两个 related terms；都匹配不上是 `NONE`。
 - `read_statement` 不化简，不证明。
@@ -105,14 +105,14 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 
 ### 3.3 `≡`
 
-- 没有一条 record 的 conclusion relation 是 `≡`（检查 9），所以除了 `≡` 没有 relation 蕴含 `≡`；extended cong 依赖这一条保证。
+- 没有一条 record 的 conclusion relation 是 `≡`（检查 9），所以除了 `≡` 没有 relation 蕴含 `≡`；系统的 simplifier 依赖这一条保证。
 - `≡` 不是 table 里的根：登记 relation `R` 时不往 table 里放"`≡` 蕴含 `R`"的规则。
   所以 `entailed` 只经 premise relation 是 `≡` 的、用户声明的规则回答"`≡` 蕴含 `S` 吗"。
-  extended cong 不从 `≡` 出发问（本节末条），所以这样的规则它用不到；它们说的"`≡` 蕴含 `R`"，调用方本来就由 reflexivity 得到。
+  系统的 simplifier 不从 `≡` 出发问（本节末条），所以这样的规则它用不到；它们说的"`≡` 蕴含 `R`"，调用方本来就由 reflexivity 得到。
 - "`≡` 蕴含登记过的 relation"由调用方用 reflexivity 定理得到：
   - `entailment_of_reflexivity R refl`：给 `R` 与 `conds ⟹ R ?a ?a`（`?a` 不在 `R` 里，也不在 conds 里；conds 可以已被消去），先造一次一般的定理，交回一个函数。
   - 那个函数对每一对 `(t, u)` 给出 `conds ⟹ t ≡ u ⟹ R t u`，`R`、conds、`t`、`u` 原样不动；`t`、`u` 的类型必须恰是 `R` 关联的类型。
-- 从 `≡` 出发的 question（`T` 是 `≡`），extended cong 不问 `entailed`，用 `entailment_of_reflexivity` 造定理。
+- 从 `≡` 出发的 question（`T` 是 `≡`），系统的 simplifier 不问 `entailed`，用 `entailment_of_reflexivity` 造定理。
 
 ## 4. entailment rule
 
@@ -120,7 +120,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 
 - 用 `[cong entailment]` 声明，用 `[cong entailment del]` 删除。
 - `[cong entailment "λx y. …"]` 可以带一个 term 指明 conclusion relation；`del` 不带 term。
-- 这个 attribute 由 extended cong 的 `cong` attribute 解析：读 term 时把它的类型约束到 `?'a ⇒ ?'a ⇒ _`（写错类型就是 Isabelle 自己的类型错误），
+- 这个 attribute 由系统的 simplifier 的 `cong` attribute 解析：读 term 时把它的类型约束到 `?'a ⇒ ?'a ⇒ _`（写错类型就是 Isabelle 自己的类型错误），
   再调 engine 的 `declare_rule`，传 `Simplifier.rewrite` 作 conversion。
 - attribute 不先 rulify：定理照写出来的样子读，与 `[trans]`、`[sym]`、`[cong]`、`[cong "R"]` 一样。
   用 object logic 的 `⟶`、`∀` 写的规则没有 Pure 的前提，照文案 1 被拒绝；用户用 `⟹` 陈述，或写 `[rule_format, cong entailment]`。
@@ -188,7 +188,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - `reads_as_rule ctxt (SOME R | NONE) th` 恰好做 `declare_rule` 的第一遍检查，回答 `th` 过不过；term 的意思与 `declare_rule` 的相同。
 - 回答与 visibility 无关，与 `th` 是否已经声明过无关。
 - 第二遍检查它不做，所以它答"读得成"的规则仍可能在声明时被静默跳过。
-- extended cong 的 `rule_kind`（它的设计文件）去掉 judgment 之后，取结论的头部的参数里、在结论里只出现一次的两个同类型的变量，
+- 系统的 simplifier 的 `rule_kind`（extended cong 的设计文件）去掉 judgment 之后，取结论的头部的参数里、在结论里只出现一次的两个同类型的变量，
   它们也须是最后一条前提的头部的参数；把这两个变量抽象出来得到候选 conclusion relation（每一对只按它们在结论里的先后取一次），
   每个候选 `R` 问一次 `reads_as_rule ctxt (SOME R) th`；
   结论已能由 registry 读出时只问 `NONE`；恰好一个候选过，就是"conclusion relation 还没登记的 entailment rule"。
@@ -575,11 +575,11 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
   这样嵌套几层也答得出（论证，没有测）。
 - 不写成变量上的 view（如 `x =⇘group.monoid (sub.group ?G ?H)⇙ y ⟹ x =⇘group.monoid ?G⇙ y`）：声明时 view 作用在变量上，simp 不改它；
   到了 instance 上，question 里的 relation 已被 simp 化掉 view（`group.monoid int.group` 成了 `int.monoid`），规则的 end 对不上。
-- 登记给 extended cong 的 relation 的 reflexivity 与 transitivity 要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
+- 用 `[cong "R"]` 登记的 relation 的 reflexivity 与 transitivity 要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
 - relation 的 reflexivity 与 transitivity 的 condition，只在 solver slot 里有一项接受它时才去证；没有一项接受，就算证不出
-  （不走 extended cong 证 condition 时的"在根上改写一步"，也不交给 simplifier 的 prover；`EXTENDED_CONG_PLAN.md` 5.1）。slot 默认是空的。
+  （不走系统的 simplifier 证 condition 时的"在根上改写一步"，也不交给 simplifier 的 prover；`EXTENDED_CONG_PLAN.md` 5.1）。slot 默认是空的。
   所以 reflexivity、transitivity 带 condition（如 `monoid M`）的 concept 的 relation，
-  要等 concept 的 solver 接进这个 slot（`CONCEPT_DESIGN_INDEX.md` 5.3 的【待定】）才在化简时用得上。
+  靠 concept 接进这个 slot 的 solver 证这些 condition，才在化简时用得上（`CONCEPT_DESIGN_INDEX.md` 5.3；细则在 B 区文件）。
 - 【待定】concept fact 被 activation 时，是否把这个 concept 的 reflexivity 与 transitivity 对具体的结构实例化、当场消掉 condition，
   把具体的 relation 连同不带 condition 的两条定理登记进 registry（重叠的 pattern 是新增，后登记的优先，3.1）。
   这会改动"activation 只往 intro table 里放规则"这一条（`CONCEPT_DESIGN_INDEX.md` 2.2）；带 condition 的那条路仍要留着。

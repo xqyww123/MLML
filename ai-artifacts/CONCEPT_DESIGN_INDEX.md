@@ -150,10 +150,12 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 - intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
   会改变它的声明：五种等式（node 的等式、header 的 `where` 映射的 leaf 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
-  【待定：selector 在实例上的值喂不喂进补全（B 区文件）】
+  selector 在实例上的值喂进补全，由导入那边在实例处的对照检查定（B 区文件 33.1）：实例带条件时，每条值前面带这个实例的 `concept` 前提，与它的 `rewrites` 等式一样。
 - 只加，不重做：不重做已做过的 activation，activation list 不变，搜索不倒着用等式。证明里不补。
-- 补出来的规则怎样进表，按声明的种类分：实例的等式（source 的等式、selector 在实例上的值、`rewrites` 等式）补出来的，照登记的规矩拆、做 activation；
-  concept 的等式补出来的只存它自己。两边各自要过的对照与门槛在 B 区文件，丢了目标的那一种照旧拆。
+- 补出来的规则怎样进表，按等式的种类分：实例的 `rewrites` 等式补出来的，照登记的规矩拆、做 activation；
+  concept 的等式、实例的 source 的等式、selector 在实例上的值补出来的只存它自己（source 的等式量过：不拆时没有丢目标，38.4 第 3 项；
+  selector 的值由导入那边在实例处重做的对照检查查；B 区文件 32.4）。
+  补全的一步用到的等式里有一条要拆，这一步补出来的就拆。
 - 向前用的规则（如 `pg`）不论先声明还是后声明，它向前用出的结论都拆，受 `concept_extraction_limit` 管（B 区文件 28、32.4）。
 - 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
   - concept 自己的行（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
@@ -368,7 +370,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
   concept 建在 `search_visibility` 上；`search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
   D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 concept 的第二个 base。
-- concept 的 solver 接不接进 extended cong 的 solver slot（关系的 entailment 的文件第 1 节）、何时接，还没有下令；接进之后的细则在 B 区文件。【待定】
+- concept 的 solver 接进系统 simplifier 的 solver slot（extended_cong 给 simplifier 加的、证关系的条件用的那张表；关系的 entailment 的文件第 1 节），由 B 区现在做；
+  细则在 B 区文件。这样块里声明、条件是 concept fact 的关系，simp 才用得上（作者 2026-12-13 13:38 UTC「可以，现在就让 B 区接」）。
 - 块里声明的类型的短名并在 concept 里，没有单独的 feature。
 - concept 用到 `generic_mksimps` 的机制与数化简步数的部分；lookup chain 用 `default_fact_qualifiers`；`global_form` 的六个入口属于 `global_form` 这个 feature。
 - session `Concept` 依赖 Performant_Isabelle_ML（`Roundtrip_Syntax`，读得回来的打印，1.5）。
@@ -542,10 +545,8 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（2.1；A 区文件）。
 2. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
-3. concept 的 solver 接不接进 extended cong 的 solver slot、何时接（5.3；B 区文件）。
-4. selector 在实例上的值喂不喂进补全（2.4；B 区文件）。
-5. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
-6. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
+3. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
+4. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
 
 ## 已知、暂未签收的代价
 
