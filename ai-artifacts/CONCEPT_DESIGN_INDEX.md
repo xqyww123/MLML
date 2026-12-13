@@ -91,8 +91,6 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - fact、bundle、attribute、method 的短名只经名字空间读：上下文带一串前缀（feature `default_fact_qualifiers`），这一串叫 lookup chain。
   - 短名 `x` 先照上下文自己的名字读（它本地的名字，或它做的别名），再按 lookup chain 的次序试 `q.x`；第一个命中的就用，不报歧义、不出 warning；
     都没有时照 Isabelle 平常的规矩。
-    （第一步放宽到"上下文做的别名"，与 bundle、attribute、method 的短名照这条链读：已提交在 feature `default_fact_qualifiers` 里，还没有并进 concept；
-    并进之前，块里起的这几种短名只在声明它们的块里读得到；A 区文件。）
   - 不复制任何 fact。
 - lookup chain 由 target 打开时放上：
   - concept 的块（声明时的块与重开的块相同）：这个 concept，然后是沿 parent 边到得了的各个 concept

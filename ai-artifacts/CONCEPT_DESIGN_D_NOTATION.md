@@ -122,8 +122,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     读成自由变量的各处就是这个被绑住的变量。各处都由 implicit structure 读走、这个 `⋀` 不再有出现处时，stage −200 把它去掉
     （Pure 在检查的出口去掉只有 mark 用到的 `⋀`，是同一件事），命令拿到的命题与这个名字从来不是自由变量时相同。
     `definition`、`abbreviation`、`lemma` 一族、`axiomatization` 在 check 之后才处理自由变量，用不到这一步。
-  - 例外：这个名字写在一个 mark 的 structure term 里、而写在它后面的 mark 提供它时，报 12.2 的 "cannot be resolved inside" 那一句（5.5）；
-    语句的其余部分把这个名字读成那个结构的，悄悄读成自由变量会让同一个名字在一条语句里有两个读法。【待定：作者确认这个例外】
+  - 例外：这个名字写在一个 mark 的 structure term 里、而写在它后面、范围盖住它的 mark 提供这个名字时，
+    报 12.2 的 "cannot be resolved inside" 那一句（5.5）；那个 mark 的范围里的其余部分把这个名字读成那个结构的，
+    悄悄读成自由变量会让同一个名字在同一个范围里有两个读法。
+    写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体）：
+    这个名字照上面读成自由变量，与它在那个范围之外的别处相同。
   - 读成自由变量的出现处，D 区报 Isabelle 给自由变量的 markup。PIDE 里与 Isabelle 自己读时有两处不同。【未签】
 - 例外：在一个 mark 生效之后、在它的范围之内才出现的常量（例：mark 之下 `definition inv`，之后裸写 `inv`），排在这个 mark 之前。
   只对名字，只在类型分不开候选时起作用。判定：每个 mark 生效时记下那时常量的名字空间，比较那时与现在的读法。
@@ -573,7 +576,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   语句的类型推断给一切定类型（含 coercion）。读 mark、下标与记号时，D 区只给自己放进去的 structure term 插 view；
   插 view 那一步走 placeholder 的候选，从不在候选之间挑。
 - mark 的 structure term 先读、再成为 implicit structure，只用排在它前面的；后写的 mark 不改先写的 mark 的 structure term；
-  只有后写的 mark 提供的 key 写在先写的 mark 里、又没有候选时报错（12.2）；名字读成自由变量时也报这一句，不照 2.4 读成自由变量。【待定：作者确认这个例外】
+  先写的 mark 的 structure term 里的 key 没有候选，而写在它后面、范围盖住它的 mark 提供这个 key 时，报错（12.2）；
+  名字读成自由变量时也报这一句，不照 2.4 读成自由变量。
+  写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体）：
+  那时符号报 12.2 的"没有写结构、没有任何候选"那一句，名字照 2.4 读成自由变量。
+  例：`group (sub H) ⟦structure⟧ ⟹ group G ⟦structure⟧ ⟹ P` 报这一句；
+  `group (sub H) ⟦structure⟧ ⟹ (⋀G. group G ⟦structure⟧ ⟹ P G)` 不报，`G` 的 mark 只管 `⋀G.` 的体，`sub` 是自由变量。
 - 下标的结构在 stage −200 之后仍含 placeholder 时，外面的出现处成为一个 placeholder，`r` 是第一个参数；
   它在里面的 placeholder 每次定下后重算候选；一直定不下时只报里面的那个。
 - mark 的 structure term 里由那次单独的推断给出新类型变量的部分，在出现处的类型已全定时仍定不下：报歧义，候选行写各候选的 `if K :: T`；
@@ -1357,7 +1365,7 @@ Notation "⊙⇘monoid G⇙"⌂ cannot be resolved: "monoid" does not provide "�
 The name "f"⌂ cannot be written with a structure "G": no concept has a component, definition or instance named "f"
 ```
 
-mark 的 structure term 里用到只有写在它后面的 mark 才提供的 key（`inside "…"` 引的是那个 mark）：
+mark 的 structure term 里用到只有写在它后面、范围盖住它的 mark 才提供的 key（`inside "…"` 引的是那个 mark）：
 
 ```
 The name "sub"⌂ cannot be resolved inside "group (sub H)"⌂
@@ -1862,10 +1870,9 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
   - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
-  - composite name 的读入（stage −200 的展开）与打印，报错里引的样子（7.3）；
   - 没有 implicit structure 提供的名字照 Isabelle 的读法：payload 带着自由变量，与在 check 之前封闭它的命令的配合，去掉不再用的 `⋀`（2.2、2.4）；
     现在的代码仍报"没有写结构、没有任何候选"那一句；
-  - 声明处的检查把说别的结构的假设也当作只补没有的 key（3.7"拿到的"那一条）：现在的代码只这样对待块里的导入；
+  - 只有一个候选（或几个相同的）、它却不用写出的某个操作数或写出的结构时，现在的代码当场代入，没有照 5.3 (d) 作 placeholder；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - 打印的几处（下标里省 view 的两种情形、binder 的 template 在报错里的样子）、`show_concepts`、符号列表与它的两句（8.6、8.7、12.7）；
     读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）。
@@ -1945,7 +1952,6 @@ view 的插入：
 13. 同一个 concept 在三支或更多 theory 里各绑同一个 key 时，歧义的首行怎样说（12.2、12.8）。
 14. `local_datatype` 做出带隐藏的参数的 datatype 之后，12.8"结构的类型还不知道"那一句（说 type abbreviation）的 datatype 变体：到时另拟、报批（10.2、12.8）。
 15. 块里走 stock 的路声明的类型怎样印成短名：经哪一步、哪个接口，随 D 区的打印那一步定（10.7）。
-16. mark 的 structure term 里、只有写在它后面的 mark 提供的名字：照 2.4 的字面读成自由变量，还是报 12.2 "cannot be resolved inside" 那一句（2.4、5.5）：等作者确认。
 ## 已知、暂未签收的代价
 
 1. 名字带下标的产生式与 AFP 里七个库的记号重叠（Isabelle 的歧义 warning、parse 变慢），退路是 `unbundle no concept_name_subscript_syntax`，

@@ -125,8 +125,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - header 里一个名字读成什么，以新 concept 的 static notation table 为准（读 header 用的表就是这个 concept 定义完之后的表）：
   - 固定成变量的是 `\<S>`、这个 concept 自己的 field 与类型是 concept 的 field 的名字
     （读第 i 个类型是 concept 的 field 的 `where` 时，表里有写在它前面的这种 field 带来的符号；这些名字本身仍是固定的变量，
-    读完之后写在前面的那些才代换成它们的 view，写第 i 个或其后的名字报"循环引用"（12.11）、"尚未定义"（12.9）那两句），
-    以及不是名字类 key 的名字（D 区文件第 6 节）；
+    读完之后写在前面的那些才代换成它们的 view，写第 i 个或其后的名字报"循环引用"（12.11）、"尚未定义"（12.9）那两句）；
+  - 不经表读、是没有固定的自由变量、由 A 区封闭成 `⋀` 的：不是名字类 key 的名字，以及这个 concept 的表与这条命题里的 mark 都不提供的名字类 key（D 区文件第 6 节）；
   - 继承来的名字不固定，经表读成它在表里的那个项：没有被盖住时就是继承来的 field 经 view 读出的项，与把它固定成变量再导出的结果相同；
     被盖住时读成盖住它的那个，要用原来的 field 就写长名（如 `monoid.carrier \<S>`）；
   - major parent 与一条说 `\<S>` 的 header 假设在同一个名字下带来不同的常量时，这个名字在表里是歧义的，用到时报（D 区文件）。
@@ -1230,9 +1230,6 @@ Locales are disabled and replaced by the concept command
     header 的项里的类型看得见这个 concept 将来的表（2.2）；
   - header 里继承来的名字不固定成变量、经表读（2.1）：现在仍固定成变量。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
-- lookup chain 的第一步放宽成"上下文自己的名字或别名"，与 bundle、attribute、method 的短名照 lookup chain 读（7.4）：
-  已提交在 feature `default_fact_qualifiers` 里，还没有经 `global_form`、`generic_mksimps`、`extended_cong` 一层层并进 concept；
-  并进之前，块里起的 bundle、attribute、method 的短名只在声明它们的那个块里读得到。块打开时记前缀那一步已经提交。
 - 块里的 `record`：等 `localized_record`。
 
 ## 14. 已接受的代价

@@ -43,6 +43,8 @@
   （concept A1 第二稿选的是后者，那是 light_locale 的做法；15:54 UTC 他问 light_locale 怎么解决的，答案是它没有解决，只是用测试把那几种失败钉住了。）
 - 16:00 UTC：「> 块里 named_theorems、attribute_setup、method_setup 起的短名 / 可接受」（短名只在定义的块里认，之后写 `C.foo`）。
 - 16:16 UTC，对"bundle 的名字同样只在定义的块里认短名、别处写 `C.b`"：「赞同同样接受，不另做处理」。
+- 这两条代价已不存在：2026-12-12 作者让 concept B3 修（"第八条的修法交给你自决"），feature `default_fact_qualifiers` 让 bundle、attribute、method 的短名照 lookup chain 读，
+  已并进 concept 的树（273685c）；concept 的测试 `Short_Names_A`、`_B`、`_Side`、`_C` 跨三个 theory 钉住。
 - 15:56 UTC：「> simproc_setup 定义的 simproc / 明确写为 concept 尚不支持」。
 - 16:01 UTC：「inductive_cases、inductive_simps 记一下吧，之后可以考虑修复以支持 concept」。
 
@@ -419,13 +421,11 @@ E 区另要 target 在每次 `notes` 之后把这次存下的定理与它们的�
   - `fun_cases`：定义的块之外对块里的每个函数都报 `Proposition is not a function equation`（实测：不用 `\<S>` 的函数 `dbl`，定义的块里通过，重开的块里与 theory 层失败）。
     stock 的 locale 重开之后是通过的，因为它重放数据（实测）；theory 层 stock 也失败（实测）。作者 2026-11-23 接受这个限制。用到 `\<S>` 的函数另见第 10 节。
 
-**名字只在定义的块里按短名认的三类**（作者都答了可接受）：
-- bundle：定义它的块里按短名 `b`，theory 与重开的块里按长名 `C.b`。
-  实测（在最底层定义的 `s_b`）：定义的块里 `mono.s_b` 报 `Undefined bundle`、`s_b` 取得到；重开的块里 `mono.s_b` 取得到。
-  原因（读源码）：fact 的名字找不到时 Isabelle 会去看背后的 theory 的最新状态，bundle 的表不会；`Bundle.check` 也不走查找链。
-  stock 的 locale 块里定义的那个块同样只认短名（实测），但 locale 重开时会重放，所以短名在重开的 locale 块里仍可用（读源码，没有量）；concept 不重放，这是两者的差别。
-- `named_theorems`、`attribute_setup`、`method_setup` 起的名字：东西本身在 theory 里叫 `C.foo`，短名 `foo` 只在定义的块里认（读源码；light_locale 的测试 `Test7_Function_Block.thy` 钉的是同一个现象）。
-- 这三类的短名在块被重建之后也不认了（读源码：bundle 的表与这些别名都是各层 context 自己的数据，重建时从 theory 取）。写长名总是可以的。
+**bundle、`named_theorems`、`attribute_setup`、`method_setup`（含 Eisbach 的 `method`）起的名字**：东西本身在 theory 里叫 `C.foo`；
+短名 `foo` 照 lookup chain 读（A 区文件 7.4），在这个 concept 与它下面的 concept 的各个块、重开的块、块被重建之后、instance context 里都读得到。
+这是 feature `default_fact_qualifiers` 做的（2026-12-12 作者让 concept B3 修，并进 concept 的树 273685c）；块一打开就记下它的前缀，不论它存的是什么。
+测试 `Short_Names_A`、`_B`、`_Side`、`_C` 跨三个 theory 钉住，`method (in C)` 写在打开的另一个块里也在内。
+Eisbach 的 `method` 的正文里点名的 fact，随块存下时带上前提 `C ?\<S>`，用这个方法的地方这条前提留成子目标（实测：`method triv = (rule TrueI)` 存下后，用它留下 `monoid ?\<S>`）【未签】。
 
 **初版不支持的**：块里的 `simproc_setup`（作者 15:56 UTC）。代码里不检查、不报错。
 
@@ -635,7 +635,8 @@ B 区认出、挪动 concept 前提的机制，连同它按位置数 `consumes` 
     代价是 stock 的：这样的块里写带 `(in …)` 的命令报 `Non-reinitializable local theory context`。
   - 证明里的 `include`、`including`。
   写在块里的 `context notes … begin`、`context includes … begin` 是嵌套的无名 context，初版不支持【作者 2026-12-12 05:13:43 UTC 在 B3 的会话里签收】。
-- **bundle 的名字、`named_theorems` 等起的短名只在定义的块里认，并且只认到这个块里第一条带 `(in …)` 的命令为止**；别处写长名（6.2；作者接受）。
+- **Eisbach 的 `method` 的正文里点名的 fact 带上前提 `C ?\<S>`**：方法随块存下，正文里的 fact 经过块往 theory 的导出，连 `TrueI` 这样与块无关的 fact 也成了 `C ?\<S> \<Longrightarrow> …`；
+  用这个方法的地方这条前提留成子目标（实测，2026-12-13）。stock 的 locale 导出只加 fact 用到的假设。【未签】
 - **规则的第一条前提是 `C ?\<S>`**，`consumes`、`elim`、`dest`、`cases`、`induct` 看到的第一个前提是它。这归 B 区的机制处理（A 区计划 2.5 末条）：
   concept B 2026-11-22 说，`cases`、`induct` 不点名规则时的自动选规则它管得到；那套机制还在 light_locale 的树里，搬进 concept 的树是 B 区欠着的事，所以这里没有量。
 - **块里 `fun` 定义的函数不能直接执行**【作者 2026-12-12 05:15:47 UTC 在 B3 的会话里「接受 3」】：它的等式带着 `C ?\<S>` 前提，不是合格的 code 等式（读源码，未测）。与 locale 里相同。
