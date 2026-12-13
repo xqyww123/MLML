@@ -294,9 +294,8 @@ concept_instance (in ordered_group) subog: ordered_group
   类型层存着"实例成立则 t 成立"的蕴含时，由实例的条件经这条蕴含带出；其余带条件 `concept t`，由 selector Simpset 的 solver `concept_condition` 查表消掉。
   所以 field 取自一个没人知道性质的 structure term 时（`where ord = some_order`），等式只在 `concept some_order` 查得到时生效；
   查不到时 view 的项不变，stage one 照构造拆。以后新加的"把新实例的一部分换成别的 structure term"的等式或步骤都带这个条件。
-- 这些"view 等于 source"的等式还喂给 intro table 的补全；什么时候打开、有什么门槛在 B 区文件。同类型的 `X = s` 不喂。
+- 这些"view 等于 source"的等式还喂给 intro table 的补全（B 区文件 33.1；门槛与量到的在 B 区文件 38.3）。同类型的 `X = s` 不喂。
   用它们给规则的变量代值补出来的规则，stage one 不算可用的规则（8.4）。
-  【待定：门槛量下来的结果】
 
 ### 6.3 整个 view 由一个项给出
 
@@ -334,7 +333,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - Sledgehammer 由一个 fact trigger 拿到它们，名字一律写项的形式 `[[concept_selector "<项>"]]`：
   `[[concept_selector "group.inv int.group"]]` 读回 `group.inv int.group = uminus`。view 的常量作用在任何 structure term 上（块里的 `\<S>` 在内）也触发。
 - 把一个与 source 同类型的实例写成项（`[[concept_selector "sub.comm_monoid G H"]]`）得到它与 source 之间的等式；命令不为它绑 fact 名。
-- selector 在实例上的值要不要喂给 intro table 的补全，看 E 区的对照检查（B 区文件、E 区文件）。【待定：喂不喂由 E 区的对照检查定】
+- selector 在实例上的值也喂给 intro table 的补全（B 区文件 33.1）：每个 leaf 一条 `leaf (c ?xs) = value`，由类型层给出；值以模式开头的、实例没有定下的 leaf 不给。
+  带条件的实例上每条前面放 `concept (c ?xs)`，与它的 `rewrites` 等式一样；补出来的规则不拆。用它们给规则的变量代值补出来的规则，stage one 同样不算（8.4）。
 
 ## 7. 实例的常量、名字与 fact
 
@@ -1555,8 +1555,6 @@ instance group.sub
 
 1. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
 2. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
-3. 实例的 source 等式喂进 intro table 的补全时门槛量下来的结果（6.2；B 区文件 38.3）。
-4. selector 在实例上的值喂不喂给 intro table 的补全，由 E 区的对照检查定（6.4；B 区文件 33.1）。
 
 ## 已知、暂未签收的代价
 
