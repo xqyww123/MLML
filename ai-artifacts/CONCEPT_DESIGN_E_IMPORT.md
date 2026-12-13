@@ -267,7 +267,7 @@
 - 一行的声明都没有 handler、又没标 `[concept_export]` 时，这一行在这一处不做副本。
 - handler 只从 ML 登记，不加 Isar 语法，没有用户可见的文案。它有两个函数：
   - `needed`：这条声明在这个 import site 要不要。它在 theory 自己的上下文里跑，收到：
-    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行、这一处是不是 view 或全局实例；
+    - 表里存的那一行（一般形式）、做好的副本、这条声明的 source、这一行是不是 header 行；
     - 判据"对到的是不是这一处的结构"那一步要的三样：这一处的变量还固定着的副本、填进去的那个 fact 的 structure term、问一条 concept fact 在这一处证不证得出的函数。
   - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置。
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
@@ -277,6 +277,7 @@
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
   - 可以注明"攒一批"：它的添加不逐条做，在下一条删除之前与调用结束时一次交给 `declare`。
   - 可以注明连只经 selector Simpset 改写的那种形式（6.1）一起声明。
+  - 可以注明它在 view 处与全局实例处不声明：那里只有标了 `[concept_export]` 的行带着它的声明，全局实例处也不为它做副本（4.3）；内置的只有 `[concept_intro]` 注明。
   - 可以注明它的删除只交给这一处挂过它的添加的键（4.6）；内置的只有 `[concept_intro]` 注明。
 - 只关心"工具拿规则的哪一部分去匹配"的包，用现成的 `needed` 与默认的 `declare` 即可。
 - 每对"行与 import site"至多做一次副本，几个 handler 共用；只有某个 `needed` 要它时才做。
@@ -292,13 +293,13 @@
   所以同一组规则在两处被试的先后可以不同；一处最后有哪些声明不受影响。副本被试的先后不作保证。
 
 ### 4.3 `[concept_intro]` 的 handler：只在三种地方做副本
-- intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整，补全做的正是这个 handler 在 view 处与全局实例处做的事。所以它的 `needed` 在这两种地方是"永远不要"。
+- intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整，补全做的正是这个 handler 在 view 处与全局实例处做的事。所以它登记时注明在这两种地方不声明（4.1）。
 - 仍做 `[concept_intro]` 副本的三种地方：
   - concept 的块里 `import_concept` 打开的 nested concept instance 处；
   - instance context 里打开的 import site；
   - `use_concept`。
 - 这三种地方的组合比补全自动做的更深（实例套在实例的参数上、nested concept instance 的 nested concept instance），是用户要了才做的。
-- 只改 `needed`，handler 还在：
+- 只是在这两种地方不声明，handler 还在：
   - 标了 `[concept_export]` 的 lemma 上的 `[concept_intro]` 在每个 import site 照旧经它的 `declare` 挂上；
   - 有名字的副本、`of_concept`、xOF 不受影响。
 - 比的是结论。它攒一批，每条副本交两种形式（6.6）。
@@ -989,8 +990,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
 4. `[concept_intro]` 的 handler 在 view 处与全局实例处不再做副本（4.3）：已经实现，分两步，每一步之前做了第 5 项的对照检查。
-   - 第一步，view 处：`needed` 在 view 处为假。
-   - 第二步，全局实例处：B 区把实例的 source 等式与 leaf 的值喂进补全之后，`needed` 在全局实例处也为假。
+   - 第一步，view 处；第二步，全局实例处，在 B 区把实例的 source 等式与 leaf 的值喂进补全之后。
+     handler 登记时注明在这两种地方不声明（4.1）：不问 `needed`，全局实例处也不为它做副本（view 处照做，副本是所在 concept 的行）。
      导入里没有 site 的调用（证明里的 `use_concept`、concept 自己的结构变量）另成一种，不算全局实例。
    - theory 层的 `[concept_intro]` 规则与它们的删除照 3.7 由 theory target 的钩子成行，与别的声明一样；标了 `[concept_export]` 的规则上的 `[concept_intro]` 在标记的行上。
 5. 对照检查（concept E 做）。它比的是证得出的目标，不比表里有哪些规则。

@@ -872,7 +872,6 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `Defined`：见 7.7。
 - `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
 - `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
-- `storing_target_facts: theory -> bool`：包往 theory 存一个 target 的 fact 的那一段里为真。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
   变量的编号不归零，所以 `simp del: C.a` 删得掉它（假设是关系时；各种形状都可写 `simp del: C.a[THEN Eq_TrueI]`）。
