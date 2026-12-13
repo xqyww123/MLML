@@ -654,7 +654,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 读 X 的 header 像在 X 的块里：一条 implicit structure `(\<S>, X)`，用 X 将要有的表（由此刻已知的部分算出）。
 - header 里每条整条是"concept 谓词作用到一个 structure term"的命题都给 notation，有没有 mark 都一样，不搜索、不拆：
-  "整条"指去掉 `Trueprop`、类型约束与 mark 的常量之后就是这个形状；`∧`、`∀`、`⋀`、`⟹`、`⟶` 底下的不算。
+  "整条"指去掉 `Trueprop`、类型约束与 mark 的常量、展开写出来的 abbreviation 与 composite name 之后就是这个形状；`∧`、`∀`、`⋀`、`⟹`、`⟶` 底下的不算。
+  展开只用来判这个形状、分第 2 类与第 4 类，交去检查的仍是写出来的命题；abbreviation 不论是用户的还是库的都展开。
+  缘由：检查过的命题里它们都已展开，X 建好的表照检查过的命题认这样的假设；读 header 时认出的要与它是同一批。
   A 区封闭时为 payload 带着的自由变量加的 `⋀`，在这个名字由表读走时不算：照读出来的命题判。
   说 `\<S>`（可套 major chain 的 view）的是第 2 类；说别的结构的是第 4 类；只是一个 structure term、照 5.10 读成 `C K` 的整条假设同样算。
   major parent 与类型是 concept 的 field 总给 notation。
@@ -688,7 +690,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     可以经这个类型改变同一子句里别的命题的读法，mark 本身不进别的命题的 implicit structure 列表（与 `lemma … for x`、4.8 的 `inductive` 相同）。
   - header 的 `for` 变量上的 `(structure)` 报 12.4 的拒绝；拒绝由 D 区的一个函数给，带着用户写的关键字，各处 `for` 共用，A 区在固定之前对 parse 出的列表调它。
   - 后果：几个子句都有错时，后面子句的错要等前面的改掉才报；同一个子句里还没定的 placeholder 一起报。【未签】
-- 注解 `t ⟦structure: C K⟧` 在 header 的假设与 `where` 的右边里照常可用。field 的 mixfix 的位置上的 `(structure)` 报错。
+- 注解 `t ⟦structure: C K⟧` 在 header 的假设与 `where` 的右边里照常可用。
+  `+` 项的 mixfix 的位置上的 `(structure)` 报错，field 与类型是 concept 的 field 都一样：A 区的 Bad syntax，`⌂` 指那个 `(structure)`（A 区文件 1.2、12.1）。
+- 后果：X 的表把一个继承的名字或符号读成 abbreviation 时，假设的类别要读了它才看得出；读 header 时照写出来的形状分，X 建好的表照检查过的命题分，两者可以不同：
+  (1) 整条假设只是这样一个名字或符号（可带参数，5.10），展开是 `C K`：读 header 时认不出这条假设，不论它是第 2 类还是第 4 类；
+  (2) 写出的 `C K` 的 `K` 里有这样一个名字，展开后 `K` 是 `\<S>` 套着 major parent 的 view：读 header 时算第 4 类，X 建好的表算第 2 类。
+  只由这条假设带来的名字在 header 别的假设里被封闭成 `⋀`，不出声；只由它带来的符号，类型自带的那一条对得上时悄悄读成它，否则报错。写出 `C K` 就没有这件事。
+  例：group 的块里 `abbreviation "ab ≡ comm_group \<S>"`、`abbreviation "cq N ≡ comm_group (quotient N)"`、`abbreviation "mon ≡ group.monoid \<S>"`，
+  后代的 header 写 `a: "ab"`、`q: "cq N"`、`cm: "comm_monoid mon"`。【未签】
+- 后果：header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 X 的类型（X 是 refinement）时，按类型找不到 X 的条目（按类型找的只有已经存下的 concept），
+  与在 X 的块里读法不同：读成别的 concept 的，或报错。【未签】
 - 后果：`assumes h: "group K ⟹ x * y = y * x"` 的前提不给 notation；`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带，写成两条假设。
 - 继承的、与 Isabelle 的常量同名的名字（`inv`、`sup`、`norm`）在只靠它们定类型的 header 假设里要标一次类型；
   原先类型错的文本可能读成 Isabelle 的常量。【未签】
@@ -2021,4 +2032,7 @@ view 的插入：
     默认下这就是 D 区印检查过的同一个结构的样子：`G` 声明成群时，写的 `group.semigroup G` 在报错里、在目标里都印成 `monoid.semigroup G`。
     两处不同的只有：`show_concepts` 开着时；默认下恰好两个 view 的一串、套在单看自己定不下 concept 的结构上时（如没有声明类型的变量；检查过的项在那里可以印成 composite name，报错里印那两个 view）。
     印出的读回去是同一个结构，`⌂` 指着用户写的原文。
+26. X 的表把一个继承的名字或符号读成 abbreviation、因而 header 的假设的类别要读了它才看得出时，读 header 时与 X 建好的表分得不同（第 6 节）：
+    只由这条假设带来的名字在 header 别的假设里被封闭成 `⋀`，不出声；只由它带来的符号悄悄读成类型自带的那一条，或报错。
+27. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节）。
 

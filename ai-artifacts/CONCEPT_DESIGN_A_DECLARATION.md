@@ -67,6 +67,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 不提供给继承来的 field 改名的写法；要别的符号就在块里写 `notation`，标识符仍是原来的 field 名。
 - 类型是 concept 的 field 不收 mixfix。
 - 普通的 field 后面写了 `where`、类型是 concept 的 field 后面写了 mixfix：读完类型才看得出，读完后报 Bad syntax（12.1），`⌂` 指那个 `where` 或那个 mixfix。
+- `+` 项的 mixfix 的位置上写了 `(structure)`：不论这一项是哪一种，都报 Bad syntax（12.1），`⌂` 指那个 `(structure)`。
 - `\<S>` 是保留的 field 名（12.12）。
 
 ### 1.3 `where`
@@ -151,6 +152,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 同一个子句里共用的 `for` 变量只有一个类型，所以一条命题的读法（包括它的 mark 带来的读法）可以经这个类型改变同一子句里别的命题的读法；
     mark 本身不进别的命题（与 `lemma … for x` 相同；D 区文件第 6 节）。【未签】
 - 假设里写了正在声明的 concept 自己的名字时报错（12.21），否则它会被悄悄封闭成一个变量。
+- 一条假设是合取、某个合取支整个是 concept 谓词作用到一个 structure term 时，flex mode 下印 warning，strict mode 下报错，提示单独写成一条假设（文案在 D 区文件 12.3）。
+  在 parse 之后、检查之前判，看的是照写出来的形状：经 abbreviation 写出的 concept fact 写在合取里面，不报。
+- 所有子句先各自 parse、封闭，D 区的钩子随后读一次全部假设（交回同样形状的假设与读的上下文），之后再一个子句一个子句地检查；
+  header 假设上的 attribute 的参数、A 区关于 header 假设的报错，都在这个交回的上下文里读、印。
 - 不是 concept 的类型参数的类型变量，在定义谓词之前报出：
   - 用户明写的（`∀f :: 'b ⇒ 'b. …`）：报类型层的 `Extra type variable …` 一句（12.21）。
   - 类型推断留下的（`fin: "finite UNIV"`）：`⌂` 指假设的名字，点出该标类型的项（12.21）。
@@ -1231,6 +1236,8 @@ Locales are disabled and replaced by the concept command
   - header 里继承来的名字不固定成变量、经表读（2.1）：现在仍固定成变量。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
+- 读 header 的次序与 D 区的钩子（2.2）、header 假设里写在合取里面的 concept fact 的 warning（2.2）、`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）：
+  设计好了，代码在 A 区的副本里，与 D 区填钩子的代码一起提交，还没有提交。
 
 ## 14. 已接受的代价
 

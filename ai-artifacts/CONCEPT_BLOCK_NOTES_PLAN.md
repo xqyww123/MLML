@@ -425,7 +425,7 @@ E 区另要 target 在每次 `notes` 之后把这次存下的定理与它们的�
 短名 `foo` 照 lookup chain 读（A 区文件 7.4），在这个 concept 与它下面的 concept 的各个块、重开的块、块被重建之后、instance context 里都读得到。
 这是 feature `default_fact_qualifiers` 做的（2026-12-12 作者让 concept B3 修，并进 concept 的树 273685c）；块一打开就记下它的前缀，不论它存的是什么。
 测试 `Short_Names_A`、`_B`、`_Side`、`_C` 跨三个 theory 钉住，`method (in C)` 写在打开的另一个块里也在内。
-Eisbach 的 `method` 的正文里点名的 fact，随块存下时带上前提 `C ?\<S>`，用这个方法的地方这条前提留成子目标（实测：`method triv = (rule TrueI)` 存下后，用它留下 `monoid ?\<S>`）【未签】。
+Eisbach 的 `method` 的正文里点名的 fact，随块存下时带上前提 `C ?\<S>`，用这个方法的地方这条前提留成子目标（实测：`method triv = (rule TrueI)` 存下后，用它留下 `monoid ?\<S>`）【作者 2026-12-13 13:26 UTC 签收】。
 
 **初版不支持的**：块里的 `simproc_setup`（作者 15:56 UTC）。代码里不检查、不报错。
 
@@ -636,7 +636,7 @@ B 区认出、挪动 concept 前提的机制，连同它按位置数 `consumes` 
   - 证明里的 `include`、`including`。
   写在块里的 `context notes … begin`、`context includes … begin` 是嵌套的无名 context，初版不支持【作者 2026-12-12 05:13:43 UTC 在 B3 的会话里签收】。
 - **Eisbach 的 `method` 的正文里点名的 fact 带上前提 `C ?\<S>`**：方法随块存下，正文里的 fact 经过块往 theory 的导出，连 `TrueI` 这样与块无关的 fact 也成了 `C ?\<S> \<Longrightarrow> …`；
-  用这个方法的地方这条前提留成子目标（实测，2026-12-13）。stock 的 locale 导出只加 fact 用到的假设。【未签】
+  用这个方法的地方这条前提留成子目标（实测，2026-12-13）。stock 的 locale 导出只加 fact 用到的假设。【作者 2026-12-13 13:26 UTC 在 concept A1 的会话里「接受」】
 - **规则的第一条前提是 `C ?\<S>`**，`consumes`、`elim`、`dest`、`cases`、`induct` 看到的第一个前提是它。这归 B 区的机制处理（A 区计划 2.5 末条）：
   concept B 2026-11-22 说，`cases`、`induct` 不点名规则时的自动选规则它管得到；那套机制还在 light_locale 的树里，搬进 concept 的树是 B 区欠着的事，所以这里没有量。
 - **块里 `fun` 定义的函数不能直接执行**【作者 2026-12-12 05:15:47 UTC 在 B3 的会话里「接受 3」】：它的等式带着 `C ?\<S>` 前提，不是合格的 code 等式（读源码，未测）。与 locale 里相同。

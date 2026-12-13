@@ -218,11 +218,13 @@ theory 数据与上下文数据两部分的分法、条目的 mask 都不变；"
   - 上下文里 `assume a: "X G"`：表里多出事实 `group (G.quotient (X.N G))`，键 `group.quotient`。
   - 声明全局实例 `zx : X`，字段 `N` 的值是 `{k. even k}`：theory 数据里多出事实 `group (zx.quotient {k. even k})`，没有名字（11-21 起，见上面"带前提的规则都必须有名字"那一条）。
     作者 11-20 15:52：「是的，在定义 concept_instance 时候做」。
-  - 声明带参数、带 `if` 的实例：得到的是带着实例原前提的条目，如 `P ?a ⟹ group ((foo.X ?a).quotient (K ?a))`，同样没有名字。
-    【2026-11-23 改准（concept C 指出）：这个例子早于"激活出的条目只带 `concept (实例项)` 一条前提"
-    （`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项：实例上下文只假设实例自己的 fact；C 区文件 5.1 第 7 步"激活"）。
-    现在得到的条目是 `concept (foo.X ?a) ⟹ group ((foo.X ?a).quotient (K ?a))`：前提不是实例原来的各条条件，而是 `concept (实例项)` 这一条。
-    本文件里说"带着实例原前提的条目"、举 `P ?a ⟹ …` 这种例子的地方（下面几处、2.3 的表与表后第五条）都照此读；2.3 的查法随之写准，见那里 2026-11-23 的注。】
+  - 声明带参数、带 `if` 的实例：交给 activation 的 fact 带前提，存下什么照 B 区文件第 26 节：
+    - 有 item rule 给它打标记的条（如这里的 `q`，structure term 里有 `\<S>`）：没被改写的不存，经 item rule 到达；
+      被改写的存成 item rule 在实例项上的实例，不带 fact 的前提，记不安全，没有名字：`X (foo.X ?a) ⟹ group ((foo.X ?a).quotient (K ?a))`。
+    - 没有 item rule 的条（structure term 里没有 `\<S>` 的，谓词是 `concept` 的）：存成带 `concept (实例项)` 一条前提的条目，没有名字，
+      如 header 写 `group (zmod.group n)` 时 `concept (foo.X ?p) ⟹ group (zmod.group ?p)`；前提不是实例原来的各条条件
+      （`CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项：实例上下文只假设实例自己的 fact；C 区文件 5.1 第 7 步"激活"）。
+    本文件里说"带着实例原前提的条目"、举 `P ?a ⟹ …` 这种例子的地方（下面几处、2.3 的表与表后第五条）都照此读。
   - **分界在实例有没有条件，不在它带不带参数**（2026-11-23，concept C 定并通知；作者 04:06 UTC 对它「不需要跟我讨论的我放手交给你」，concept A1 在它的转录里核过；
     细节在 `CONCEPT_INSTANCE_CONTEXT_PLAN.md` 第 1 节与 `CONCEPT_DEFINING_CONTEXT_PLAN.md` 第 5 节第 1 项）：
     实例的隐藏字段是字面的 `True`（没有 `if`、没有宿主谓词、没有 `名字` 的条件）时，它的上下文什么都不假设，激活出的条目是不带前提的事实，带参数的也一样（如 `int_mod n`）；
@@ -440,9 +442,12 @@ concept_entailment:  {distance: int, entailment: thm, path: Thm_Name.T list opti
     - 别的头（不带前提的全局实例、用户的函数、变量、字段值）：什么也不加。
     - 通过：条目的每条前提都得到了。非 concept 的前提要与得到的某一条写法相同；concept 前提 `E' v` 要有得到的 `E v`，`E` 是 `E'` 或它的后代。
     - 不通过时不报错、不发 warning，条目照样进 intro table，只是记不安全。
-  - 例子里：`(foo.X a).sub (K a)` 合法，照 `sub` 自己的规则得到 `group (foo.X a)`，于是 `foo.X a` 合法；照 `foo.X` 自己的规则得到 `P a`。前提 `P a` 得到了，通过。
-    【2026-11-23：条目现在是 `concept (foo.X ?a) ⟹ group ((foo.X ?a).sub (K ?a))`（2.1 第六类 2026-11-23 的注）。照新的查法：`(foo.X a).sub (K a)` 合法，
-    `sub` 的 `ambient` 给出 `group (foo.X a)`；条目的前提 `concept (foo.X a)` 是 concept 前提，得到的 `group (foo.X a)` 里 `group` 是 `concept` 的后代，通过。结论与此前相同。】
+  - 【待改：B 区文件第 26 节起，有 item rule 打标记的条在带前提的 fact 上存成 item rule 的实例、记不安全，不经这里的判断（2.1 第六类）。
+    这个例子（`\<S>.sub H` 上的条）与下面"通过的"那几种都属于这一类，所以这一节只还管没有 item rule 的条；
+    体内实例的 fact 带宿主前提，也算带前提的 fact，同样照第 26 节存（concept B1 读代码答；它在存法的测试里加一例实测）；
+    没有标记的条、由登记在视图上的规则打标记的条，照旧与 fact 合成，带着 fact 的前提，仍由这一节判断。
+    等 concept B1 的存法提交、那一例测过之后照实际代码改写这一节。】
+    例子里：`(foo.X a).sub (K a)` 合法，`sub` 的 `ambient` 给出 `group (foo.X a)`；条目的前提 `concept (foo.X a)` 是 concept 前提，得到的 `group (foo.X a)` 里 `group` 是 `concept` 的后代，通过。
   - 通过的：header 假设说的是 `\<S>.sub H`、`\<S>.normal N`、`\<S>.quotient N` 及它们的嵌套；逐个字段填的视图上的子结构（靠穿过视图）。
   - 不通过的：用 `\<S>` 的字段值另搭的结构；整块用已有实例填的视图；用户的函数（`center \<S>`），这一种偏保守。
     第一种的例子：header 写 `group (zmod.group n)`，实例带 `if prime p`，得到 `prime ?p ⟹ group (zmod.group ?p)`。目标对 `p = 4` 也成立，`prime p` 确实多要了，记不安全是对的。

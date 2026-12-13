@@ -346,8 +346,13 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   （view 没有 source 的地方的 node 的等式；一个 view 上的 leaf 的值），类型层为此给"这个项里有没有可化的地方"与"把它化掉"两个函数：
   - intro table 的补全（B 区文件）：表里的 concept intro rule 与这些等式合起来的结果存一次。
   - simp 规则先化成下层的写法【未签】：一条 simp 规则进 simpset 之前，它的左右两边各自化成 simp 在一个项上试规则那一刻这个项已有的样子：
-    这一边的每个 proper subterm（除它自己以外的子项，head 只带着前几个参数的那一段也算）照这些等式化到不能再化，这一边里没有 β 可约式，而这些等式不用在整个这一边自己身上。
+    这一边的每个 proper subterm（除它自己以外的子项，head 只带着前几个参数的那一段也算）照这些等式化到不能再化，这一边里没有 β 可约式，而这些等式不用在整个这一边自己身上；
+    simp 的 weak congruence rules 原样留着的参数（`if`、`case` 的分支）除外。
     这样左边与目标被 simp 化过之后的写法对得上，右边就是 simp 用过这条规则之后本来会化成的写法。
+    - 化由系统的 simplifier 做：simpset 里只有 selector simproc 那一步（只在 view 常量、leaf 常量处调用）与规则登记处上下文里的 weak congruence rules；
+      所以与 simp 自己一样，不进 `if`、`case` 的分支，条件照化。登记时与使用时的 congruence rules 假设相同。
+    - 先做一次精确的检查：两边都没有可化的地方（leaf 在 skeleton 上查不到值的不算可化）的规则原样留下，不起 simplifier；
+      一边里没有可化的地方的部分也不起。
     - 整个一边自己不化：simp 在一个项上先试规则、后试 selector simproc，所以左边自己就是一个 node 或一个映射的 leaf 的规则，照写的就对得上。
       例：左边是 `group.monoid (group_hom.GA \<S>)` 的规则，左边照写的留着。
     - 例（映射的 leaf 在 head 上）：header 写了 `m: "'a monoid" where mult = op one = unit` 的 concept `wrap` 里，
@@ -356,13 +361,15 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     - 只装在用户的 simpset 里，不进 selector Simpset；始终打开，不设开关。
     - 这一步装在 simp 把 fact 做成改写规则的那一步（mksimps）上，清空 simpset 时不留：`[simp]`、`simp add:` 进来的规则先化；
       `[simp del]`、`simp del:` 删除时也照样先化，删的正是存下的那一条；`simp only:` 清空了 simpset，用写的原样。
+      删除与使用一样假设 congruence rules 与声明时相同；不同时删不掉，见代价 9。
     - 实例直接给出的 node 与 leaf 照写的留着：这一步只用 concept 的等式，不用实例的等式（view 等于 source、leaf 在实例上的值），
       simp 却先在目标里把它们化成实例给的值，所以左边写着它们的规则不触发，要写成实例给的值。
       例：`concept_instance mon0: mon where carrier = "UNIV :: nat set" …` 之后，`[simp]` 的 `tag (mon.carrier mon0)` 照写的存下；
       simp 先把目标 `tag (mon.carrier mon0)` 化成 `tag UNIV`，这条规则对不上；写成 `tag (UNIV :: nat set)` 才对得上。
     - 化完两边成了同一个项的那条规则原样留着（左边是照上层的写法写的，就永不触发）。
     - simpset 里看到的是下层的写法；`simp only:` 用的是写的原样。
-    - 证明里带假设的 fact 化不化，看它的测试过不过（第 15 节）【待定】；收了的话，每次 simp 调用、每条前提都付这份时间【未签】。
+    - 证明里带假设的 fact 也先化：simp 每次调用把它假设的前提做成改写规则时同样化（作者 2026-12-13 定：先有精确的检查，再收这一支，每条前提的时间列出）；
+      每次 simp 调用、每条前提都付这份时间（代价 2）【未签】。
   - 块在 concept 自己的结构变量上导入时，挑出要改写的行（E 区文件）。
 - 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全；什么时候打开在 B 区文件。
 
@@ -596,23 +603,19 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 
 ## 15. 还没有实现的部分
 
-1. simp 规则先化成下层的写法（7.2）：不带 hyps 的定理那一步已经在。
-   - 证明里带假设的 fact 那一支（待定 1），两样都过才收：代码评审；带 1、5、20 条本地前提的 simp 调用（有、没有要先化的项各一组）时间在原来的 1.05 倍以内。
-     这一支功能上做得出；没有量的只是时间那一项。收了的话，它是每次 simp 调用、每条前提都付的时间，量到的数要另列。
-     已经在的这一步按规则的种类量到的时间在代价 9。
+1. simp 规则先化成下层的写法（7.2）交给系统 simplifier 的那一版，连同精确的检查与证明里带假设的 fact 那一支：代码评审已过，还在 A 区的副本里，没有提交。
 2. 宽 `where`（映射的 leaf 的头是 `carrier` 这类常见常量）时每定义一个 concept 花在"映射的 leaf 没对上的候选"上的时间：
    超过约 100 ms 时先经一张 net 找出现处再匹配。第 1 步打开时量过、还不用建；第 4 步打开之前与第 5 步各再量（B 区文件讲补全的施工次序的那一节）。
 
 ## 待定
 
-1. simp 规则先化：证明里带假设的 fact 那一支收不收（第 15 节）。
+（无）
 
 ## 已知、暂未签收的代价
 
 1. header 的 `where` 用同一个 node 给出一个 view 里的两个 node，而那个 view 的 concept 的 header 自己又是这个形状、一层套一层套 k 层时，
    通到同一条路径的路线每层翻一倍：实例上做出 2^(k+1)−2 条 node 的等式派生的 source，照 6.5 的过滤只存 k 条；多做出来的在定义实例时证出、再丢掉，代价是这份时间（6.5）。
-2. simp 规则先化若收了证明里带假设的 fact 那一支：每次 simp 调用、每条前提付一次（没有量）；
-   那一支若过不了它的门槛，证明里带假设的 fact 就不先化。
+2. simp 规则先化也化证明里带假设的 fact（7.2）：每次 simp 调用，它假设的每条前提付一次；有可化的项的前提每条几十微秒，没有的几乎不付（数在代价 9）。
 3. 项里带 view 常量：major chain 深 d 时，最远的 field 外面套 d 个 view；匹配、化简、项的大小都要经过它们。
    打印把 view 藏起来之后，一条规则因为 view 对不上 source 而用不上时，印出来的规则与目标里都看不到挡住匹配的那个 view；要看时用 `show_concepts`。
 4. 经过 simp 的 fact 换了说的对象：`monoid (group.monoid (group.sub G H))` 被化成关于 source 的 `monoid (sub.monoid (group.monoid G) H)`，
@@ -643,12 +646,13 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
    - simpset 里规则的右边也是下层的写法：`bar \<S> = units (group.monoid (group_hom.GA \<S>))`（`bar`、`units` 是任意常量）
      在 simpset 与 simp 的 trace 里是 `bar ?S ≡ units (monoid_hom.MA (group_hom.monoid_hom ?S))`；fact 本身不变。
    - 用户写的、说一个 node 本身的 simp 规则（左边是 `group.monoid (group_hom.GA ?S)`），对不上由别的规则的右边带进来的这个 node，那里已经是下层的写法；办法是把这条规则写在下层的写法上。
-   - 右边的 `if`、`case` 的分支也存成下层的写法：证明里带假设、左边在那个分支里用上层写法的 fact 对不上它。
    - 一条从前用不上、现在用得上的规则，若照下层的写法写本来就会打转，现在也打转。
-   - 左边是 `if`、`case`，node 或映射的 leaf 在分支里的规则，对不上分支照原样写着的目标：simp 不改写这样的分支。
+   - 删除要化出与声明时同一条规则：声明之后，某个常量上留参数的 weak congruence rule 加上、去掉或换成改写全部参数的
+     （如 `declare if_cong [cong]`），而它留着的参数里有可化的项时，`[simp del]` 化出的是另一条，simp 报 `Rewrite rule not in simpset`，规则留着。
    - 值以模式开头的函数 leaf、在一个参数位置上作用于构造子的项（`tag (f (v ?S) (?a, ?b))`），规则照写的留着、用不上。
    - 时间：过了"这个项里有没有可化的地方"那道检查（7.2）的规则，每条多化一次右边；化简 λ 之后又能化的，两步再走一遍。
      那道检查放行、却什么也不改的规则（view 上没有映射的 leaf；可化的地方只在一边的根上；值以模式开头的 leaf）付差不多同样的时间。
+     【待改：下面的数是旧的遍历器的；交给系统 simplifier、只在 view 常量与 leaf 常量处调用的那一版做好之后重量，连同证明里带假设的 fact 每条前提的时间，换掉这些数】
      量到的（一个线程；这一步装着与摘掉轮流跑，取 8 轮里最少的，CPU 时间不算 GC；括号里是摘掉时的时间）：
      - 把 fact 做成改写规则，每条多花：没过那道检查的 1 至 2 µs（Main 与 Concept 的 4028 条平均 0.9 µs（0.3 µs）；
        concept 的块里没有带限定的 view 的规则 1.8 µs（6.3 µs）；nat 上的规则 1.1 µs（5.3 µs））；
