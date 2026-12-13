@@ -484,7 +484,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
   每个变量的类型列一遍，类型变量带 sort（如 `n :: 'a::{one,plus,ord}`）。回显里可能出现 `m +⇩∅ n`。
 - TAT 与 AoA 各有一个工具，打印一个 node 上的符号列表（内容由 D 区的 ML 函数给出）；AoA 在每个 agent 开始时印一次。
 - 每个 Theorem 等 node：项里有 concept predicate `C K`，而某一处 `C` 提供的 key（符号或名字）被读成了 Isabelle 在那里自己的读法
-  （符号读成系统的运算；名字读成那里的同名常量，如 import 了 HOL-Algebra 时的 `carrier`）时，给一条 notice，每个 node 只显示一次，项变了再显示；
+  （符号读成系统的运算；名字读成那里的同名常量，如 import 了 HOL-Algebra 时的 `carrier`，或读成自由变量）时，给一条 notice，每个 node 只显示一次，项变了再显示；
   按出现处判断，并且只在那一处按 concept 读在类型上也说得通时提示（符号与名字用 D 区的同一个判断函数）。
   语句因为这样的读法被 Isabelle 的类型错误拒绝时，同一句提示随报错给出。
   库的常量本来就是想要的、而按 concept 读也说得通时，也给这条 notice；每次求值多跑一次判断（名字也算），没有量。【未签】
