@@ -127,13 +127,15 @@ concept_instance (in ordered_group) subog: ordered_group
   - 报错的有：类型闭而不是 concept 类型的（`= int`、`= "UNIV :: int set"`、类型是 `'a set` 的参数 `H`、块里的 `= carrier`）；
     类型变量（没写类型的 `for` 变量、`'a`、sort 是 `concept` 的 `'s` 在内）。
   - 先报别的错的：类型还没定的多态常量先报"需要类型标注"那一句；不是参数的自由变量（`= z`）报"未定义的常量"那一句（16.4）。
-  - 【未签】类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切。
-  - 【未签】family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component。
-  - 【未签】类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
+  - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切。
+  - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component。
+  - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
+  - 不做"只剩一个 field 时 t 就是它的值"：那样 `others` 的意思随剩几个 field 而变，而剩几个看不出来；那个 field 的类型也是 concept 时还有歧义；
+    这个意思写 `where f = t`。
 - t 是 structure term 而一个 field 都没补上时等于没写：不报错、不比较，也不认 t 为 source。
   例：family `int` 里 `int: comm_group = int.group` 接在 `int.group` 上，接受；写成 `= int_mult.group` 也接受，field 照旧全取自 `int.group`，
   那个项没有起作用，用户在证明里看到的目标说的是 `int.group`。
-  - 【未签】只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过。
+  - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过。
 - 同名 field 类型对不上的报错只对 `others` 实际补上的 field 报：用 A 区的"`where` 右边类型不符"那一句，句中是要补的那个 leaf 的路径与在 t 上读出的值，
   `⌂` 指向 `others` 那条子句，短写时指向 `=` 后面的项。
 - 至多一个 `others`。`others` 可以与 `P = t` 同用：`P = t` 给到的 field 算已经写了，`others` 只补别的子句都没给到的。
@@ -375,7 +377,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 一个名字在某个 structure term 上指哪一个，由 mark、所在的块与 structure term 的类型定，不看关于这个 structure term 的 fact。
 - 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。命令调 hook `Concept_Instance.Defined`，D 区在那里挂上这项检查。
   - 先定义常量再查：查的就是之后写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
-  - 【未签】一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
+  - 一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
+    块里的 `definition` 也是这个先后（先定义，再由 hook 查）。
 - 同一个 concept 在同一个 theory 里把同一个名字声明两次：Isabelle 自己拒绝（两个常量全名相同，定义常量时报 `Duplicate constant declaration`，在 D 区的检查之前）。
 - 在后来的 theory 里再声明同一个名字：新的取代旧的，此后短名与长名指新的常量；
   ambient structure 的 concept 自己的 component（field 的 accessor、field 的 view）不在此列，照下面的名字检查报常量重名。
@@ -475,6 +478,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 写法、名字、fact `rewrites` 与存下的形状在 E 区文件；这里只写 proof obligation 这一侧。
 - 在 proof obligation 的上下文里、常量定义之后读，等式里可以写新实例自己；别的没见过的名字是这组等式的变量，不报错。
+- 每一项都必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有）；别的形状在声明时报错（文案在 16.7），先于下面各项检查。
+  - 报错的有：写在量词底下（`∀x. …`、`⋀x. …`）、结论是合取（`l = r ∧ …`）、写成 `≡`、不是等式的命题。
+  - 理由：命令的其余部分（判多余、左边的检查、存下时化左边、补全读左边的 head 常量）都假定这个形状；
+    不报错时，`∀`、合取在证完之后以 Isabelle 的内部异常结束，`≡` 跳过左边的检查与化左边。
+    用户不失去什么：没见过的名字本来就是变量，几条等式用 `and` 隔开。stock 的 `interpretation … rewrites` 也只收等式。
 - 等式在 8.1 的上下文里读，实例的常量的类型是它在 structure term 里的类型，所以多态实例上等式与它的前提说同一个类型；等式上 attribute 的名字也在这里查。
 - 多余的等式：两边头上那个常量的各个参数用有上限的 selector Simpset 化过之后左右是同一个项。
   化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
@@ -493,7 +501,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     其余与等式一样离开：这样的 fact 只有实例的条件，它离开时就是这条条件的 destruction lemma（`capped3` 的条件 `nonneg` 成 `concept (capped3 ?n) ⟹ 0 ≤ ?n`）。
     A 区文件 7.5 把这一种写成"照 stock 的导出"，因为块里刚证出的定理就照 stock 的导出离开；这里刚证出的等式照命令自己的导出离开。
   - theory 存一次，块的每一层登记同一份：同一条存下的等式、同一组离开之后的参数。
-  - 后果【未签】：
+  - 后果（与块里 `lemma`、stock 的 locale 上的 attribute 相同）：
     - `[OF th]` 填的是等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`。
     - `[of …]`、`[where …]` 数的是等式自己的变量；给实例的参数代值（`[where n = 1]`）在这里不行，要在声明之后对存下的定理写（`x.e[where n = 1]`）。
     - 声明性的 attribute 先在 proof obligation 的上下文里对证完的等式执行一次；拒收它的，错报在这里。
@@ -504,10 +512,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - 理由：`where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`），拒绝它可以接受。
     收下这种等式时，它把存下的规则里的 `V X` 改写成右边，规则里没有了 `P (V X)`（P 是 V 通到的那个 node 的 concept），补强从这些规则再也得不出 X 的 concept。
   - 看的是读出来的等式，不是照写的文本：composite name 在读入时已经展开，`marked.monoid X = t` 与 `group.monoid (marked.group X) = t` 同样报错；读入时补上的 view 也算。
-  - 左右两边照"前提 ⟹ 左 = 右"的形状读出，与判多余的那一条是同一步；带不带前提都报错。等式写在量词底下或合取里面时读不出左右，不查【未签】。
+  - 左右两边照"前提 ⟹ 左 = 右"的形状读出，与判多余的那一条是同一步；带不带前提都报错。
   - 左边去掉头上那串 major chain 的 view 之后，要与实例的 structure term 是同一个项（aconv）。不定义常量的成员的 structure term 是 `a.P 参数`（第 1 节），它的等式同样查。
   - 只看左边：右边是 `V X` 的等式照常收下（`under X = group.monoid X`）。
-    左边只是一个常量、右边是 `V X` 时（`int.monoid = group.monoid int.group`），simp 把这条规则掉转方向来用，命令不查【未签】。
+    左边只是一个常量、右边是 `V X` 时（`int.monoid = group.monoid int.group`），simp 把这条规则掉转方向来用，命令不查。
   - flex mode 与 strict mode 相同，都是报错。
   - 这一条先查：报了这个错的等式，不再发合取的那条 warning 与多余的那条 warning。
   - 照常收下、不归这一条管的：
@@ -559,7 +567,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     所以没有用 `[concept_intro!]` 登记的那种引理时，多数"把已有实例加强成更强的 concept"的声明不试顶上的那一步。
   - 规则的某条 concept 前提正是此刻正在构造的目标时，这条规则不算可用。
     "正在构造的目标"指顶上的目标，以及从它到这条子目标一路上构造的各个目标；有同类型 source 时，source 上自己没有可用规则的 `D s` 也算。
-  - 补全补出来的规则里，深度记录已经关上的不算（B 区文件 32.3：补出它的某一步用一个实例的等式给规则的变量代了值；拆这样一条规则得到的同此）。【未签】
+  - 补全补出来的规则里，深度记录已经关上的不算（B 区文件 32.3：补出它的某一步用一个实例的等式给规则的变量代了值；拆这样一条规则得到的同此）。
+    顶上那一步（同类型 source 的 `D s`）用的也是这个"可用的规则"，同此。
     这样一条规则是原来那条规则读在那个实例上：它的 concept 前提说的是那个实例，不是这条子目标的项。
     补全给每个 view 有 source 的实例都补这样一条，不论那个实例是不是前提说的那个 concept，所以有这样一条规则，不说明表里知道这条子目标。
     原来那条规则照旧自己判；concept 的等式补出来的规则、只照原样改写而没有代值的补出来的规则照旧算。
@@ -774,16 +783,14 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
      - 4b. 本条命令写的、路径只沿 major chain 走的子句（`monoid = t`、`group.monoid = t`）给出的 node 里只要有一个是 L 或在 L 以下，
        给的就必须正是路径所指那个 node 自己的常量（作用在本成员自己的参数上）：那时与不写相同，命令把这条子句去掉；否则报错，文案点名的恒是 L 与 `a.P`。
        路径所指的 node 没有自己的常量时总是报错。
-       判"给的正是它"比的是照写的项、在类型检查之前、不先化简：头是那个常量，各参数依次是本成员的参数，
-       参数外面写不写 major chain 的 view 都算（`sub.monoid G H` 与 `sub.monoid (group.monoid G) H`）；
-       直接套着的几个 view 写成一个 composite name 也算（D 区文件 7.3），一个一个写的 view 与 composite name 也可以混着写：
-       `sub.semigroup (group.semigroup G) H` 与 `sub.semigroup (monoid.semigroup (group.monoid G)) H` 都算。
-       参数外面套的 view 或 composite name 不在参数类型的 major chain 上时也算（这条子句不经类型检查就去掉，不会有错的值进来）。【未签】
-       这次比较不问 D 区一个短名有哪些候选。照常写那个常量的名字时，D 区的 notation 载入前后结果相同：比较看的名字，D 区都不改它的读法（D 区文件 2.4）。
-       那个常量是 family 的成员：成员只定义在 theory 层（7.1），常量在 family 的 qualifier 之下，名字恒带着这个 qualifier（`sub.monoid`）；
-       它不是名字类 key，裸写的短名读不到它。参数是固定的变量；major parent 的 view 与 composite name 都不是名字类 key，写的是长名（`group.monoid`、`group.semigroup`）。
-       头写成裸写的短名时，它不是那个常量的名字，照旧报 16.6 的那一句，那一句里写着该写的项。
-       不写那个常量的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation，D 区又把这个写法读成 trigger shape 时，也报那一句。【未签】
+       判"给的正是它"：这一项照平常读项那样读（读入与类型检查，D 区的读法在内，不化简），在声明的上下文里读：参数已固定、类型已定，
+       这条子句不参与类型推断（第 4 节）。读出的项要正是那个常量作用在本成员的参数上、照所接的成员取参数的样子
+       （参数外面套着通到那个常量的参数类型的 major chain 的 view）。
+       所以 `sub.monoid G H` 与 `sub.monoid (group.monoid G) H`、composite name 的写法（D 区文件 7.3）、
+       Isabelle 的 `alias` 给那个常量起的名字、abbreviation、用户给它的 notation 都认得出。
+       读不通时报 Isabelle 自己的错：套的 view 与参数的类型对不上（`s.monoid (cmark.monoid G) H`，G 是群）是类型错误，没定义的名字报未定义。
+       那个常量的名字恒带着 family 的 qualifier（`sub.monoid`，成员只定义在 theory 层，7.1）；头写成裸写的短名时读出的不是它：
+       读得通就报 16.6 的那一句（那一句里写着该写的项），读不通报 Isabelle 自己的错。
      - 4d. 类型：隐含的 `P = a.P 参数` 通得过类型检查（10.4）。
      - 4e. 每个有两个及以上值的 leaf，各个值相同（第 5 节）。
   5. L 还没有任何成员（只有 refinement 的成员走到这一步）：报"family 里还没有 `a.P`"。
@@ -1207,7 +1214,7 @@ The component "others"⌂ of "int.comm_group" expects a concept type, but the as
 
   - 它是 A 区"`where` 右边类型不符"那一句在实例上印的样子，`type "T"` 换成 `a concept type`。
   - `⌂` 指向 `where others = t` 里的 `others` 那个词；短写 `concept_instance x: D = t` 时指向 `=` 后面的项。
-  - 【未签】多一句文案，连同它的一个测试。
+  - 多一句文案，连同它的一个测试。
 - `名字: "t"` 的项用了未定义的名字、或需要类型标注（类型层印）：
 
 ```
@@ -1494,6 +1501,12 @@ x: "nat set"⌂ is not a valid assumption. If you meant to declare a variable, w
 K: "'a cg"⌂ seems to refer to a concept, but no concept is named "cg". Please write the type name of the concept you mean, such as "'a group"
 ```
 
+- `rewrites` 的一项不是"前提 ⟹ 左 = 右"的形状（8.2；报错，两种模式相同，发在那一项的位置上，第一个引号里是用户写的）：
+
+```
+The rewriting "∀x. dbl e x = x + x"⌂ must have the form "left = right" or "premises ⟹ left = right"
+```
+
 - 多余的 `rewrites` 等式（warning，每条一句，发在那条等式的位置上，引号里是用户写的等式）：
 
 ```
@@ -1551,7 +1564,6 @@ instance group.sub
 ### 16.9 待批的【待定】
 
 - 判断 `C \<S>` 推不推得出时那几次拆撞上限（7.4）的 trace 行：还没有批；这一处只在 `concept_extraction_trace` 之下印，不报错、不出 warning。
-
 ## 17. 已接受的代价
 
 1. 判断 `C \<S>` 推不推得出的结果随声明处 theory 的内容而定（7.4）：同一段声明在内容不同的 theory 里可以得到不同的 iff、intro rule 与 xOF 位置，两种都正确，定下之后不变。
@@ -1568,6 +1580,26 @@ instance group.sub
 10. family 里不定义常量的成员的 lookup chain 按声明时记下的"接在哪个成员上"算，不比较 structure term：
     成员写在 `a.P` 的不同类型上时，短名可能找到用不上的 lemma，用它时在证明里报错（11.5）。
 11. 两边对参数说的 concept 不比较：新成员的条件推不出 `a.P` 对参数的条件时，用户要到证明里才看到一条证不出的目标（10.4）。
+12. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的两种写法照旧收下，
+    损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
+    - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用；
+    - 改写定理的 attribute 使左边成了 `V X`（如掉转左右的 `rewrites e [symmetric]: "M = group.monoid int.group"`）：这一查看的是读出的等式，不看 attribute 留下的。
+13. `others = t`、`= t` 的 t 必须是 structure term（3.3、16.4）带来的：
+    - 多一句文案，连同它的一个测试；
+    - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切；
+    - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过；
+    - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component；
+    - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
+14. nested concept instance 的名字在定义常量之后、证明之前查（7.2）：一条声明另有错时先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
+15. stage one 不算深度记录已经关上的补出来的规则（8.4）：一条子目标（顶上那一步的 `D s` 也一样）只有这样的规则给得出时被构造成公理，虽然 stage two 本来证得出它。
+    - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
+      `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
+    - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的行做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
+      所以块里用 `[concept_intro]` 登记、没标 `[concept_export]` 的规则在实例上的那一份只由补全给出，同此。
+16. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）：
+    - `[OF th]` 填等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`；
+    - `[of …]`、`[where …]` 不能给实例的参数代值，要在声明之后对存下的定理写；
+    - 拒收这条等式的声明性 attribute 在 proof obligation 的上下文里报错，证完之后才报。
 
 ## 18. 还没有实现的部分
 
@@ -1582,31 +1614,4 @@ instance group.sub
 
 ## 已知、暂未签收的代价
 
-1. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的三种写法照旧收下，
-   损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
-   - 等式写在量词底下或合取里面（`∀y. group.monoid X = M`）：命令读不出它的左右，simp 照样把它做成改写规则；
-   - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用；
-   - 改写定理的 attribute 使左边成了 `V X`（如掉转左右的 `rewrites e [symmetric]: "M = group.monoid int.group"`）：这一查看的是读出的等式，不看 attribute 留下的。
-2. `others = t`、`= t` 的 t 必须是 structure term（3.3、16.4）带来的：
-   - 多一句文案，连同它的一个测试；
-   - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切；
-   - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过；
-   - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component；
-   - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
-3. nested concept instance 的名字在定义常量之后、证明之前查（7.2）带来的：
-   - 一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；
-   - 被拒绝时定义常量所做的工作白做。
-4. family 成员的、路径只沿 major chain 走的子句里，那个 node 自己的常量不写它的名字、而写 Isabelle 的 `alias` 给它起的名字或用户自己给它的 notation：
-   D 区把这个写法读成 trigger shape 时（那个名字是某个 concept 的名字类 key，或那个符号的产生式被某个 concept 的 template displace 了，D 区文件 2.6），
-   命令认不出这条子句给的正是那个常量，报 16.6 的"… must be …"那一句；D 区的 notation 载入之前这样写是接受的。
-   出路：写常量的名字（10.3 的 4b）。
-5. 同样的子句里，参数外面套的 view 或 composite name 不在参数类型的 major chain 上（`s.monoid (cmark.monoid G) H`，G 是 `'a marked`）时也算"与不写相同"：
-   这条子句照写的项比、不经类型检查就去掉，所以写错的类型不报；成员照旧由 `a.P` 建出，不会有错的值进来（10.3 的 4b）。
-6. stage one 不算深度记录已经关上的补出来的规则（8.4）带来的：一条子目标只有这样的规则给得出时被构造成公理，虽然 stage two 本来证得出它。
-   - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
-     `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
-   - 导入在实例处不再做 concept intro rule 的副本之后（E 区文件第 14 节第 4 项的第二步），块里用 `[concept_intro]` 登记的规则在实例上的那一份只由补全给出，同此。
-7. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）带来的：
-   - `[OF th]` 填等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`；
-   - `[of …]`、`[where …]` 不能给实例的参数代值，要在声明之后对存下的定理写；
-   - 拒收这条等式的声明性 attribute 在 proof obligation 的上下文里报错。
+现在没有。
