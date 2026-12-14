@@ -857,6 +857,7 @@
   `monoid.pow (ring.monoid int.ring) x n = x ^ n` 存成、印成 `monoid.pow int.monoid x n = x ^ n`。
   这样同一个结构的两个实例不会给同一个常量两种不同的写法。
 - 存下的等式加进 selector Simpset（6.5），并喂给 intro table 的补全（B 区文件）。
+- 每一项必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有），别的形状在声明时报错：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
 - 等式的左边是实例的 structure term 外面套着 major chain 的 view 时，在声明时报错，flex mode 与 strict mode 相同：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
 - view 没有 `rewrites`。没有事后追加：已有的副本不变，同名 fact 不能再声明；事后证出的等式只是普通 lemma，不回溯。
 
