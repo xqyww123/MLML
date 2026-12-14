@@ -792,6 +792,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   名字的项的 pattern 不带参数的位置。打印的翻译是读入的钩子的逆。
 - 下标里可以省掉 K 正上方的 view，只在印出的文本定得下 K 的 concept 时：隐藏那一步推得出，或写成 `k⇘C K⇙` 且 C 在 K 的类型上
   （给出这一行的各个 concept 从最一般的试起，再按全名的次序，取第一个使 `k⇘C K⇙` 读得回来的）。
+  - 隐藏那一步推不推得出，不等各个运算的写法定下来，在这样一份文本上判断：printing table 有行匹配的运算一律当作折回了的，
+    只留每个匹配它的行都当作操作数的部分，它的头在各参数位置要的 concept 与它的结构都不算；binder 照折回时那样打开。
+  - 这份文本留下的每一处，印出的文本里都有，所以在它上面推得出的，在印出的文本上也推得出；反过来不一定：
+    有行匹配、却没有一种写法读得回来的运算照 stock 印，它的头要的 concept 这里没有算进去，别处的下标因此可能多写出 view 或写成 `k⇘C K⇙`，
+    读回去仍是同一个项。【未签】
 - 实例的表的 entry 给出结构的 pattern 是实例的 structure term 的行；只在那个 pattern 完全实例化时才试写出结构的两种写法；
   不带 ambient structure 的参数的 entry 印成不带下标的或 stock 的。
 
@@ -817,7 +822,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 8.5 打印的位置与次序
 
 - D 区的打印排在 abbreviation 的折回与 case 之后、pattern 的语法之前。
-  次序：定哪些运算折回；为藏 view 做准备；定写法；完成隐藏；最后（不在 abbreviation mode、`show_abbrevs` 开着时）印 composite name。
+  次序：定写法，有读得回来的写法的运算就折回（下标里省不省 view 照 8.3 判断）；藏 view；最后（不在 abbreviation mode、`show_abbrevs` 开着时）印 composite name。
   【待定：D 区折回 notation 这一步的时间的门槛，等量到的数再由作者定】
 - 藏 view：只藏读回去会被重新插入的 view，不计类型地判断，不看 `coercion_enabled`；看得见的 view 不帮着藏别的；Isabelle 的 coercion 插进来的 view 照原样印。
   折回的 notation 的操作数上的 view 不藏（`hom_to (ordered_group.group O)`）。【未签】
@@ -2050,4 +2055,6 @@ header：
     印出的读回去是同一个结构，`⌂` 指着用户写的原文。
 26. X 的表把一个继承的名字或符号读成 abbreviation、因而 header 的假设的类别要读了它才看得出时，读 header 时与 X 建好的表分得不同（第 6 节）：
     只由这条假设带来的名字在 header 别的假设里被封闭成 `⋀`，不出声；只由它带来的符号悄悄读成类型自带的那一条，或报错。
+27. 下标里省 view 的判断不等各个运算的写法定下来（8.3）：有行匹配、却没有一种写法读得回来的运算，它的头要的 concept 不算进判断，
+    别处的下标因此可能多写出 view 或写成 `k⇘C K⇙`；读回去仍是同一个项。
 

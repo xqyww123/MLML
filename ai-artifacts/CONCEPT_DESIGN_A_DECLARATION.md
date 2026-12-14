@@ -317,7 +317,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     改写定理的 attribute（`OF`、`of`、`where`、`THEN`、`rotated`、`unfolded`、`simplified`、`symmetric`…）只在这里生效，
     所以 `OF` 填的、`of` 与 `where` 数的是假设自己的前提与变量，碰不到 `C ?\<S>`、结构与类型参数。
   - 参数在读 header 正文的那个上下文里读：field 的短名指这个 field，`\<S>` 指这个结构，长名照旧；header 不认得的名字照旧是自由变量。
-  - 执行完，每条定理与它留下的 attribute 的参数经同一个导出离开这个上下文：`\<S>` 成 `?\<S>`，`C ?\<S>` 成第一个前提，变量从 0 编号，
+  - 执行完，每条定理与它留下的 attribute 的参数经同一个导出离开这个上下文（参数里的 fact 照 7.5 的"已有的 fact"的规则）：`\<S>` 成 `?\<S>`，`C ?\<S>` 成第一个前提，变量从 0 编号，
     每条定理带它那条假设的名字与序号。各合取的规则（4.2）也由这同一个导出得到，所以没有改写定理的 attribute 的假设，存下的就是它那条合取的规则。
   - 声明性的 attribute（`simp`、`trans`、`cong`、`intro`…）作用在存下的 global form 上。
   - 存进 theory 的那次作用不在看得见的上下文里，有的 attribute（如 `cong`）在那里不报错，不声不响地丢掉这条声明；
@@ -576,11 +576,22 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 其余照 stock 的导出。
   - 所以前提带且只带一次；本来不依赖块的定理不带前提：块里 `declare group.assoc [simp]` 登记的就是 `group.assoc` 本身；
     `lemmas bar = foo` 与 `lemmas bar = foo[OF C_axiom]` 存下的命题相同。
-- attribute 在块的上下文里（带 lookup chain）算一次：
-  - 改写定理的部分（`OF`、`of`、`simplified`、`rule_format`…）作用在证出的本地陈述上、导出之前：
+- attribute 在块的上下文里（带 lookup chain）算一次，参数也在那里读：field 的短名、`\<S>`、D 区的 notation 都照块里的读法（作者 2026-12-13）。
+  - 改写定理的部分（`OF`、`of`、`simplified`、`rule_format`…）作用在交来的那条定理上、导出之前：
     `lemma foo [OF bar]: "A ⟹ B"` 里 `OF` 填的是 `A`，与 locale 相同。
-  - 声明性的部分（`simp`、`intro`…）与标签（`case_names`、`consumes`）作用在存下的 global form 上，theory 一次、块的每一层各一次。
-  - 声明性的 attribute 的参数经导出的 morphism 送到它作用的那一层：到 theory 时块里固定的 `\<S>` 成了 `?\<S>`，在块的各层仍是固定的 `\<S>`。
+  - 声明性的部分（`simp`、`intro`、`cong "R"`…）与标签（`case_names`、`consumes`）留下来，作用在存下的 global form 上。
+  - 留下的 attribute 的参数与定理经同一个导出离开块：`\<S>` 成 `?\<S>`。
+    参数是 fact 的照"已有的 fact"的规则：没有 hyps 的原样，只带块的假设的把它变回前提，一次；header 相同（4.5；作者 2026-12-14）。
+    参数的值只是按名字取到的那条 fact；它后面方括号里的改写定理的 attribute 存作源文本，在每一处重新执行、重读自己的参数（stock 的 `Attrib.gen_thm`）。
+  - theory 登记一次，块的每一层各登记一次，各处登记的是同一份：同一条 global form、同一组导出之后的参数。
+    所以这条声明在本块剩下的部分生效，定义的块里有的与重开的块里有的相同。
+  - 声明性的 attribute 在第一次执行时也要接受交来的那条定理，那时它的参数是块里读出的样子；与 header 假设相同（4.5）。
+    `lemmas`、`declare`、`bundle` 交来的是按名字取到的 fact，也就是 global form（7.3）；参数说到 `\<S>`、而 attribute 又要拿它与定理对上的（`cong "rx"`），因此在第一次执行被拒绝，证明里的 `note` 相同。
+    先取 local form：`declare foo [of_concept _, cong "rx"]`。【未签】
+  - 包替用户作用 attribute 的每一处都照这一条：
+    - header 假设（4.5），与经 `notes` 存的一切（块与 instance context 里的 `lemma`、`lemmas`、`declare`、`unbundle`、`open_bundle`，`(in C)`），都经 `Concept_Package.Global_Facts` 的值；
+    - bundle 的定义经同一个模块给出的块往 theory 的 morphism 离开块（7.6）；
+    - `concept_instance … rewrites` 上的 attribute 也归这条规则管，代码属于 C 区，还没有改（第 13 节）。
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
 - 规则上的 `consumes` 是从前面数起的前提个数，把开头的 concept 前提算在内。
@@ -598,7 +609,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 - 包的 declaration 不在打开块时重放。
 - 每个 declaration 都照样抄进 theory，也放进块的每一层，与 stock 的 theory target 相同，不看它标没标 `syntax`、`pervasive`。
-- 搬定理的那部分先问 7.5 的标记的规则，所以一条重新登记的定理，在 theory、块的各层、重开的块里是同一条。
+- 带着 7.5 的标记来的 declaration（定义 bundle）整个经块往 theory 的那一个导出，不论目标是 theory 还是块的哪一层：
+  定理照 7.5 的"已有的 fact"的规则，项与类型里固定的变量成 schematic 变量。
+  所以一个 bundle 里的定理与它们的 attribute 的参数，在 theory、块的各层、重开的块里是同一份。
+- 别的 declaration 照 stock：到每个目标用通往那个目标的 morphism。
 - 带 `(in …)` 的命令会让块从 theory 重建；从那以后它与一个重开的块没有区别。
 - 后果：
   - 块里 `datatype`、`primrec` 的 code 设置进 theory，块关了之后 `value`、`export_code` 可用。
@@ -651,9 +665,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 7.10 不支持的用法（文档里写明；代码里不检查、不报错）
 
-- 块里证明不用块的假设的 `interpretation`。
+- 块与 instance context 里证明不用块的假设的 `interpretation`（instance context 的假设是实例的规则的那一个前提；instance context 的部分作者 2026-12-14 约 07:25 UTC 同意写进来，经 C 区）。
   - 块里对 stock 的 locale 的 `interpretation` 照 stock：到块结束为止的本地的 interpretation。
-  - 证明不用块的假设时，它的定理再经 `lemmas`、`declare` 或 bundle 登记，存成带不带前提 `C ?\<S>`，取决于那条证明怎样跑（例如并行与否）；
+  - 证明不用块的假设时，它的定理再经 `lemmas`、`declare` 或 bundle 登记，或作为留下的 attribute 的参数（7.5），存成带不带前提 `C ?\<S>`，取决于那条证明怎样跑（例如并行与否）；
     两种都是正确的定理。
   - 用户可以开或不开并行证明，两种运行方式都必须支持；所以不被支持的是这种 interpretation 的用法，不是某种运行方式。
   - 用户文档的文字见 12.27。
@@ -882,6 +896,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
   `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
 - `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
+- `Global_Facts`：global form 的 fact（定理与它留下的 attribute，参数已随定理导出）。
+  只有 `transform`（定理与参数经同一个 morphism）与 `export`（块的导出）做得出；`morphism` 是块往 theory 的导出，定义 bundle 用它；
+  `leaving` 是离开一个假设着 `A` 的上下文的 morphism，fact 照"已有的 fact"的规则（header 用它）；`dest` 只读；只有 `store`、`declare` 作用它（7.5、7.6）。
 
 ## 12. 用户可见的文案（逐字）
 
@@ -1190,14 +1207,17 @@ sublocale cannot be used in concept "monoid": a concept is not a locale
 Please use interpretation instead, whose facts last until the end of this context
 ```
 
-### 12.27 用户文档里的两段（讲块的那一节）
+### 12.27 用户文档里的三段（讲块的那一节）
 
 > Inside a concept block or an instance context, `typedef` is not supported. A type cannot depend on the structure of the block, so nothing is lost by writing the `typedef` before the block.
 
-> Inside a concept block, an interpretation whose proof does not use the assumption of the block is not supported. It is neither checked nor reported.
+> Inside a concept block or an instance context, an interpretation whose proof does not use the assumption of the block is not supported. It is neither checked nor reported.
 > When a fact of such an interpretation is declared again by `lemmas`, `declare` or a bundle, the stored theorem may or may not get the premise `C ?S`,
 > depending on how the proof of the interpretation was run (for example, in parallel or not).
 > Write such an interpretation outside the block, or use `interpret` inside a proof; a lemma proved from its facts is not affected.
+
+> Inside a concept block, a fact taken by its name is the stored theorem, `C ?S ⟹ …`. An attribute that compares its argument with the theorem, such as `cong "R"`, therefore refuses an argument that mentions the structure of the block.
+> Take the local form first: `declare foo [of_concept _, cong "R"]`, or in a proof `note foo [of_concept _, cong "R"]`.
 
 （`C` 换成文档里例子的 concept 名。）
 
@@ -1233,6 +1253,7 @@ Locales are disabled and replaced by the concept command
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
+- `concept_instance … rewrites` 上的 attribute 照 7.5 的规则（参数在读等式的上下文里读，改写定理的在那里作用，留下的随等式导出）：归 C 区，代码还没有改。
 
 ## 14. 已接受的代价
 
@@ -1296,7 +1317,6 @@ Locales are disabled and replaced by the concept command
    - 没有前提的假设上 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，不再以 `C ?\<S>` 作主前提接受它们。
    - 同一个 attribute 写在假设上与事后按名字用，效果不同：`C.r_imp[OF TrueI]` 面对的是 `C ?\<S>`。
    - 同一串 attribute 里，`OF` 数假设自己的前提，`consumes` 数存下的 global form 的前提（第一个是 `C ?\<S>`）：`[OF th, consumes 1]`。
-   - 留下的声明性 attribute 若以 fact 作参数，这条 fact 存下时多带前提 `C ?\<S>`（块里相同）。
    - attribute 里 `[of t for z]` 的 `z` 不能与 field、view 同名，也不能叫 `\<S>`（`Duplicate fixed variable`）。
    - 改写定理的 attribute 打的 tag（`[tagged …]`）不保留（块里相同）；报错里印的是照写出来的假设；同一条 warning 可能报两次。
    - 参数里 field 的短名指这个 field，类型是 concept 的 field 的短名指它的 view（`two = l: "'a kc" + r: "'a kc" + …` 里的 `l` 是 `two.l ?\<S>`），
@@ -1324,6 +1344,13 @@ Locales are disabled and replaced by the concept command
      要哪一个就把 structure 写出来：`x *⇘G⇙ y`。
    - `for` 变量与 field、类型是 concept 的 field、`\<S>` 同名时不出声地遮住它们：
      `+ assumes a: "0 ≤ norm x" for norm x` 说的是对一切 `norm`、`x` 都有 `0 ≤ norm x`，不成立，这个 concept 是空的。
+9. 块里留下的 attribute 的参数随定理导出（7.5）带来的：
+   - 把项参数留下来、在块里当具体的项用的声明，在定义它的块里拿到的是带 `?\<S>` 的项，与重开的块里相同。
+   - 以 fact 作参数的声明，用到块的假设的那条 fact 在块的各层也带前提 `C ?\<S>`。
+   - 按名字取到的 fact 上写说到 `\<S>`、又要与定理对上的参数（`declare foo [cong "rx"]`，证明里的 `note` 相同），被拒绝；先取 local form（7.5、12.27）。
+     报错的样子会显得自相矛盾：`The conclusion is not a statement of the relation "rx":` 下面印的结论正是 `rx` 的命题。
+   - fact 参数里再写的改写定理的 attribute 不随参数导出，在每一处重新执行、重读自己的参数（stock）：
+     `[recorded_fact refl[of rx]]` 在 theory 那一处把 `rx` 读成自由变量，`[recorded_fact foo[of_concept _]]` 在 theory 那一处被拒绝。
    - `for` 里有、子句的命题里都没有的变量不出声地收下，类型写的是什么都一样（与 `lemma … for x` 相同）：
      `+ assumes a: "0 ≤ norm y" for x :: 'b` 收下，本想写 `y` 却写了 `x` 的人得不到提示，不是类型参数的 `'b` 也不报；
      同一个 `'b` 写在命题里的 binder 上（`"∀x :: 'b. 0 ≤ norm y"`）报 `Extra type variable`（12.21）。

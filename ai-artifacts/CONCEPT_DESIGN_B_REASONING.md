@@ -178,7 +178,7 @@
 - 到谓词 `concept` 的 entailment：只有拥有类型的 concept 走直接的一步（一层）；refinement 经它的块走最短的路。
 - 每行记距离与沿最短路的 entailment 定理；声明时由父辈的表算一次，菱形取较小的距离，距离相同按固定次序取；以后不更新。
 - 结论 concept 为 `N` 的规则用在 concept 为 `C` 的目标上，当且仅当 `N = C`（距离 0）或 `N` entail `C`。
-- user-registered entailment 另存，只在 theory 里收；它保持传递闭合（合并 theory 时重新闭合），允许成环。【待定：它存在哪里、与 intro table 的存法重用多少，在复查】
+- user-registered entailment 另存，只在 theory 里收；它保持传递闭合（合并 theory 时重新闭合），允许成环；存在哪里见第 30 节。
 - 搜索在匹配与 concept 距离、前提保持距离、匹配时消前提（第 26 节）三处读 user-registered entailment；声明时判标记只读定义给出的。
 - `xOF` 与 `of_concept` 随 user-registered entailment 走。
 - activation 经 user-registered entailment 传导，在每一处 activation 都如此（第二部分）。
@@ -1454,12 +1454,25 @@ assumption destruction：
 - 它不是搜索用的表里的规则，也不是向前用的规则。可以成环。
 - 存法：
   - 搜索读的是闭包：(X, Y) 对，带最短距离与路径，沿定义给出的祖先向上闭、传递闭，合并时再闭；"N entails C"也可以经一条存下的对成立，距离取最小。
-  - activation 读的那一条放在 intro table 里只给 activation 读的键下（第 31 节）；搜索读的闭包存在哪里【待定】（3.7）。
+  - activation 读的那一条放在 intro table 里只给 activation 读的键下（第 31 节）。
+  - 搜索读的闭包与定义给出的 entailment 放在同一份 theory 数据里（concept 的声明写的那一份）【concept B2 2026-12-14 定；评审 `concept_B2_entailment_storage_2026-12-14/ruling.md`】：
+    - 登记了的 entailment 在那里另有一份清单，按命题记，每条带前提的 concept、结论的 concept 与定理；是不是 entailment 只在登记时判一次。
+    - 一次登记写三处：这份清单、只给 activation 读的那一条、待补的声明的记录（32.2）；一次删除删这三处。三处合并时都取并，所以 parent 还有它时被删的 entailment 三处一起回来（第 35 节）。
+    - 闭包由这份清单与定义给出的 entailment 现算出来：只有从登记的 entailment 的前提的 concept 出发的对；每对存最短距离与路径（路上登记的各条与其间定义给出的各段），不存定理；
+      不存从一个 concept 到它自己的对，也不存到谓词 `concept` 的对。
+    - 不往下闭：`N` 经它定义给出的祖先 `X` 与存下的 `(X, C)` entail `C`，读时判，距离相加。定义给出的祖先在声明 concept 时定下，所以后来的声明不改闭包。
+    - 只在三处整个重算：登记、两种删除、theory 合并（由两边清单的并与合并后的定义给出的 entailment 算；两边的清单是同一份或一边没有时取另一边的闭包）。
+      不另做标记，theory 开头没有另一步，`Context.join_thys` 之后也对。
+    - 登记时先写这一份，再做这次登记里会起搜索的事（登记时的 activation、32.5 的那一遍），所以声明的先后不改证得出的（32.1）。
+    - 定理在用时沿路径造：定义给出的 `N ⟶ X`，再接路上各条。证一步定义给出的 entailment 的函数（`by_steps`）也读搜索读的这一份，所以走到的每一步都证得出。
+    - 并列：距离短的先；距离相同时定义给出的先于经登记的；经登记的路径一样长时按路上 concept 名字的序列的固定次序。结果不随 parent 与登记的先后变。
+    - 能成环：最短路径不重复 concept，算得完。
 - 读它的：搜索的匹配、concept 距离、前提保持距离、匹配时消前提；activation；
   靠搜索做的判断（判 ambient structure 的前提、实例的 obligation、导入的判据问"证不证得出"的那一步、`[[concept_fact]]`、`of_concept`）。
 - 只读定义给出的 entailment 的：concept 声明时写的 `concept_entailment`；lookup chain（连同 instance context 的与类型短名的表）；祖先的计算；补强；
   导入怎样分组；算 activation list 与声明时的标记；item rule 存下的那些 concept 集合（第 26 节）。
 - xOF 与 `of_concept` 的填法随它走；判"填不上"的那一步跟着改，两句文案不变（A 区文件、E 区文件）。
+  判"填不上"时沿 parent edge 与登记的 entailment 走，记着走过的 concept（可以成环）。
 - 导入不随它走：导入只读 lookup chain 上的表；用户要在 `C` 的实例上用 `D` 的块里改写过的规则，自己写 `use_concept` 或 `of_concept`（E 区文件）。
 - 短名不随它走：块里短名只经 name space；在 `cyc` 的块里要写全 `comm_group.r`。
 - 只在 theory 里收；证明里登记（含 `note fd [concept_intro]`）报第 29 节证明里的那两句。locale、class、bundle 层上的 `[concept_intro]` 印第 29 节那句 warning。
@@ -2027,9 +2040,11 @@ assumption destruction：
 
 - `Generation_Cache` 是 feature extended_cong 里通用的 Pure 模块，不是 concept 的缓存；它的设计在 `GENERAL_CACHE_MODULE_PLAN.md`；
   关系 entailment 的文件（第 2 节、第 10 节）讲它在 engine 里的那个实例。
-- concept 里用它的：assumption destruction 合并结果的缓存（11.4 的那张小表）要做成它的一个实例，以所依赖的表为键的一部分、按 `pointer_eq` 比来保证生效与失效；
-  键是命题加假设加调用的值，依赖是 theory 的 stage 与起始的数据（按指针比）；第一版不限每个键下的列表长度。
-  现在的代码里它还是一个替身（文末"还没有实现的部分"）。
+- concept 里用它的：assumption destruction 合并结果的缓存（11.4 的那张小表）是它的一个实例 `Merges`：所依赖的表按 `pointer_eq` 比，以此保证生效与失效。
+  - 每条前提的惰性的值各带一份（`Merges.make 16`）；那个值已定了命题、它的假设、上限与 trace，所以它们不进键。
+  - 键是这次运行所在 theory 的 stage；`registered_work` 已要求它与登记时的相同，留在键里是为了缓存不靠那一步检查。
+  - 依赖是合并开始时的数据：contextual part、notes、concept facts 三样，各按指针比。
+  - 第一版不限每个键下的列表长度。
 - 搜索的缓存不是这个模块的用户；类型层自己的缓存也不做成它的实例。
 
 ## 38. 还没有实现的部分与施工次序
@@ -2041,7 +2056,6 @@ assumption destruction：
 - auto_sledgehammer 照 Sledgehammer 自己的办法取目标的前提与结论（7.5）；在那之前 trigger 不用带 `⋀` 参数的开着的前提。
 - Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
 - 搜索每用一条规则印一行的 trace（15.2）。
-- assumption destruction 合并结果的缓存（37.3）：现在是一个只留最新 16 项的替身，等换成 `Generation_Cache` 的实例。
 
 第二部分：
 - user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
@@ -2220,7 +2234,6 @@ fact 怎样进来、item rule：
 ## 待定
 
 第一部分：
-1. user-registered entailment 存在哪里、与 intro table 的存法重用多少（3.7、第 30 节）：在复查。
 2. concept 距离怎样数得更根本（5.3）。
 3. `concept_fact_goal_limit` 的默认值在第一个真正的库上重量后再定（第 14 节）。
 5. trigger 取哪些规则与祖先（7.5）。

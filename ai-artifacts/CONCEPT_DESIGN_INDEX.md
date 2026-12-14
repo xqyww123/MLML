@@ -104,7 +104,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     （`context int.comm_monoid` 是 `[int.comm_monoid, int.monoid, comm_monoid, monoid, …]`）。细则在 C 区文件。
 - 例：`context ordered_group begin` 里写 `rule mono` 找到 `ordered_group.mono`，写 `rule assoc` 找到 `monoid.assoc`。
 - 块里证的 lemma 只存一次，照 stock 的导出存成 `C.foo: C ?\<S> ⟹ …`；块里不留本地的副本，块的各层也不用任何名字再记它；
-  声明性的 attribute 作用在存下的 global form 上，theory 一次、块的每一层各一次；短名经 lookup chain 读到 `C.foo`（A 区文件）。
+  声明性的 attribute 作用在存下的 global form 上，theory 一次、块的每一层各一次，它的参数与定理经同一个导出离开块（A 区文件 7.5）；
+  短名经 lookup chain 读到 `C.foo`（A 区文件）。
 - assumption destruction 不绑任何名字。要某一条拆出的条件时写全局的 destruction lemma，
   如 `group.sub.closed[xOF s]`、`group.sub.closed[of_concept "group (group.sub G H)"]`。
 - activation 从不打开名字空间；user-registered entailment 不改变任何短名。
