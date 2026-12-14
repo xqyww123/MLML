@@ -324,12 +324,14 @@
 - 在 concept 自己的结构变量上：`simp` 什么都不做；`intro`、`elim`、`dest`、`rule` 做自己；`iff` 交给它的 classical 一半。
 - extended cong 的 `cong`（`[cong "关系"]`）：
   - `needed` 要两条都成立：
-    - 副本本身读得成 extended cong 规则；
+    - 副本本身读得成 extended cong 规则：关系照副本自己的形状读，与 `[cong "R"]` 读规则一样，关系还没登记也读得成（副本存下，关系登记之后才起作用）；
     - 一般形式不在副本的左边做副本做的事，或者只在别的结构上做、而那个结构在这里不满足它的 concept（与第 5 节"对到的是不是这一处的结构"同一个判法；比的部分是左边）。
   - "一般形式在副本的左边做副本做的事"由 extended cong 判：副本的左边与结论的关系是一般形式的实例（单向匹配，连类型），
     并且在这个匹配下副本改动的每个参数，一般形式都以支配它的前提改动（同一关系、至少同样的假设）；条件不比。
   - 读不成 extended cong 规则的副本不声明，也不留在 import site：普通的 cong 规则、自反定理、关系被实例化成等号而退化的副本、形状被拒的副本。
-  - `declare` 把副本登记成 extended cong 规则；删除照 extended cong 的删除。在 concept 自己的结构变量上做自己。
+  - `declare` 把副本登记成 extended cong 规则；删除照 extended cong 的删除。两者都用副本形状里的关系；
+    上面的比较把一般形式与副本都用一般形式形状里的关系读（副本里实例化了的关系读不成一般形式）。import site 上不印关系没登记的 warning，它只在写规则的地方印。
+    在 concept 自己的结构变量上做自己。
   - extended cong 化简一个子项时只用一条规则（最具体的；一样具体的取最后声明的），规则之间没有冲突的 warning。
     所以同一个 head 上一样具体的两个副本，后声明的那个被选中。
   - 跳过不丢东西，要条件求解知道"nested concept instance 的元素也是 ambient structure 的 carrier 的元素"（由 `concept (G.sub H)` 与 `if` 子句得出）；这归 B 区。
@@ -1017,6 +1019,9 @@ Bad syntax⌂. The correct syntax of import_concept is:
    这时 10.4 的 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
+10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：这一改动合进 concept 的 Isabelle 树之后，cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
+    extended cong 先给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加上与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
+    【待定：结论是等式、没登记的关系不在第一条前提里的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记），`rule_kind` 给的是已登记的 ueqx，副本读不成、没有；已请 extended cong 让 `rule_kind` 在恰有一个没登记的关系时取它】
 
 ## 15. 已接受的代价
 
@@ -1074,6 +1079,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
 6. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
+7. 结论是等式、没登记的关系不在第一条前提里的 cong 规则，副本读不成（第 14 节第 10 项；extended cong 的 `rule_kind`，交给 extended cong）。
 
 ## 已知、暂未签收的代价
 

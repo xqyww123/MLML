@@ -15,7 +15,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 回答是 `No_Rule`，或 `Entails {first, ties}`：`first` 是 engine 找得到的 path 里按固定次序最前的那条；`ties` 被调用时才去找与 `first` 的 cost 完全相同的别的 path。
 - path 在提问时搜索，不预先算 closure。
 - 回答只取决于 `T`、`S`、table 与提问的 context 的 theory 的 class algebra，所以缓存在 table value 上，跨多次化简重用。
-- engine 还持有 relation 的 registry：每条 registration 带它的 reflexivity 与 transitivity 定理。
+- engine 还持有 relation 的 registry：每条 registration 带它的 reflexivity 定理；transitivity 规则不在 registry 里（3.1）。
 
 ## 1. 术语
 
@@ -69,23 +69,24 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 
 ### 3.1 登记
 
-- 用户在 reflexivity 定理上写 extended cong 的 `[cong "R"]` 登记 relation，transitivity 取自已在 `[trans]` 里的规则（`EXTENDED_CONG_PLAN.md` 3.1）；
-  `[cong "R"]` 由此调 `register_relation`。
-- `register_relation conv {relation, reflexivity, transitivity}` 把一个 relation pattern 连同它的 reflexivity 与 transitivity 定理登记进 registry。
-- reflexivity 与 transitivity 必须对整个类型成立。
-- reflexivity 与 transitivity 可以带 condition；condition 只能提到 relation 的 parameter（如 `monoid M`），不能提到 related terms。
+- 用户在 reflexivity 定理上写 extended cong 的 `[cong "R"]` 登记 relation（`EXTENDED_CONG_PLAN.md` 3.1）；`[cong "R"]` 由此调 `register_relation`。
+- `register_relation conv {relation, reflexivity}` 把一个 relation pattern 连同它的 reflexivity 定理登记进 registry。
+- transitivity 规则不随登记存：系统的 simplifier 用到一个 relation instance 时，在当前 context 的 `[trans]` 里找合它的规则，
+  取条件不提这个 instance 之外的变量的最后一条（`EXTENDED_CONG_PLAN.md` 3.1）。engine 不管 transitivity。
+- reflexivity 必须对整个类型成立。
+- reflexivity 可以带 condition；condition 只能提到 relation 的 parameter（如 `monoid M`），不能提到 related terms。
 - 例：只在 carrier 上自反的 `x ∈ carrier S ⟹ x .= x` 不能作为 reflexivity 登记。
 - 每条 registration 存：
-  - 登记时写的 pattern `P`（β-η 范式），连同实例化到恰好说 `P` 的 reflexivity 与 transitivity；
-  - `P′`：`P` 的每个 parameter 各自由登记时的 conversion 化成 normal form 得到的 pattern，连同改写到 `P′` 上的那两条定理（condition 照原样）。
+  - 登记时写的 pattern `P`（β-η 范式），连同实例化到恰好说 `P` 的 reflexivity；
+  - `P′`：`P` 的每个 parameter 各自由登记时的 conversion 化成 normal form 得到的 pattern，连同改写到 `P′` 上的 reflexivity（condition 照原样）。
 - `P′` 只在它与 `P` 不是同一个项、并且 `P` 的每个变量与类型变量都还在 `P′` 里时才存；否则这条 registration 只有 `P`。
 - 例：登记 `eq (fst (?G, ?H))`，它的 normal form `eq ?G` 丢了 `?H`，所以只存 `P`。
 - 两条 registration 相同：`P` 相同，并且 `P′` 相同（或都没有）；变量名不计。相同的再登记换掉原来那一条。
 - `P` 相同、给的定理不同、而 `P′` 不同（两次之间多了 simp 规则）的再登记是新增，后登记的优先。
 - 重叠的 pattern（已有 `eq ?S`，又登记 `eq G`）是新增。
-- `P` 与给的两条定理都相同的再登记什么也不改。
+- `P` 与给的 reflexivity 都相同的再登记什么也不改。
 - 登记不能撤销。
-- `≡` 一开始就登记着（`Drule.reflexive_thm`、`Drule.transitive_thm`），不能删，也不会重复。
+- `≡` 一开始就登记着（`Drule.reflexive_thm`），不能删，也不会重复。
 - registration 不带 symmetry 定理；engine 的搜索从不用 symmetry。要把规则调头的一方（系统的 simplifier）在调头时到当前 context 的 `[sym]` 里找。
 - registry 与 table 是 engine 数据的两部分：登记只改 registry，不往 table 里放任何规则，不碰 table，也不碰 table 的缓存。
 
@@ -95,11 +96,11 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - `read_statement ctxt prop`：拿命题查一次 registry，对取到的各条 registration 从后登记的起，先用 `P`、再用 `P′`（有的话）单向匹配这个命题；
   第一个匹配上的给出命题所说的那个 instance 和两个 related terms；都匹配不上是 `NONE`。
 - `read_statement` 不化简，不证明。
-- `reflexivity ctxt maxidx V` 与 `transitivity ctxt maxidx V`：只管 `≡` 与 registration 的 instance；同样从后登记的起、先 `P` 后 `P′` 去匹配 `V`；
+- `reflexivity ctxt maxidx V`：只管 `≡` 与 registration 的 instance；同样从后登记的起、先 `P` 后 `P′` 去匹配 `V`；
   交回的定理说的是 `V` 原样，condition 留作前提，定理自己的变量抬到 `maxidx` 之上。
-- 交回的形状：`C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x`；`C_1 ⟹ … ⟹ C_k ⟹ V ?x ?y ⟹ V ?y ?z ⟹ V ?x ?z`。
-- 都匹配不上时交回 `NONE`，不抛异常；这两个函数不缓存。
-- 一个 instance 若既不是 `P` 的 instance、也不是 `P′` 的 instance（例如在局部前提之下化得比 `P′` 更远），就取不到它的 reflexivity 与 transitivity，
+- 交回的形状：`C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x`。
+- 都匹配不上时交回 `NONE`，不抛异常；这个函数不缓存。
+- 一个 instance 若既不是 `P` 的 instance、也不是 `P′` 的 instance（例如在局部前提之下化得比 `P′` 更远），就取不到它的 reflexivity，
   `read_statement` 也读不出说它的命题。【未签】
 - 例：登记 `eq (carrier_of ?G)`、`P′` 是 `eq (carrier ?G)` 时，写成这两种的 instance 都答。
 
@@ -120,6 +121,8 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 
 - 用 `[cong entailment]` 声明，用 `[cong entailment del]` 删除。
 - `[cong entailment "λx y. …"]` 可以带一个 term 指明 conclusion relation；`del` 不带 term。
+- `[cong "W"]` 写在 `reads_as_rule ctxt (SOME W)` 读得出、又不是 symmetry 的形状的规则上时，同 `[cong entailment "W"]`；
+  `[cong del "W"]` 同样删除它（`EXTENDED_CONG_PLAN.md` 3.5）。
 - 这个 attribute 由系统的 simplifier 的 `cong` attribute 解析：读 term 时把它的类型约束到 `?'a ⇒ ?'a ⇒ _`（写错类型就是 Isabelle 自己的类型错误），
   再调 engine 的 `declare_rule`，传 `Simplifier.rewrite` 作 conversion。
 - attribute 不先 rulify：定理照写出来的样子读，与 `[trans]`、`[sym]`、`[cong]`、`[cong "R"]` 一样。
@@ -364,7 +367,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - ref 里那条一般的定理的 theory 是提问 context 的 theory 的 sub theory 时，transfer 过来重用；否则重造、换掉 ref 里的那条。
 - 一般的定理只用内核推理造：每条 edge 从它的 record 的定理出发，用存下的实例化做一次 `Thm.instantiate_beta`，再补一步 β-η；
   各条 edge 从 `S` 那一头起用 `Thm.bicompose` 相接，相接处两个命题是同一个项，unifier 是空的，不改名任何变量；identity path 用 `Thm.trivial`。
-- engine 里凡是照一次匹配或存下的实例化去实例化一条定理（登记、`reflexivity`、`transitivity`、edge），都用 `Thm.instantiate_beta` 再补一步 β-η。
+- engine 里凡是照一次匹配或存下的实例化去实例化一条定理（登记、`reflexivity`、edge），都用 `Thm.instantiate_beta` 再补一步 β-η。
 
 ## 9. 调用方怎样用回答
 
@@ -425,8 +428,7 @@ signature CONG_ENTAILMENT =
 sig
   (*registered relations*)
   val register_relation: (Proof.context -> conv) ->
-    {relation: term, reflexivity: thm, transitivity: thm} ->
-    Context.generic -> Context.generic
+    {relation: term, reflexivity: thm} -> Context.generic -> Context.generic
   val has_relations: Proof.context -> bool   (*a relation other than ≡ is registered*)
   val read_statement: Proof.context -> term -> (term * (term * term)) option
     (*a proposition: the instance of the registered relation it states, and the two related
@@ -437,13 +439,11 @@ sig
     (*R ≡ R', each parameter normalised alone; NONE: R is in normal form; the conversion gets
       the context given, extended by Conv.abs_conv under an abstraction of the body*)
   val reflexivity: Proof.context -> int -> term -> thm option
-    (*maxidx of the term being simplified; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x, its conditions as premises*)
-  val transitivity: Proof.context -> int -> term -> thm option
-    (*maxidx; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?y ⟹ V ?y ?z ⟹ V ?x ?z.  Both: the theorem's own
-      variables lie above maxidx; V, in beta-eta normal form, is matched by a registered
-      pattern, as it was registered or with its parameters in normal form; the latest such
-      registration answers, and the theorem is about V as given; NONE: V is neither ≡ nor an
-      instance of such a pattern*)
+    (*maxidx of the term being simplified; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x, its conditions as premises:
+      the theorem's own variables lie above maxidx; V, in beta-eta normal form, is matched by a
+      registered pattern, as it was registered or with its parameters in normal form; the latest
+      such registration answers, and the theorem is about V as given; NONE: V is neither ≡ nor
+      an instance of such a pattern*)
   val entailment_of_reflexivity: cterm -> thm -> cterm * cterm -> thm
     (*R and  conds ⟹ R ?a ?a  (?a in neither R nor conds, as reflexivity returns it; conds may
       be discharged already) build the theorem once; the function returned gives
@@ -499,7 +499,9 @@ sig
           first call, kept in the cache*)}
   val entailed: Proof.context -> term -> term -> answer
     (*T, then S; where T aconv S, the path of no rule: no condition, no ties,
-      not kept in the cache*)
+      not kept in the cache.  T ≡ is answered only through declared rules whose
+      premise relation is ≡: the reflexivity of a registered relation is not in
+      the table; that entailment is entailment_of_reflexivity's*)
   val trace: bool Config.T
     (*"cong_entailment_trace": stores, silent refusals; for a question the
       lookup at S, what each walk takes, arrivals, the stop, the answer, and
@@ -530,7 +532,7 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
 3. 两个 unsettled result 从不相遇：中间的 relation 只有 unification 才定得下的 path 找不到，如 `subgroup ?H ?G ⟹ eq ?H ⟹ eq ?G` 接它自己。补救：声明合成的规则。
 4. 搜索中走到的 relation 不再化成 normal form：走到 `eq (mon_of int.group)` 不会与写成 `eq int.monoid` 的 `T` 相遇。
 5. head 不动：起了名字的 relation 与它的定义是两个不同的 relation（第 5 节）。
-6. registration 的两种写法之外的 instance 取不到 reflexivity 与 transitivity，说它的命题也读不出（3.2）。【未签】
+6. registration 的两种写法之外的 instance 取不到 reflexivity，说它的命题也读不出（3.2）。【未签】
 7. 从 `context fixes` 块导出时在检查 7、8、12 上新不合格的规则静默丢掉（4.5）。
 8. 一个父 theory 里删掉、另一个父 theory 里留着的规则，合并之后又在。
 9. 有的 `[cong entailment]` 声明写错了不报错，只是不起作用；打开 trace 看得到。这样的有：
@@ -575,8 +577,8 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
   这样嵌套几层也答得出（论证，没有测）。
 - 不写成变量上的 view（如 `x =⇘group.monoid (sub.group ?G ?H)⇙ y ⟹ x =⇘group.monoid ?G⇙ y`）：声明时 view 作用在变量上，simp 不改它；
   到了 instance 上，question 里的 relation 已被 simp 化掉 view（`group.monoid int.group` 成了 `int.monoid`），规则的 end 对不上。
-- 用 `[cong "R"]` 登记的 relation 的 reflexivity 与 transitivity 要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
-- relation 的 reflexivity 与 transitivity 的 condition，系统的 simplifier 与 cong rule 的 condition 一样证（`EXTENDED_CONG_PLAN.md` 5.1）：
+- 用 `[cong "R"]` 登记的 relation 的 reflexivity，与 `[trans]` 里它的 transitivity 规则，都要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
+- relation 的 reflexivity 定理与 transitivity 规则的 condition，系统的 simplifier 与 cong rule 的 condition 一样证（`EXTENDED_CONG_PLAN.md` 5.1）：
   solver slot 里有一项接受它，就交给那一项；没有一项接受，先在根上改写一步，不成再交给 simplifier 的 prover。
   证不出，这个 position 不用这个 relation。
 - 所以 reflexivity、transitivity 带 condition（如 `monoid M`）的 concept 的 relation，在 simplifier 证得出这些 condition 的 position 上用得上；
@@ -592,7 +594,7 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
 
 ## 已知、暂未签收的代价
 
-1. registration 的两种写法之外的 instance 取不到 reflexivity 与 transitivity（3.2；第 13 节第 6 项）。
+1. registration 的两种写法之外的 instance 取不到 reflexivity（3.2；第 13 节第 6 项）。
 2. 缓存落空时另加 1 至 4 µs；一串从没问过的 question，有缓存比没有缓存慢（第 13 节第 14 项）。
 3. 声明了规则的 proof 从空缓存开始（第 13 节第 15 项）。
 4. 一代之内没被问到的回答要重新搜索；在用的 question 比 cap 多时来回落空（第 13 节第 20 项）。

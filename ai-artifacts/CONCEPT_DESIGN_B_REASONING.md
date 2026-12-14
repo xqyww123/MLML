@@ -404,8 +404,8 @@
 - 关条件用什么是每次调用的参数，ML 层的用户可以任意配置；Isar 没有选 solver 的写法，也不加。
 - `closing` 有两项：一个 solver，与一个可有可无的 simplifier 步数上限；每个调用点两项都写，没有默认值。
 - 没有关掉关条件的配置选项。
-- 现成的值：不关；只查；改写加查（查；在有界的改写之下改写条件，告诉 solver 前几条前提是起作用的假设；再查；带固定的 schematic 变量的条件也改写）；
-  `simplifier`（包的每个调用点都用它）。
+- 现成的值：不关；只查；`simplifier`（包的每个调用点都用它）。从轻到重三档，留给 ML 层的调用方选。
+  原先的"改写加查"（`simplifier` 之前的做法）不再是现成的值，只留在测试里作对照【concept B2 2026-12-14 定，作者交 B2 自决】。
 - 查：把子目标的一条前提当规则用，它的前提再由子目标的前提解决；结论就是一条前提的子目标在任意深度上关得掉，`P ⟹ P` 在任何深度都关得掉。
 
 ### 6.3 solver `simplifier` 与查找表里的 fact
@@ -1611,6 +1611,10 @@ assumption destruction：
 - 取到的 `L` 用在这里，三样都要成立：
   - `L` 的 `?S` 的类型对得上 `t` 的类型，sort 也查；
   - `D t` 没有被这条路上同一个项上的某条 fact 经定义给出（只看定义给出的祖先，否则 `cyc Z7` 会把 `cc` 自己挡掉）；
+    这一样照项写的样子比。关系那一路上 `t` 从关系 fact 读出，selector Simpset 不改写它，路上的项却是化成 form 的：
+    `qr Zr'`、selector Simpset 里 `Zr' = Zr`、路上更早有 `Zr` 上的 fact 时，这一样对不上，`L` 多用一次，
+    `D` 多出的条再化一遍、再数一遍（上限可以早一点到）；不丢目标，一次遍历里每个（`L`，`D t` 的 form）至多一次（下一样按 form 记）。
+    不补：补了只省这份工，却要在三处用两种写法查这条路【Fable agent 2026-12-14 受作者委托定：向作者报告，作者可推翻】；
   - 这次遍历里 `L` 还没有在 `D t` 上用过（被上一条挡住的也记进去）。
 - 接着取规则的地方有五种：进表的新规则；补充的 activation 的规则；一次 activation 做出的条，存不存都算；一次 activation 跳过的条，在为它记下的 form 上；走到的 `D t`。
   - 后两种没有现成的定理：下面真有条要做时才造；下面每条都被跳过时什么都不造。
@@ -1646,7 +1650,8 @@ assumption destruction：
   标准做法另数每个产物 1、每批规则 1；这里数得少，所以同一个上限下做出的只多不少（部分被改写的实例上、规则记在 owner concept 名下的那一路除外）。
 - 被上限拦下的一批另记一种被拦下的工作，带着走到的 fact、在这一处被剪掉的规则、链；它不记成"activation 结果的后续工作"。
   接着做的那一段重新取规则、去掉被剪的，只数自己的 1，不再查上限，不存关于规则或条的任何东西，也不放上下文的 fact。
-  它的"这条路"（31.4 的检查读的）是碰到它的那一处的路，加上被碰到的那一条【concept B1 的代码评审 2026-12-14 第 D 项】。
+  它的"这条路"（31.4 的检查读的）是碰到它的那一处的路，与每一处的路一样只含它之前的 fact；不含被碰到的那一条：
+  这一批记在它那一处自己的 fact 名下，那条放进路里，31.4 按名字跳过会把每条规则都去掉，这一批就永远不做【concept B1 的复审 2026-12-14 第 1.1 项】。
   同一处的一批在一次遍历里被拦下两次时只有一份。
 
 ### 31.6 存在哪里、删除、找值
@@ -2023,14 +2028,19 @@ assumption destruction：
   1. 这次搜索许的最大的生效距离（不是 `concept_fact_max_search_distance`）与"必须不留条件"，以及这次搜索与它的工作（关条件、selector Simpset 的运行、
      mksimps handler）读的 concept 选项的值；实现时照代码里搜索的各条路上读的选项定出这一组。今天是 `concept_fact_max_search_distance`、
      `concept_fact_max_solution_number`、`concept_fact_goal_limit`、`concept_fact_condition_solver_goal_limit`、`concept_fact_instantiate_rule_variables`、
-     `concept_fact_condition_solver_step_limit`（`closing_rewrite` 直接读它）、`concept_selector_simp_step_limit`、`concept_extraction_limit`、
+     `concept_fact_condition_solver_step_limit`（`closing_rewrite` 直接读它）、`concept_selector_simp_step_limit`、
      `concept_extraction_limit_in_nested`、`concept_fact_solver_in_simp`；
      `concept_fact_max_leaps` 的值已在这一项里，关条件的步数上限另在第 4 项（closing 里的那个），
      `concept_making_form`（内部选项，即第 7 项的"进来时是不是正在算 form"）在第 7 项。
-     不在键里：`concept_major_view_coercions`（只在声明 concept 时读）、`concept_extraction_strict`（只在检查 extraction rule 时读）、
-     `auto_concept_extraction`（fact 进上下文时读，在两次调用之间）、trace 类选项、
-     只给测试用、没有 attribute、只能由 ML 设的 `concept_fact_cache`；
-     `concept_pattern_values` 只在声明实例时比较字段的值（`define_instance`）里设为真，那里没有表跨过它的变化：那次比较里的每次 simp 调用、每次最外层搜索各开各的表。
+     不在键里：
+     - `concept_major_view_coercions`：只在声明 concept 时读。
+     - `concept_strict_mode`：只在声明时的检查里读（extraction rule；concept 的假设与实例的 rewrites 里的合取；遮住已有 fact 的定理名）。
+     - `auto_concept_extraction`：fact 进上下文时读，在两次调用之间。
+     - `concept_extraction_limit`：只在 fact 进上下文处与 theory 层的声明处读；搜索里的拆解读 `concept_extraction_limit_in_nested`（host 前提用固定的 50）。
+     - `show_concepts`、`concept_view_step`、`concept_notation_folding`：只在读、印 term 时读；搜索不读 term，只在 trace 下印，而 trace 关掉缓存。
+     - trace 类选项。
+     - 只给测试用、没有 attribute、只能由 ML 设的 `concept_fact_cache`。
+     - `concept_pattern_values` 只在声明实例时比较字段的值（`define_instance`）里设为真，那里没有表跨过它的变化：那次比较里的每次 simp 调用、每次最外层搜索各开各的表。
   2. 目标照它写的样子，按 `aconv` 比；可以有 schematic 变量；不推广，不取 form；
   3. 入口处三个前提列表，按有序的列表比：包自己记的前提、simplifier 的前提、simplifier 假设的前提；
   4. 这次调用的 closing：solver 按 `Simplifier.eq_solver` 比，步数上限按值比；
@@ -2074,14 +2084,15 @@ assumption destruction：
 - 还靠前提条件的两种情形：工具在 simp 运行中换一套规则再调 simp、而包的 simproc 还在；simpset 里有带自身状态的 simproc。
 - 一次调用之内不另设已证 fact 的表，不把表里的事实推广回 schematic 变量。后果：极少数情形 `concept_fact` 的结果与设表时不同；少前提下证出的不在多前提处重用。
 - 调用方：
-  - Minilang 包四处：`SIMP'` 的两次尝试各包一次；`SIMPLIFY_GOAL_AND_PREMISES'` 里的 clarsimp；high_auto_mode 里的整体改写；`COMPUTE` 里的化简。
-    经 raw_apply 用的 Isar 方法、function 的 pattern completeness 与 termination、agent 的预处理不包，靠 simp 的入口。
+  - Minilang 自己不包（`FactInTime` 见下一条）：它的上下文里从不带表，`SIMP'`、`SIMPLIFY_GOAL_AND_PREMISES'` 的 clarsimp、high_auto_mode 的整体改写、`COMPUTE` 的化简、
+    经 raw_apply 用的 Isar 方法、function 的 pattern completeness 与 termination、agent 的预处理，都靠 simp 的入口与 clasimp 的六个 tactic 入口各开一份。
     Minilang 的 `extract_concepts` 在 fact 进来时、tactic 调用之间跑。
   - auto_sledgehammer 在入口与 Minilang agent 的 `FactInTime` 处每次调用开一份；并行的分支、成功检查与存下的证明的重放共用它；
     重放也用缓存，耗时与首次运行相近；文本带 `simp:` 修饰时首次运行与重放通常互相取不到记录。
   - 量到的时间存作重放时限（CPU 1.5 倍加 1 或 3 秒；墙钟 2 倍加 3 秒）；时间在缓存开着时量。
 - 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享；不记的那几种搜索总是真做；
   两次包起来的调用不共享；没有人包的 Isar 方法每次 simp 调用（或每个 tactic 入口）一份。
+  一份表还留在 Isar 为 `back` 存着的那一步的其余结果里，同任何回溯的 tactic 的搜索状态一样，与那一步的状态同存亡；别的调用用不到它。
 
 ### 37.2 一次搜索之内的重用
 
