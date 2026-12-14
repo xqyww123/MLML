@@ -965,6 +965,8 @@ concept extraction stopped the work on a fact at its limit (‹N›)
   instance not taken apart: ‹C›
 ```
   （后三种行各有几条印几行。）
+  向前的那一半里被上限拦下的一批（31.5）也印成 `  not taken further: ‹p›`，`‹p›` 是这一批所在处的命题
+  【沿用已有的一行、不加新词：Fable agent 2026-12-13 代作者定，向作者报告，作者可推翻】。
 - 没有重拆：`concept extraction did not take a fact apart again: the limit stopped work below it at 300, and the limit is 300` 下一行 `  fact: ‹F›`
 - 重拆：`concept extraction takes a fact apart again: the limit stopped work below it at 300, and the limit is now 600` 下一行 `  fact: ‹F›`
 - 接着做：`concept extraction continued 2 pieces of work that the limit had stopped`（单数 `1 piece of work`）下接 `  entry: ‹E›` 与 `  counted for: ‹F›`。
@@ -1238,7 +1240,8 @@ assumption destruction：
       - `The name "item_rules" is reserved and cannot be used as the name of an assumption`
       - `You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
       - `The name "item_rules" is reserved and cannot be used as the name of a theorem`
-  - intro table 里的规则不记名字；补强与补全得到的规则不起名字。
+  - intro table 里的规则不记名字（表里没有存名字的一格）；补强与补全得到的规则不起名字。
+    第 31 节只给 activation 读的那几条，它们的定理带着登记的规则的名字的 hint（Isabelle 自己带名字的办法），只有循环报告读它；比较、去重都不读它【concept B2 2026-12-13 定】。
   - item rule 与表里别的规则一样参加补全（第 32 节）；这不代替在实例上存被改写的条。
 - 搜索那边：
   - 匹配时消前提：匹配一条规则时，恰好是 `Trueprop (E w)`（没有 `⋀`、`⟹`、schematic 变量）的 concept 前提，
@@ -1266,8 +1269,10 @@ assumption destruction：
     `grp (pam.grp ?G ?H) ⟹ mon (pam.mon (grp.mon ?G) ?H)`，不安全；它仍在生效距离 0 上证出，推导多一步。
     量过：300 个实例的世界与十份替身上没有一个目标的距离、条件或安全变了，重放 0.93–1.01 倍；
     特意搭的深的例子（`G5_Wasted`）上一次搜索做的步数与提的目标从 4 变 8。
-    照旧带着 fact 的前提存的，只有既不带标记、又没有自己 item rule 的条（上文"没有 item rule、照第 25 节做的"那三种），
-    以及补充的 activation 里、给它前提的那一条已在去重时去掉的带标记的条（这次 activation 没有为那一条记下 form，12.3）。
+    照旧带着 fact 的前提存的，只有既不带标记、又没有自己 item rule 的条（上文"没有 item rule、照第 25 节做的"那三种）。
+    带标记的条，给它前提的那一条这次 activation 没有为它记下 form（12.3）时，存在站在 fact 的位置上的定理上：
+    补充的 activation 里那一条在去重时去掉了；或者在向前的那一半里，那一条由走到的 fact 或 `L` 的前提给出（站在那里的是 `D t ⟹ D t`，31.2）
+    【concept B2 2026-12-13 定】。
     例：`graded` 带别的参数的 leaf 是 `graded.comp`（第 20 节）；selector Simpset 里有等式 `graded.comp (mkm x) i = Fm x i`。
     交来 `H ⟹ graded (mkm c)` 时，条 `comm_group (graded.comp (mkm c) ?i)` 化成 form 是 `comm_group (Fm c ?i)`，被改写了；
     存下的是 `graded (mkm c) ⟹ comm_group (Fm c ?i)`，不是 `H ⟹ comm_group (Fm c ?i)`。
@@ -1501,26 +1506,30 @@ assumption destruction：
     （这个函数也沿 user-registered entailment 走，那一半还没有实现，A 区文件）；前提是关系的照拆 fact 时的做法填。
   - 产物从不进表。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
 - 存法：
-  - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，前提是 `D t`：
+  - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，存法照第 26 节：
     `fdu` 在 `Zr` 上存 `ufield Zr ⟹ comm_group (units Zm)`。
   - 产物不带前提时站在那里的是产物本身，存下的条不带前提：`cc` 在 `Z7` 上存 `comm_monoid Z7m`。
   - 几条规则给出同一个带前提的 `D t` 时只存一条；一条产物不带前提、一条带前提时存两条。
   - item rule 那边用同一种存法（第 26 节）。
-  - 定理 fact 晚造：真碰到记在某一条名下的被上限拦下的工作、或有一条要化成 form 时才造。
+  - 定理 fact 晚造：真碰到记在某一条名下的被上限拦下的工作、有一条要化成 form、或一批在这一处被上限拦下时（31.5，造它不计数）才造
+    【第三个时机 concept B2 2026-12-13 定】。
   - 带前提的定理化成 form 的做法见 6.4。
 - `D t` 不进表，没有例外：它由搜索经 `L` 倒着证。
-- 不在产物上补强、不拆它的 structure term：同一个项上那条走到的 fact 做过。`t` 上没有走到过 concept fact 的那两路（31.3 第一条前提对上的那一路、关系那一路）例外，在那里做。
+- 不在产物上补强、不拆它的 structure term：同一个项上那条走到的 fact 做过。`t` 上没有走到过 concept fact 的那两路（31.3 第一条前提对上的那一路、关系那一路）例外，
+  在那里在站在 fact 位置上的定理上做（这是 B2 对这一句的读法，不在产物上做；作者可推翻）【concept B2 2026-12-13 定】。
 - 多出的条里不带标记的（带别的前提的；structure term 里没有 `?S` 的；谓词是 `concept` 的）每次做出、存下；structure term 的头是 schematic 变量的做出来也不存。
 
 ### 31.3 从哪里取到规则
 
 登记时定下规则的哪一条前提对 fact、规则记在哪个 concept 名下。
-- concept 前提写在结构本身上的规则，与每条 user-registered entailment：对 fact 的是第一条顶层的、写在 `?S` 本身上的 concept 前提，记在它的 concept 名下。
+- concept 前提写在结构本身上的规则，与每条 user-registered entailment：对 fact 的是第一条顶层的、写在 `?S` 本身上的、不是谓词 `concept` 的 concept 前提，记在它的 concept 名下；
+  这样的前提全是 `concept ?S` 时才是它（`fdc_r: concept R ⟹ domain R ⟹ … ⟹ field R` 对的是 `domain R`）【concept B2 2026-12-13 定】。
   那个 concept 或它的后代的 concept fact 上取到，`?S := t`，不做别的匹配。只包在 `⋀`/`⟹` 里的前提不引起什么，与标准做法相同。
 - 第一条前提是关系的规则（`ringI_q`）：记在关系的谓词名下，只由拆到的关系 fact 取到，拿第一条前提去匹配它，`?S` 由匹配定。
   不记在类型的 owner concept 名下：关系前提不会被改写藏起来，记在那里只会在那个类型的每条 concept fact 上白做向前的工作。
 - concept 前提都写在部分上的规则（`Lp`、`ringI`）由两处开始：
-  - 结构本身上的任何一条 concept fact：规则记在 `?S` 的类型的 owner concept 名下。部分在实例上被改写时，写在部分上的第一条前提对不上任何 fact，而结构本身上的 fact 总在。
+  - 结构本身上的任何一条 concept fact（谓词 `concept` 的除外：它单独时列表是空的）：规则记在 `?S` 的类型的 owner concept 名下【除外一句 concept B2 2026-12-13 定】。
+    部分在实例上被改写时，写在部分上的第一条前提对不上任何 fact，而结构本身上的 fact 总在。
     所以 `domain Zr` 一做 activation 就取到 `Lp`，存下的与 `fdu` 的是同一条 `ufield Zr ⟹ comm_group (units Zm)`。
   - 第一条前提对上一条走到的 fact（标准做法从这里开始）：规则也记在第一条前提的 concept 名下；
     那条 fact 的 concept 给出那条前提的 concept，structure term 的头与前提的部分的头是同一个常量（先比头，对上了再匹配）。
@@ -1577,7 +1586,9 @@ assumption destruction：
   - activation 时按 concept 与它的每个祖先各取一次。
 - 删除：按（键，命题）收要删的规则。规则引起存下的条（activation 时与补全时存下的被改写的多出的条）存时各记下来源（存它的规则；theory 那一部分的时间没有量【未签】）；
   删规则时这些条随它删掉，别的来源还在的照留，它们经等式补出来的也随之；规则也从待补的声明的记录里去掉，否则它经合并回来时不再补。两个 `del` 都这样。
-- 找值：给目标的 schematic variable 找值不读这两种规则，也不读多出的条；少的值属于可以丢的那一类。
+  存下的多出的条下面的工作（它的补充的 activation、它的部分）保留自己的来源，删规则以后留着，与标准做法留下一切相同【concept B2 2026-12-13 定】。
+- 找值：给目标的 schematic variable 找值不读这两种规则；多出的条里，规则够得着、不存的不交给找值；存下的与别的条目一样，不带前提的是上下文里的 concept fact，照常给值
+  【concept B2 2026-12-13 定】。少的值属于可以丢的那一类。
   item rule 在目标处展开、保住被跳过的条给的值；这里规则够得着的条不闭合进任何列表，没有列表可展开。
 
 ### 31.7 与标准做法的差别
@@ -1597,7 +1608,7 @@ assumption destruction：
 8. 闸预测不准时，记在被跳过的条名下的被拦下的工作碰不到（item rule 一侧同此）。
 9. `concept_instance` 的 stage one：存下的规则对得上的 obligation 原样留给 stage two，不拆成公理。
 10. 删掉一条规则，它引起存下的条随它删掉（还有别的规则也存它的照留）：`[concept_intro del] fdu` 之后、没有 `Lp` 时，目标 `comm_group (units Zm)` 证不出。
-    标准做法的产物是拆出来的，删规则不收回。
+    标准做法的产物是拆出来的，删规则不收回。存下的条下面的工作（补充的 activation、部分）照标准做法留着。
 11. 第一条前提是关系的规则晚声明时，早先交来的关系 fact 不补（与标准做法相同）；作为补全的缺口，它在文末未签的清单里（32.9）。
 12. `D` 的用户写的、结论落在部分上的 `[concept_intro]` 规则，到不了只经这两种规则才是 `D` 的结构：
     用户规则 `ufield ?S ⟹ group (units2 (ring.monoid ?S))` 在 `Zr` 上没有副本，目标 `group (units2 Zm)` 证不出；用户写 `use_concept "ufield Zr"` 或 `of_concept`
@@ -2010,8 +2021,9 @@ assumption destruction：
   introduction rule about an arbitrary structure 除外（它先被认出、收下）。
 - 向前的那一半（第 31 节）：已提交的只有 introduction rule about an arbitrary structure 后向的那一半；31.1 的例子现在证不出。它与 13.6 一起施工。
   删规则时收回它引起存下的条所要的来源（31.6）也在其内。
-  施工前的探针：带 `assumes` 的无名块里写的恰好是 `C ?S ⟹ D ?S` 的引理，导出后登记成什么
-  （预计登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment；32.7）。
+  施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
+  登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
+  `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`：今天照这个形状被拒，第 30 节做出来以后是 entailment。
 - 带别的前提的 item rule（第 27 节）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
