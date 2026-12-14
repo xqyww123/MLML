@@ -324,7 +324,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     所以存进 theory 之前，留下的声明性 attribute 先在一个看得见的、随后丢掉的 theory 上下文里对存下的 global form 作用一次，让这类错误照样报在 header 上。
   - 声明性的 attribute 在第一次执行时也要接受照写出来的那条假设：没有前提的假设上写 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，与块里相同；
     要这样登记的，声明之后对 global form 写 `declare C.a [dest]`。
-  - 各条假设按 header 的先后执行，所以先 `[trans]`、后 `[cong …]` 照旧可行。
+  - 各条假设按 header 的先后执行；`[trans]` 与 `[cong …]` 谁先谁后都可以：simplifier 在用到一个关系时才找它的传递规则（extended cong）。
+  - `[cong "R"]` 的 `R` 在读 attribute 时就读：开头必须是常量或固定的变量，header 不认得的名字被拒（`Bad relation zz: its head must be a constant or fixed variable`）。
   - 一个 `assumes` 子句自己的 `for` 只在这个子句的命题里绑变量，执行 attribute 时不固定，attribute 里用 `?x` 指它们；执行仍是一次，按 header 的先后走过全部子句。
 - 不是 concept fact 的 header 假设，包自动往 theory 的 simpset 里加一条 `C ?S ⟹ A ≡ True`，三个条件都满足才加：
   - 导出之后除了 `C ?S` 没有别的前提；
@@ -649,7 +650,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
   - 块里的短名挂在它上面（D 区文件）；块里 `definition`、`abbreviation` 上写的 mixfix 只交给它。
   - dot 写法启用时，它的登记也挂在这里：同一套常量也登记 dot 写法，不用 `\<S>` 的常量登记成 `λ_. const`，读得到但不印回。
-    【待定：dot 写法启用时一起定的几件，见文末待定 2】
+    【待定：dot 写法启用时一起定的几件，见文末待定 1】
 - header 里普通的 field 的 mixfix 只进 D 区的表。
 
 ### 7.8 notation 与 nested concept instance
@@ -703,7 +704,54 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `concept` 命令结束时、`context C begin` 时、`print_context` 时印；`lemma (in C)` 不印。
 - header 的假设不列在 `assumes` 下面，免得被读成块里的本地的假设。
 - D 区的符号列表在这里接，形状由 D 区定。
-- 【待定】按需打印一个 concept 的命令（`print_concept`）：做不做、印什么。
+- `print_concept C` 按名字印 concept `C` 由什么构成（作者 2026-12-14 批）：
+  - 印的是由存下的数据重新合成的，不是声明的原文。
+  - 收 concept 的名字，短名、长名都收；不是 concept 的名字时报 Isabelle 名字空间的 `Undefined concept: "foo"`，带位置。
+  - 一切项在 `C` 的块的上下文里印，结构写 `𝒮`；所以印出的与在哪里问无关。
+  - 头一行：`concept`、类型参数、名字；有 major parent 时接 `= ` 与加引号的 parent 的类型。
+    只因 `(no_type_reuse)` 才拥有自己的类型的，照声明的写法印出 `(no_type_reuse)`。
+  - component：一个平坦的列表，缩进两格；major chain 上的祖先的在前，各 concept 之内照 header 的先后；不标来自哪个 concept。
+    - 普通的 field 与类型是 concept 的 field 都在其中，一律写短名：`短名 :: "在块里写它得到的值的类型"`。
+    - 代表这一项的符号标在后面，照 mixfix 的写法，下标照 D 区 2.3 插在第一个定界符之后：`mult :: "'a ⇒ 'a ⇒ 'a" (infixl "*⇘𝒮⇙" 70)`；几个符号并排；名字本身不标。
+    - 类型是 concept 的 field 印声明时写的 concept（`'a comm_group`，不印展开之后的类型），后接 `where`，各条照存下的样子印。
+    - major parent 的 view 与 composite name 不列：它们没有短名，读入时自动补上。
+  - `assumes`：只列 `C` 自己 header 里的假设，每条 `名字: 命题`；继承来的不列。
+    - 命题在块里印，开头的 `C 𝒮` 不印，变量不带 `?`；不印 attribute。
+    - 一个名字下几个命题时，每个命题各占一行，都带这个名字。
+  - `instances`：此处看得见的、在 `C` 的块里定义的 nested concept instance，每个以 `- ` 开头，其余的行缩进两格：
+    `短名: "concept 的类型" where …`，各条写出 source 与没被 source 覆盖的字段；`if` 列条件，在块里印；`for` 列变量。
+    - 整个结构由一个项给出的实例照命令自己的写法印（作者 2026-12-14 批）：带名字的子句印 `- part: "'a group" where subgroup: sub⇘𝒮⇙ H`，
+      它的条件不在 `if` 下重复；在实例自己的 node 上认出的 `others = t`、`= t` 印成 `- full: "'a group" = sub⇘𝒮⇙ carrier`。
+    - 实例按短名的字母序。
+  - `where` 的右边（component 的与实例的）在没有 implicit structure、只固定 `𝒮` 的上下文里印，所以写出结构：`carrier = carrier⇘𝒮⇙`、`mult = (*⇘𝒮⇙)`。
+  - `other symbols`：块里生效、不代表上面任何一行的符号（如 ring 的 `+`），照 D 区符号列表的版式（D 区文件 8.7）；类型自带的那一条不列。
+  - 一个子句（`where`、`assumes`、`if`、`for`）只有一项时，关键字与这一项写在同一行；几项时关键字独占一行，各项缩进两格。没有内容的节不印。
+  - 不印：`C` 的实例（`print_instances_of_concept`）、声明生成的 fact（`print_theorems`）、块里的 lemma 与 definition。
+  - 例（示意；假设 order 有 `carrier` 与带符号 `≤` 的 `le`，group 的块里定义了 `sub`）：
+    ```
+    concept 'a ordered_group = "'a group"
+      carrier :: "'a set"
+      mult :: "'a ⇒ 'a ⇒ 'a" (infixl "*⇘𝒮⇙" 70)
+      one :: "'a" ("𝟭⇘𝒮⇙")
+      inv :: "'a ⇒ 'a" ("_⁻¹⇘𝒮⇙" [1000] 999)
+      ord :: "'a order" where carrier = carrier⇘𝒮⇙
+      norm :: "'a ⇒ real"
+    assumes mono: x ≤ y ⟹ z * x ≤ z * y
+    other symbols
+      infix ‹≤› 50    'a ⇒ 'a ⇒ bool  ↝  order.le (ordered_group.ord 𝒮)
+    ```
+    ```
+    instances
+    - sub: "'a group" where
+        carrier = H
+        mult = (*⇘𝒮⇙)
+        one = 𝟭⇘𝒮⇙
+        inv = inv⇘𝒮⇙
+      if
+        closed: ⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H
+        one_in: 𝟭 ∈ H
+      for H :: "'a set"
+    ```
 
 ### 7.13 同名的 locale
 
@@ -903,6 +951,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
   `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
 - `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
+- `declare'`：给以数据声明 concept 的调用者（TAT）。`declare` 就是什么都不加的 `declare'`。
+  - 假设读完之后、attribute 执行之前，逐条问调用者要加哪些 attribute：给它检查假设时的上下文（结构在那里是固定的变量），与这条假设的命题（已封闭，写在结构上）。
+  - 加的 attribute 照写出的那些检查，排在写出的之后；结果与写在 header 里相同。
+  - 每条假设交回 `undeclared`（每个命题里命令自己封闭的变量，`_` 与 `for` 的变量除外，在检查过的命题上判，所以继承来的名字不在其中）、
+    `unused_for`（每个命题里不出现的 `for` 变量）与 `added`（调用者加的 attribute）。
 - `Global_Facts`：global form 的 fact（定理与它留下的 attribute，参数已随定理导出）。
   只有 `transform`（定理与参数经同一个 morphism）与 `export`（块的导出）做得出；`morphism` 是块往 theory 的导出，定义 bundle 用它；
   `leaving` 是离开一个假设着 `A` 的上下文的 morphism，fact 照"已有的 fact"的规则（header 用它）；`dest` 只读；只有 `store`、`declare` 作用它（7.5、7.6）。
@@ -1260,6 +1313,7 @@ Locales are disabled and replaced by the concept command
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
+- `print_concept`（7.12）：方案在 `CONCEPT_PRINT_CONCEPT_PLAN.md`。
 
 ## 14. 已接受的代价
 
@@ -1305,8 +1359,7 @@ Locales are disabled and replaced by the concept command
 
 ## 待定
 
-1. `print_concept` 做不做、印什么（7.12）。
-2. dot 写法推后到启用的时候，届时一起定的四件：块里 `declare [[dot_syntax]]`、`[[dot_field …]]` 作用到哪里；块里 field 与 definition 的 dot 访问何时登记；
+1. dot 写法推后到启用的时候，届时一起定的四件：块里 `declare [[dot_syntax]]`、`[[dot_field …]]` 作用到哪里；块里 field 与 definition 的 dot 访问何时登记；
     用户在块里写 `[[dot_field …]]` 算不算支持；块里的 `record` 登记什么。
 
 ## 已知、暂未签收的代价
@@ -1353,7 +1406,7 @@ Locales are disabled and replaced by the concept command
    - 把项参数留下来、在块里当具体的项用的声明，在定义它的块里拿到的是带 `?\<S>` 的项，与重开的块里相同。
    - 以 fact 作参数的声明，用到块的假设的那条 fact 在块的各层也带前提 `C ?\<S>`。
    - 按名字取到的 fact 上写说到 `\<S>`、又要与定理对上的参数（`declare foo [cong "rx"]`，证明里的 `note` 相同），被拒绝；先取 local form（7.5、12.27）。
-     报错的样子会显得自相矛盾：`The conclusion is not a statement of the relation "rx":` 下面印的结论正是 `rx` 的命题。
+     报错说出结论实际是哪个关系：`This rule is about the relation "rx\<^bsub>\<S>'\<^esub>", not about the relation "rx":`，下一行是规则（extended cong 1864d51，已合并进 concept 的 Isabelle 树）。
    - fact 参数里再写的改写定理的 attribute 不随参数导出，在每一处重新执行、重读自己的参数（stock）：
      `[recorded_fact refl[of rx]]` 在 theory 那一处把 `rx` 读成自由变量，`[recorded_fact foo[of_concept _]]` 在 theory 那一处被拒绝。
    - `for` 里有、子句的命题里都没有的变量不出声地收下，类型写的是什么都一样（与 `lemma … for x` 相同）：

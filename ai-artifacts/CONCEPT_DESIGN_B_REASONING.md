@@ -1640,6 +1640,9 @@ assumption destruction：
   - 定义给出的 entailment 的一步从不问、从不剪。
     读的是谓词 `concept` 的一行时，这一步到 `L` 的第一条前提所对的项为止（`t`，`t` 在 major parent 的 view 之下的，或更下面的），
     规则是 `K (V ?x) ⟹ concept (W ?x)`，照 `fill_concept_premise` 填这种前提的办法造出。
+    它照拥有 `b` 的类型的那个 concept 声明时的类型造、类型变量留着（`b` 是 `t` 去掉头上 major parent 的 view 之后的项），
+    所以对那个类型的每个实例都成立，与存下的 entailment 一样；fact 的类型带 schematic 类型变量时（证明里的 fact）也用得上。
+    它的键是 `K` 与拥有 `t`、`b`、所对的项的类型的三个 concept。
     这一行的前提照写出来的样子读，中间没有 selector Simpset 的改写，所以这一步重放得了，链不在这里重新开始
     【Fable agent 2026-12-14 受作者委托定：向作者报告，作者可推翻。原先在这里重新开始，循环探测就看不见这一圈：
     `rich_intro: concept (M :: int monoid) ⟹ qm M ⟹ rich M` 加上 `rich` 的条 `group (mark_group S)`，假设 `domain R` 时一直跑到上限 100；
