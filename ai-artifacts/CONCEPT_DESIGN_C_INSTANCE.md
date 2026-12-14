@@ -463,6 +463,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 8.1 proof obligation 的上下文
 
 - 固定 `for` 变量（与 `if x: "类型"` 引入的参数）；把 `C \<S>`（nested concept instance 才有）与实例的各条条件（`名字: "t"` 带的在前，然后各条 `if`）作为假设引入。
+- 实例的 structure term 的头常量在这个上下文里按它在 structure term 里的类型读（不定义常量的成员是所接成员的常量），
+  所以多态实例上 `rewrites` 等式、等式上 attribute 的参数与用户的证明里写的这个常量，都与 obligation 说同一个类型。
 - 这些假设经 assumption destruction 进 intro table，不随 `auto_concept_extraction` 的设置（它们是命令自己的假设）；
   拆的上限是 `concept_extraction_limit`（默认 100），撞上限时一个声明至多一行 warning，怎样数与文案在 B 区文件。
 - 它们像 `assume` 引入的 fact 一样可以按命题取到（`by fact`、`‹命题›`），有名字的也可以按名字取。
@@ -473,7 +475,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 写法、名字、fact `rewrites` 与存下的形状在 E 区文件；这里只写 proof obligation 这一侧。
 - 在 proof obligation 的上下文里、常量定义之后读，等式里可以写新实例自己；别的没见过的名字是这组等式的变量，不报错。
-- 读之前给实例的 structure term 的头常量加上它此刻的类型作约束（不定义常量的成员约束所接成员的常量），所以多态实例上等式与它的前提说同一个类型。
+- 等式在 8.1 的上下文里读，实例的常量的类型是它在 structure term 里的类型，所以多态实例上等式与它的前提说同一个类型；等式上 attribute 的名字也在这里查。
 - 多余的等式：两边头上那个常量的各个参数用有上限的 selector Simpset 化过之后左右是同一个项。
   化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
   selector Simpset 取加进本实例自己的 `rewrites` 之前的。
@@ -481,6 +483,20 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   一条等式多余与否只看 theory 与这条等式自己。
   例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
   参数化成 `int.monoid`，两边相同。
+- 等式上的 attribute 照 A 区文件 7.5 那条规则（作者 2026-12-13）：用户写的 attribute 连同系统加的 `simp`，在 proof obligation 的上下文里、对证完的等式算一次。
+  - 参数在那里读：实例的参数按它们的名字，块里的 nested concept instance 上 `\<S>` 是块的结构、短名照块里的 lookup chain，D 区的 notation 照常。
+  - 改写定理的 attribute 就作用在那里证完的等式上：实例的参数是固定的，左边还没有化（9.4），前面还没有 `concept (c ?xs)`。
+  - 然后等式照 9.4 存下（左边 head 常量的参数用 selector Simpset 化一遍，化的是 attribute 留下的等式），再按命令自己的导出离开（9.4 的"导出的形状"）；
+    它是刚证出的结果，不照"已有的 fact"的规则。
+  - 留下的声明性 attribute 的参数经通往 theory 的 morphism 离开：参数里固定的实例参数与等式里的一样成 schematic variable；
+    参数里的 fact 照"已有的 fact"的规则：没有 hyps 的原样，只带块的假设 `C \<S>`（nested concept instance）的把它变回前提，一次；
+    其余与等式一样离开：这样的 fact 只有实例的条件，它离开时就是这条条件的 destruction lemma（`capped3` 的条件 `nonneg` 成 `concept (capped3 ?n) ⟹ 0 ≤ ?n`）。
+    A 区文件 7.5 把这一种写成"照 stock 的导出"，因为块里刚证出的定理就照 stock 的导出离开；这里刚证出的等式照命令自己的导出离开。
+  - theory 存一次，块的每一层登记同一份：同一条存下的等式、同一组离开之后的参数。
+  - 后果【未签】：
+    - `[OF th]` 填的是等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`。
+    - `[of …]`、`[where …]` 数的是等式自己的变量；给实例的参数代值（`[where n = 1]`）在这里不行，要在声明之后对存下的定理写（`x.e[where n = 1]`）。
+    - 声明性的 attribute 先在 proof obligation 的上下文里对证完的等式执行一次；拒收它的，错报在这里。
 - 等式的一条前提是合取（顶层的 `∧`，嵌套的摊平），而某个合取支整个是一个 concept 谓词作用在一个项上（`concept` 与每个声明出来的 concept 的谓词都算）：
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
@@ -620,6 +636,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   都绑在、声明在 theory 层，名字在实例名之下，不经 ambient structure 的 concept 的 target：不进那个 concept 的表（E 区文件），不随它被导入到别的实例上。
 - 命令写在一个块里时，这些东西所声明的（`[intro!]`/`[intro]`、`[simp]`、用户写在等式上的 attribute、进 selector Simpset）
   在块的每一层上下文里也各声明一遍、不起名，所以块里后面的命令用得上；名字仍只绑在 theory 层。
+  用户写在等式上的 attribute 在各层登记的与 theory 的是同一份，参数不在各层重读（8.2）。
 
 ### 9.3 交给类型层的蕴含
 
@@ -636,6 +653,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 9.4 存下 `rewrites` 等式
 
 - 留下的等式一律登记为 simp，绑成 fact `rewrites`，存下之前只把左边 head 常量的各参数用 selector Simpset 化一遍；名字、形状与理由在 E 区文件讲 `rewrites` 子句的一节。
+  化的是用户写的改写定理的 attribute 留下的那条等式（8.2），所以掉转了左右的 `[symmetric]` 存下的左边也化过。
   - 不这样化，左边里的 view 先被"view 等于 source"化掉，等式永远不触发。
   - 后果：`int.ring.rewrites` 印出来左边是 `monoid.pow int.monoid x n`，不是用户写的；同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
 - 导出的形状：最前面一条单独的前提 `concept t`（t 是实例的 structure term，参数都成 schematic；不定义常量的成员是 `a.P ?xs`），
@@ -990,6 +1008,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - `concept_instance` 不带 `(in …)`：报错（第 2 节）。
 - `global_interpretation` 与 `sublocale`：报错（第 16 节），出现在 interpretation 的证明结束、登记的时候；`interpretation` 可以用。
+  - 带假设的 instance context 里，证明不用这条假设的 `interpretation` 不被支持，与块里相同（A 区文件 7.10，用户文档的文字见 A 区文件 12.27）：
+    它的定理再经 `lemmas`、`declare` 或 bundle 登记时，存成带不带前提 `concept (实例的 structure term)`，取决于那条证明怎样跑；代码里不检查、不报错。
 - `import_concept x` 写在 instance context 里：x 是这个实例所声明的 concept 的 nested concept instance，作用在实例的 structure term 上（E 区文件）。
 - `print_context` 的头一行是 `instance` 加实例名，后面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（第 16 节）。
 - 打开 instance context 时什么都不印，与 concept 的块、`context L begin` 一样；固定的变量与假设由 `print_context` 看。
@@ -1562,10 +1582,11 @@ instance group.sub
 
 ## 已知、暂未签收的代价
 
-1. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的两种写法照旧收下，
+1. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的三种写法照旧收下，
    损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
    - 等式写在量词底下或合取里面（`∀y. group.monoid X = M`）：命令读不出它的左右，simp 照样把它做成改写规则；
-   - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用。
+   - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用；
+   - 改写定理的 attribute 使左边成了 `V X`（如掉转左右的 `rewrites e [symmetric]: "M = group.monoid int.group"`）：这一查看的是读出的等式，不看 attribute 留下的。
 2. `others = t`、`= t` 的 t 必须是 structure term（3.3、16.4）带来的：
    - 多一句文案，连同它的一个测试；
    - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切；
@@ -1585,3 +1606,7 @@ instance group.sub
    - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
      `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
    - 导入在实例处不再做 concept intro rule 的副本之后（E 区文件第 14 节第 4 项的第二步），块里用 `[concept_intro]` 登记的规则在实例上的那一份只由补全给出，同此。
+7. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）带来的：
+   - `[OF th]` 填等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`；
+   - `[of …]`、`[where …]` 不能给实例的参数代值，要在声明之后对存下的定理写；
+   - 拒收这条等式的声明性 attribute 在 proof obligation 的上下文里报错。

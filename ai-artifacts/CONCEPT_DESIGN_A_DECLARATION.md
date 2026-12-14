@@ -582,6 +582,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 声明性的部分（`simp`、`intro`、`cong "R"`…）与标签（`case_names`、`consumes`）留下来，作用在存下的 global form 上。
   - 留下的 attribute 的参数与定理经同一个导出离开块：`\<S>` 成 `?\<S>`。
     参数是 fact 的照"已有的 fact"的规则：没有 hyps 的原样，只带块的假设的把它变回前提，一次；header 相同（4.5；作者 2026-12-14）。
+    其余的与在那个上下文里新证出的结果一样离开：块里与 header 里是 stock 的导出；`rewrites` 上是等式的导出，实例的条件因此成为它的 destruction lemma。
     参数的值只是按名字取到的那条 fact；它后面方括号里的改写定理的 attribute 存作源文本，在每一处重新执行、重读自己的参数（stock 的 `Attrib.gen_thm`）。
   - theory 登记一次，块的每一层各登记一次，各处登记的是同一份：同一条 global form、同一组导出之后的参数。
     所以这条声明在本块剩下的部分生效，定义的块里有的与重开的块里有的相同。
@@ -591,7 +592,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 包替用户作用 attribute 的每一处都照这一条：
     - header 假设（4.5），与经 `notes` 存的一切（块与 instance context 里的 `lemma`、`lemmas`、`declare`、`unbundle`、`open_bundle`，`(in C)`），都经 `Concept_Package.Global_Facts` 的值；
     - bundle 的定义经同一个模块给出的块往 theory 的 morphism 离开块（7.6）；
-    - `concept_instance … rewrites` 上的 attribute 也归这条规则管，代码属于 C 区，还没有改（第 13 节）。
+    - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）。
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
 - 规则上的 `consumes` 是从前面数起的前提个数，把开头的 concept 前提算在内。
@@ -1253,7 +1254,6 @@ Locales are disabled and replaced by the concept command
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
-- `concept_instance … rewrites` 上的 attribute 照 7.5 的规则（参数在读等式的上下文里读，改写定理的在那里作用，留下的随等式导出）：归 C 区，代码还没有改。
 
 ## 14. 已接受的代价
 
