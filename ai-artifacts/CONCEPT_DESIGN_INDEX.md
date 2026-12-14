@@ -95,8 +95,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - lookup chain 由 target 打开时放上：
   - concept 的块（声明时的块与重开的块相同）：这个 concept，然后是沿 parent 边到得了的各个 concept
     （major parent，与形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view）；次序与前缀在 A 区文件。
-  - 类型是 concept 的 field 的名字：在 `ring` 的块里写 `add.x`，照这条链读成 `ring.add.x`。
-    【待定：找不到时是不是再读成这个 field 的 concept 的 `comm_group.x`】
+  - 类型是 concept 的 field 的名字：在 `ring` 的块里写 `add.x`，照这条链读成 `ring.add.x`；不读成这个 field 的 concept 的 `comm_group.x`，
+    要那个 concept 的 lemma 就写它自己的名字（A 区文件 7.4）。
   - instance context：实例自己的在前，后面排上：
     global concept instance 排所声明的 concept 的 lookup chain（`context int.group` 是 `[int.group, group, monoid, …]`）；
     nested concept instance 排 ambient structure 的 concept 的 lookup chain（`context group.sub` 是 `[group.sub, group, monoid, …]`）；
@@ -547,10 +547,9 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 ## 待定
 
-1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（2.1；A 区文件）。
-2. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
-3. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
-4. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
+1. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
+2. Minilang 那一份 `rule_attributes.ML` 以后怎样收（5.4）。
+3. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
 
 ## 已知、暂未签收的代价
 

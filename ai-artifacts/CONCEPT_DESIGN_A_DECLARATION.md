@@ -563,8 +563,14 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 前缀取自块给 fact 起名用的那个 naming：theory 的 naming 多一段路径时（`setup ‹Sign.mandatory_path "alg"›`），块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`。
 - 每个 concept 下面有哪些名字，是在当前的 theory 里现查的：祖先的块后来又开一次、存了同名的新 fact 时，块里同一个短名改指那个新 fact。
 - concept 的 fact 盖住 stock 的同名 fact（如 `order.trans`）。
-- 类型是 concept 的 field 的名字作前缀：在 `ring` 的块里 `add.x` 照上面的次序读成 `ring.add.x`。
-  【待定】找不到时是不是再读成这个 field 的 concept 的 `comm_group.x`；现在类型是 concept 的 field 不在链上，没有这一步。
+- 类型是 concept 的 field 的名字作前缀：在 `ring` 的块里 `add.x` 照上面的次序读成 `ring.add.x`，没有别的读法。
+  不读成这个 field 的 concept 的 `comm_group.x`：类型是 concept 的 field 不在 lookup chain 上（Fable agent 2026-12-14 受作者之托定）。
+  - `add.` 下面读到的都是存在 `ring.add` 名下的 fact，说的都是 `ring.add ?\<S>`：`add.concept`（4.3），与标了 `[concept_export]` 的 lemma 在这个 view 上的有名字的副本（E 区文件）。
+  - `ring.add` 名下没有 `x` 时照第 3 步按全局的名字读：没有副本时 `add.assoc` 是 HOL 的 `add.assoc`。
+  - 要这个 field 的 concept 的 lemma，写它自己的名字（`comm_group.inv_mult`），得到 global form；
+    要它在这个 field 上的那一条，写 `monoid.r_one[xOF ring.add]`（E 区文件 10.4），或给它标 `[concept_export]`。
+  - 理由：名字说不出结构。`ring = "'a monoid" + add: "'a comm_group"` 的块里，`add.assoc` 若读成 `comm_group` 名下（沿它的链即 `monoid.assoc`），就与 `assoc` 是同一条，`[of_concept _]` 填上的是乘法；
+    它还会遮住 HOL 常用的 `add.assoc`、`mult.commute` 这一类名字。
 
 ### 7.5 块里的定理怎样存
 
@@ -643,7 +649,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
   - 块里的短名挂在它上面（D 区文件）；块里 `definition`、`abbreviation` 上写的 mixfix 只交给它。
   - dot 写法启用时，它的登记也挂在这里：同一套常量也登记 dot 写法，不用 `\<S>` 的常量登记成 `λ_. const`，读得到但不印回。
-    【待定：dot 写法启用时一起定的几件，见文末待定 3】
+    【待定：dot 写法启用时一起定的几件，见文末待定 2】
 - header 里普通的 field 的 mixfix 只进 D 区的表。
 
 ### 7.8 notation 与 nested concept instance
@@ -1299,9 +1305,8 @@ Locales are disabled and replaced by the concept command
 
 ## 待定
 
-1. 类型是 concept 的 field 的名字作前缀时，`add.x` 找不到之后是不是再读成 `comm_group.x`（7.4）。
-2. `print_concept` 做不做、印什么（7.12）。
-3. dot 写法推后到启用的时候，届时一起定的四件：块里 `declare [[dot_syntax]]`、`[[dot_field …]]` 作用到哪里；块里 field 与 definition 的 dot 访问何时登记；
+1. `print_concept` 做不做、印什么（7.12）。
+2. dot 写法推后到启用的时候，届时一起定的四件：块里 `declare [[dot_syntax]]`、`[[dot_field …]]` 作用到哪里；块里 field 与 definition 的 dot 访问何时登记；
     用户在块里写 `[[dot_field …]]` 算不算支持；块里的 `record` 登记什么。
 
 ## 已知、暂未签收的代价
