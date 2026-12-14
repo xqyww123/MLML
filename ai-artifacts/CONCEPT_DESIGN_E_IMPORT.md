@@ -121,7 +121,7 @@
   行上带着与标记一起写的、有 handler 的添加，它们既不问形状的第三条，也不按"重复"跳过，与块里一样。
   名字取 fact 的 binding，binding 为空时（如 `declare group.foo [concept_export]`）取定理名字的最后一节（7.4）。再标一次也记一行；同名的在各处只绑一条。
 - 没有 handler 的声明（`cases`、`induct` 等）不随 theory 层写的标记带到副本上：钩子看到的 attribute 还没有求值，
-  `symmetric`、`OF` 这类已经作用在存下的定理上，在各处再挂一次就作用两次。要带它们，在块里写 `declare (in C) foo [concept_export, induct …]`。【未签：第 1 项】
+  `symmetric`、`OF` 这类已经作用在存下的定理上，在各处再挂一次就作用两次。要带它们，在块里写 `declare (in C) foo [concept_export, induct …]`（第 15 节第 28 项）。
 - instance context 里的 lemma 标 `[concept_export]` 没有效果。nested concept instance 自己的 fact 不随所在的 concept 带。
 
 ### 3.3 concept 的表
@@ -1064,6 +1064,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
     `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。移植库时查这种情形多不多（第 14 节第 9 项）。
 26. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
 27. header 假设是等式、否定、合取时，对假设本身写 `[simp del]` 关不掉它的 header 行（删的是另一条规则），要写 `[THEN eqTrueI, simp del]`（3.6）；写 `[THEN Eq_TrueI, simp del]` 也对不上。
+28. theory 层写的 `[concept_export]` 只把有 handler 的声明带到有名字的副本上，`cases`、`induct` 等不带，也不出声（3.2）；要带它们，标记写在块里。
 
 ## 待定
 
@@ -1076,4 +1077,4 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 已知、暂未签收的代价
 
-1. theory 层写的 `[concept_export]` 只把有 handler 的声明带到有名字的副本上，`cases`、`induct` 等不带，也不出声（3.2）；要带它们，标记写在块里。
+无。
