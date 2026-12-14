@@ -723,6 +723,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - 整个结构由一个项给出的实例照命令自己的写法印（作者 2026-12-14 批）：带名字的子句印 `- part: "'a group" where subgroup: sub⇘𝒮⇙ H`，
       它的条件不在 `if` 下重复；在实例自己的 node 上认出的 `others = t`、`= t` 印成 `- full: "'a group" = sub⇘𝒮⇙ carrier`。
     - 实例按短名的字母序。
+    - `if` 里的结构子句照命令自己的写法印 `K: "'a comm_monoid"`：写的 concept，不展开（作者 2026-12-14 批）。
   - `where` 的右边（component 的与实例的）在没有 implicit structure、只固定 `𝒮` 的上下文里印，所以写出结构：`carrier = carrier⇘𝒮⇙`、`mult = (*⇘𝒮⇙)`。
   - `other symbols`：块里生效、不代表上面任何一行的符号（如 ring 的 `+`），照 D 区符号列表的版式（D 区文件 8.7）；类型自带的那一条不列。
   - 一个子句（`where`、`assumes`、`if`、`for`）只有一项时，关键字与这一项写在同一行；几项时关键字独占一行，各项缩进两格。没有内容的节不印。
