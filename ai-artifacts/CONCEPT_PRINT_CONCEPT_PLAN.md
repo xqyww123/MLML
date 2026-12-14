@@ -1,6 +1,8 @@
 # `print_concept`：方案
 
-状态：第 3 稿，可以实现。方案评审（`concept_A_print_concept_plan_review_2026-12-14/ruling.md`）与复审（同目录 `rereview_ruling.md`）的修正都已写入；作者的决定在第 1、9 节。
+状态：第 3 稿。方案评审（`concept_A_print_concept_plan_review_2026-12-14/ruling.md`）与复审（同目录 `rereview_ruling.md`）的修正都已写入；作者的决定在第 1、9 节。
+第 1、2、4、5 步已实现并推送（contrib/concept 4e212e1，代码评审在 `concept_A_print_concept_code_review_2026-12-14/`）；实现时的调整在第 12 节。
+还差：C 区的 `declared_instances`（等作者下令）到了之后，印实例的 `if`、`for` 与带名字的子句。
 打印格式由作者批准（2026-12-14），写在 `CONCEPT_DESIGN_A_DECLARATION.md` 7.12；本方案只写怎样做。
 维护：concept A1。
 
@@ -187,8 +189,34 @@ val pretty: print -> Pretty.T                       (*the layout of 7.12*)
 3. 请 D 区做第 5 节的两件、C 区做 `declared_instances` 连同 `if` 的命题（都与语义检索方案共用；那个方案还没下令实现时，先问能否为 `print_concept` 先做）。
 4. `concept_print.ML`、命令与测试；C 区的记录到之前，`instances` 一节的 `if`、`for` 与带名字的子句先不印，测试标明。
 5. 代码评审；告诉 TAT concept 与语义检索接口已经在。告诉语义检索：`sources` 里也有推出的 source；`Concept_Type.components` 可共用；
-   `instance_where_clauses` 的 `Whole`，带名字的子句的实例的 `Whole` 是第一条子句套上 view，不照它印；C 区记录里 `named` 与 `if_` 的新形状。
+   `instance_where_clauses` 的三种值（带名字的子句的实例是 `Where_Named`，子句从 C 区的记录取）；C 区记录里 `named` 与 `if_` 的新形状。
 
 ## 11. 未决
 
 - 打开块的代价没有量过；`print_concept` 是按需的命令。TAT 若在每次声明之后都调 `print_of`，由 TAT 那边量了再说。
+
+## 12. 实现时的调整（第 1、2、4 步，2026-12-14）
+
+- header 的先后不能由类型层的记录还原（一个 view 的 leaf 全由 `where` 给出时，它在 field 之间的位置没有记下），所以类型层的记录加一项 `items`：
+  各 field 与带 qualifier 的 view 的名字，照 header 的先后，在声明时存下。
+- 不导出 `pretty_parent`：它在 theory 层印成字符串；头一行与实例的类型改在块里用 `Syntax.pretty_typ` 印。
+- 来历的值有四种：`From_Clause`（一条子句给出整个 node）、`From_Major_Clause`（定义所取的那条只沿 major chain 走的子句）、
+  `From_Member`（family 里被延续的成员）、`Made`（由 node 等式推出）。第三种方案里没有列；不分开的话，family 成员给的 node 会被当作写出的子句印出。
+  `instance_where_clauses` 取前两种。
+  类型层原有的内部类型 `origin = Clause | Member` 并入它：closure 里给出的 source 直接带这个值，定义时选中 major 子句处就标上，不再事后比较路径。
+- 构造子改名，免与类型层已有的 `Clauses`（`wheres`）重名：
+  `datatype instance_where = Where_Named | Where_Whole of term | Where_Clauses of (string list * term) list`。
+  - `Where_Named`：带名字的子句声明的实例（类型层的记录里有 `whole`）；C 区的记录到之前 `print_concept` 只印它的头一行。
+  - 共用的内部函数叫 `value_clauses`（"named clause"在类型层已指带名字的子句）：它把给它的 node 都印出，覆盖的 leaf 是它们的并。
+    `take_given`（遇到与前面共用 leaf 的 node 就停）留在 `where_clauses` 里，照第 2.4 节；实例写出的 source 照写的先后全部印出，共用 leaf 的也印。
+- 实例 `where` 的右边在只固定 `𝒮` 与实例的其余参数的上下文里印：结构参数 `K` 的下标照常写 `K`，不写出它的 concept。
+- 块里与 view 的 concept 的符号相同的 key（如 `add: "'a pm"` 的 `*`），D 区的列表不列 view 的那一条，`other symbols` 也就没有它；
+  类型是 concept 的 field 的 concept 的符号（`cm: "'a pcm"` 的 `*`）列在 `other symbols` 下。
+- `Print_Concept_Test.thy` 只比较行：用 margin 1000 印，不受折行影响；各项比较的失败收集起来，最后一条命令一起报。
+  命令写出的文字用共用的 `tests/thread_messages.ML` 截取（加了 `writelns`），不换全局的 writeln。
+  第 8 节第 7 项 ring 式的 `+` 没有单写：同一条路径已由 `cm: "'a pcm"` 的符号、块里的 definition 与实例的 `notation` 测到。
+- 代码评审：`concept_A_print_concept_code_review_2026-12-14/ruling.md`（修正后可提交，不必复审，没有要作者决定的）。
+- 第 5 步告诉语义检索时：`Where_Named` 的实例从 C 区的记录取子句。
+- 评审建议把每个实例排成一个 `Pretty.block [str "- ", chunks …]`；构建实测其下各行只缩进两格，不是四格，所以仍逐行排版，`with_clause` 改为给出（第一行，其下各行），去掉走不到的分支。
+- 实例给出 major parent 的 node 的子句，右边在没有 implicit structure 的上下文里印成 view 的长名（`pg = pog.pg 𝒮`），即用户写的写法；major parent 的 view 没有短名。
+- 第 3 步：D 区的导出已在 f4ad6e5；C 区的 `declared_instances` 等作者下令，`if`、`for`、带名字的子句先不印。
