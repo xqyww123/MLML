@@ -1897,19 +1897,19 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
-  - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
+  - 一批里写的 mark 给这一批的项提供类型短名：带 mark 的一批里逐个子项换 stand-in 与 mark 的推断参数（10.5、10.6）；
+    mark 自己的类型里的短名照 10.6 只经它前面的 mark、外层的 mark 与块的结构读（现在这个 mark 的结构的类型当作还不知道）；
   - 默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - 只有一个候选（或几个相同的）、它却不用写出的某个操作数或写出的结构时，现在的代码当场代入，没有照 5.3 (d) 作 placeholder；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
-  - 符号列表在 mark 生效处的自动打印（8.7）；读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；
-    markup 在整次检查成功之后才报的那条通道（2.2）。
+  - 符号列表在 mark 生效处的自动打印（8.7）；读不回的候选行改用读得回来的打印（12.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
 - 打印：下标里省 view 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
+  "no concept with the type" 那一段的第二行（12.2）已经实现。
 - 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
-  换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子，都已经实现；三个钩子现在按块的结构登记。
-  还没有的：mark 到"提供者"记录的转换，所以语句、括号与项里写的 mark 还不提供类型短名，
-  带 mark 处的别名 warning 与结构的类型还不知道时的报错（已经写好）也还到不了用户；
-  三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记；stage −200 里带 mark 的一批的替换与推断参数（10.5、10.6）；
-  同一个 concept 在两支 theory 里各绑一次同一个短名时的那一段（12.8）；块里走 stock 的路声明的类型印成短名（10.7）。
+  换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子、同一个 concept 在两支 theory 里各绑一次同一个短名时的那一段（12.8），都已经实现。
+  mark 已转成"提供者"的记录：块的、外层的、语句头上的与括号里的 mark 提供类型短名；三个钩子由 D 区按此处的全部 implicit structure（块的结构与 mark）登记，
+  项里的短名在 stage −200 由同一组提供者读（10.5、10.8）。
+  还没有的：一批里写的 mark 给这一批提供短名（见上）；块里走 stock 的路声明的类型印成短名（10.7）。
 - 局部上下文的 warning（第 11 节）：已经实现。
 - HOL 的 `rewrite` 方法的补丁（9.1）：已定，还没有写；concept 的 Isabelle 树里 `src/HOL/Library/rewrite.ML` 与 stock 相同，
   所以模式里带符号类 notation 的 `rewrite at "x * ⌑"` 报 `Bad name`。

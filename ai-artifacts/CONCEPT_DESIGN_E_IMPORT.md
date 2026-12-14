@@ -121,7 +121,7 @@
   行上带着与标记一起写的、有 handler 的添加，它们既不问形状的第三条，也不按"重复"跳过，与块里一样。
   名字取 fact 的 binding，binding 为空时（如 `declare group.foo [concept_export]`）取定理名字的最后一节（7.4）。再标一次也记一行；同名的在各处只绑一条。
 - 没有 handler 的声明（`cases`、`induct` 等）不随 theory 层写的标记带到副本上：钩子看到的 attribute 还没有求值，
-  `symmetric`、`OF` 这类已经作用在存下的定理上，在各处再挂一次就作用两次。要带它们，在块里写 `declare (in C) foo [concept_export, induct …]`。【未签：第 11 项】
+  `symmetric`、`OF` 这类已经作用在存下的定理上，在各处再挂一次就作用两次。要带它们，在块里写 `declare (in C) foo [concept_export, induct …]`。【未签：第 1 项】
 - instance context 里的 lemma 标 `[concept_export]` 没有效果。nested concept instance 自己的 fact 不随所在的 concept 带。
 
 ### 3.3 concept 的表
@@ -149,7 +149,7 @@
 ### 3.5 块里 `import_concept` 的副本进表
 - concept C 的块里写的 `import_concept x` 做出的副本随 C 带走：它们是 C 的表里的行，与别的行一视同仁。
 - 进表的是 nested concept instance 处声明了的副本（行上只带它在那里通过判据的那几种声明），与 `[concept_export]` 的有名字的副本；
-  判据一种都没通过的规则在 nested concept instance 处没有副本，也就没有行。【未签：第 1 项】
+  判据一种都没通过的规则在 nested concept instance 处没有副本，也就没有行（第 15 节第 18 项）。
   - 这与 view 处不同。实例可以给 view 的 field 新的值（`ord.le = myle`），view 处没变的规则到了实例上会变，不记就丢。
   - nested concept instance 的 field 是照 ambient structure 的 field 与参数定的：在它那里没变的规则到了所在 concept 的实例上，
     被匹配的部分要么落在 ambient structure 的 field 上（`inv ?G x`），这个实例上直接做的那一条就管它；要么仍写着 nested concept instance 的项，原规则照样对得上。
@@ -178,7 +178,7 @@
 - header 行在删除上不另设规矩：它是 concept 自己的行，删除照 3.7 的"删除"找到它。
   simplifier 由被删的规则做出的 rewrite rule 里有包加的那一条时（这条假设本身，或变量名相同的重述），这次删除给 header 行记一条删除行，到它在各处的副本；`iff del` 也是。
   `rule del` 认不出 header 行，不给它记删除行。变量名不同的重述，simplifier 当成另一条规则：一般形式删不掉，副本也不动。
-- 假设是等式、否定、合取这类 `mksimps` 另作处理的形状时，simplifier 由假设本身做出的不是包加的那一条：对假设本身写 `[simp del]`，一般形式删不掉，副本也不动；要用上面等于 `True` 的写法。【未签：第 10 项】
+- 假设是等式、否定、合取这类 `mksimps` 另作处理的形状时，simplifier 由假设本身做出的不是包加的那一条：对假设本身写 `[simp del]`，一般形式删不掉，副本也不动；要用上面等于 `True` 的写法（第 15 节第 27 项）。
   写 meta 层的 `[THEN Eq_TrueI, simp del]` 也对不上：存下的定理结论已经是 `≡`，simplifier 原样拿它去比；它的变量存下时重新编号，与包加的那条（照 `RS` 留下的编号）不同。
   证明里反过来：`simp del: C.a[THEN Eq_TrueI]` 的定理不存，编号与包加的那条相同，在这个证明里删掉一般形式（副本不动）；`simp del: C.a[THEN eqTrueI]` 删不掉。
 
@@ -194,12 +194,12 @@
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
     `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论。
-- 不记成行的：
-  - 两条以上 concept 前提的规则；没有 concept 前提的规则【未签】；
-  - locale 的 fact；interpretation 的 fact【未签】；
+- 不记成行的（第 15 节第 5、19 项）：
+  - 两条以上 concept 前提的规则；没有 concept 前提的规则；
+  - locale 的 fact；interpretation 的 fact；
   - ML 里 `addsimps`、`addIs` 加的；
-  - 证明里的声明（`simp add:`、`have [simp]`）【未签】；
-  - `open_bundle b begin … end` 块里声明的规则：它们在 `end` 时由 bundle 的 target 直接存进 theory，不经过下面的钩子；要它们成为行，在块后写 `unbundle b`【未签】。
+  - 证明里的声明（`simp add:`、`have [simp]`）；
+  - `open_bundle b begin … end` 块里声明的规则：它们在 `end` 时由 bundle 的 target 直接存进 theory，不经过下面的钩子；要它们成为行，在块后写 `unbundle b`。
   - 块里的 lemma 多带一条 concept 前提时是行，所以块里与 theory 层在这一点上不同。
 - 删除：有 handler 的声明的删除（`[simp del]`、`[rule del]`、`[iff del]`、extended cong 的删除、`[concept_intro del]`）记成删除行，照第 4 节的"删除"跟到各处的副本。
   写在 theory 层的与写在块里的（包括 `declare (in C) …`）用同一个办法找行。
@@ -208,26 +208,26 @@
     别的命题的删除行排在它前面，所以同一条命令里写在删除后面的添加（`[simp del, simp]`）在各处最后生效，与 theory 里一致。
   - 比法照工具自己的：simp 比 simplifier 由它做出的 rewrite rule，`rule del` 比规则本身，`iff del` 两样都比；变量名不同就是另一条规则。
     被删的规则按它记成行时的样子比：concept 前提挪到最前（形状的第二条）；下面的"重复"也这样比。
-    所以 theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的行 `C ?x ⟹ A ⟹ B` 也被取回，stock 的工具不会删它【未签】；
+    所以 theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的行 `C ?x ⟹ A ⟹ B` 也被取回，stock 的工具不会删它（第 15 节第 19 项）；
     两条规则在各 import site 上的副本相同，theory 层对前一条写 `[simp]` 也已被当成后一条的重复。
   - 例：header 假设 `a` 标了 `[simp]` 时，`declare C.a [simp del]` 找到两行：`a` 自己的行与它的 header 行（两者做出的 rewrite rule 相同），各记一次删除。
   - 例：块里有 `p [simp]: "A"` 与 `q [simp]: "A = True"`，simplifier 由两者做出的是同一条 rewrite rule。
     `declare (in C) p [simp del]` 在 theory 里删掉这条 rewrite rule，`q` 也不再是 simp 规则；这次删除除了 `p` 自己那一行，还给 `q` 记一条删除行，`q` 在各处的副本同样删掉。
     之后 theory 层写 `declare C.q [simp]` 不算重复，记成行。
-  - 一行做出几条 rewrite rule（如合取）、只有一部分与被删的规则相同时，这一行也被取回，它在各处的副本整条删掉；theory 里它其余的 rewrite rule 还在。【未签】
-  - 每条删除让它的工具把 concept 自己的每一行认一遍（simp 是每行做一遍 rewrite rule），一条删除的时间随 concept 自己的行数增长。【未签】
+  - 一行做出几条 rewrite rule（如合取）、只有一部分与被删的规则相同时，这一行也被取回，它在各处的副本整条删掉；theory 里它其余的 rewrite rule 还在（第 15 节第 22 项）。
+  - 每条删除让它的工具把 concept 自己的每一行认一遍（simp 是每行做一遍 rewrite rule），一条删除的时间随 concept 自己的行数增长（第 15 节第 22 项）。
   - 块里的 `[concept_intro del]` 也照这个办法找行，比的是 intro table 认规则的命题（变量名不计）。
   - `iff` 照 `iff` 整个处理，它的 classical 与 simp 两半不分开记。intro、elim、dest 的删除都是 `[rule del]`。
 - 重复：最近一条有这个命题与这个声明的自己的行是一次添加、之后没被删过时，这次添加跳过。
   例：同一条规则声明两遍；块里的规则在 theory 层再声明一次。
   "删过"不论用哪个 attribute：`[intro]` 之后的 `[rule del]`、`[simp]` 之后的 `[iff del]` 都算，之后再写 `[intro]`、`[simp]` 就记成行。
   与 `[concept_export]` 一起写的添加不跳过（3.2）。
-- 先声明后删除的留成一对行，以后的每个 import site 都重放这一对。【未签】
+- 先声明后删除的留成一对行，以后的每个 import site 都重放这一对（第 15 节第 19 项）。
 - 入口：一个钩子，调在 Isabelle 把 theory 层的 notes 存进 theory 的那一处的末尾（`Generic_Target.theory_target_notes`；改 concept 的 Isabelle 树）。
   - 经过它的：theory 层的 `lemma`、`declare`、`lemmas`、无名的 `context … begin … end` 连同它开着的各层、`unbundle`。
   - 不经过它的：interpretation、locale 里的 fact、包自己往 theory 存 target 的 fact、导入自己声明的副本。
   - 钩子交来的是 global form 的 fact 连同各自的 attribute，以及 Isabelle 为它们存下的结果；钩子上什么都没登记时不调用它。
-  - 每条记行的命令把打开的 import site 与它们 lookup chain 上的行扫一遍，时间随打开的 import site 增长【未签：第 4 项】。
+  - 每条记行的命令把打开的 import site 与它们 lookup chain 上的行扫一遍，时间随打开的 import site 增长（第 15 节第 21 项）。
 - theory 层的 `[concept_intro]` 规则：
   - 它照旧登记进 intro table，intro table 的补全照管它（B 区文件）；
   - 形状合适的另记成行，这些行只在导入仍为 `[concept_intro]` 做副本的三种地方（4.3）做副本；
@@ -257,8 +257,8 @@
     （第 9 节末的做法；那里"没有前提、没有 schematic 变量"的条件对这一步不适用）。
   - 副本按 concept 存在 theory 数据里（合并 theory 时取并），不起名，不进 import site 的记录；删除经存着的副本做。
   - 每个 handler 登记时注明它在这里做什么（第 4 节）；`iff` 的 classical 一半由 Isabelle 树导出的一个函数给出，`[iff?]` 的副本不进 claset。
-- 已接受的后果在第 15 节第 6 项。另有一条没有签的：别的 import site 的判据只拿一般形式比，不拿这份副本比，
-  一处的 classical 副本只是这份副本的实例时仍声明，classical reasoner 里可能多一条重复的规则【未签：第 3 项】。某一步失败时报错下面接的那一行在 13.1。
+- 已接受的后果在第 15 节第 6 项与第 20 项。后一条：别的 import site 的判据只拿一般形式比，不拿这份副本比，
+  一处的 classical 副本只是这份副本的实例时仍声明，classical reasoner 里可能多一条重复的规则。某一步失败时报错下面接的那一行在 13.1。
 
 ## 4. handler
 
@@ -392,7 +392,7 @@
     - `use_concept` 在证明的上下文里问：fact 与它的前提先照证明里内部调用的场合拆开
       （上限是 `concept_extraction_limit_in_nested`，不接着做证明里早先被上限拦下的工作）。
   - theory 层的判断在声明那一刻做，以后不重做：当时证不出、后来证得出，多留一条重复的副本，无害；
-    当时证得出、后来依据被删，那一处的规则回到对得上却用不了。【未签：第 6 项】
+    当时证得出、后来依据被删，那一处的规则回到对得上却用不了（第 15 节第 23 项）。
   - 这一处的前提，与它们和这一处的 fact 沿 lookup chain 给出的 concept fact，直接算证得出、不搜；一处之内同一个目标只搜一次。
 - 下面几种副本即使通过也不挂这种声明：
   - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest` 规则有一条前提与结论相同。
@@ -496,7 +496,7 @@
 - 例：`int.monoid` 声明时自动导入，那时还没有 `int.comm_monoid`；后者带一条关于 `Units int.monoid` 的 `rewrites` 等式时，`int.monoid` 处已有的副本不变；
   `int.comm_monoid` 自己声明时导入整条 lookup chain，monoid 的规则在它那里用上了这条等式。
 - 左边相同、右边不同的两条等式都在，用哪条随 simplifier；不设规则，不报错。
-- 用户等式之间（几个实例的等式合起来也算）的循环不检查：一次改写走满步数上限后交回输入，代价是每次碰到那个项都走满一遍上限。【未签：第 7 项】
+- 用户等式之间（几个实例的等式合起来也算）的循环不检查：一次改写走满步数上限后交回输入，代价是每次碰到那个项都走满一遍上限（第 15 节第 24 项）。
 - view 由已有实例填时（`where add = int_add.group`）不需要另设规则：那个实例的等式已在 selector Simpset 里。
 - view 的值经 `others = t` 给出、`others` 补上了它的 leaf 时，view 从值上认 source，与写了 `q = "C.q t"` 一样（类型层文件、C 区文件）；
   family 里所接的成员是它那个 node 的 source，被这个 source 盖住的 view 不从值上认，它的等式由那个 node 的等式经同余得出（类型层文件）。
@@ -543,7 +543,7 @@
   经 major parent 到 `A` 时是从 `D` 到 `A` 的那一串 major parent 的 view，经形如 `A u` 的 header 假设到 `A` 时照 `u` 里套在 `\<S>` 外面的那一串（公共文件）；
   selector Simpset 把它化成 source 或各 field 的值。例：`int.group` 上 monoid 的行取在 `group.monoid int.group` 上，化成 `int.monoid`。
 - 存着的副本的键与 `of_concept` 查的 structure term 随之是 `V t`。
-- 已知的损失【未签：第 8 项】：parameterized concept instance 上，副本里带着作用在参数上的 view（如 `group.monoid ?a`）；参数换成一个有 source 的实例之后：
+- 已知的损失（第 15 节第 25 项）：parameterized concept instance 上，副本里带着作用在参数上的 view（如 `group.monoid ?a`）；参数换成一个有 source 的实例之后：
   - `[concept_intro]` 的副本，目标照 view 或实例的项写、交给 `concept_fact` 时碰得到，写在 source 上或已经化简过就碰不到；
   - simp 的副本碰不到，因为 simp 先把目标里的 view 化成 source。
 
@@ -566,7 +566,7 @@
   （连同这些表从 view 处与 nested concept instance 处得到的）；路径经过类型是 concept 的 field 的 view 时，是依次在这些 view 处做出、最初读自那样一张表的行。
 - 例：`cring = "'a ring" + cm: "'a comm_monoid" where monoid = \<S>`，实例 `r: "int cring" where ring = int.ring`：
   ring 及其祖先的行不导入；cring 自己的行与 view `cm` 上的行照旧导入。
-- 用户看得到的【未签：第 9 项】：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有，用 `t` 处或右边 view 处的。
+- 用户看得到的（第 15 节第 26 项）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有，用 `t` 处或右边 view 处的。
 - 证明里的 `use_concept` 用同一个判断；`of_concept` 不是导入，不排除。
 
 ## 7. 副本的登记与名字
@@ -981,7 +981,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成行（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记行的命令的时间分成扫表与做副本两部分看：
    - 扫表超过约 10 ms 时先给每个 import site 加一个游标，或加"表到读它的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
-   - 做副本的时间：有三个打开的 parameterized 的 import site 时每条合适的声明多 1.6 至 3.7 ms，作为未签的代价列在文末"已知、暂未签收的代价"第 4 项。
+   - 做副本的时间：有三个打开的 parameterized 的 import site 时每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
    - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。【待定：结果】
    - theory 层写的、形状合适的规则上的 `[concept_export]` 也记在行上（3.2）。
    - 块里写的删除也照 3.7 的"找哪些行"找行，header 行不另设规矩（3.6）：用的是这一项的找行。
@@ -1015,6 +1015,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
 8. 取回存着的副本（10.3）：第一版只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
    块里 `import_concept` 做出的行在所在 concept 的 import site 上的副本也在"别的"之内：
    这时 10.4 的 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
+9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
+   多就报作者。【待定：结果】
 
 ## 15. 已接受的代价
 
@@ -1044,6 +1046,24 @@ Bad syntax⌂. The correct syntax of import_concept is:
     同一个 concept 里被盖住的那条 lemma 的副本不起名。
 17. 不重判（8.5）：等式或 `concept_import_simp` 的规则出现之后才变得需要的副本没有（补救：`r[of_concept "P"]` 在没有存着的副本的地方现做一条）；
     已经存着的副本停在早先的形式，`of_concept` 取回的也是它（10.3）。
+18. 块里的 `import_concept` 只让在 nested concept instance 处通过判据的副本进表（3.5）：
+    某个实例的 `rewrites` 等式左边写着 nested concept instance 的项时，在那里没变样的规则到了这个实例上本该变样，却没有副本。补救是 `use_concept`、`of_concept`。
+19. theory 层写的规则记成行（3.7）：没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不进；先声明后删除的留成一对行，每个 import site 都重放这一对；
+    theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的行 `C ?x ⟹ A ⟹ B` 也被取回。
+20. 块在 concept 自己的结构变量上导入（3.9）：别的 import site 可能多做出重复的 classical 副本，
+    因为那里的判据只拿一般形式比、不拿这份副本比，一处的副本只是这份副本的实例时仍声明。
+21. theory 层写的规则记成行的时间：有三个打开的 parameterized 的 import site 时，每条合适的声明多 1.6 至 3.7 ms；
+    每条记行的命令把打开的 import site 与它们 lookup chain 上的行扫一遍。
+22. 删除找行（3.7）：一行做出的 rewrite rule 只有一部分与被删的规则相同时，这一行也被取回，它在各处的副本整条删掉，theory 里它其余的 rewrite rule 还在；
+    每条删除让它的工具把 concept 自己的每一行认一遍，一条删除的时间随 concept 自己的行数增长：
+    simp 的删除每行约多 4 µs，自己的行有 600 条时块里的一条删除约 3.8 ms（不认别的行时约 1.4 ms），与 theory 层的一条删除相当。
+23. 判据在声明那一刻判，以后不重判（第 5 节）：当时证得出、后来依据被删，那一处的规则回到对得上却用不了。
+24. 用户的 `rewrites` 等式之间的循环不检查（6.5）：每次碰到那个项都走满一遍步数上限。
+    作者希望 simplifier 有一个高效的、通用的循环探测；这件交给 extended cong，在它现在的工作做完之后做。
+25. 祖先的行取在 major parent 的 view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 view，参数换成有 source 的实例之后，
+    `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。移植库时查这种情形多不多（第 14 节第 9 项）。
+26. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
+27. header 假设是等式、否定、合取时，对假设本身写 `[simp del]` 关不掉它的 header 行（删的是另一条规则），要写 `[THEN eqTrueI, simp del]`（3.6）；写 `[THEN Eq_TrueI, simp del]` 也对不上。
 
 ## 待定
 
@@ -1052,24 +1072,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
+6. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
 
 ## 已知、暂未签收的代价
 
-1. 块里的 `import_concept` 只让在 nested concept instance 处通过判据的副本进表（3.5）：
-   某个实例的 `rewrites` 等式左边写着 nested concept instance 的项时，在那里没变样的规则到了这个实例上本该变样，却没有副本。补救是 `use_concept`、`of_concept`。
-2. theory 层写的规则记成行（3.7）：没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不进；先声明后删除的留成一对行，每个 import site 都重放这一对；
-   theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的行 `C ?x ⟹ A ⟹ B` 也被取回。
-3. 块在 concept 自己的结构变量上导入（3.9）：别的 import site 可能多做出重复的 classical 副本，
-   因为那里的判据只拿一般形式比、不拿这份副本比，一处的副本只是这份副本的实例时仍声明。
-4. theory 层写的规则记成行的时间：有三个打开的 parameterized 的 import site 时，每条合适的声明多 1.6 至 3.7 ms；
-   每条记行的命令把打开的 import site 与它们 lookup chain 上的行扫一遍。
-5. 删除找行（3.7）：一行做出的 rewrite rule 只有一部分与被删的规则相同时，这一行也被取回，它在各处的副本整条删掉，theory 里它其余的 rewrite rule 还在；
-   每条删除让它的工具把 concept 自己的每一行认一遍，一条删除的时间随 concept 自己的行数增长：
-   simp 的删除每行约多 4 µs，自己的行有 600 条时块里的一条删除约 3.8 ms（不认别的行时约 1.4 ms），与 theory 层的一条删除相当。
-6. 判据在声明那一刻判，以后不重判（第 5 节）：当时证得出、后来依据被删，那一处的规则回到对得上却用不了。
-7. 用户的 `rewrites` 等式之间的循环不检查（6.5）：每次碰到那个项都走满一遍步数上限。
-8. 祖先的行取在 major parent 的 view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 view，参数换成有 source 的实例之后，
-   `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。
-9. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
-10. header 假设是等式、否定、合取时，对假设本身写 `[simp del]` 关不掉它的 header 行（删的是另一条规则），要写 `[THEN eqTrueI, simp del]`（3.6）；写 `[THEN Eq_TrueI, simp del]` 也对不上。
-11. theory 层写的 `[concept_export]` 只把有 handler 的声明带到有名字的副本上，`cases`、`induct` 等不带，也不出声（3.2）；要带它们，标记写在块里。
+1. theory 层写的 `[concept_export]` 只把有 handler 的声明带到有名字的副本上，`cases`、`induct` 等不带，也不出声（3.2）；要带它们，标记写在块里。

@@ -598,7 +598,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 那个标记是 ML 调用方守的约定，不加运行时的检查。
 - 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
 - 块存下一条 intro、elim、dest、iff 或 extended cong 的规则时，concept 自己的结构变量上另得一份照 concept 的等式改写过的、不带名字的副本（E 区文件）。
-  【未签：代价见 E 区文件】
+  代价：别的 import site 可能多做出重复的 classical 副本（E 区文件第 15 节第 20 项，已接受）。
 - 仍会存成两个 concept 前提的写法：
   - 用户自己把 `C \<S>` 写进陈述；
   - `[OF …]` 里用 global form 的 fact（写 `[OF a[of_concept _]]` 或 `[OF a[OF C_axiom]]` 就是一个前提）。【未签】
