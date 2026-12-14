@@ -633,7 +633,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   与它相合、却没有候选对得上时，报"没有候选对得上"那一段或它的变体（12.2），不是 Isabelle 的合一错误。
   【待定：它的时间的门槛等量到的数再由作者定】
 - 文本本身已把 `G` 的类型定下、没有候选的结构的类型与它相合、而有候选的结构的类型带着它的 type constructor 时，仍报那个变体、请用户标 `G` 的类型（不记一个类型是从哪里定下的）。
-- 【待定】带下标按类型读、`r` 的类型一直定不下、又没有哪个 owner concept 在 `k` 上有意思时的文句：没有拟。
+- 带下标按类型读、`r` 的类型还不知道、也没有找到候选时立即报错；正在读的 header 查得到这个 key 时，提示给 `r` 标类型（12.2）。
 
 ### 5.9 只问类型对不对得上的读法
 
@@ -699,7 +699,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   例：group 的块里 `abbreviation "ab ≡ comm_group \<S>"`、`abbreviation "cq N ≡ comm_group (quotient N)"`、`abbreviation "mon ≡ group.monoid \<S>"`，
   后代的 header 写 `a: "ab"`、`q: "cq N"`、`cm: "comm_monoid mon"`。【未签】
 - 后果：header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 X 的类型（X 是 refinement）时，按类型找不到 X 的条目（按类型找的只有已经存下的 concept），
-  与在 X 的块里读法不同：读成别的 concept 的，或报错。【未签】
+  与在 X 的块里读法不同：读成别的 concept 的，或报错（§14 第 28 条）。
 - 后果：`assumes h: "group K ⟹ x * y = y * x"` 的前提不给 notation；`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带，写成两条假设。
 - 继承的、与 Isabelle 的常量同名的名字（`inv`、`sup`、`norm`）在只靠它们定类型的 header 假设里要标一次类型；
   原先类型错的文本可能读成 Isabelle 的常量。【未签】
@@ -1399,7 +1399,21 @@ The mark "grp H ⟦structure⟧"⌂ cannot be written inside "grp (F (grp H ⟦s
 Please write it before that mark, or annotate the term it is meant for with "⟦structure: grp H⟧"
 ```
 
-【待定】带下标按类型读、结构的类型一直定不下、又没有哪个 owner concept 在这个 key 上有意思时的那一段：没有拟。
+带下标按类型读、结构的类型还不知道、也没有找到候选时：
+
+```
+Notation "⊛⇘G⇙"⌂ cannot be resolved: no concept provides "⊛"
+The name "twice⇘G⇙"⌂ cannot be resolved: no concept provides "twice"
+```
+
+正在读 header、该 header 查得到这个 key 时，改用：
+
+```
+Notation "⊚⇘G⇙"⌂ cannot be resolved: the type of "G" is not determined
+Please annotate "G" with its type
+```
+
+名字的第一行以 `The name "pe7⇘G⇙"⌂ cannot be resolved` 开头，余下不变。
 
 ### 12.3 声明处
 
@@ -1873,18 +1887,18 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 ## 13. 还没有实现的部分
 
 - D 区的 notation 与 mark 由 theory `Concept` 加载；C 区的两个钩子（实例的名字在证明之前查、试线索的读法；C 区文件第 18 节）已由 D 区填上。
-- A 区的命令还调不到的：
-  - 读 header 的那几步：header 用的表、认出第 2 类与第 4 类的假设并检查（第 6 节）；
-  - header 里 field 的 mixfix：A 区读完即丢，D 区没有拿到 template，所以这样的符号还读不出（7.7）；块里的 `notation` 与定义的 mixfix 可用。
+- A 区的命令已接入 header 的 notation 表，识别并检查第 2 类与第 4 类的假设，并用表读取 `where` 的右边（第 6 节）。
+  header 里 field 的 mixfix 已登记 template（7.7）；假设把 concept fact 写在合取里面时的 warning 与报错也已实现（3.2、12.3）。
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - mark 到类型短名的"提供者"记录的转换；三个钩子改由 D 区按此处的全部 implicit structure（块的结构与 mark）登记（10.8）；
-  - header 的一条假设把 concept fact 写在合取里面时的 warning 与报错（3.2、12.3），随读 header 的那几步做；默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
+  - 默认结构与被 displace 的 indexed 常量作候选与它们的打印行（2.11）；
   - 只有一个候选（或几个相同的）、它却不用写出的某个操作数或写出的结构时，现在的代码当场代入，没有照 5.3 (d) 作 placeholder；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
-  - 打印的几处（下标里省 view 的两种情形、binder 的 template 在报错里的样子）、`show_concepts`、符号列表与它的两句（8.6、8.7、12.7）；
-    读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；markup 在整次检查成功之后才报的那条通道（2.2）。
+  - 符号列表在 mark 生效处的自动打印（8.7）；读不回的候选行改用读得回来的打印（12.1）；"no concept with the type" 那一段的第二行（12.2）；
+    markup 在整次检查成功之后才报的那条通道（2.2）。
+- 打印：下标里省 view 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
 - 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
   换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子，都已经实现；三个钩子现在按块的结构登记。
   还没有的：mark 到"提供者"记录的转换，所以语句、括号与项里写的 mark 还不提供类型短名，
@@ -1944,12 +1958,14 @@ view 的插入：
 局部上下文：
 27. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
 
+header：
+28. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节；原未签代价 27）。
+
 ## 待定
 
 1. entry 的规范化用的等式取自哪里（3.1）：待核。
 2. `concept_instance` 的一个值里面写的 `C K ⟦structure⟧` 管到哪里（4.6）：待核；同一个值在一起读与单独读的两次里管的范围不同。
 3. 写在读成 `C e` 的 structure term 后面的 mark 取哪个 `C`（5.10）：待核；设想的答案是由类型挑出的那个。
-4. 带下标按类型读、结构的类型一直定不下、又没有 owner concept 在这个 key 上有意思时的那一段文案（5.8、12.2）：没有拟。
 5. 在 mark 生效处打印符号列表要的 Pure 的通知；没有括号的命令的落点（8.7）。
 6. mark 的 structure term 是带常量的复合项时，它写进候选的那一份与写出来的那一处类型必须相等；这一条要不要向 coercion 提（9.2）：D 区先试。
 7. dot syntax 启用时的各问（9.4；块里的几件见 A 区文件待定）。
@@ -2034,5 +2050,4 @@ view 的插入：
     印出的读回去是同一个结构，`⌂` 指着用户写的原文。
 26. X 的表把一个继承的名字或符号读成 abbreviation、因而 header 的假设的类别要读了它才看得出时，读 header 时与 X 建好的表分得不同（第 6 节）：
     只由这条假设带来的名字在 header 别的假设里被封闭成 `⋀`，不出声；只由它带来的符号悄悄读成类型自带的那一条，或报错。
-27. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节）。
 

@@ -1227,16 +1227,12 @@ Locales are disabled and replaced by the concept command
 - D 区的 notation 与 mark 已经并进 session `Concept`。本文件里交给 D 区做的步骤，已经在的：
   读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）；打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）；
   块里定义的常量的短名与它们的 mixfix（7.7）；块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；
-  一般的语句里直接写成命题的 structure term。还没有的（D 区文件"还没有实现的部分"）：
-  - header 里普通的 field 的 mixfix（7.7）：现在读完即丢；
-  - target 的三行之后的符号列表（7.12）；
-  - header 的 notation（整条就是 `C K` 的 header 假设与写成命题的 structure term 都还不给 notation，1.4、2.1）；
-    header 的项里的类型看得见这个 concept 将来的表（2.2）；
-  - header 里继承来的名字不固定成变量、经表读（2.1）：现在仍固定成变量。
+  一般的语句里直接写成命题的 structure term；
+  header 的 notation 表：读 header 的次序与 D 区的钩子（2.2），header 的项经这个 concept 将来的表读（2.2），header 里普通的 field 的 mixfix（7.7），
+  继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
+  还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
-- 读 header 的次序与 D 区的钩子（2.2）、header 假设里写在合取里面的 concept fact 的 warning（2.2）、`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）：
-  设计好了，代码在 A 区的副本里，与 D 区填钩子的代码一起提交，还没有提交。
 
 ## 14. 已接受的代价
 

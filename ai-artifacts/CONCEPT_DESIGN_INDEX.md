@@ -370,8 +370,11 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
   concept 建在 `search_visibility` 上；`search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
   D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 concept 的第二个 base。
-- concept 的 solver 接进系统 simplifier 的 solver slot（extended_cong 给 simplifier 加的、证关系的条件用的那张表；关系的 entailment 的文件第 1 节），由 B 区现在做；
-  细则在 B 区文件。这样块里声明、条件是 concept fact 的关系，simp 才用得上（作者 2026-12-13 13:38 UTC「可以，现在就让 B 区接」）。
+- concept 的 solver 接进系统 simplifier 的 solver slot（extended_cong 给 simplifier 加的、证 condition 用的那张表；关系的 entailment 的文件第 1 节），
+  已做（`contrib/concept` d8b1db8；作者 2026-12-13 13:38 UTC「可以，现在就让 B 区接」）；细则在 B 区文件。
+- 块里声明、reflexivity 与 transitivity 的条件是 concept fact 的关系，有它自己的 congruence rule 就为 simp 所用，不靠 solver slot 里 concept 那一项：
+  extended_cong 1c0b672 之后，没有一项接受的条件照 cong rule 的条件证（作者 2026-12-14 05:45:06 UTC 在会话 extended cong 里「批准，去掉这个例外」；关系的 entailment 的文件）。
+  concept 的树经 feature 的合并得到这个提交之前，仍要那一项与关系自己的 congruence rule 两样都在。
 - 块里声明的类型的短名并在 concept 里，没有单独的 feature。
 - concept 用到 `generic_mksimps` 的机制与数化简步数的部分；lookup chain 用 `default_fact_qualifiers`；`global_form` 的六个入口属于 `global_form` 这个 feature。
 - session `Concept` 依赖 Performant_Isabelle_ML（`Roundtrip_Syntax`，读得回来的打印，1.5）。

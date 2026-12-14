@@ -1354,6 +1354,8 @@ assumption destruction：
   - 停机：它的步进循环探测；绕回自己的规则只转一圈；不做"每条链至多一步"。
   - activation 不跳过它对得上的条（第 25 节）；晚声明时由补全补上，这是硬要求（第 32 节）。
   - 角落 `grp (mk ?F) ⟹ grp (?F 0)` 允许向前用。
+  - 【待定】第一条前提里有部分的向前用的规则（`comm_group (ring.add ?R) ⟹ q ?R`）：那个部分在走到的 fact 里被等式改写时对不上；
+    补不补、怎样补，随它的细设计定。
   - 结论以常量开头的引理（`center_comm`）的结论不会自动成为上下文里的 concept fact：它后向用，不是 `blast`、`auto` 的 safe introduction rule；
     用户要它在上下文里时，把结论陈述出来并标 `[extract_concepts]`。
   - 它的时间做出来再量【未签】。
@@ -1538,7 +1540,23 @@ assumption destruction：
   - 两处都引起时存下的是同一些规则，不重复。
 - 一个 concept 前提都没有的规则（`qq ?R ⟹ pu ?R ⟹ ufu ?R`）不是这种形状。
 - 搜索不受这些影响：它照规则写出来的样子读。
-- 【待定】两路都没有补的一个角落（标准做法也没有）：结构本身上没有 concept fact，而第一条前提里的部分自己被 node 的等式改写了。
+- 写明的限制（标准做法也没有；代价已签，第 39 节第 25 项，32.9）：结构本身上没有走到过 concept fact（走到的 `D t` 也算，31.4），
+  而规则第一条前提里的部分被 node 的等式改写了的地方，两处都取不到这条规则，向前的那一半在那个结构上不起作用
+  【Fable agent 2026-12-14 受作者委托定不补；作者 2026-12-14 06:32:29 UTC 签】。
+  - 例：`group_hom` 的 header 给出 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`（5.1）；
+    规则 `Lg: monoid (group.monoid ?G) ⟹ Pg ?G ⟹ comm_group ?G`；
+    `assume "monoid (group.monoid (group_hom.GA h))" "Pg (group_hom.GA h)"`，上下文里没有 `group_hom h`。
+    第一条 fact 走到时是它的 form `monoid (monoid_hom.MA (group_hom.monoid_hom h))`，头是 `monoid_hom.MA`，对不上 `Lg` 第一条前提的部分的头 `group.monoid`；
+    `group_hom.GA h` 上没有 concept fact，记在 `group` 名下的那一条也取不到。
+  - 照旧证得出的：`comm_group (group_hom.GA h)`，搜索倒着用 `Lg`，第一条前提作为目标经 form 的那一步对上那条 fact（5.2）；
+    `comm_group` 的列表里有规则够得着的条，被 node 的等式改写的也在内：
+    `comm_monoid (monoid_hom.MA (group_hom.monoid_hom h))` 由补全补出来的规则（第 32 节）与 `Lg` 证出。
+  - 得不到的：要走到 `comm_group (group_hom.GA h)` 才做出来的东西：没有 item rule 的条（第 26 节那三类）、
+    带别的前提的条（第 27 节做出来之前）、向前用的规则在它与它的条上的产物。
+  - 补救：把 `comm_group (group_hom.GA h)` 陈述出来交给包（第 22 节）；它证得出，交来之后照常拆、做 activation。
+  - 不对着 fact 化成 form 之前的写法匹配：一条 fact 由它的 form 认，同一条 fact 先以另一种写法来过就不再走，结果会随写法与陈述的先后变。
+  - 只给 activation 读的那几条不与等式一起补（32.9）：补出来的每一条在它所记的 concept 与后代的每条走到的 fact 上都要比一次，
+    是证明里每次都付、随库变大的时间，换来的只有上面得不到的那几样。
 
 ### 31.4 在走到的 fact 上取，与接着取
 
@@ -1584,6 +1602,7 @@ assumption destruction：
   - user-registered entailment 只有只给 activation 读的那一条；搜索读闭包（第 30 节）。
   - 第一条前提是关系的规则的那一条记在关系谓词的键下。
   - activation 时按 concept 与它的每个祖先各取一次。
+  - 只给 activation 读的这几条不与等式一起补（32.9）。
 - 删除：按（键，命题）收要删的规则。规则引起存下的条（activation 时与补全时存下的被改写的多出的条）存时各记下来源（存它的规则；theory 那一部分的时间没有量【未签】）；
   删规则时这些条随它删掉，别的来源还在的照留，它们经等式补出来的也随之；规则也从待补的声明的记录里去掉，否则它经合并回来时不再补。两个 `del` 都这样。
   存下的多出的条下面的工作（它的补充的 activation、它的部分）保留自己的来源，删规则以后留着，与标准做法留下一切相同【concept B2 2026-12-13 定】。
@@ -1800,6 +1819,9 @@ assumption destruction：
 - 自己喂自己的等式一步之外。
 - 晚声明的普通的 extraction rule（第 28 节的四种情形之一）。
 - 第一条前提是关系的规则晚声明时，早先交来的关系 fact【未签】。
+- 这两种规则只给 activation 读的那几条（31.6）：不与等式一起补。
+  实例上由记在 owner concept 名下的那一条管；第一条前提里的部分被 node 的等式改写、结构本身上又没有走到过 concept fact 的地方，
+  向前的那一半不起作用（31.3 末条），补救是把 `D t` 陈述出来交给包。
 - `Context.join_thys` 之后、下一个 theory 开头之前。
 - 导入的副本不重判。
 - 32.3 不做的组合。
@@ -2152,6 +2174,10 @@ fact 怎样进来、item rule：
 23. 导入退下之后，补出来的规则的第一条前提是 view 上的 fact，搜索又多一步（33.3）。
 24. 原来证不出的目标，现在可能给出带条件的回答。
 25. 32.9 列的仍不补的各项（其中"binder 下的出现"与"第一条前提是关系的规则晚声明时早先交来的关系 fact"两项见文末未签的清单）。
+    其中这两种规则只给 activation 读的那几条不与等式一起补：concept 前提都写在部分上的规则，在结构本身上没有走到过 concept fact、
+    第一条前提里的部分又被 node 的等式改写的地方，向前的那一半不起作用（标准做法也没有）。
+    `D t` 与 `D` 的列表里有规则够得着的条照旧证得出；没有 item rule 的条、带别的前提的条、向前用的规则在 `D t` 上的产物得不到，
+    要用户把 `D t` 陈述出来交给包（31.3 末条）【作者 2026-12-14 06:32:29 UTC 签】。
 26. 导入另用 `concept_import_simp` 改写的那种写法，补出来的规则里没有；theory 层用户写的 `[concept_intro]` 规则里形状不合的（两条以上 concept 前提等）不成为 concept 的表里的行，
     对它们只剩照原样交给 `concept_fact`、`r[of_concept …]`、写进块或 `(in C)`。
 27. 在带 `assumes` 的无名块里声明的这两种规则，补全对它没用（32.7）。上限与循环的边上，补过的块与新开的同样的块所含的可以不同。
@@ -2208,7 +2234,7 @@ fact 怎样进来、item rule：
 15. 向前用的规则在 item rule 的结论上的产物：规则先于 concept 声明时，是不是在登记 item rule 时就做出来（第 26 节）。
 16. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
 17. user-registered entailment：局部上下文那句 warning 用在这种形状上还没有给作者过目（第 30 节）。
-18. 结构本身上没有 concept fact、第一条前提里的部分又被 node 的等式改写的那个角落（31.3）。
+18. 向前用的规则的第一条前提里的部分，在走到的 fact 里被等式改写时对不对得上（第 28 节）：随向前用的规则的细设计定。
 19. 向前用的规则经补全做出的产物随不随它删（32.8、第 35 节）。
 
 ## 已知、暂未签收的代价

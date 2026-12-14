@@ -61,9 +61,9 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 配置项 `cong_entailment_trace`。
 - engine 没有 merge hook，没有 `Theory.at_begin`、`Theory.at_end`，没有任何全局状态：缓存是 table value 的一部分。
 - 没有用 engine 去证 `⋀x y. T x y ⟹ S x y` 这种目标的 proof method。
-- 性能的目标：一次推理在 100 µs 以内，不含证 condition 的时间；化简时每秒会有上万次调用。少数 question 第一次问时超过（第 13 节第 13 项）。
-  【待定：真实的负载、别的机器还没有量（待定 2）】
-- 【待定】造定理的时间算不算在这 100 µs 里。算进去时，除第 13 节第 13 项之外也没有超过的情形。
+- 性能的目标：一次推理在 100 µs 以内，含找 path 与造定理，不含证 condition 的时间；化简时每秒会有上万次调用。
+  少数 question 第一次问时超过（第 13 节第 13 项）。
+  【待定：真实的负载、别的机器还没有量（待定 1）】
 
 ## 3. registry
 
@@ -389,7 +389,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 这五种情形各由一个明确的判断来定，不靠比较存完的结果与输入。
 - 一条 record 也没有的 table 回答 question 时不用缓存。
 - 缓存是 `Generation_Cache` 的一个实例 `Answers`：key 是 question（`T`，`S`），用一个一遍扫过、"相等"恰好是 `aconv` 的次序比；
-  【待定：量过真实的负载之后可能改成先比结构与名字、两者相等时再比类型（待定 2）】
+  【待定：量过真实的负载之后可能改成先比结构与名字、两者相等时再比类型（待定 1）】
   每个 question 一张小表，按 class algebra 对象（`pointer_eq`）分开存回答；
   cap 是 4096：一代里插入的回答的个数（一个 question 在一个 class algebra 之下的回答算一个；只在 old 里找到、抄进 young 的也算一次）。
 - young 与 old 两代：插入时 young 已到 cap 就 swap（young 变成 old，原来的 old 丢掉）；只在 old 里找到的回答抄进 young；在 young 里找到不延长寿命。
@@ -576,22 +576,19 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
 - 不写成变量上的 view（如 `x =⇘group.monoid (sub.group ?G ?H)⇙ y ⟹ x =⇘group.monoid ?G⇙ y`）：声明时 view 作用在变量上，simp 不改它；
   到了 instance 上，question 里的 relation 已被 simp 化掉 view（`group.monoid int.group` 成了 `int.monoid`），规则的 end 对不上。
 - 用 `[cong "R"]` 登记的 relation 的 reflexivity 与 transitivity 要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
-- relation 的 reflexivity 与 transitivity 的 condition，只在 solver slot 里有一项接受它时才去证；没有一项接受，就算证不出
-  （不走系统的 simplifier 证 condition 时的"在根上改写一步"，也不交给 simplifier 的 prover；`EXTENDED_CONG_PLAN.md` 5.1）。slot 默认是空的。
-  所以 reflexivity、transitivity 带 condition（如 `monoid M`）的 concept 的 relation，
-  靠 concept 接进这个 slot 的 solver 证这些 condition，才在化简时用得上（`CONCEPT_DESIGN_INDEX.md` 5.3；细则在 B 区文件）。
-- 【待定】concept fact 被 activation 时，是否把这个 concept 的 reflexivity 与 transitivity 对具体的结构实例化、当场消掉 condition，
-  把具体的 relation 连同不带 condition 的两条定理登记进 registry（重叠的 pattern 是新增，后登记的优先，3.1）。
-  这会改动"activation 只往 intro table 里放规则"这一条（`CONCEPT_DESIGN_INDEX.md` 2.2）；带 condition 的那条路仍要留着。
+- relation 的 reflexivity 与 transitivity 的 condition，系统的 simplifier 与 cong rule 的 condition 一样证（`EXTENDED_CONG_PLAN.md` 5.1）：
+  solver slot 里有一项接受它，就交给那一项；没有一项接受，先在根上改写一步，不成再交给 simplifier 的 prover。
+  证不出，这个 position 不用这个 relation。
+- 所以 reflexivity、transitivity 带 condition（如 `monoid M`）的 concept 的 relation，在 simplifier 证得出这些 condition 的 position 上用得上；
+  concept 的 condition 怎样证，见 `CONCEPT_DESIGN_INDEX.md` 5.3 与 B 区文件。
+- concept fact 被 activation 时，不对具体的结构另外登记 relation；带 condition 的 relation 的 condition 照上两条证。
 
 ## 待定
 
-1. 造定理的时间算不算在 100 µs 的目标里（第 2 节）。
-2. 还没有做的测量：真实的负载（concept 已经建在 extended_cong 上，还没有在它上面量）；别的机器（多于 4 个线程、ARM64）；heap image 的大小与安静机器上的计时。
+1. 还没有做的测量：真实的负载（concept 已经建在 extended_cong 上，还没有在它上面量）；别的机器（多于 4 个线程、ARM64）；heap image 的大小与安静机器上的计时。
    - 量真实的负载时也要看：命中时问的项与缓存里存着的项，类型的对象是不是多半是新造的。
      若是，找 question 的次序（第 10 节）改成先比结构与名字、两者相等时再比类型：缓存里有 4000 个 question 时一次命中快 0.2 至 1 µs，只有 10 个时差不多；
      问的项与存着的项共用对象时，这个次序每次命中慢 0.15 µs 以内。
-3. concept fact 被 activation 时，是否把 reflexivity 与 transitivity 实例化到具体的结构上、消掉 condition、登记具体的 relation（第 14 节）。
 
 ## 已知、暂未签收的代价
 
