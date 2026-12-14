@@ -104,6 +104,12 @@
       "size": 9995203370,
       "description": "archive of the semantic DB build store as built with Isabelle2025-2, before the migration to Isabelle2026",
       "group": "optional"
+    },
+    {
+      "path": "contrib/Semantic_Embedding/archive/Isabelle_Semantic_Embedding-Isabelle2026-2026-12-14.tar.zst",
+      "size": 20782633994,
+      "description": "archive of the semantic DB build store after the migration to Isabelle2026, before the closing-scan repair",
+      "group": "optional"
     }
   ]
 }
