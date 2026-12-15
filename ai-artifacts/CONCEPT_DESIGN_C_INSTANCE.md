@@ -1054,7 +1054,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ## 12. structure term 写在命题位置
 
-- 本节靠 D 区读入时的一步（D 区文件 5.10）；`名字: "t"` 的条件由命令自己照同一个规则读出。
+- 本节靠 D 区读入时的一步（D 区文件 5.10）；`名字: "t"` 的条件也由它读出：命令把 t 当作命题再检查一次。
 - `Trueprop e` 里 e 的头是 `concept_instance` 定义出的常量或 view 的常量时，e 读作 `C e`：C 是定义这个头常量的那条 `concept_instance` 里写的 concept；
   头是 view 的常量时，C 是这个 view 所投到的 concept（`ordered_group.ord G` 读作 `order (ordered_group.ord G)`）。
   例：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`；`int.monoid` 上后来又声明了不定义常量的成员 `int.comm_monoid`，`Trueprop int.monoid` 仍读作 `monoid int.monoid`。
