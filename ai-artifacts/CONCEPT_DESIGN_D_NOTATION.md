@@ -414,6 +414,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     说到封闭所绑住的变量的 mark 的范围是整条 clause，写在 clause 里的 binder 上的类型也在内；clause 与写成 `lemma` 的同一段文本读得一样（4.8）。
     例：`inductive R where "⋀H. group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里，`G` 的 mark 的范围是整条 clause，
     `H` 的 mark 的范围是 `⋀H.` 的体、靠里、在前，`*` 是 `H` 的；写成 `lemma` 时 `G` 的 mark 管整条语句，`*` 也是 `H` 的。
+    （封闭自成一串：Fable agent 2026-12-14 受作者委托定。）
   - 范围在 stage −200 按读出的 structure term 定，每个还没定的候选都算：只要有一个候选的 structure term 提到被绑定的变量，就照它定。
     例：要管整条语句就写 `comm_group (quotient⇘G⇙ N) ⟦structure⟧`。
   - 在 concept 的 header 里，"整条语句"是它所在的那一条命题或那一个 `where` 的右边；
@@ -511,7 +512,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 不另立规则：`where` 之后的括号管每个 clause；写在某个 clause 里的 mark，structure term 说到这个 clause 的封闭所绑住的变量时只管那个 clause，
   否则管整条命令（含写在它前面的 clause）。只要管一个 clause，用注解。
 - 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R x" | "R ((x::'a) * y)"`：第二个 clause 里的 `*` 是 `G` 的。
-- 例（monoid 的块里有 `type_synonym q = "'a list"`）：`inductive R :: "'a monoid ⇒ 'a list ⇒ bool" where "⋀y :: q. monoid G ⟦structure⟧ ⟹ R G y"` 里 `y :: 'a list`：
+- 例（monoid 的块里有 `type_synonym q = "'a list"`，命令在块外）：`inductive R :: "'a monoid ⇒ 'a list ⇒ bool" where "⋀y :: q. monoid G ⟦structure⟧ ⟹ R G y"` 里 `y :: 'a list`：
   `G` 由这个 clause 的封闭绑住，它的 mark 管整条 clause，写在 clause 最前面的 binder 上的类型也在内（4.3）；同一段文本写成 `lemma` 读得一样。
 - 语句与它的证明读得一样（例外：4.7 说的缩写或 `case` 换了两个 mark 的参数次序时，证明里两者的先后相反）。
 
@@ -706,7 +707,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   例：group 的块里 `abbreviation "ab ≡ comm_group \<S>"`、`abbreviation "cq N ≡ comm_group (quotient N)"`、`abbreviation "mon ≡ group.monoid \<S>"`，
   后代的 header 写 `a: "ab"`、`q: "cq N"`、`cm: "comm_monoid mon"`。【未签】
 - 后果：header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 X 的类型（X 是 refinement）时，按类型找不到 X 的条目（按类型找的只有已经存下的 concept），
-  与在 X 的块里读法不同：读成别的 concept 的，或报错（§14 第 33 条）。
+  与在 X 的块里读法不同：读成别的 concept 的，或报错（§14 第 28 条）。
 - 后果：`assumes h: "group K ⟹ x * y = y * x"` 的前提不给 notation；`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带，写成两条假设。
 - 继承的、与 Isabelle 的常量同名的名字（`inv`、`sup`、`norm`）在只靠它们定类型的 header 假设里要标一次类型；
   原先类型错的文本可能读成 Isabelle 的常量。【未签】
@@ -1022,6 +1023,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     读到这个 binder 时先用那一批读它的类型、抄进槽（7.2），然后才读它的体；全部 mark 读完之后它照上一条再读一次，
     提供者读法不同照 10.4"一处一个读法"报错，所以抄进槽的类型就是最后读出的类型。
     体里没有这样的 mark 的 binder，读 mark 时用不到它的槽。
+    （这一条与 10.6 末条：Fable agent 2026-12-14 受作者委托定。）
   - "写在前面"照 4.7 的书写的先后；注解排在它管的 `t` 之前，所以 `t` 里的类型看得见这个注解。
   - 后果：把一个短名换成它在那里读成的类型，这一批读出来不变。
   - 例（monoid 的块里有 `type_synonym q = "'a list"` 与 `type_synonym mq = "'a list monoid"`，语句在块外）：
@@ -1041,8 +1043,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 一个类型看得见读它时生效的 mark 与块的结构。块的结构：concept 的块里是 `\<S>`；instance context 里是实例的 structure term，
   它里面有 `\<S>` 时再加 ambient structure（类型从那个项里取）；concept 的类型参数从结构的类型取；两者读法不同时报错。
-- 项里的类型看得见 4.7 的第 1 到 5 级；mark 自己的 structure term 里写的类型只看得见其中排在这个 mark 前面的（本节末条），
-  读 mark 要用的 binder 的类型另有 10.5 的那条要求。
+- 项里的类型看得见 4.7 的第 1 到 5 级。
+  mark 自己的 structure term 里写的类型只看得见其中排在这个 mark 前面的（本节末条），读 mark 要用的 binder 的类型另有 10.5 的那条要求。
+  有 mark 的一批里读类型短名的时间，在空闲的机器上量。【待定】
 - 语句头上的类型（`fixes`、`constrains`、`obtains`、mark 自己的类型）看得见外层的 mark 与同一条语句里写在前面的元素的 mark；命题看得见语句的全部 mark。
   看不见后面的 mark 时，悄悄读成块的或全局的同名类型，不加检查。
 - 一个元素的 mark 在它声明并 parse 之后生效：`fixes … and …` 在每个 `(structure)` 的变量与每个 structure 子句之后切开，短格式的 `for` 同样；
@@ -1055,7 +1058,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - header 的项（`assumes`、`where`）里的类型看得见 concept 将要有的 type world 的 notation table。header 的 `+` 项的类型不能用短名（A 区文件）。
 - Isabelle 把语句头上的类型读两次；两次看得见同样的 mark，读法一致。
 - mark 的类型参数还不知道（写了 `_`，或 `C K` 而 `K` 不是上下文里类型已全定的变量）：
-  - 项里：不报错（例外见 §14 第 31 条：给类型参数加了 sort 的 refinement）。这个 mark 的 structure term 的类型里还不知道的部分各是一个推断参数，经这个 mark 读出的类型里用的就是它们
+  - 项里：不报错（例外见 §14 第 33 条：给类型参数加了 sort 的 refinement）。这个 mark 的 structure term 的类型里还不知道的部分各是一个推断参数，经这个 mark 读出的类型里用的就是它们
     （`monoid G ⟦structure⟧ ⟹ (x :: q) = (y :: q)`、`G` 没有声明：`G :: 'a monoid`，`x`、`y :: 'a list`）。
     这个类型里已有的别的 mark 的推断参数（经写在前面的 mark 读出的短名带进来的）原样留着。写在另一个 mark 的 structure term 里的注解也一样。
     - 共用：推断参数按 structure term 分，"同一个 structure term"照 4.7。一个 mark 在它管的各处用同一套；
@@ -1911,6 +1914,8 @@ Please write "H" before "y", or write the intended type directly instead of the 
 ```
 
 - 那个结构就是这个变量自己时（`∀G :: mq. monoid G ⟦structure⟧ ⟶ …`）用第一种，`G` 是这个变量。
+- 体里有几个结构用到这个变量时，`the structure "F y"⌂` 说体里写在最前面的那一个。
+- 两个以上：`and only the structures "H"⌂ and "K"⌂, written after "y", provide it`，第二行 `Please write one of them before "y", …`。
 - 三个以上：`only the structures "H"⌂, "K"⌂ and "L"⌂, written after "G", provide it`，第二行同两个的那版。同一个结构后面写了几个 mark 时只列一次。
 - 有 Isabelle 的同名类型时第二行末尾加 `; or please write "My.q" if that type is meant`（印它的长名）。
 - 短名写在 structure term 里、但不在写给整个结构的类型里时（`monoid (f (G :: q monoid)) ⟦structure⟧`），
@@ -2005,8 +2010,9 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 5. 标注在报错与 warning 里印成等价的写法，不是用户敲的原样；被 displace 的符号保留库的排版（2.1、2.7）。
 
 mark 与读入：
-6. 同一段文本在 mark 里与在别处读法不同时不报告（4.7）。类型的短名也是：mark 自己的 structure term 里写的类型，
-   有排在这个 mark 前面的 implicit structure 提供它的短名时照它们读，不问写在后面的 mark；同一个类型写在 binder 上时由全部 mark 读，读法不同报歧义（10.5、10.6）。
+6. 同一段文本在 mark 里与在别处读法不同时不报告（4.7）。
+   类型的短名也是：mark 自己的 structure term 里写的类型，有排在这个 mark 前面的 implicit structure 提供它的短名时照它们读，不问写在后面的 mark；
+   同一个类型写在 binder 上时由全部 mark 读，读法不同报歧义（10.5、10.6；原未签代价 31）。
 7. 被 binder 限住的 mark 的范围在 stage −200 按每个还没定的候选定（4.3）。
 8. 文本有几棵 parse tree 时，语句头上的 mark 对每棵树不可见，语句可能读不出（4.7）。
 9. 借用 stock 的符号的 concept 的块里，元素的类型没被别处定下的语句要标类型（5.8）。
@@ -2039,34 +2045,36 @@ view 的插入：
 24. 文档的 `@{typ}`、record 的 field 的类型、concept 的 header 把短名印成展开的（10.6）。
 25. 语句头上的类型看不见写在它后面的 mark 时，悄悄读成块的或全局的同名类型（10.6）。
 26. monoid 的块里只要语句标记了另一个类型不同的 monoid，`q` 就不能裸写（10.4）。
-    例外：写在那个 mark 前面的 mark 自己的类型里，`q` 仍读成块的（10.4、10.6）。
-27. binder 的体里有 mark 的 structure term 提到这个 binder 的变量时，binder 上写的类型里的短名要由写在这个 binder 前面的 mark 或上下文的 implicit structure 提供；
-    只有写在它后面、范围盖住它的 mark 提供时报错。所以在 binder 的体里加一个这样的 mark，可以让原来读得出的语句报错（10.5）。
-28. mark 自己的 structure term 里写的类型与上一条说的 binder 上写的类型里，一个短名只有写在它后面、范围盖住它的 mark 提供时报错，
-    有 Isabelle 的同名类型也不退回它；要那个类型就写它的长名（10.5、10.6）。
-29. mark 自己的类型的两种写法有一处不同：只有写在它后面的 mark 提供 `q` 时，语句头上的 `structure "G" :: "q monoid"` 照第 25 条悄悄读成全局的同名类型，
-    写在引号里的 `structure "G :: q monoid"` 与 `monoid (G :: q monoid) ⟦structure⟧` 报错（10.6）。
-30. 第 27、28 条的报错里，"写在它后面、范围盖住它的 mark 提供这个短名"照那个 mark 写的样子判断，不照它读出的样子：读到这个短名时，它后面的 mark 都还没有读。
+    例外：写在那个 mark 前面的 mark 自己的类型里，`q` 仍读成块的（10.4、10.6；原未签代价 32）。
+29. binder 的体里有 mark 的 structure term 提到这个 binder 的变量时，binder 上写的类型里的短名要由写在这个 binder 前面的 mark 或上下文的 implicit structure 提供；
+    只有写在它后面、范围盖住它的 mark 提供时报错。所以在 binder 的体里加一个这样的 mark，可以让原来读得出的语句报错（10.5；原未签代价 28）。
+30. mark 自己的 structure term 里写的类型与上一条说的 binder 上写的类型里，一个短名只有写在它后面、范围盖住它的 mark 提供时报错，
+    有 Isabelle 的同名类型也不退回它；要那个类型就写它的长名（10.5、10.6；原未签代价 29）。
+31. mark 自己的类型的两种写法有一处不同：只有写在它后面的 mark 提供 `q` 时，语句头上的 `structure "G" :: "q monoid"` 照第 25 条悄悄读成全局的同名类型，
+    写在引号里的 `structure "G :: q monoid"` 与 `monoid (G :: q monoid) ⟦structure⟧` 报错（10.6；原未签代价 30）。
+32. 第 29、30 条的报错里，"写在它后面、范围盖住它的 mark 提供这个短名"照那个 mark 写的样子判断，不照它读出的样子：读到这个短名时，它后面的 mark 都还没有读。
     范围按它的 structure term 里写出的被绑定的变量定；concept 取写出的（`C K` 的 `C`、写出的类型的头），不读其中的类型短名。结果有两处与照读出的样子判断不同：
     - structure term 里没有写被绑定的变量、其中的 key 读出的项才提到被绑定的变量的 mark，算作管整条语句，它读出的范围盖不住的地方也报这个错；
       照读出的范围，那里该用 stock 的读法（有 Isabelle 的同名类型时悄悄读成它，没有时报 "no structure here provides it" 那一段）。
       例：`monoid (K :: q monoid) ⟦structure⟧ ⟹ (⋀G :: nat group. group G ⟦structure⟧ ⟹ monoid (sub H) ⟦structure⟧ ⟹ P) ⟹ True`，
       `sub H` 读成 `group.sub G H`，它的 mark 只管 `⋀G.` 的体，`K` 的 `q` 仍报"只有 `sub H` 提供"。
     - concept 要读了类型短名才知道的 mark（`structure "H :: hm"`，`hm ↦ 'a monoid`）不算提供者：该报这个错的地方用 stock 的读法，
-      有 Isabelle 的同名类型时悄悄读成它（10.5、10.6）。
-31. 给类型参数加了 sort 的 refinement（如 `concept 'a mo = "('a::order) monoid" + …`）：它的 mark 与另一个 concept 的 mark 写在同一个 structure term 上、
+      有 Isabelle 的同名类型时悄悄读成它（10.5、10.6；原未签代价 33）。
+33. 给类型参数加了 sort 的 refinement（如 `concept 'a mo = "('a::order) monoid" + …`）：它的 mark 与另一个 concept 的 mark 写在同一个 structure term 上、
     结构的类型又没有全定时，stage −200 让这两个 mark 共用一套推断参数的那一步可能造出一个不是推断参数的类型变量；
     这时经这个结构读意思用到类型参数的短名，在项里也报 12.8 "结构的类型还不知道"那一句（10.6 说项里不报）。出在两种情形：
     - 没定的部分在一个 type constructor 下面，sort 要穿过它落到那部分上：
       `mo G ⟦structure⟧ ⟹ monoid (G :: (nat ⇒ _) monoid) ⟦structure⟧ ⟹ (x :: q) = x` 报错，本该读成 `x :: (nat ⇒ 'c::order) list`；
     - 同一个 structure term 上两个 refinement 加的 sort 互不包含。
-    绕法照那一句说的：先声明结构的类型，或写展开的类型（10.6）。
+    绕法照那一句说的：先声明结构的类型，或写展开的类型（10.6；原未签代价 34）。
+- 第 29 至 33 条与第 6、26 条的补充：作者把决策交给 Fable agent，由 Fable agent 接受，不再由作者签收
+  （作者 2026-12-15 03:43 UTC：「既然是交给 Fable agents 了，就不用我定了，我是把决策交出去了」）。
 
 局部上下文：
-32. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
+27. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
 
 header：
-33. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节；原未签代价 27）。
+28. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节；原未签代价 27）。
 
 ## 待定
 
