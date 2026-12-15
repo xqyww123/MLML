@@ -2101,7 +2101,7 @@ assumption destruction：
   没有 theory Concept 时钩子是空的，它们不改上下文；调用方对没有这个补丁的 Isabelle 用试编译的办法兼容。
 - 范围：一份缓存至多活一次 tactic 调用，出口处丢掉；两次包起来的调用不共用；一次 auto_sledgehammer 调用（连同它的分支与重放）算一次。
 - 前提条件：缓存活着时上下文一层的东西不变：上下文的假设、intro table 的 contextual part、查找表、theory 的数据（含 user-registered entailment、activation list、item rule）、
-  消条件里 simp 与 solver 读的、concept 之外的选项，以及 simpset 之外的三样登记（登记的关系、`[sym]` 规则、`[cong entailment]` 规则）。它们不进键，违反的风险由用户承担。
+  消条件里 simp 与 solver 读的、concept 之外的选项，以及 simpset 之外的四样登记（登记的关系、`[sym]` 规则、`[trans]` 规则、`[cong entailment]` 规则；simp 在用到关系的对称、传递规则处才从上下文取）。它们不进键，违反的风险由用户承担。
 - simplifier 运行中假设的前提留在键里。
 - 单位是一整次搜索：最外层与嵌套的用同一份缓存、同一套规矩；搜索里的子目标不记也不查；内核自己那张已解出的目标的表照留。
   单个关条件的结果不记进缓存。（以后若在能开的最大范围下数出"搜索取不到、关条件却取得到"的次数值得，再做；那时只在真正关条件的地方查，不在匹配规则时查。）
