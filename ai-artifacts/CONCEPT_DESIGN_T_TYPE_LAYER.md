@@ -625,7 +625,6 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 
 1. 宽 `where`（映射的 leaf 的头是 `carrier` 这类常见常量）时每定义一个 concept 花在"映射的 leaf 没对上的候选"上的时间：
    超过约 100 ms 时先经一张 net 找出现处再匹配。第 1 步打开时量过、还不用建；第 4 步打开之前与第 5 步各再量（B 区文件讲补全的施工次序的那一节）。
-2. `rewrites` 等式按整个左边判（8.4）：C 区的实现里还是旧的判法，判多余只化两边头上常量的参数，左边是实例自己的 major parent 的 view 时报错（C 区文件第 18 节）。
 
 ## 待定
 
