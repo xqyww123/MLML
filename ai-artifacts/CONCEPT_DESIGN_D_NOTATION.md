@@ -419,12 +419,24 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 范围是 structure term 里的变量还有意义的最大的范围：没有被绑定的变量时是整条语句，`lemma` 一族与证明里的语句还包括它的证明的体；
     有被绑定的变量时是最靠里那个 binder 的体，不进证明的体。
   - 直接套在一起的 binder 算一个 binder（`⋀G H.`、`∀x. ∃y.`，写了类型的也是）：范围是这一串最里面的那个体。
-  - `fun` 与 `inductive` 给每条 clause 加的封闭，不论封闭几个变量，算一个 binder，它的体是整条 clause。
-    否则 `inductive R where "group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里谁胜出要看 Isabelle 封闭变量的次序，那个次序用户看不见。
+  - `fun` 与 `inductive` 给每条 clause 加的封闭（A 区给 header 的假设加的同样，第 6 节）只定范围，不定先后：
+    说到封闭所绑住的变量的 mark 的范围是整条 clause，不论封闭几个变量；
+    在这条 clause 里它不算被 binder 限住的 mark，与管整条语句的 mark 同一级、按书写的先后（4.7 第 3 级）。
+    `obtains` 与 `consider` 给每个分支的变量加的量词照封闭处理（这两种量词形状相同、都不带位置，读入时分不开）：
+    说到分支的变量的 mark 只管那个分支，先后同上。
+    否则谁胜出要看 Isabelle 封闭变量的次序、哪些变量是在 clause 之外固定的（`for`、上下文）、命令是固定变量还是加量词（`obtain` 固定，`consider` 加量词）；
+    这些用户看不见，或不写在 clause 里。
+    例（`R :: 'a group ⇒ 'a group ⇒ 'a ⇒ bool`，下同）：
+    `inductive R for G where "group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里 `*` 是 `G` 的，
+    与不写 `for G` 时、与写成 `lemma` 时相同；要 `H` 的写 `x *⇘H⇙ y`、写注解，或把 binder 写出来。
+    例：`lemma fixes G :: "'a group" (structure) obtains H :: "'a group" where "group H ⟦structure⟧" and "(x::'a) * y = z"` 里 `*` 是 `G` 的，
+    与 `fixes G … (structure) and H … shows "group H ⟦structure⟧ ⟹ (x::'a) * y = z"` 相同；
+    `shows "⋀H :: 'a group. group H ⟦structure⟧ ⟹ (x::'a) * y = z"` 里是 `H` 的。
+    （封闭与分支的量词只定范围、不定先后：Fable agent 2026-12-15 受作者委托定。）
     封闭不是用户写的，所以它不与 clause 里写出来的 binder 算在一起，写在 clause 最前面的也一样：
     说到封闭所绑住的变量的 mark 的范围是整条 clause，写在 clause 里的 binder 上的类型也在内；clause 与写成 `lemma` 的同一段文本读得一样（4.8）。
     例：`inductive R where "⋀H. group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里，`G` 的 mark 的范围是整条 clause，
-    `H` 的 mark 的范围是 `⋀H.` 的体、靠里、在前，`*` 是 `H` 的；写成 `lemma` 时 `G` 的 mark 管整条语句，`*` 也是 `H` 的。
+    `H` 的 mark 的范围是写出来的 `⋀H.` 的体，是第 1 级（4.7），在前，`*` 是 `H` 的；写成 `lemma` 时 `G` 的 mark 管整条语句，`*` 也是 `H` 的。
     （封闭自成一串：Fable agent 2026-12-14 受作者委托定。）
   - 范围在 stage −200 按读出的 structure term 定，每个还没定的候选都算：只要有一个候选的 structure term 提到被绑定的变量，就照它定。
     例：要管整条语句就写 `comm_group (quotient⇘G⇙ N) ⟦structure⟧`。
@@ -443,9 +455,15 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   例：`fun f :: "…" where (structure "G" :: "'a group") "f G x = x * x"`；`term (structure "G" :: "'a group") "x * y"`。
 - 写错位置、写两处：由命令自己的 parser 拒绝，不另设文句；`lemma` 一族不接受括号。
 - 括号里的名字指括号所在处的变量，项里的 binder 不截走它。
-- 括号的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住时，它与被 binder 限住的 mark 同一级、范围是那条 clause、排在同一范围的 mark 之前；
-  否则与管整条语句的 mark 同一级、排在最前。
-- 命令开证明时，structure term 的变量在证明里都已固定的括号成为外层语句的 mark（排在别的外层的 mark 之前）；其余的不进证明；证明结束后什么都不留。
+- 括号里的 mark 在命令自己读的项里都与管整条语句的 mark 同一级、排在最前，彼此按括号里写的先后；
+  读出的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住的，范围是那条 clause，先后不因此变（4.3）。
+- 括号里的 mark 自己的 structure term 也按括号里写的先后读，每条 clause 都一样：只用括号里写在它前面的 mark 与上下文给的（5.5）。
+  读出的结果与报的错，都与在每条 clause 里把括号里的每个 mark 各读一次相同。
+  一个 mark 的读法可能用到括号里写在前面的、说到 clause 的变量的 mark 时，它每条 clause 读一次；
+  其中读出的 structure term 不说到 clause 的变量的，仍管整条命令、进命令开的证明。
+- 例（`R` 的类型同 4.3 的例）：`inductive R for G where (structure "G" :: "'a group" and "H" :: "'a group") "R G H (x * y)"` 里 `*` 是 `G` 的；
+  `G` 由 `for` 固定、由上下文固定、或与 `H` 一样由 clause 封闭时都一样。（这几条：Fable agent 2026-12-15 受作者委托定。）
+- 命令开证明时，读出的 structure term 的变量在证明里都已固定的括号成为外层语句的 mark（排在别的外层的 mark 之前）；其余的不进证明；证明结束后什么都不留。
 - theory 层的 `notepad`：括号里的变量没有固定时报错（与 `context … begin` 同一句）。
 - 在全新的 theory 上下文里读项的三个命令不收括号（写了报错），各自能用的 mark 不同：
   - `axiomatization`：写在项里的管整条语句的 mark 管每条前提与结论；
@@ -464,6 +482,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   要管 `where` 子句写 `obtain G where "group G" (structure) and …`。
 - `have`、`show` 的 mark 管这条语句与它自己的证明；`obtain`、`define` 的 mark 管它后面的证明文本；
   `assume … for K`、`obtain … for K` 里说到 `for` 的变量的 mark 不往后带；`consider` 的各个分支不往后带。
+- `consider` 的分支里说到分支的变量的 mark 照 4.3：只管那个分支，排在当前证明块里已写下的 mark 之后（4.7 第 3 级），
+  先后与 `obtain H where …`、`have … for H` 的相同。
 - 证明里语句的 `for`、`consider` 的变量上写 concept 的类型的 `(structure)`：报错。
 - 不带 mark 的 `assume`、`obtain`、`case`、`note` 与证完的结果不添 implicit structure。
 
@@ -503,9 +523,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   位置取最靠前的；块的结构，项与 owner concept 都相同时也并进去。structure term 按不计类型的相等比；owner concept 不同的是不同的条。
 - 物理上的表只有各 concept 的 static notation table 与实例的表；一个位置的逻辑的表是对这张列表的两级查找，不拼出来。
 - 列表，靠前的在先：
-  1. 被 binder 限住、范围盖住这里的 mark（含注解）：范围（直接套在一起的 binder 算一个，4.3）靠里的在前，范围相同的按书写的先后；
+  1. 被写出来的 binder 限住、范围盖住这里的 mark（含注解）：范围（直接套在一起的 binder 算一个，4.3）靠里的在前，范围相同的按书写的先后；
+     clause 的封闭与 `obtains`、`consider` 的分支的量词不算（4.3）；
   2. 当前证明块里已写下的 mark，按书写的先后；
-  3. 正在读的语句里管整条语句的 mark，按书写的先后（语句头的与引号里的同一层；命令的括号在命令自己读的项里排最前）；
+  3. 正在读的语句里管整条语句的 mark，按书写的先后（语句头的与引号里的同一层；命令的括号在命令自己读的项里排最前，括号里的按括号里写的先后）；
+     被 clause 的封闭或分支的量词限住的 mark 在它的 clause 或分支里也在这一级，照它写的位置排（4.3）；
   4. 外层语句与 `context … begin` 的 mark，靠里的在前；
   5. 所在的块的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
      nested concept instance 的 instance context 里先是实例的 structure term、再是 ambient structure
@@ -520,6 +542,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   证明里这两个 mark 的先后也与读语句时相反，两者都提供的 key 在证明里读成另一个的。【未签】
 - 会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同。【未签】
 - 先写的 mark 帮着读后写的 mark 自己的 structure term，反过来不影响；语句的其余部分用全部 mark 读。同一段文本在 mark 里与在别处读法不同时不报告。
+  括号里的 mark 之间也照这一条，先后是括号里写的先后（5.5）。
 - 文本有几棵 parse tree 时 Isabelle 逐棵检查，语句头上的 mark 与写在别的命题里的 mark 那时看不到；
   某棵树用到只有它们提供的符号时每棵树都失败，语句读不出；绕法是消掉歧义或写下标。
 - 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
@@ -530,7 +553,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 不另立规则：`where` 之后的括号管每个 clause；写在某个 clause 里的 mark，structure term 说到这个 clause 的封闭所绑住的变量时只管那个 clause，
   否则管整条命令（含写在它前面的 clause）。只要管一个 clause，用注解。
-- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R x" | "R ((x::'a) * y)"`：第二个 clause 里的 `*` 是 `G` 的。
+- 先后不因此变：一条 clause 里，管得到它的 mark 除了被写出来的 binder 限住的与注解（它们在前，4.7 第 1 级）都在同一级：
+  括号里的在最前，其余的（这条 clause 自己的、别的 clause 里管整条命令的）按书写的先后（4.3）。
+- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ x ∈ carrier ⟹ R G x" | "group (H :: 'a group) ⟦structure⟧ ⟹ R G (x * y)"`：
+  第二个 clause 里的 `*` 是 `G` 的（`G` 的 mark 写在前面）；两个 clause 对调之后是 `H` 的。
+- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R G x" | "R G ((x::'a) * y)"`：第二个 clause 里的 `*` 是 `G` 的。
 - 例（monoid 的块里有 `type_synonym q = "'a list"`，命令在块外）：`inductive R :: "'a monoid ⇒ 'a list ⇒ bool" where "⋀y :: q. monoid G ⟦structure⟧ ⟹ R G y"` 里 `y :: 'a list`：
   `G` 由这个 clause 的封闭绑住，它的 mark 管整条 clause，写在 clause 最前面的 binder 上的类型也在内（4.3）；同一段文本写成 `lemma` 读得一样。
 - 语句与它的证明读得一样（例外：4.7 说的缩写或 `case` 换了两个 mark 的参数次序时，证明里两者的先后相反）。
@@ -609,6 +636,18 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   那时符号报 12.2 的"没有写结构、没有任何候选"那一句，名字照 2.4 读成自由变量。
   例：`group (sub H) ⟦structure⟧ ⟹ group G ⟦structure⟧ ⟹ P` 报这一句；
   `group (sub H) ⟦structure⟧ ⟹ (⋀G. group G ⟦structure⟧ ⟹ P G)` 不报，`G` 的 mark 只管 `⋀G.` 的体，`sub` 是自由变量。
+- 命令的括号里的 mark 照同一条，按括号里写的先后，每条 clause 都一样：一个 mark 的 structure term 用括号里写在它前面的 mark 与上下文给的读，
+  不用括号里写在它后面的，也不用写在 clause 里的（它们都写在括号之后）；变量是 clause 封闭的还是固定的不改变这一点。
+  括号里写在它后面的 mark 管得到每条 clause，所以只有它提供这个 key、此外没有候选时，总是报 12.2 的 "cannot be resolved inside" 那一句。
+  写在 clause 里、管得到那条 clause 的 mark（被写出来的 binder 限住的与注解除外）也算写在括号之后、范围盖住括号，因为括号在每条 clause 里都在：
+  任何一条 clause 里有这样的 mark 提供这个 key、此外没有候选时，也报这一句；
+  括号里的 mark 的变量固定与否、clause 的先后都不改变这一点。类型短名同样（10.6、12.8）。
+  （这一条：Fable agent 2026-12-15 受作者委托定。）
+  例（`⊗` 是 group 自己的符号，没有 original constant；`shift :: "'a ⇒ 'a group ⇒ 'a group"`）：
+  `(structure "shift (a ⊗ a) H" :: "'a group" and "G" :: "'a group")` 报这一句，`G` 固定与否都一样；
+  `(structure "H" :: "'a group" and "shift (a ⊗ a) G" :: "'a group")` 里 `⊗` 是 `H` 的，`H` 由 clause 封闭而 `G`、`a` 固定时也是：
+  第二个 mark 读出的 structure term 说到 `H`，所以它只管各条 clause（各用各的 `H`），不进命令开的证明（4.3、4.4）；
+  要它管整条命令，写 `shift (a ⊗⇘G⇙ a) G`。
 - 下标的结构在 stage −200 之后仍含 placeholder 时，外面的出现处成为一个 placeholder，`r` 是第一个参数；
   它在里面的 placeholder 每次定下后重算候选；一直定不下时只报里面的那个。
 - mark 的 structure term 里由那次单独的推断给出新类型变量的部分，在出现处的类型已全定时仍定不下：报歧义，候选行写各候选的 `if K :: T`；
@@ -670,22 +709,29 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 5.10 头是 trigger shape 的命题
 
-- `Trueprop e` 里 `e` 的头是 trigger shape 时：每个候选，若作用后的 β 范式是一个 `concept_instance` 定义出的常量或 view 的常量的完整应用，
+- `Trueprop e` 里 `e` 的头是 trigger shape 时（写不写结构都算）：每个候选，若作用后的 β 范式是一个 `concept_instance` 定义出的常量或 view 的常量的完整应用，
   就包成 `λas. C (t as)`；之后由类型挑。`C` 是定义那个常量的 `concept_instance` 写的 concept；view 的常量取这个 view 通到的 concept
   （`Trueprop (group.monoid G)` 读成 `monoid (group.monoid G)`）。
+  头写了结构（`k⇘r⇙ as`）时候选照 5.3 (c) 取。例：`G :: 'a group`、此处没有 implicit structure 时，`Trueprop (sub⇘G⇙ K)` 按类型读成 `group (group.sub G K)`。
 - 这样的命题不添 implicit structure（要添就写 `⟦structure⟧`）；在 header 里例外：整条假设 `q: "quotient N"` 照此读成 `C K` 时，
   与写出来的 `C K` 一样给 notation（第 6 节）。
 - 写在 `Trueprop e` 的 `e` 后面的 mark（`e ⟦structure⟧`、命题后面的 `(structure)`），`e` 的头是 trigger shape、不是写成 `C K` 的：
-  在 stage −200 用这个 mark 前面的 implicit structure 照上面那一步算 `e` 的头的候选；至少一个候选读成 concept fact、
+  在 stage −200 用这个 mark 前面的 implicit structure 读 `e`，照上面那一步看它的头的候选；至少一个候选读成 concept fact、
   读成 concept fact 的都给出同一个 `C` 时，这个 mark 就是 `C e`，处处与写出来的 `C e ⟦structure⟧` 一样（报错里引成 "C e"；
   不是 concept fact 的候选因类型对不上而出局，在剩下的候选里由类型推断挑）。没有候选读成 concept fact、或给出的 `C` 不同时，
   照旧报 12.4 的 `The marked term "e"⌂ must be a concept fact`，不按先后挑。
-  例：group 的块里 `sub K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub K) ⟦structure⟧ ⟹ twice x = y` 读法相同。
+  头写了结构而那个结构不提供这个名字或符号时，报 12.2 里这个出现处自己的那一句。
+  说到 `e` 里面的某个写法的两句（另一个 mark 写在里面，12.2；里面的 key 只由后面的 mark 提供，12.2）把这个 mark 引成写出来的 "e"：那时 `C` 还不知道。
+  例：group 的块里 `sub K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub K) ⟦structure⟧ ⟹ twice x = y` 读法相同；
+  `G :: 'a group` 时 `sub⇘G⇙ K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub⇘G⇙ K) ⟦structure⟧ ⟹ twice x = y` 读法相同。
   在 `∧`、`⟶` 等 HOL 的连接词底下（不是一整条 `Trueprop e`）的 `e ⟦structure⟧` 与注解仍要写 `C K`。（Fable agent 2026-12-15 受作者委托定。）
 - 代价：
-  - 下面几种仍报 "must be a concept fact"，报错不说为什么，要写 `C e ⟦structure⟧` 或下标：
-    concept 不同的两条 implicit structure 各提供一个同名的实例；提供这个名字的 mark 写在后面；
-    `e` 是变量、头不是 trigger shape（写长名的 `group.sub G K ⟦structure⟧`）、在连接词底下，或是注解。
+  - 下面几种仍报 "must be a concept fact"，报错不说为什么：
+    - concept 不同的两条 implicit structure 各提供一个同名的实例：在头上写结构（`sub⇘G⇙ K ⟦structure⟧`），或写 `C e ⟦structure⟧`；
+    - 提供这个名字的 mark 写在后面：在头上写结构，或把那个 mark 写到前面（写成 `C e ⟦structure⟧` 时报 5.5 的那个错）；
+    - 头写了结构、结构的类型在 stage −200 还不知道、有这个名字的几个 owner concept 给出的 `C` 不同：给结构标类型，或写 `C e ⟦structure⟧`；
+    - `e` 是变量、头不是 trigger shape（写长名的 `group.sub G K ⟦structure⟧`）、在连接词底下，或是注解：写 `C e ⟦structure⟧`。
+  - 头写了结构时，候选里既有读成 concept fact 的、又有别的类型是 `bool` 的，两者都对得上就是歧义，报 12.2 那几段；写 `k⇘C r⇙` 或给 `r` 标类型。
   - 要按实例的 concept 以外的 concept 读时（它的祖先或一个 refinement），mark 不报错地取实例的 concept，要写 `C e ⟦structure⟧`。
   - 不是 concept fact 的候选在 mark 下选不到：不带 mark 时读成它的命题，带了 mark 是类型错误。
   - 这样的 mark 写在后面时，不算类型短名的提供者（10.6"mark 自己的 structure term 里写的类型"那一条）。
@@ -716,6 +762,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - `where` 的右边用 major parent、第 2 类、自己的 field 与写在前面的类型是 concept 的 field；只由后面的这种 field 或第 4 类带来的 key 在那里用不上。【未签】
 - header 假设的每条命题、每个 `where` 的右边各是一条语句：写在它里面的 mark 只管它自己，在它里面排在 concept 自己的表前面；
   structure term 提到被绑定的变量的照旧只管那个 binder 的体。别的命题（同一个假设名下的也在内）、concept 的块与表都不受它影响。
+  没有声明的变量由 A 区封闭；说到这种变量的 mark 管整条命题，与别的管整条命题的 mark 同一级、按书写的先后（4.3）。
   整条就是 `C K` 的命题仍给 header 的 notation。
   例：`N` 是 field 时，`assumes h: "⋀x y. group (quotient N) ⟦structure⟧ ⟹ … x * y …"` 里裸写的 `x * y` 读成 `quotient N` 的乘法。
   - 一个假设名下的几条命题（`ax: "A" "B"`）各是一条语句：各是定义里的一个合取、一条定理，没有声明的变量各自封闭；
@@ -2015,6 +2062,8 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
+  - 命令的括号里类型写在引号外的 mark（`"G" :: "q monoid"`）：它的类型里的短名看不到括号里写在前面的 mark（10.6 说看得到；写在引号里的 `"G :: q monoid"` 看得到）。
+    要改 concept 的 Isabelle 树里读括号的那一步，等下一次改那棵树时一起做；
   - 只有一个候选（或几个相同的）、它却不用写出的某个操作数或写出的结构时，现在的代码当场代入，没有照 5.3 (d) 作 placeholder；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - 符号列表在 mark 生效处的自动打印（8.7）；读不回的候选行改用读得回来的打印（12.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
@@ -2117,10 +2166,24 @@ mark 与读入（续）：
     concept 自己的符号报错，借用的 stock 符号读成 Isabelle 的，名字照 2.4 读（4.6）。
 35. 写在读成 `C e` 的命题后面的 mark，只在至少一个候选读成 concept fact、读成 concept fact 的都给出同一个 `C` 时成立（5.10）：
     - concept 不同的两条 implicit structure 各提供一个同名的实例时，或提供这个名字的 mark 写在后面时，报 "must be a concept fact"，不说为什么；
+      头写了结构、结构的类型还不知道、几个 owner concept 给出的 `C` 不同时也是；
+    - 头写了结构时，读成 concept fact 的候选与别的类型是 `bool` 的候选都对得上就是歧义（不写 mark 时也是）；
     - `e` 是变量、头不是 trigger shape、在连接词底下或是注解时，照旧要写 `C K`；
     - 要按实例的 concept 以外的 concept 读时不报错，要写 `C e ⟦structure⟧`；
     - 不是 concept fact 的候选在 mark 下选不到；这样的 mark 写在后面时不算类型短名的提供者。
-- 第 34、35 条：Fable agent 2026-12-15 受作者委托定这两件事时接受，不再由作者签收（出处同上）。
+36. clause 的封闭与 `obtains`、`consider` 的分支的量词不定先后（4.3、4.4、4.5、4.8）：说到 clause 或分支自己的变量的 mark 不因此排在前面。
+    - 写在它前面的同类型的 mark（括号里的；语句头上的；说到 `for` 或上下文固定的变量的，写在前面的 clause 里的也算；`consider` 之前证明块里的）
+      提供的 key 读成前一个的，不出声；要自己的结构的写下标或注解，clause 里还可以把 binder 写出来。
+    - 对调两个 clause 可以改变其中一个的读法。
+    - 量词写出来与不写读法可以不同：4.3 的两个例子里 `*` 是 `G` 的，把 `⋀H.` 写出来之后是 `H` 的。
+37. 括号里的 mark 的 structure term 只按括号里写的先后读（4.4、5.5）：
+    - 用到括号里写在它后面的 mark 才提供的 key、此外没有候选时报错（12.2），后面那个 mark 的变量是固定的也一样；要写下标，或把那个 mark 写到前面；
+    - structure term 里写的都是固定的变量、而其中的 key 由括号里写在前面的、说到 clause 的变量的 mark 读出时，这个 mark 只管各条 clause，
+      不进命令开的证明，不出声；要它管整条命令，就给那个 key 写一个固定的结构的下标；
+    - structure term 与它的类型里，只有写在某条 clause 里、管得到那条 clause 的 mark 才提供的 key 或类型短名也报错（12.2、12.8）：
+      那个 mark 只说到那条 clause 自己的变量也一样，括号里的 mark 的变量是固定的也一样；所以在一条 clause 里加一个 mark 可以让括号被拒绝；
+    - structure term 说到 clause 的变量的括号 mark，与读法可能用到这样的 mark 的（它写在后面，自己又有 key 或类型短名要读），每条 clause 读一次；别的只读一次。
+- 第 34 至 37 条：Fable agent 2026-12-15 受作者委托定这几件事时接受，不再由作者签收（出处同上）。
 
 ## 待定
 
