@@ -1891,21 +1891,30 @@ The type abbreviation "seq"⌂ depends on the type of the structure "word_monoid
 Please declare the type of "word_monoid" before this place, or write the unfolded type instead of the abbreviation
 ```
 
-只有写在后面的 mark 提供一个读 mark 之前就要读的短名（10.5、10.6）：【未批：文字等作者批】
+只有写在后面的 mark 提供一个读 mark 之前就要读的短名（10.5、10.6）：
 
 ```
-The type name "q"⌂ cannot be read yet: "monoid G"⌂ depends on it, but only "monoid H"⌂, which is written after this place, provides it
-Please mark that structure before this place, or write the intended type directly instead of the name
+The type name "q"⌂ in the type of the structure "G" cannot be read yet: only the structure "H"⌂, written after "G", provides it
+Please write "H" before "G", or write the intended type directly instead of the name
 ```
 
 ```
-The type name "q"⌂ cannot be read yet: "monoid G"⌂ depends on it, but only "monoid H"⌂ and "monoid K"⌂, which are written after this place, provide it
-Please mark one of those structures before this place, or write the intended type directly instead of the name
+The type name "q"⌂ in the type of the structure "G" cannot be read yet: only the structures "H"⌂ and "K"⌂, written after "G", provide it
+Please write one of them before "G", or write the intended type directly instead of the name
 ```
 
-- 三个以上：`only "monoid H"⌂, "monoid K"⌂ and "monoid L"⌂, which are written after this place, provide it`，第二行同两个的那版。
+短名写在 binder 上、体里的结构提到它的变量时：
+
+```
+The type name "q"⌂ in the type of "y" cannot be read yet: the structure "F y"⌂ uses "y", and only the structure "H"⌂, written after "y", provides it
+Please write "H" before "y", or write the intended type directly instead of the name
+```
+
+- 那个结构就是这个变量自己时（`∀G :: mq. monoid G ⟦structure⟧ ⟶ …`）用第一种，`G` 是这个变量。
+- 三个以上：`only the structures "H"⌂, "K"⌂ and "L"⌂, written after "G", provide it`，第二行同两个的那版。同一个结构后面写了几个 mark 时只列一次。
 - 有 Isabelle 的同名类型时第二行末尾加 `; or please write "My.q" if that type is meant`（印它的长名）。
-- 依赖这个短名的 mark 的 concept 要靠这个短名才知道时（`structure "K :: hm"`），`"monoid G"⌂ depends on it` 换成 `the structure "K"⌂ depends on it`。
+- 短名写在 structure term 里、但不在写给整个结构的类型里时（`monoid (f (G :: q monoid)) ⟦structure⟧`），
+  `in the type of the structure "G"` 换成 `in the structure "f G"`，其余的 `"G"` 换成 `"f G"`。【未批】
 
 ### 12.9 局部上下文
 
@@ -1978,7 +1987,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   mark 已转成"提供者"的记录：块的、外层的、语句头上的与括号里的 mark 提供类型短名；三个钩子由 D 区按此处的全部 implicit structure（块的结构与 mark）登记，
   项里的短名在 stage −200 由同一组提供者读（10.5、10.8）。
   一批里写的 mark 给这一批提供短名也已实现（contrib/concept 790bab3）：推断参数、按 structure term 共用、mark 自己的类型只经它前面的、
-  binder 上的类型（10.5 的两种情形）、后写的才提供时报错（12.8 的新文案【未批】）、封闭自成一串（4.3）。
+  binder 上的类型（10.5 的两种情形）、后写的才提供时报错（12.8）、封闭自成一串（4.3）。
   还没有的：块里走 stock 的路声明的类型印成短名（10.7）。
 - 局部上下文的 warning（第 11 节）：已经实现。
 - HOL 的 `rewrite` 方法的补丁（9.1）：已定，还没有写；concept 的 Isabelle 树里 `src/HOL/Library/rewrite.ML` 与 stock 相同，
@@ -2052,7 +2061,7 @@ header：
 13. 同一个 concept 在三支或更多 theory 里各绑同一个 key 时，歧义的首行怎样说（12.2、12.8）。
 14. `local_datatype` 做出带隐藏的参数的 datatype 之后，12.8"结构的类型还不知道"那一句（说 type abbreviation）的 datatype 变体：到时另拟、报批（10.2、12.8）。
 15. 块里走 stock 的路声明的类型怎样印成短名：经哪一步、哪个接口，随 D 区的打印那一步定（10.7）。
-16. 12.8"只有写在后面的 mark 提供"那一句（`The type name … cannot be read yet`）的文字：已照 Fable 的定稿实现，等作者批（10.5、10.6、12.8）。
+16. 12.8"只有写在后面的 mark 提供"那一句的一个变体 `in the structure "f G"`（短名写在 structure term 里、不在写给整个结构的类型里）：已实现，等作者批。
 ## 已知、暂未签收的代价
 
 1. 名字带下标的产生式与 AFP 里七个库的记号重叠（Isabelle 的歧义 warning、parse 变慢），退路是 `unbundle no concept_name_subscript_syntax`，
