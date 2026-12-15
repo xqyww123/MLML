@@ -636,6 +636,10 @@
 - 实例自己有同名的 fact 时副本让开：`E` 那一节必写。
   例：nested concept instance `sub` 有 `if` 子句 `inv_closed`，group 也有一条标了 `[concept_export]` 的 lemma `inv_closed`：
   副本叫 `group.sub.group.inv_closed`，`group.sub.inv_closed` 仍是 `sub` 自己的 destruction lemma。
+  - 判断时按读这些名字的块记下的每个前缀去查（A 区文件 7.4），所以实例声明在 `Sign.mandatory_path` 的路径下时也一样。
+- 一个 theory 在一处 import site 上绑了有名字的副本，就把它在这个 theory 里的前缀记进读这些名字的块的 lookup chain（A 区文件 7.4），后来的 theory 里短名才找得到。读它们的是：
+  - view 处，所在的 concept；nested concept instance 处，所在的 concept 与路径开头的那个实例；
+  - global concept instance 处，实例自己；在一个实例的 instance context 里打开的，那个实例。
 - 两条有名字的副本重名时，短名归 `E` 在 `context D` 查名字的顺序里排得最前（最具体）的那一条，祖先的那条要写全名。`D` 是 import site 的 concept。
   例：group 与 monoid 各有一条标了 `[concept_export]` 的 `foo`，`int.group.foo` 指 group 的那条，monoid 的写 `int.group.monoid.foo`。与副本到达的先后无关。
 - 更具体的 concept 后来才有同名的 `[concept_export]` lemma 时，短名改指它的副本，原先占着短名的那条从此要写全名（印出来是长名）；
@@ -652,8 +656,7 @@
   事后的 `declare foo [concept_export]`（note 的 binding 是空的）取定理 name hint 的名字那一部分（不带序号）的最后一节：
   `gl` 得 `int.group.group.gl`，块里的 lemma `foo` 得 `int.group.group.foo`。
 - lookup chain 不是一条线时，每个 concept 排在它所有祖先之前（先后归 A 区）。一次调用里从最具体的 concept 往下定必写与否，登记仍从根到叶。
-- 【待定】有名字的副本与 lookup chain 怎样配合：group 的 `closed` 标了 `[concept_export]`、group 的块里写过 `import_concept sub` 时，
-  `context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上，不是 group 自己的那条（C 区文件；与 B 区、C 区一起定）。
+- 在 `context X` 里写 `E.fact`：X 有这条 fact 的有名字的副本时指副本，没有时指 E 自己的那条；要 E 自己的那条就写带 theory 名的名字（C 区文件 11.5）。
 
 ## 8. 保持最新
 
@@ -1123,8 +1126,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
-5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
-6. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
+5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
 
 ## 已知、暂未签收的代价
 
