@@ -490,13 +490,32 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     不报错时，`∀`、合取在证完之后以 Isabelle 的内部异常结束，`≡` 跳过左边的检查与化左边。
     用户不失去什么：没见过的名字本来就是变量，几条等式用 `and` 隔开。stock 的 `interpretation … rewrites` 也只收等式。
 - 等式在 8.1 的上下文里读，实例的常量的类型是它在 structure term 里的类型，所以多态实例上等式与它的前提说同一个类型；等式上 attribute 的名字也在这里查。
-- 多余的等式：两边头上那个常量的各个参数用有上限的 selector Simpset 化过之后左右是同一个项。
-  化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
-  selector Simpset 取加进本实例自己的 `rewrites` 之前的。
-  每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
-  一条等式多余与否只看 theory 与这条等式自己。
-  例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
-  参数化成 `int.monoid`，两边相同。
+- 每条等式按整个左边判：不论哪个实例声明它、左边是不是它自己的 view，判法相同。左边取它存下的样子（头上那个常量的各个参数用 selector Simpset 化过，9.4），
+  再用有上限的 selector Simpset 把整个左边化成 form：
+  - 化出来与右边整个化出来的是同一个项：多余；
+  - 实例的 source 的等式或 node 的等式在左边的头上把它改写成了另一个项：冲突，在声明时报错（16.7），两种模式相同；
+  - 其余照收。
+  - 合取那一条（下文）先于这里的判断。
+  - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
+    selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面。
+  - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
+    一条等式多余与否只看 theory 与这条等式自己。
+  - 冲突报错的理由：一个有 source 的 view 只有一种 form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
+    这条等式声明之后存下的条目取用户的 form，声明之前存下的条目与照 `where` 子句的值写的目标仍是 source 的 form，按先后分成两种 form，
+    写成另一种的目标从这些条目证不出。
+  - 例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
+    头上那个常量的参数用 selector Simpset 化过是 `int.monoid`，两边相同：多余。
+  - 例：`concept_instance zc: "int comm_group" where monoid = zint  inv = "uminus"` 里 `group.monoid zc` 化成 `zint`：
+    `rewrites "group.monoid zc = zint"` 多余；`rewrites "group.monoid zc = zadd"` 冲突（`zadd` 是另一个 monoid）；
+    `rewrites "group.monoid (f int.x) = foo"` 的左边没有东西改写，照收。
+- 左边是一个变量的 major chain 的 view（变量是实例的参数、块的结构 `\<S>`、等式自己的变量），或是一个头上是变量的项的这种 view 时，在声明时报错（16.7），两种模式相同。
+  - 例：`concept_instance e: … rewrites "group.monoid K = base K" if K: "'a group"`。
+  - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那一部分，不只是这个实例的；
+    被它改写的 fact 推不出底下那个结构的 concept，表也存不下能替它补回的规则（规则的键会是 schematic 的；B 区文件）。
+  - 用户想要这个改写，就在 `rewrites` 外面写成 simp lemma：simp 照样用它，表里的条目不随它改写。
+  - 这一条在合取那一条与判多余、冲突之前查：报了这个错的等式不再往下查。
+  - 读等式时查一次，查的是左边存下的样子（头上那个常量的参数用 selector Simpset 化过）：`group.monoid (marked.group (vm K))` 化成 `group.monoid K` 的也报。
+    证完之后再对 attribute 留下、存下的那条等式查一次（`[symmetric]` 掉转左右的、`[THEN eq_reflection]` 写成 `≡` 的也在内），报错的位置是用户写的那条等式。
 - 等式上的 attribute 照 A 区文件 7.5 那条规则（作者定）：用户写的 attribute 连同系统加的 `simp`，在 proof obligation 的上下文里、对证完的等式算一次。
   - 参数在那里读：实例的参数按它们的名字，块里的 nested concept instance 上 `\<S>` 是块的结构、短名照块里的 lookup chain，D 区的 notation 照常。
   - 改写定理的 attribute 就作用在那里证完的等式上：实例的参数是固定的，左边还没有化（9.4），前面还没有 `concept (c ?xs)`。
@@ -516,29 +535,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 等式的一条前提是合取（顶层的 `∧`，嵌套的摊平），而某个合取支整个是一个 concept 谓词作用在一个项上（`concept` 与每个声明出来的 concept 的谓词都算）：
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
-- 等式的左边是实例的 structure term 外面套着一个或几个 major chain 的 view 时（下面写作 `V X`；`rewrites "group.monoid int.group = int.monoid"`），在声明时报错（文案在 16.7）。
-  - 【待定】这条检查的去留。作者 2026-12-15：补强与 selector Simpset 是冲突的——补强读化过之后的条目里 `V u` 的形状，
-    selector Simpset 里的等式可以先把这个形状改写掉；两者靠"改写掉 `V u` 的等式只在 u 已知成立时生效"这条没人强制的约束共存，
-    用户的 `rewrites` 等式不守它（B 区文件未签的第 4 项）。这条检查只补在实例自己的 view 这一角上，而这一角照上面的约束本来不丢东西
-    （实例的等式带 `concept (c ?xs)` 或实例不带条件，9.4）；用户已经写了等价的 `where` 子句时它也报错。
-    冲突的解法交给 Fable agent 从根上设计；这条检查随解法去留。
-  - 原来写的理由：`where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`）。
-  - 看的是读出来的等式，不是照写的文本：composite name 在读入时已经展开，`marked.monoid X = t` 与 `group.monoid (marked.group X) = t` 同样报错；读入时补上的 view 也算。
-  - 左右两边照"前提 ⟹ 左 = 右"的形状读出，与判多余的那一条是同一步；带不带前提都报错。
-  - 左边去掉头上那串 major chain 的 view 之后，要与实例的 structure term 是同一个项（aconv）。不定义常量的成员的 structure term 是 `a.P 参数`（第 1 节），它的等式同样查。
-  - 只看左边：右边是 `V X` 的等式照常收下（`under X = group.monoid X`）。
-    左边只是一个常量、右边是 `V X` 时（`int.monoid = group.monoid int.group`），simp 把这条规则掉转方向来用，命令不查。
-  - flex mode 与 strict mode 相同，都是报错。
-  - 这一条先查：报了这个错的等式，不再发合取的那条 warning 与多余的那条 warning。
-  - 照常收下、不归这一条管的：
-    - `V X` 在左边里面、左边本身不是它（`dbl (group.monoid X) x = 2 * x`）；
-    - 左边是 field 的 view 作用在实例上（`holder.part X = t`）；
-    - 左边就是实例的 structure term（`X = s`）；
-    - 左边是别的项的 view（`group.monoid (f int.x) = foo`；实例的常量作用在别的参数上的项也是别的项），损失在 B 区文件"已知、暂未签收的代价"。
-  - 报错第二行的 `where` 子句由等式得出：路径是左边的类型的 owner concept 的名字（`monoid`），值是读出的右边照平常的样子印。
-    - 等式带前提时这一行多半句（16.7）：`where` 子句不带前提，等式不靠前提也成立时才能这样改。
-    - 命令不预先判断这条子句写上去通不通得过；通不过时由 `where` 已有的文案报
-      （右边提到新实例自己或等式的变量；family 里那个 node 沿用的是 `a.P`；已经写了 `名字: "t"`；与已给的值不同）。
+- 左边是实例自己的 structure term 外面套着 major chain 的 view 的等式（`rewrites "group.monoid int.group = int.monoid"`），照本节按整个左边判的那一条判，不另设限制：
+  - 这个 view 有 source（6.1）时：右边与 source 化出来的相同的多余，不同的冲突；
+  - 没有 source 时（逐个 field 给出的在内）照收，带前提的也收（`rewrites "c ⟹ group.monoid X = M"`，这是 `where` 子句写不出的）。
+  - 这样收下的等式不丢 `concept X`：带条件的实例的等式前面有 `concept (c ?xs)`，只在已知 `concept X` 处生效；不带条件的实例，`D X` 是表里的 fact（9.5）。
 
 ### 8.3 陈述的命题
 
@@ -555,32 +555,36 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ### 8.4 stage one
 
-- stage one 照语法把目标拆开，不用 `concept_fact` 去证 obligation 本身，只有下面第一条一处例外。
-- 顶上的目标取自同类型的 source 时先试一次：新实例定义自己的常量、不是用 `名字: "t"` 声明的、有同类型 source s，且 `D s` 有可用的规则时，
+- stage one 把关于新实例自己的常量的语句照语法拆开，只有下面顶上那一步例外；关于别的 structure 的语句交给搜索（下面"其余 obj"）。
+- 顶上的目标取自同类型的 source 时先试一次：新实例定义自己的常量、不是用 `名字: "t"` 声明的、有同类型 source s 时，
   由 `X = s` 造出 `D s ⟹ D X` 作用在顶上的目标上，再用一次不留条件的搜索证 `D s`，必须一次证完。
-  证不出就照下面构造，与没有这一步完全一样，不留子目标、不打印。
+  证不出就照下面构造，不留子目标。
+- family 里不定义常量的成员：顶上的目标 `D (a.P …)` 先用一次不留条件的搜索试，必须一次证完；证不出就照下面构造。
+- 这两处与下面"其余 obj"的搜索是同一种：不留条件、不实例化，必须一次证完；证不出时不留东西。
+  一般的证不出不出 warning，也不说为什么；撞上 `concept_fact_goal_limit` 时发 B 区文件 15.1 那句 gave up 的 warning，与 stage two 相同（8.5）。
+  拆不拆因此随上限与 simplifier 而定（第 17 节第 15 项）。
 - 构造：对目标 `D X` 作用 D 的 construction rule，再用 selector Simpset 改写一次，得到 D 自己的公理（写在给出的 field 值上）与若干条 concept 子目标 `P obj`。
   陈述了 A 时，stage one 做在第一条陈述的结论上，第二条陈述 A 直接交 stage two。
 - 对每条 concept 子目标 `P obj` 看 obj：
   - obj 是 X 外面套着一串 view（major chain 的 view 在内）：改写之后仍是这个形式就再对它作用 P 的 construction rule；变成别的 structure term 就照下一条。
-  - 其余 obj：有可用的规则就留给 stage two，没有就构造。
+  - 其余 obj：有可用的规则就留给 stage two；没有就先用一次不留条件的搜索试，必须一次证完，证不出才构造。
   - 化简之后剩下的裸的 `P X` 照"X 外面套着 view"处理：构造，不查表。
   - 写了 `名字: "t"` 的实例换完之后，顶上的目标 `D (V t)` 与关于 `V t` 的子目标（外面再套着 view 的在内）都照"其余 obj"处理。
 - "可用的规则"就是搜索在这条子目标上能用的规则，照写出来的样子或 selector-normalized form 对得上：
   - intro table 里的 introduction rule about an arbitrary structure（结论是 `D ?S`）只有登记成安全的（写了 `!`）、
     并且 concept 距离为 0（规则的 concept 就是子目标的 concept，或是子目标的项 presuppose 的 concept；B 区文件 5.3）时才算，对得上即算，不另查。
-    距离大于 0 时 stage two 只在它的前提全部关掉时用得上（8.5），所以不算，子目标照构造拆成公理；
+    距离大于 0 时 stage two 只在它的前提全部关掉时用得上（8.5），所以不算，照"其余 obj"先搜索，证不出才拆成公理；
     结论以常量开头的规则标没标 `!` 都算。
   - 规则的 concept 给不给出子目标的 concept，照搜索的匹配判：定义给出的 entailment 与 user-registered entailment 都读，后者登记时写没写 `!` 不论。
     登记了 `fd: fin_domain ?S ⟹ field ?S` 之后，`mkfd: P ?x ⟹ fin_domain (mk ?x)` 在 obligation `field (mk a)` 上算可用：
     `P a` 关得掉时 stage two 证掉；关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理（B 区文件第 30 节）。
   - refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不在 intro table 里，不算；
     refinement 的 concept 上的子目标，只在它的项自己有一条更强的 concept 的 fact 时才有可用的规则（有 `acg s` 时 `comm_group s` 有）。
-    所以没有用 `[concept_intro!]` 登记的那种引理时，多数"把已有实例加强成更强的 concept"的声明不试顶上的那一步。
+    所以没有用 `[concept_intro!]` 登记的那种引理时，多数"把已有实例加强成更强的 concept"的声明里，顶上那一步的 `D s` 没有可用的规则。
   - 规则的某条 concept 前提正是此刻正在构造的目标时，这条规则不算可用。
     "正在构造的目标"指顶上的目标，以及从它到这条子目标一路上构造的各个目标；有同类型 source 时，source 上自己没有可用规则的 `D s` 也算。
   - 补全补出来的规则里，深度记录已经关上的不算（B 区文件 32.3：补出它的某一步用一个实例的等式给规则的变量代了值；拆这样一条规则得到的同此）。
-    顶上那一步（同类型 source 的 `D s`）用的也是这个"可用的规则"，同此。
+    顶上那一步证不出时，同类型 source 的 `D s` 算不算正在构造的目标，看的也是这个"可用的规则"，同此。
     这样一条规则是原来那条规则读在那个实例上：它的 concept 前提说的是那个实例，不是这条子目标的项。
     补全给每个 view 有 source 的实例都补这样一条，不论那个实例是不是前提说的那个 concept，所以有这样一条规则，不说明表里知道这条子目标。
     原来那条规则照旧自己判；concept 的等式补出来的规则、只照原样改写而没有代值的补出来的规则照旧算。
@@ -594,21 +598,22 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - source 与新实例同一个类型：`X = s` 只用在两处：construction rule 留下的裸前提 `P X`（refinement parent，header 里同类型的 `assumes`），
     条件消得掉时改写成 `P s`，消不掉时照构造；以及上面"顶上的目标"那一步。proof obligation 之外命令不用这条等式。
 - selector Simpset 里除了 `concept_condition`，solver 只按假设、按自反、按 `True` 关子目标，没有算术之类的判定过程：
-  stage one 不证公理，用户拿到哪几条 obligation 只看声明怎么写。
+  stage one 不证公理：一条子目标拆开时，拆出的公理只看声明怎么写；哪些子目标拆开，还看声明之前登记了哪些规则（第 17 节第 15 项）。
   例：`zint: monoid where carrier = "UNIV :: int set"  mult = "(+)"  one = "0"` 交给用户 monoid 的五条公理，写在给出的值上。
 - selector Simpset 的每次调用受配置项 `concept_selector_simp_step_limit`（默认 150 步）限制，命令不设、不改；
   到达上限的那次调用交回它的输入，这一处就当没有改写；不出 warning。
-- 构造之前不先对新实例试 `concept_fact`；实例的 fact 不以 `= True` 放进任何 simpset。
+- 构造之前不先对新实例自己的常量试 `concept_fact`；实例的 fact 不以 `= True` 放进任何 simpset。
 - 例（comm_group 是 group 加 `assumes cm: "comm_monoid \<S>"`，cring 是 ring 加同样一条）：
   - `int: group` 沿用已有的 `int.monoid`：`monoid (group.monoid int.group)` 经 view 等式变成 `monoid int.monoid`，有可用的规则，stage two 一步关掉。
-  - family 里不定义常量的成员 `int: comm_monoid`：目标 `comm_monoid int.monoid` 构造一次，裸的前提 `monoid int.monoid` 有可用的规则，stage two 关掉。
+  - family 里不定义常量的成员 `int: comm_monoid`：目标 `comm_monoid int.monoid` 搜索证不出，构造一次，裸的前提 `monoid int.monoid` 有可用的规则，stage two 关掉。
   - `zadd: comm_group where group = int_add.group`（family `int_add` 里只有 `int_add.group`）：裸的 `group zadd` 改写成 `group int_add.group`，stage two 关掉；
     `comm_monoid (group.monoid zadd)` 化成 `comm_monoid (group.monoid int_add.group)`，对得上的 `comm_group ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是
-    source 上自己没有规则的 `comm_group int_add.group`，不算可用，构造；用户只证交换律。
-  - `int: cring`（family `int` 里有 `int.ring`、没有 `int.monoid`）：`comm_monoid (ring.monoid int.ring)` 对得上的规则的前提正是顶上的目标，不算可用，构造；用户只证交换律。
+    source 上自己没有规则的 `comm_group int_add.group`，不算可用，搜索证不出，构造；用户只证交换律。
+  - `int: cring`（family `int` 里有 `int.ring`、没有 `int.monoid`）：目标 `cring int.ring` 搜索证不出，构造；
+    `comm_monoid (ring.monoid int.ring)` 对得上的规则的前提正是顶上的目标，不算可用，搜索证不出，构造；用户只证交换律。
   - `zcg: cgrp = zg`（cgrp 是 group 加 `assumes cm: "comm_monoid (group.monoid \<S>)"`），表里已有 `(in group) same: group where monoid = \<S>  inv = "group.inv \<S>"`：
     补全存着 `concept (group.same ?S) ⟹ cgrp (group.same ?S) ⟹ comm_monoid (group.monoid ?S)`，对得上 `comm_monoid (group.monoid zg)`，它关上了，不算；
-    `cgrp ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是 source 上自己没有规则的 `cgrp zg`，也不算；构造，用户只证交换律。
+    `cgrp ?S ⟹ comm_monoid (group.monoid ?S)` 的前提是 source 上自己没有规则的 `cgrp zg`，也不算；搜索证不出，构造，用户只证交换律。
   - `normal: group where subgroup: "sub N"`：目标换成 `group (sub N)`，就是假设 subgroup，stage two 关掉，证明只写 `.`。
   - `m: monoid where h: "group.sub G H" for G H`：目标 `monoid (group.monoid (group.sub G H))` 由 parent rule 接到假设 h，证明只写 `.`。
   - `zg: group = int_add.group`：顶上的目标由 `group int_add.group` 关掉，什么都不留。
@@ -686,6 +691,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   补全只在 theory 层做，不在块的各层，也不在证明里。
   例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，补全存下 `monoid int.monoid ⟹ group int_units`，
   目标 `group int_units` 照字面对得上。
+- 左边的头上是 major chain 的 view 的等式，补全之后另给表登记它推得出的关于 `concept` 的规则（不登记的几种在 B 区文件），
+  使被它改写的 fact 推得出 view 底下那个结构的 concept。
 
 ### 9.5 activation 与导出
 
@@ -1558,23 +1565,35 @@ The rewriting "group K ∧ x ∈ carrier K ⟹ f (sub K) x = g x"⌂ should not 
 The rewriting "group K ∧ concept (sub.monoid K H) ∧ x ∈ H ⟹ f (sub.group K H) x = g x"⌂ should not have the concept facts "group K" and "concept (sub.monoid K H)" inside a conjunction. Please write each as a premise of its own
 ```
 
-- `rewrites` 等式的左边是实例的 structure term 外面套着 major chain 的 view（8.2；报错，两种模式相同，发在那条等式的位置上；第一个引号里是用户写的等式；
-  `part` 前面是左边的类型的 owner concept 的名字，`of` 后面是正在定义的实例；第二行引号里是"那个名字 = 读出的右边"）：
+- `rewrites` 等式与已有的改写冲突（8.2；报错，两种模式相同，发在那条等式的位置上；第一个引号里是用户写的等式，
+  第二个引号里是左边与 selector Simpset 把它化成的项，写成等式；第二行说在左边的头上改写的第一步来自哪里）：
 
 ```
-The rewriting "group.monoid int.group = int.monoid"⌂ cannot have the monoid part of "int.group" as its left side
-Please write the where clause "monoid = int.monoid" instead
+The rewriting "group.monoid zc = zadd"⌂ conflicts with the existing rewriting "group.monoid zc = zint"
+The existing rewriting comes from "monoid = zint"⌂
 ```
 
-  - 等式带前提时第二行末尾多半句；前提是一条时写 `its premise`，两条及以上写 `its premises`：
+  - 第二行按来源三种写法：
+    - 这条声明里的子句：照写的样子印（16.1），`⌂` 指那条子句；短写的 `= t` 印成 `"others = t"`，`⌂` 指 `=` 后面的项（同 16.4）；
+      `名字: "t"` 本身带着引号，外面不再加（`The existing rewriting comes from submonoid: "sub.monoid G H"⌂`）；
+    - 别的实例的声明（family 里所接的成员也是）：`The existing rewriting comes from the instance "int.group"⌂`，`⌂` 指那个实例的声明；
+    - 一个 concept 的 node 的等式（类型层照 node 的等式给下面的 node 记下的 source，它的等式也是，6.3）：
+      `The existing rewriting comes from the concept "group_hom"⌂`，`⌂` 指那个 concept 的声明。
+
+- `rewrites` 等式的左边是一个变量的 major chain 的 view（8.2；报错，两种模式相同，发在那条等式的位置上；第一个引号里是读等式时用户写的等式，
+  证完之后查出的是 attribute 留下、存下的那条等式；`part` 前面是左边的类型的 owner concept 的名字；第一种写法末尾引号里是那个变量的类型）：
 
 ```
-The rewriting "0 < n ⟹ group.monoid (zm n) = zmm n"⌂ cannot have the monoid part of "zm" as its left side
-Please write the where clause "monoid = zmm n" instead, if the rewriting holds without its premise
+The rewriting "group.monoid K = base K"⌂ cannot have the monoid part of the variable "K" as its left side, since it would rewrite that of every "'a group"
+Please state it as a simp lemma instead
 ```
 
-  - 套着几个 view 时说的是最外层那个 view 通到的部分：`monoid.semigroup (group.monoid int.group) = s` 与 `group.semigroup int.group = s` 的首行都是
-    `… cannot have the semigroup part of "int.group" as its left side`，第二行是 `Please write the where clause "semigroup = s" instead`。
+  - view 底下是头上为变量的项时：
+
+```
+The rewriting "group.monoid (F a) = base a"⌂ cannot have the monoid part of "F a" as its left side, as "F" is a variable
+Please state it as a simp lemma instead
+```
 
 ### 16.8 instance context
 
@@ -1615,20 +1634,32 @@ instance group.sub
 10. family 里不定义常量的成员的 lookup chain 按声明时记下的"接在哪个成员上"算，不比较 structure term：
     成员写在 `a.P` 的不同类型上时，短名可能找到用不上的 lemma，用它时在证明里报错（11.5）。
 11. 两边对参数说的 concept 不比较：新成员的条件推不出 `a.P` 对参数的条件时，用户要到证明里才看到一条证不出的目标（10.4）。
-12. `rewrites` 等式的左边是 `V X`（实例的 structure term 外面套着 major chain 的 view）时的报错（8.2）查不到的两种写法照旧收下，
-    损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
-    - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用；
-    - 改写定理的 attribute 使左边成了 `V X`（如掉转左右的 `rewrites e [symmetric]: "M = group.monoid int.group"`）：这一查看的是读出的等式，不看 attribute 留下的。
 14. nested concept instance 的名字在定义常量之后、证明之前查（7.2）：一条声明另有错时先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
     - 接受的理由：
       - 两种错各自在第一处停下，换先后只换哪一句先出现；
       - 白做的只是一条本来就失败的命令的机器时间；
       - 与 Isabelle 的 `definition` 同一个先后。
-15. stage one 不算深度记录已经关上的补出来的规则（8.4）：一条子目标（顶上那一步的 `D s` 也一样）只有这样的规则给得出时被构造成公理，虽然 stage two 本来证得出它。
-    - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
-      `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
-    - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的 note 做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
-      所以块里用 `[concept_intro]` 登记、没标 `[concept_export]` 的规则在实例上的那一份只由补全给出，同此。
+15. stage one 里关于别的 structure 的语句先搜索、证不出才拆（8.4），留下这几条：
+    - 一条子目标只有深度记录已经关上的、安全的补出来的规则给得出，而那条规则的条件要留给用户时，照旧拆成公理
+      （stage one 不算这种规则可用，那次搜索不留条件），虽然 stage two 留下那条条件本来也证得掉这条子目标。
+      拆开不会让证得出的东西证不出：拆出的每一条都由原来的子目标推得出。
+      出路：先把这条 fact 登记成 concept intro rule（`lemma [concept_intro]: …`，那条条件在 lemma 的证明里证）。
+      - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的 note 做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
+        所以块里用 `[concept_intro]` 登记、没标 `[concept_export]` 的规则在实例上的那一份只由补全给出，同此。
+    - 拆不拆看那次搜索在上限之内证不证得完，也看 simplifier 在 obligation 的上下文里关掉了什么：
+      同一段声明在规则多少不同的 theory 里、或上限设得不同时，结果可以不同。
+      证不出时不出 warning，也不说为什么；只在撞上 `concept_fact_goal_limit` 时发那句 warning（8.4）。
+      想知道为什么没证掉，在 obligation 的证明里写 `have "…" by concept_fact`：那里有实例的条件与 `concept X`（不定义常量的成员是 `concept (a.P …)`），
+      这个方法带条件搜索，关不掉的条件成为子目标。
+      - 接受的理由：关条件的办法、上限都与 stage two、`concept_fact` 方法相同；一般的证不出每条打印一行只是噪音（Isabelle 的 simp 撞上深度上限也只在 trace 里说）；
+        撞上 goal limit 多半是规则在绕圈，一次搜满上限，所以要说。
+    - 时间：基准是只在 `D s` 有可用规则时才试顶上那一步、别处不搜索的做法。比它多做的，是下面几处各一次不留条件的搜索：
+      没有可用规则、关于别的 structure 的每条子目标，不定义常量的成员的顶上目标，与 `D s` 没有可用规则时有同类型 source 的顶上那一步；
+      每次受 `concept_fact_goal_limit` 限制；只在声明时花，不在之后的证明里。
+      量过（各类声明各一条，与基准交替量三轮）：基准 3.1–15.0 ms，现在的做法 2.8–17.3 ms，每条声明两边的范围重叠。
+    - 声明之前登记的规则可以让这条声明要证的子目标变少，甚至一条不剩：为较多子目标写的证明可能失败
+      （如按编号指子目标、给已经没有的子目标写的 `show`、一条不剩时的 `by (auto …)`），要删掉多出来的几步；一条不剩时证明写 `.`（8.6）。
+      这与在前面加一条 `[simp]` 规则使后面的 `apply simp` 失败是同一类事。
 16. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）：
     - `[OF th]` 填等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`；
     - `[of …]`、`[where …]` 不能给实例的参数代值，要在声明之后对存下的定理写；
@@ -1642,12 +1673,15 @@ instance group.sub
 - header 里 field 的 mixfix 给的符号（3.1 例子里的 `*`）还读不到：A 区读 header 时把 field 的 mixfix 丢了（A 区文件第 13 节），
   D 区收不到它的 template；由 A 区在 header 的那几步里交给 D 区。在那之前这样的运算写 field 的短名（`mult x h`）或长名；
   块里用 `notation` 声明的符号与块里 `definition`、`abbreviation` 的 mixfix 读得到。
+- `rewrites` 等式按整个左边判的那一条（8.2，"冲突"那句文案在 16.7）还没有实现：现在判多余时只化两边头上常量的参数。
+  实现里仍有一句设计里已撤下的报错（左边是实例自己的 view 时 `… cannot have the monoid part of "e" as its left side`）；
+  装上冲突的判法与去掉它同时做，不单去掉。
+- stage one 的搜索撞上 `concept_fact_goal_limit` 时的 warning（8.4）还没有实现：要 B 区文件里不留条件的搜索交回"被上限截断"；在那之前不出 warning。
 
 ## 待定
 
 1. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
 2. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
-3. 左边是实例自己的 view 的 `rewrites` 等式那条检查的去留，随补强与 selector Simpset 冲突的解法定（8.2）。
 
 ## 已知、暂未签收的代价
 
