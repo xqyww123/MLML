@@ -1,6 +1,6 @@
 # 实例的 source 等式：前提由 hidden field 成立时，定义时就消掉
 
-状态：已实现。第 1 稿经方案评审（`concept_A_source_equation_plan_review_2026-12-15/ruling.md`）：修改后接受，不必复审，没有要作者决定的。
+状态：已实现，contrib/concept 3908e4f。第 1 稿经方案评审（`concept_A_source_equation_plan_review_2026-12-15/ruling.md`）：修改后接受，不必复审，没有要作者决定的。
 代码评审（`concept_A_source_equation_code_review_2026-12-15/ruling.md`）：改注释与测试后提交，不必复审，没有要作者决定的。
 维护：concept A1。
 作者 2026-12-15 让我先做细分测量（「好，先做细分测量」），看过结果后令我自主推进（「请你自主推进，遇到你不确定的问题交给 Fable agents 去决策」）。
