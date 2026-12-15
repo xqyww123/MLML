@@ -1005,7 +1005,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件是 concept E 做的。第 1 至 4 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；其余还没有实现。
+下面几件是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
+第 5 项的对照检查做过了，两步都通过；第 6、7、9 项还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
@@ -1041,14 +1042,15 @@ Bad syntax⌂. The correct syntax of import_concept is:
       - 都不行时的退路：node 的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
 6. 与 D 区相接的两处先空着，D 区的 notation 模块被加载之后接上：`use_concept` 命题上的 mark；3.8 的并符号。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
-8. 取回存着的副本（10.3）：第一版只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
+8. 取回存着的副本（10.3）：第一版已经实现，只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
    块里 `import_concept` 做出的 note 在所在 concept 的 import site 上的副本也在"别的"之内：
    这时 10.4 的 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
-10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：这一改动合进 concept 的 Isabelle 树之后，cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
-    extended cong 先给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加上与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
-    【待定：结论是等式、没登记的关系不在第一条前提里的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记），`rule_kind` 给的是已登记的 ueqx，副本读不成、没有；已请 extended cong 让 `rule_kind` 在恰有一个没登记的关系时取它】
+10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：已经实现。cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
+    extended cong 给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加了与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
+    结论是等式、前提里先有已登记的关系、后有没登记的关系的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记）：
+    `rule_kind` 给第一条前提的关系 ueqx；照它读时，没登记的那条前提按形状读，副本的存下、登记、删除与别的一样。
 
 ## 15. 已接受的代价
 
@@ -1118,7 +1120,6 @@ Bad syntax⌂. The correct syntax of import_concept is:
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 有名字的副本与 lookup chain 怎样配合：`context group.sub` 里的 `group.closed` 落到副本 `group.sub.group.closed` 上（7.4；C 区文件，与 B 区、C 区一起定）。
 6. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
-7. 结论是等式、没登记的关系不在第一条前提里的 cong 规则，副本读不成（第 14 节第 10 项；extended cong 的 `rule_kind`，交给 extended cong）。
 
 ## 已知、暂未签收的代价
 
