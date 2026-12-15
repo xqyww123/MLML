@@ -459,11 +459,13 @@
 
 - 入口，对 extended_cong ecbb985：`isa6/isabelle_tree_against_ecbb985.patch`。
   导出 `Raw_Simplifier.rewrite_premises`、`Simplifier.simp_tac_prover`、`Simplifier.asm_full_simp_premises`；导出清单与约定在 `iter7/extended_cong_exports.txt`。
-  测试在 `isa6/ec_tests/`（两个 theory 与 ROOT 的改动，进 `contrib/extended_cong` 的测试 session）。
+  测试在 `isa6/ec_tests/`（两个 theory、ROOT 的改动、`extended_cong_test.ML` 里新加的一个函数，进 `contrib/extended_cong` 的测试 session）。
+  照定稿的评审改过之后与送去回归的那一版的差别只在注释：`iter10/entry_old_to_new.diff`；改之前的在 `iter10/before/`。
 - concept 分支上入口另要一行（`asm_full_simp_premises` 里照 `generic_simp_tac` 那样先过 `Concept.simp_entry`）：`isa7/isabelle_tree_against_71a3907.diff`。
   这一行不会引起冲突，合并时要人加，所以要写进给 B3 的合并说明。
-- 包这一侧，对 `contrib/concept` 6656532：`iter9/concept_against_6656532.patch`
+- 包这一侧，对 `contrib/concept` fe68907：`iter10/concept_against_fe68907.patch`
   （`concept_search.ML`、`concept_type.ML`、`tests/ROOT`、`tests/Search/Search_Toys_Test.thy`、新测试 `tests/Search/Premise_States_Test.thy`）。
+  评审读的是它的前一版 `iter9/concept_against_6656532.patch`；两版的差别在 `iter10/concept_iter9_to_iter10.diff`。
 - 评审：
   - 入口两份（`entry_review/review_1.md`、`review_2.md`），读的是改之前的一版，结论是改几处后可以提交；指出的各处已改
     （约定重写、去掉不起作用的参数、交出的上下文的可见性与 body 模式恢复成调用方的、测试里没测到东西的用例）。
@@ -482,14 +484,21 @@
         给变量取值的运行里的复用、一次关条件里两支共用一份。
     - 一处已定的差别之外的差别，本区定了接受，写在 B 区文件文末第 31 项：直接关掉 `True` 与 `False` 不看这次关条件的 simpset。
     - 不改的：`fixed_types_as` 留着，那张表仍是单独的一份数据（两处都只是一位评审的可选建议）。
-  - 【待定】照这三份评审改的一轮（第十轮）在做；它改出来的那一段由本区读，逻辑动得多再送一位评审。
+  - 照这三份评审改完了（第十轮，`implementer_report_iteration10.md`）：上面要改的各处都改了；
+    一份状态给关条件的东西在造的时候定成三种之一（只有等式、等式连同上下文、用不上）。
+    测试里没有做的一样：拿今天的 solver 的一份拷贝当对照（要抄约 25 行没有导出的代码，会与原件走样）；
+    代之以把整个测试 theory 在没有这个改动的 fe68907 上跑了一遍，各条"没有这个改动时"的说法都对得上。
+    改出来的代码那一段（`concept_search.ML`）本区逐行读过，没有再送评审。
 
 ### 10.5 量到的
 
 cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/concept` 6af53be，Isabelle 树 71a3907；入口的基准是 extended_cong ecbb985。
 
-- 十一个测试 session 在 6af53be 与 6656532 上加补丁都过。变了的只有 `Search_Toys_Test` 里五处钉着的步数与两处记下的计数。
-- extended_cong 自己的两个测试 session 在 ecbb985 上加入口与两个新 theory 都过。
+- 十一个测试 session 在 `contrib/concept` fe68907 上不加补丁、加补丁都过（定稿，第十轮）。输出变了的只有 `Search_Toys_Test` 里五处钉着的步数
+  （6→1、3→2、3→2、4→2、2→1）与两处记下的计数（Places 13：6/12 → 5/10；Handled 5：4/6 → 3/5）。
+- 65 条探针（61 条加 4 条）在 fe68907 上加补丁与不加逐行相同：两处接受的差别在探针里两边都失败，看不出来；
+  它们由测试 theory 里的两条钉着（左边是蕴含式的用户规则：今天关掉、改后留着；400 条不相干的假设：今天留着、改后关掉）。
+- extended_cong 自己的两个测试 session 在 ecbb985 上加入口的定稿与测试都过。
 - 没有假设的各行与今天差在 ±2% 之内。
 - 一次关得掉的关条件、100 条目标自己的前提：今天 687 毫秒，造状态的那次 26.8 毫秒，以后每次 3.0 毫秒。
 - 50 条前提之下 50 次关得掉的关条件：6278 → 71 毫秒。
@@ -512,8 +521,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 
 ### 10.7 到落地还差的
 
-1. 照定稿的评审改（10.4），并在 `contrib/concept` 当时的头上跑十一个测试 session 与 61 条探针（Fable 决定第 6 节第 2 条）。
-   入口那边只改注释与测试：改完把新旧的差别交给 extended cong，由它确认回归的结果对改后的文本仍然算数。
+1. （做完了：照定稿的评审改，并在 `contrib/concept` 的头 fe68907 上跑了十一个测试 session 与探针，10.4、10.5。）
+   入口那边只改了注释与测试。extended cong 自己去掉注释比对过（2026-12-15）：回归跑的那一版与定稿（补丁的 md5 以 7badd61a 开头）
+   在两个 ML 文件里代码相同，所以回归的结果对定稿算数。它另在定稿上重跑两个测试 session，结果先告诉本区。
 2. extended cong 的回归：2026-12-15 约 10:45 UTC 本机内存不足，它的后台任务被停掉，回归当时还在排队；
    作者已让它在机器空闲之后重跑，这一项排第一；2026-12-15 15:30 UTC 前后开跑。入口的补丁与两份测试已由它放在自己的工作树里，没有提交。
    它把 `compare_p41_p42.txt` 发来之后，照 `entry_commit_procedure.md` 里的通过标准核对。
@@ -522,7 +532,7 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
 5. 包这一侧由本区自己提交在 `contrib/concept` 上，随第 4 步的那一次构建，要作者的命令
    （concept B1 2026-12-15：它手上没有 `concept_search.ML` 的改动，提交后把提交号告诉它）。
-   `contrib/concept` 的头在 6656532 之后又走了（2026-12-15 14:55 UTC 是 551b14b，补丁仍打得上，动过 `concept_type.ML`）：
-   提交之前在当时的头上重打一遍、把十一个测试 session 重跑一遍（实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
+   补丁对的是 fe68907（2026-12-15 的头）。提交时头若又走了：在当时的头上重打一遍、把十一个测试 session 重跑一遍
+   （实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
