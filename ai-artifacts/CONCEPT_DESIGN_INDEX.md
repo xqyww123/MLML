@@ -263,7 +263,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   有四个来历：实例自己的规则；声明 concept 时生成的规则（parent rule、field 的规则、header 假设的规则、`C.q.concept`、item rule）；
   用户用 `[concept_intro]` 登记的规则，以及用 `[concept_extraction]` 登记的 introduction rule about an arbitrary structure；
   activation、补强、补全与导入放进来的。
-  - 系统在声明时生成的都有名字；每个 concept 通往谓词 `concept` 的那一行是 `concept_entailment` 的行，不在这几种之内，不起名（A 区文件 4.2）；用户的可以没有名字；
+  另有一种：实例的 `rewrites` 等式的左边是 major chain 的 view 时，声明实例时登记的那条关于 `concept` 的规则（B 区文件 3.6）。
+  - 系统在声明时生成的都有名字，`rewrites` 等式登记的那一条除外；每个 concept 通往谓词 `concept` 的那一行是 `concept_entailment` 的行，不在这几种之内，不起名（A 区文件 4.2）；用户的可以没有名字；
     activation、补强、补全得到的不起名；导入的副本不起名，`[concept_export]` 的副本除外（2.3）。
   - 实例的裸名上绑一条 fact：没有前提的实例绑它的规则本身（`int.group : group int.group`）；有前提的实例绑它的 iff 的形式
     （`group.sub : group (group.sub ?G ?H) ⟷ …`），分开前提的那条只在 intro table 里。没有 `.intro`、`.iff`。

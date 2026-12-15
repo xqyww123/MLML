@@ -132,7 +132,7 @@
   已知合法的项是规则的 structure term 本身，与由已知合法的项沿 presuppose、实例的 destruction lemma 得到的项；已知合法的项给出它所 presuppose 的；
   实例的头另给出它的 destruction lemma；一条 concept 前提 `E' v` 由某个得到的 `E v'` 沿 parent 边到达时算给出；别的前提必须在只改它自己的变量名之下相同。
   判得过的是系统给的安全，判不过的不安全，不出声。导入的副本带 `!` 时是用户给的安全，否则不安全。证明里存下的带前提的规则一律不安全。
-- 补强时另添的规则不安全；顶替原规则的保留原标记（3.6）。
+- 补强时另添的规则不安全；顶替原规则的保留原标记（3.6）。`rewrites` 等式登记的关于 `concept` 的规则（3.6 末条）不安全。
 - 带前提的 fact、view 下面那个 structure term 上的带前提的 `concept u` 都不安全。
 - 补全补出来的规则：没有添前提时沿用被补的那条规则的标记；添了前提时照声明时的判断另定，但不安全的规则补出来的仍不安全。
 
@@ -169,6 +169,17 @@
 - 一条规则的 structure term 是 `V u`（`V` 是非空的一串 major chain 的 view），`u` 不是实例的 structure term 时，另存 `concept u`，带着这条规则的前提；
   带前提时不安全，不带前提时保留原规则的标记；原规则照留。
   `u` 的头是 schematic 变量或 field 的 view 时不存。这条 `concept u` 不是 activation list 里的一条，不引起补充的 activation。
+- `rewrites` 等式登记的关于 `concept` 的规则：等式 `A ⟹ V u = r`（`V` 是非空的一串 major chain 的 view）在补全之后另给表登记
+  `A ⟹ concept r ⟹ concept (V u)`（由等式代回去证出；`≡` 的等式先化成 `=`），使被这条等式改写的 fact 仍推得出 view 底下那个结构的 concept。
+  它化成 form 之后是 `A ⟹ concept r' ⟹ concept u`，在 `u` 的头的键下；`u` 由声明成 `D` 的实例做成时，补强给出 `D u`。
+  - 只登记在 theory 上，与把 `rewrites` 放进 selector Simpset 是同一次调用；块的层上不再做什么。
+    不安全，不起名字，位置是实例的声明处；实例在 concept 里时带 `through_body` 标记。
+  - 走 3.5 的"实例声明时"那条路：结论拆一次，连同 activation，在它的前提之下，受 `concept_extraction_limit` 管。
+  - 不登记的几种：`V` 是空的；`u` 是变量或头上是变量（C 区的检查已经拒绝这种等式，只有 ML 走得到）；`u` 的头是 field 的 view；
+    `u` 的 hidden field 照字面是 `True`；有一条 concept 前提说的是 view 底下的 `u`；
+    有一条 concept 前提带着结论与条件里都没有的变量（8.1：只出现在 concept 前提里的变量留着 schematic）。
+  - 【Fable agent 2026-12-15 受作者委托定（作者 04:23:33 UTC「这些问题全部交给 Fable agent；Fable agent 认为需要我介入时再交给我」），
+    全文 `concept_C_core/conflict_strengthening_2026-12-15/DECISIONS.md` 第 1 问；已实现，`contrib/concept` 93cc4a0、bb3d3bc。代价见文末。】
 - 实例的 instance context 假设 `concept (\<S>.sub H)`，所以导出的 lemma 带 `concept (group.sub ?S ?H)`；destruction lemma 的前提是 `concept (实例的 structure term)`。
 
 ### 3.7 `concept_entailment` 与 user-registered entailment
@@ -221,7 +232,9 @@
 - 同一类型的两个名字（`sub.comm_monoid G H` 与 `sub.monoid G H`）对搜索是两个不同的结构；要接起来，用户按名字取那条等式，或写一条 `[concept_intro]` 规则。
 - 字面匹配不丢东西所依靠的不变式：form 的一步在一个系统蕴含留成 schematic 的位置上面改写一个常量时，那个位置上的实例在填进它的项进表时就照 form 存下。
   系统蕴含指系统自己登记的蕴含：`concept_entailment` 里的 entailment、view 的规则与 `concept (C.q ?c)`、跨 major chain 的 view 的 header 假设的规则、
-  实例自己的规则、系统存下的带变量的规则。保持它的是：activation 存下 form 与规则结论不同的带标记的条（12.3"存"）、view 下面的 `concept u`（3.6）与补全（第二部分）。
+  实例自己的规则、系统存下的带变量的规则。保持它的是：activation 存下 form 与规则结论不同的带标记的条（12.3"存"）、view 下面的 `concept u`（3.6）、补全（第二部分），
+  以及 `rewrites` 等式登记的关于 `concept` 的规则（3.6 末条）：它管的是系统唯一一条不存成规则的蕴含 `concept (V t) ≡ concept t`，
+  由"放进 selector Simpset 与登记规则是同一次调用"保证；例外是 3.6 列的不登记的几种。
 - header 的 `where` 给出的 node 的等式（如 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）进 selector Simpset 与 simp，
   所以被 simp 化简过的目标照字面对不上写在 `group.monoid ?G` 上的规则。补全把这样的规则与 node 的等式合起来的结果存下，目标就对得上（第二部分）。
 
@@ -564,13 +577,16 @@
 
 - stage one 用 construction rule 与 selector Simpset。
   写在另一个结构上的子目标没有可用的规则时，拆成定义的公理之前先试一次不留条件的 `concept_fact`，证出就不拆；
-  顶上那一步来自同类型 source 的目标、不定义常量的 family 成员的目标也先这样试。"有没有可用的规则"的判法（下面第三条）不变
+  顶上那一步来自同类型 source 的目标、不定义常量的 family 成员的目标也先这样试。
+  原则：关于新实例自己的常量的语句照语法拆开，关于别的 structure 的语句交给搜索；那一次搜索不留条件、不实例化，必须一次证完，证不出时不留东西；
+  一般的证不出不出 warning，撞上 `concept_fact_goal_limit` 时印 15.1 的 gave up 那一句（这一句还没有实现）。
+  "有没有可用的规则"的判法（下面第三条）不变
   【C 区 2026-12-15，`contrib/concept` 343dd48：Fable agent 受作者委托定，C 区文件第 17 节第 15 项；原文是"不先试 `concept_fact`"；细则在 C 区文件】。
 - stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
 - stage one 问"这条子目标有没有可用的规则"：一条规则照写出来的样子或经 form 那一步对得上、并且实例化后的前提都不在"正在构造的目标"里（按 form 比，不带假设），就算有。
   补全用实例的等式代值补出来的规则（32.3 关上的）不算。
   introduction rule about an arbitrary structure 只算写了 `!`、并且 concept 距离是 0 的（规则的 concept 就是 obligation 的 concept，
-  或是它的项 presuppose 的那一个，5.3）；距离更大时不算，obligation 拆成定义的公理。规则的 concept 给不给出 obligation 的 concept，照搜索读 entailment，
+  或是它的项 presuppose 的那一个，5.3）；距离更大时不算，obligation 照上面先搜索一次、证不出才拆成定义的公理。规则的 concept 给不给出 obligation 的 concept，照搜索读 entailment，
   user-registered entailment 在内（第 30 节）。不在构造路径上、证不出的前提仍算；stage two 把它留给用户。（细则在 C 区文件。）
 - 判 ambient structure 的前提：从 theory 造一个上下文，在那里拆用户的条件（上限常数 50），对 ambient structure 的 concept fact 跑不留条件的搜索（C 区文件）。
 
@@ -761,9 +777,10 @@
   三种情形都是预测看不到的改写：闸跳过了本该存下的带标记的条，表里少一条 fact，照它的 form 写的目标可能因此证不出。
   闸的论证假设 `u` 是步数上限之内达到的 form。
   这三种情形里，为被跳过的条记下的 form 也不是它真正的 form；向前作用的规则在这一条上读的是记下的那个（31.4、31.7 第 7 项）。
-- `rewrites` 等式的左边是一个项的 major parent 的 view（`group.monoid (f int.x) = foo`）时，`concept (f int.x)` 得不到
-  【未签：这就是补强与 selector Simpset 的冲突，随 C 区的方案定，文末未签清单第 2 条】；
-  每条 `rewrites` 等式的左边让闸在这个头的每个项上都不再跳过（只是时间，结果不变）。
+- `rewrites` 等式的左边是一个项的 major parent 的 view（`group.monoid (f int.x) = foo`）时，`concept (f int.x)` 由等式登记的规则给出（3.6 末条）；
+  剩下的代价在文末（第 33 项）。
+  一条 `rewrites` 等式的左边只在它可能对得上的项上让闸不再跳过（左边的头是这个常量、类型对得上，
+  且把项截到左边的参数个数之后 `Term.could_unify` 说可能；`contrib/concept` 11067d3）：只是时间，结果不变。
 - 向前用的规则不改变带标记的条的去向：它对得上的条，快的那一步、闸与 item rule 照旧跳过；
   规则在 activation 为这一条记下的 form 上作用（第 25 节）。
 
@@ -906,7 +923,8 @@
 
 ### 15.1 `concept_fact` 的 warning 与报错
 
-- proof method 在任何方案之前被目标数上限停下（warning，方法失败）：
+- proof method 在任何方案之前被目标数上限停下（warning，方法失败）；`concept_instance` 的两个阶段里的搜索被目标数上限停下时也印这一句
+  （stage one 那一次不留条件的搜索的这句还没有实现；C 区文件 8.4）：
   `Tactic concept_fact gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
 - proof method 有了方案之后被停下（warning）：
   `Tactic concept_fact stopped collecting alternative solutions after searching 10000 goals, so the proof obligations it outputs may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
@@ -2050,8 +2068,14 @@ assumption destruction：
 ### 33.5 文字
 
 - 多余的 `rewrites` 等式（两边化简后相同）印 `The rewriting "…"⌂ is redundant and thus ignored`。
-- `rewrites` 等式的左边是实例自己的 structure term 外面套着 major chain 的 view 时，在声明时报错，两种模式一样（规则在 C 区文件 8.2，文字在 16.7）。
-  左边是别的项的 major parent 的 view 时照收，它带来的损失在本文件未签的清单第 2 条。
+- `rewrites` 等式照整个左边来判（规则在 C 区文件 8.2，文字在 16.7），哪个实例声明的都一样：
+  - 左边是变量上的 major chain 的 view（变量是参数、`\<S>`、等式自己的变量，或头上是变量的项）：报错，两种模式一样；读等式时查一次，证完之后在 attribute 留下的等式上再查一次。
+  - 左边照存下的样子用有界的 selector Simpset 化成 form（不带这个实例自己的 `rewrites`，带它自己的 source）：
+    与右边的 form 相同是多余的（上一条的 warning）；被一个 source 或 node 的等式在头上改写成别的项是冲突，报错，两种模式一样；其余照收。
+  - 左边是实例自己的 structure term 外面套着 major chain 的 view 的等式不再另有限制（原先在声明时报错，撤掉了）。
+  - 照收的、左边的头上是 major chain 的 view 的等式登记一条关于 `concept` 的规则（3.6 末条）。
+  - 【Fable agent 2026-12-15 受作者委托定（同一份 DECISIONS.md 第 2、3、4 问）；两段文字作者 06:02:22 与 06:10:47 UTC 批准。
+    "变量上的 view 报错"已实现（`contrib/concept` 398871d）；照整个左边判与撤掉旧的报错还没有实现，C 区一次提交做。】
 
 ## 34. 被上限拦下的工作
 
@@ -2446,9 +2470,7 @@ fact 怎样进来、item rule：
 接受的列在下一节（编号不变）。没有一条被判为必须作者亲自定。还开着的只有这些：
 
 1. （已改，不再是代价：嵌套搜索入口的检查原先比内核早一格，`contrib/concept` b90ea06 起与内核同一条规则，5.7。）
-2. `rewrites` 等式的左边是一个项的 major parent 的 view 时 `concept u` 得不到（原第 4 项的前一半，12.3）：
-   它就是补强与 selector Simpset 的冲突（C 区文件 8.2，作者 2026-12-15），随 C 区从根上解决的方案定，不在这里单独接受。
-   它还随先后变：规则先于等式登记的保住 `concept u`，后于等式的得不到；32.1 的例外里没有列。
+2. （已定，不再开着：`rewrites` 等式的左边是 major chain 的 view 时，等式登记一条关于 `concept` 的规则，3.6 末条；剩下的代价都已签，下一节第 33 项。）
 3. auto_sledgehammer 改之前，trigger 不用带 `⋀` 参数的开着的前提（原第 5 项，7.5）：改法早已定（照 Sledgehammer 那样取目标），做 trigger 时一起做，
    动 auto_sledgehammer 要作者下令；改之前接受。只在 auto_sledgehammer 的 fast_mepo 调它时有这个限制，Sledgehammer 自己的运行不受影响。
 4. `simp only:` 之下 handler `concept` 不在（7.2 标着【未签】的那一句的前一半，原清单漏列）：欠一个探针
@@ -2469,8 +2491,7 @@ fact 怎样进来、item rule：
 3. 两个 solver 不产出带条件的改写带来的三种损失里的后两种（7.2）：交来的 fact 是前件为 concept fact 的蕴含式时，查找表里只有它自己、没有它的后件
    （与每条蕴含式的 fact 一样，第 16 节第 16 项）；规则的前提写成以 concept fact 结尾的 HOL 蕴含式或量词时是关条件证不掉的条件，写成 `⟹` 与 `⋀` 就由搜索证
    （作者 2026-12-03 07:03:52 UTC 说过不考虑这类形状）。"solver 也假设带 schematic 变量的前提"不是代价：证出的只多不少。
-4. `rewrites` 等式的左边是一个项的 major parent 的 view：见上一节第 2 条（开着）。
-   每条 `rewrites` 等式的左边（不只是 view）都让闸在这个头的每个项上不再跳过（12.3）：只是时间，结果不变。
+4. `rewrites` 等式的左边是一个项的 major parent 的 view：见第 33 项。
 5. auto_sledgehammer 改之前：见上一节第 3 条（要改）。
 6. concept 给 Pure 的补丁多碰一个文件（`subgoal.ML`），每次升级 Isabelle 都要重查（7.1）。
 7. 同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次（11.1）。
@@ -2558,3 +2579,20 @@ fact 怎样进来、item rule：
     另一头是得益，不是代价：一次关条件不再为每条假设花一步去收掉化成 `True` 的条件，到步数上限处只会多证
     （400 条无关的假设之下 simplifier 证得出的条件，原先停在 400 步，之后关得掉）。
     （第 31、32 项：一个 Fable agent 2026-12-15 受作者委托定：接受。）
+33. `rewrites` 等式登记的关于 `concept` 的规则（3.6 末条、12.3、33.5）留下的代价。
+    量法：`contrib/concept` b21f2f9（改之前）对 398871d（改之后），交替三轮，负载低于 3；括号里是最小到最大。
+    - 等式里带变量的一种补不回：`rewrites "group.monoid (f L) = group.monoid L"`（实例不带条件，`f` 不是实例）登记的是 `concept ?L ⟹ concept (f ?L)`；
+      用户的规则 `Q y ⟹ monoid (group.monoid (f y))` 存成 `Q ?y ⟹ monoid (group.monoid ?y)`，从 `Q a` 证不出 `concept (f a)`（改之前也证不出；
+      不带变量的那条 fact 改之后证得出）。随先后变：先于等式登记的规则保住它的 `concept u`。【Fable agent 受作者委托签，DECISIONS.md 第 4 问 (a′)】
+    - `rewrites` 之外的 `[simp]` 等式不登记规则：`lemma [simp]: "group.monoid (f int.x) = foo"` 之后，simp 改写过的前提证不出 `concept (f int.x)`（改之前也一样）；
+      出路是写成 `rewrites`，或登记 `concept foo ⟹ concept (f int.x)`。【作者 2026-12-15 08:07:34 UTC「3(b). 签」】
+    - 带条件的实例上只补回一部分：`c2` 的条件是 `group (vk n)` 与 `0 ≤ n`，`rewrites "group.monoid (c2 K n) = vfoo2 K n"`，证明里的 fact
+      `monoid (group.monoid (c2 A m))`：改之后证得出 `group (c2 A m)` 与 `concept (c2 A m)`（改之前证不出），`group A` 与 `group (vk m)` 改前改后都证不出
+      （没有这条等式时证得出；`group (vk m)` 原以为证得出，原因没有查）。【作者 08:09:32 UTC「签」】
+    - 有一条 concept 前提带着别处没有的变量的等式不登记规则（3.6 不登记的几种之一），等式生效处照旧得不到 `concept u`。【Fable agent，第 1 问】
+    - 时间。闸的每次查询（微秒）：改之前 0.21（0.16–0.24）；改之后有 1 个左边时答"不"1.13（0.98–3.04）、对得上 0.72；
+      有 300 个左边时答"不"29.4（28.9–41.5）、对得上 38.3（37.0–51.9）；activation 0.23–0.61 毫秒，没有差别。【作者 08:07:34 UTC「2. 签」】
+      每条等式多一条不安全的 entry；实例的声明 18.62（18.46–19.29）→ 18.48（13.09–18.95）毫秒
+      （把 view 换成普通常量的对照：13.45 → 15.17 毫秒）；失败的目标 0.27–0.38 毫秒，前后相同。【作者 08:05:54 UTC「1. 签」】
+34. `concept_instance` 的 stage one 先搜一次再拆（7.4）：代价与签收在 C 区文件第 17 节第 15 项
+    （时间与两条代价作者 2026-12-15 08:27:48、08:30:14、08:38:50 UTC 签，一条由 Fable agent 定）；量到每个实例 3.1–15.0 → 2.8–17.3 毫秒。
