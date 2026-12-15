@@ -123,19 +123,25 @@ concept_instance (in ordered_group) subog: ordered_group
 - 它管 t 的类型里有的那些 field；hidden field 不照抄。
 - 让步：别的子句（`P = t` 在内）与 family 里的 inherited value 给到了的 field，`others` 不管，t 上那个 field 不用、不比较，它的类型也不看。
   family 里的 inherited value 先定下，`others` 只补剩下的。
-- t 必须是 structure term：t 的类型的 type constructor 属于某个 concept。别的 t 一律报错（16.4），不论 `others` 补不补得上 field。
-  - 报错的有：类型闭而不是 concept 类型的（`= int`、`= "UNIV :: int set"`、类型是 `'a set` 的参数 `H`、块里的 `= carrier`）；
-    类型变量（没写类型的 `for` 变量、`'a`、sort 是 `concept` 的 `'s` 在内）。
-  - 先报别的错的：类型还没定的多态常量先报"需要类型标注"那一句；不是参数的自由变量（`= z`）报"未定义的常量"那一句（16.4）。
-  - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切。
-  - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component。
-  - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
+- t 必须是 structure term，而且它的 concept 在 D 的某个 field 的路径上也有 field：只看 t 的类型与 D，不论 `others` 补不补得上 field。
+  别的 t 一律报错（16.4）。
+  - 报错的有：
+    - 类型的 type constructor 不属于任何 concept 的（`= int`、`= "UNIV :: int set"`、类型是 `'a set` 的参数 `H`、块里的 `= carrier`、`= "[]"`）；
+    - 类型是类型变量的（没写类型的 `for` 变量、`'a`、sort 是 `concept` 的 `'s` 在内），句末说明它是类型变量；
+    - concept 与 D 一个同路径的 field 都没有的（`group` 的实例写 `= p`，p 的类型是 `int only_tag`，`only_tag` 只有一个 field `tag`）：
+      不论别的子句怎么写，t 都给不出任何东西。
+  - 先后：
+    - 不是参数的自由变量（`= z`）先报"未定义的常量"那一句（16.4）；
+    - type constructor 不属于任何 concept 的、concept 与 D 一个同路径的 field 都没有的，立即报错，不先要类型标注：标注改变不了它；
+    - 整个类型是一个还没定的类型变量的（`= undefined`），先要类型标注；
+    - concept 与 D 有同路径的 field、类型参数还没定的（`= "undefined :: 'b monoid"`），先要类型标注，标了之后照常收下。
+  - 报错之后，同一条报错接着列出别的子句与 family 都没给的 component，用"component 没给全"那一句（16.4）；一个都不缺时不列。
   - 不做"只剩一个 field 时 t 就是它的值"：那样 `others` 的意思随剩几个 field 而变，而剩几个看不出来；那个 field 的类型也是 concept 时还有歧义；
     这个意思写 `where f = t`。
-- t 是 structure term 而一个 field 都没补上时等于没写：不报错、不比较，也不认 t 为 source。
+- t 的 concept 与 D 有同路径的 field 而一个 field 都没补上时等于没写：不报错、不比较，也不认 t 为 source。
   例：family `int` 里 `int: comm_group = int.group` 接在 `int.group` 上，接受；写成 `= int_mult.group` 也接受，field 照旧全取自 `int.group`，
   那个项没有起作用，用户在证明里看到的目标说的是 `int.group`。
-  - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过。
+  - 这与上面的让步是同一条：别处给了的 field 不拿 t 比；只在一个 field 都没剩时才比的话，多写几个 field 反而会报错。
 - 同名 field 类型对不上的报错只对 `others` 实际补上的 field 报：用 A 区的"`where` 右边类型不符"那一句，句中是要补的那个 leaf 的路径与在 t 上读出的值，
   `⌂` 指向 `others` 那条子句，短写时指向 `=` 后面的项。
 - 至多一个 `others`。`others` 可以与 `P = t` 同用：`P = t` 给到的 field 算已经写了，`others` 只补别的子句都没给到的。
@@ -143,7 +149,7 @@ concept_instance (in ordered_group) subog: ordered_group
 - `others` 是保留的 field 名，不是关键字。保留的 field 名是 `others` 与 `\<S>`。concept 也不能叫 `others`。
 - `concept_instance x: D = t` 是 `others = t` 的短写：
   - t 是一个 structure term（上面）；family 的 qualifier 不是项：`int: comm_group = int.group` 可以，`int: comm_group = int` 不行。
-    family 的名字是常量时照那个常量读：`= int` 读作 HOL 的函数 `int :: nat ⇒ int`，它的类型不是 concept 的类型，报"t 不是 structure term"那一句（16.4），在 family `int` 里也是；
+    family 的名字是常量时照那个常量读：`= int` 读作 HOL 的函数 `int :: nat ⇒ int`，它的类型不是 concept 的类型，报"t 不被收下"那一句（16.4），在 family `int` 里也是；
     不是常量时（`z: comm_group = z`）读作自由变量，报"未定义的常量"那一句。
   - 后面还可以接 `where`：`where` 里写出的 field 与 `P = …` 先算，`= t` 只补剩下的；有了 `= t` 就不能再在 `where` 里写 `others = …`。
   - 例：`concept_instance int: ring = int_mult.monoid where add = int_add.group` 等于 `where others = int_mult.monoid  add = int_add.group`。
@@ -491,7 +497,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   一条等式多余与否只看 theory 与这条等式自己。
   例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
   参数化成 `int.monoid`，两边相同。
-- 等式上的 attribute 照 A 区文件 7.5 那条规则（作者 2026-12-13）：用户写的 attribute 连同系统加的 `simp`，在 proof obligation 的上下文里、对证完的等式算一次。
+- 等式上的 attribute 照 A 区文件 7.5 那条规则（作者定）：用户写的 attribute 连同系统加的 `simp`，在 proof obligation 的上下文里、对证完的等式算一次。
   - 参数在那里读：实例的参数按它们的名字，块里的 nested concept instance 上 `\<S>` 是块的结构、短名照块里的 lookup chain，D 区的 notation 照常。
   - 改写定理的 attribute 就作用在那里证完的等式上：实例的参数是固定的，左边还没有化（9.4），前面还没有 `concept (c ?xs)`。
   - 然后等式照 9.4 存下（左边 head 常量的参数用 selector Simpset 化一遍，化的是 attribute 留下的等式），再按命令自己的导出离开（9.4 的"导出的形状"）；
@@ -505,6 +511,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     - `[OF th]` 填的是等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`。
     - `[of …]`、`[where …]` 数的是等式自己的变量；给实例的参数代值（`[where n = 1]`）在这里不行，要在声明之后对存下的定理写（`x.e[where n = 1]`）。
     - 声明性的 attribute 先在 proof obligation 的上下文里对证完的等式执行一次；拒收它的，错报在这里。
+  - 与 stock 的 `interpretation … rewrites` 不同：那里等式先导出，attribute 在导出之后的定理上算。
+    stock 的 interpretation 没有条件、没有加上的前提、左边也不化，这里的先后不能照搬。
 - 等式的一条前提是合取（顶层的 `∧`，嵌套的摊平），而某个合取支整个是一个 concept 谓词作用在一个项上（`concept` 与每个声明出来的 concept 的谓词都算）：
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
@@ -1210,7 +1218,7 @@ The component "ord.carrier"⌂ of "int.group" is already specified by "og2" itse
 
 - `others` 的项用了未定义的名字、或需要类型标注：用 A 区的原句，component 的位置写 `"others"`，
   如 `The assignment of the component "others"⌂ uses undefined constant "foo"`；`⌂` 指向 `others` 子句，短写时指向 `=` 后面的项。
-- `others = t`、`= t` 的 t 不是 structure term（3.3）：
+- `others = t`、`= t` 的 t 不被收下（3.3）：
 
 ```
 The component "others"⌂ of "int.comm_group" expects a concept type, but the assigned value "int" has type "nat ⇒ int"
@@ -1218,7 +1226,30 @@ The component "others"⌂ of "int.comm_group" expects a concept type, but the as
 
   - 它是 A 区"`where` 右边类型不符"那一句在实例上印的样子，`type "T"` 换成 `a concept type`。
   - `⌂` 指向 `where others = t` 里的 `others` 那个词；短写 `concept_instance x: D = t` 时指向 `=` 后面的项。
-  - 多一句文案，连同它的一个测试。
+  - t 的类型是类型变量时，句末加半句：
+
+```
+The component "others"⌂ of "e" expects a concept type, but the assigned value "K" has type "'s", which is a type variable
+```
+
+  - t 的 concept 与 D 一个同路径的 field 都没有时：
+
+```
+The component "others"⌂ of "e" expects a concept type that shares a component with "group", but the assigned value "p" has type "int pointed"
+```
+
+    例中的 `pointed` 只有一个 field `pt`；9.3 的 `pointed`（`"'a monoid" + pt`）与 `group` 共有 carrier、mult、one，不报这一句。
+
+  - 别的子句与 family 都没给的 component 接在同一条报错的后面，用下面"component 没给全"那一句；例
+    `concept_instance e: "int group" = "UNIV :: int set" where carrier = "UNIV"  inv = "uminus"`：
+
+```
+The component "others"⌂ of "e" expects a concept type, but the assigned value "UNIV" has type "int set"
+These components of "e"⌂ are not specified:
+  mult :: "int ⇒ int ⇒ int"
+  one :: "int"
+```
+
 - `名字: "t"` 的项用了未定义的名字、或需要类型标注（类型层印）：
 
 ```
@@ -1588,22 +1619,23 @@ instance group.sub
     损失与原先相同（存下的规则里的 `V X` 被改写掉，补强从这些规则再也得不出 X 的 concept）：
     - 左边只是一个常量、右边是 `V X`（`int.monoid = group.monoid int.group`）：simp 把这条规则掉转方向来用；
     - 改写定理的 attribute 使左边成了 `V X`（如掉转左右的 `rewrites e [symmetric]: "M = group.monoid int.group"`）：这一查看的是读出的等式，不看 attribute 留下的。
-13. `others = t`、`= t` 的 t 必须是 structure term（3.3、16.4）带来的：
-    - 多一句文案，连同它的一个测试；
-    - 类型变量也拒绝，所以 sort 是 `concept` 的类型变量上 "expects a concept type" 这句话不太贴切；
-    - 只查 t 是不是 structure term：一个补不上任何 field 的、写错了的 structure term 照旧不出声地通过；
-    - family 之外，t 不是 structure term 而又有 field 没写时，用户看到的是这一句，看不到"component 没给全"那一句列出的缺的 component；
-    - 类型还没定的多态常量可能要报两轮：先要类型标注，标了之后再报这一句。
 14. nested concept instance 的名字在定义常量之后、证明之前查（7.2）：一条声明另有错时先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
+    - 接受的理由：
+      - 两种错各自在第一处停下，换先后只换哪一句先出现；
+      - 白做的只是一条本来就失败的命令的机器时间；
+      - 与 Isabelle 的 `definition` 同一个先后。
 15. stage one 不算深度记录已经关上的补出来的规则（8.4）：一条子目标（顶上那一步的 `D s` 也一样）只有这样的规则给得出时被构造成公理，虽然 stage two 本来证得出它。
     - 例：9.4 的 `rewrites e: "units int.monoid = int_units"` 补出 `monoid int.monoid ⟹ group int_units`；之后的声明把 `int_units` 整个作为一部分时，
       `group int_units` 拆成写在 `int_units` 上的公理。出路：先登记这条 fact（`lemma [concept_intro]: "group int_units" by concept_fact`）。
-    - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的行做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
+    - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的 note 做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
       所以块里用 `[concept_intro]` 登记、没标 `[concept_export]` 的规则在实例上的那一份只由补全给出，同此。
 16. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）：
     - `[OF th]` 填等式自己的第一条前提，不是 `concept (c ?xs)`；`[rotated]`、`[unfolded …]`、`[simplified]` 碰不到 `concept (c ?xs)`；
     - `[of …]`、`[where …]` 不能给实例的参数代值，要在声明之后对存下的定理写；
     - 拒收这条等式的声明性 attribute 在 proof obligation 的上下文里报错，证完之后才报。
+    - 接受的理由：
+      - attribute 若在存下的定理上算，就会碰到前提 `concept (c ?xs)` 与化过的左边，参数里也读不到实例的参数与块的 `\<S>`；
+      - 第二条只换了写的地方（`x.e[where n = 1]`）。
 
 ## 18. 还没有实现的部分
 

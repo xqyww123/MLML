@@ -370,7 +370,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     - simpset 里看到的是下层的写法；`simp only:` 用的是写的原样。
     - 证明里带假设的 fact 也先化：simp 每次调用把它假设的前提做成改写规则时同样化（作者 2026-12-13 定：先有精确的检查，再收这一支，每条前提的时间列出）；
       每次 simp 调用、每条前提都付这份时间（代价 2）【未签】。
-  - 块在 concept 自己的结构变量上导入时，挑出要改写的行（E 区文件）。
+  - 块在 concept 自己的结构变量上导入时，挑出要改写的 note（E 区文件）。
 - 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全；什么时候打开在 B 区文件。
 
 ## 8. selector Simpset 与 selector simproc
@@ -506,7 +506,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 实例（C 区）：定义实例的入口（`where` 的两种写法：子句表，或 `名字: "t"` 的表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
   一个 concept 的 major chain 上拥有类型的各个 concept；实例的参数交到 family 某个成员手上时的样子；family 的成员的记录；view 等于 source 的等式；
   `名字: "t"` 的等式入口；读 `rewrites` 时假设蕴含的入口；交来"实例成立则 source 成立"的蕴含的入口。
-- 导入（E 区）：一个结构里由别的结构给出的 node（header 整个给出、有 node 的等式的；实例取作 source 的只沿 major chain 走的子句给出的），导入在那里跳过相应的行；
+- 导入（E 区）：一个结构里由别的结构给出的 node（header 整个给出、有 node 的等式的；实例取作 source 的只沿 major chain 走的子句给出的），导入在那里跳过相应的 note；
   selector Simpset 的初值单独导出，供导入另起的 simpset 用。导入不做 case 分解：用模式写的 field 值在副本里与在用户的 simp 里一样，只由 8.2 的规则管。
 
 ## 12. 用户可见的文字
@@ -624,7 +624,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 6. view 的 node 的等式在声明时补出来（7.1）带来的：
    - 这类 node 化简后是补出的等式右边的写法（`group.monoid (D.G S)`）；写在下层的同态写法上的 lemma 只经导入与补全的副本对得上，
      按名字用要写 `r[xOF …]` 或 `r[of_concept …]`。
-   - 导入在补出的 node 上不做副本，由等式右边那个 view 处的副本管：那几层的行只从那个 view 处、以它那边的写法得到，那几层上没有 `[concept_export]` 的有名字的副本（E 区文件）。
+   - 导入在补出的 node 上不做副本，由等式右边那个 view 处的副本管：那几层的 note 只从那个 view 处、以它那边的写法得到，那几层上没有 `[concept_export]` 的有名字的副本（E 区文件）。
    - 同一个 node 被两个不同的项给两次时，补的等式会改变它下层某个名字化到哪一种。
    - 像 `D` 这样的 concept 的实例，在同态的 view 上用参数给出一端时，每层多存一条用不到的 source。
    - 时间：声明时每层补一条等式，每条几微秒；concept 的等式喂进补全之后，每条与对得上的规则各补一次，每次 0.12–0.25 毫秒

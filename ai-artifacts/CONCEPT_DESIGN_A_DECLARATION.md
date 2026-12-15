@@ -938,14 +938,14 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `Declared`：一个钩子，参数是 concept 的名字，状态是 theory；concept 声明完时调。导入从它读 header 假设与它们的规则。
 - `Noted`：一个钩子，状态是 `local_theory`，参数是 `{concept, kind, facts}`（facts 是这次存进 theory 的带名字的定理与它们的 attribute 的源文本）；
   定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
-  导入在这里记行、处理各个 import site，并做块在自己的结构变量上的那一次导入。
+  导入在这里记 note、处理各个 import site，并做块在自己的结构变量上的那一次导入。
 - `Defined`：见 7.7。
 - `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
 - `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
   变量的编号不归零，所以 `simp del: C.a` 删得掉它（假设是关系时；各种形状都可写 `simp del: C.a[THEN Eq_TrueI]`）。
-- `left_shows_instance: thm -> bool`：判 header 那一行的副本"左边看不看得出是哪个实例"。
+- `left_shows_instance: thm -> bool`：判 header 那一条 note 的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
 - lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处；concept 声明、块打开、实例的声明结束时经它记）。
@@ -953,7 +953,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
 - `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
 - `declare'`：给以数据声明 concept 的调用者（TAT）。`declare` 就是什么都不加的 `declare'`。
-  - 假设读完之后、attribute 执行之前，逐条问调用者要加哪些 attribute：给它检查假设时的上下文（结构在那里是固定的变量），与这条假设的命题（已封闭，写在结构上）。
+  - 假设读完之后、attribute 执行之前，逐条问调用者要加哪些 attribute：给它检查假设时的上下文（结构在那里是固定的变量）、这条假设的名字，与它的命题（已封闭，写在结构上）。
   - 加的 attribute 照写出的那些检查，排在写出的之后；结果与写在 header 里相同。
   - 每条假设交回 `undeclared`（每个命题里命令自己封闭的变量，`_` 与 `for` 的变量除外，在检查过的命题上判，所以继承来的名字不在其中）、
     `unused_for`（每个命题里不出现的 `for` 变量）与 `added`（调用者加的 attribute）。
