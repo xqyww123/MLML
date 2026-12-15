@@ -768,8 +768,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 - xOF、`of_concept`、导入、B 区向前的那一半共用一个填 concept 前提的函数（上下文、前提的序号、规则、fact）。
 - 它匹配并换谓词，不只是代入一个结构变量：
-  - 同一个类型里沿 `concept_entailment`，也沿 user-registered entailment（`concept_entailment` 本身仍只存定义给出的 entailment；
-    沿 user-registered entailment 的这一半与下面"填不上"的判断里的那一半还没有实现）；
+  - 同一个类型里沿 `concept_entailment`，也沿 user-registered entailment，照搜索读 parent 边的读法（B 区文件第 30 节）；
+    `concept_entailment` 本身仍只存定义给出的 entailment，user-registered entailment 另存在 concept 的数据里（contrib/concept 6af53be）；
   - 跨类型时，structure term 外面那串 view 由类型层给，谓词沿登记在 view 上的规则走。
   - 例：`monoid.assoc[xOF g]`，`g: group G`，填进去的是 `?S := group.monoid G`。
 - 只走"后代的 fact 填祖先的前提"这一个方向；前提的谓词是变量（`?C ?G`）时照 `OF` 原样合一。
@@ -1312,7 +1312,6 @@ Locales are disabled and replaced by the concept command
   header 的 notation 表：读 header 的次序与 D 区的钩子（2.2），header 的项经这个 concept 将来的表读（2.2），header 里普通的 field 的 mixfix（7.7），
   继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
-- 填 concept 前提与"填不上"的判断沿 user-registered entailment 走（第 8 节）：随 user-registered entailment 的登记一起做（B 区文件）。
 - 块里的 `record`：等 `localized_record`。
 - `print_concept`（7.12）：方案在 `CONCEPT_PRINT_CONCEPT_PLAN.md`。
 
