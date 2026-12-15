@@ -555,13 +555,20 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 例：`X = "'a cmon" + assumes s: "semigroup \<S>"`（`cmon` 经 `mon2` 到 `semigroup`），本 concept 之后是 `cmon, mon2, semigroup`。
   - 这里的 parent 边是 major parent 与是 parent 边的假设；类型是 concept 的 field 不算，谓词 `concept` 不算。
   - 它不读 `concept_entailment`，也不随 user-registered entailment 走。导入读的正是这条链上的表（E 区文件）。
-- 链上每个 concept 放的是"声明它、开过它的块的各个前缀"，都是带 theory 名的完整的前缀，不放裸的 qualifier
+- 链上每个 concept 放的是往它名下存过东西的各个前缀，都是带 theory 名的完整的前缀，不放裸的 qualifier
   （否则 `monoid` 的块里 `intro` 会读成 `Groups.monoid.intro`）：
-  - concept 的前缀在两处记下：concept 声明时；它的块一打开时（不论块里存的是 fact、bundle、attribute 还是 method）。
-    一个实例在它的声明结束时把前缀记在它自己的名字下，供它的 instance context 的 lookup chain 用，不记进它所在的 concept 的链。
+  - concept 的前缀在三处记下：
+    - concept 声明时；
+    - 它的块一打开时（不论块里存的是 fact、bundle、attribute 还是 method）；
+    - 导入在它的 view 上、或在它里面的实例上绑有名字的副本时（E 区文件 7.4）。
+  - 实例的前缀记在它自己的名字下，供它的 instance context 的 lookup chain 用，不记进它所在的 concept 的链。
+    也是三处：它的声明结束时；它的 instance context 打开时；导入绑它的有名字的副本时。
+  - 例：theory B 里写 `lemma (in comm_group) r [concept_export]`，不打开 `ring` 的块。
+    B 把副本存在 `B.ring.add` 下，也把前缀 `B.ring` 记在 `ring` 名下；所以后来的 theory 里，`ring` 的块读得到 `add.r`。
   - 当前这个块的前缀恒在、恒在最前；
-  - 其余的，记它的 theory 的 ancestor 多的在前，再按名字；
-  - 前缀取自块给 fact 起名用的那个 naming：theory 的 naming 多一段路径时（`setup ‹Sign.mandatory_path "alg"›`），块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`。
+  - 其余的，记它的 theory 的 ancestor 多的在前，再是段数多的在前，再按名字。
+    段数这一条管的是 theory 的 naming 多一段路径时：块存在 `T.alg.C` 下，导入的副本不带这段路径，存在 `T.C` 下；块里存的排在副本之前。
+  - 前缀取自存的时候用的那个 naming：`setup ‹Sign.mandatory_path "alg"›` 之后，块里的 fact 叫 `T.alg.C.foo`，前缀也是 `T.alg.C`。
 - 每个 concept 下面有哪些名字，是在当前的 theory 里现查的：祖先的块后来又开一次、存了同名的新 fact 时，块里同一个短名改指那个新 fact。
 - concept 的 fact 盖住 stock 的同名 fact（如 `order.trans`）。
 - 类型是 concept 的 field 的名字作前缀：在 `ring` 的块里 `add.x` 照上面的次序读成 `ring.add.x`，没有别的读法。
@@ -948,7 +955,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `left_shows_instance: thm -> bool`：判 header 那一条 note 的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
-- lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处；concept 声明、块打开、实例的声明结束时经它记）。
+- lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处）。
+  concept 声明、concept 的块或 instance context 打开、实例的声明结束、导入绑有名字的副本（E 区）时经它记。
 - 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
   `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
 - `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
@@ -1313,7 +1321,6 @@ Locales are disabled and replaced by the concept command
   继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 块里的 `record`：等 `localized_record`。
-- `print_concept`（7.12）：方案在 `CONCEPT_PRINT_CONCEPT_PLAN.md`。
 
 ## 14. 已接受的代价
 
@@ -1397,9 +1404,6 @@ Locales are disabled and replaced by the concept command
      不带 `for` 时差在波动之内；每个子句都带 `for` 时每多一个子句约 0.9 ms，16 个子句多 6%。
    - 一条命题的 mark 可以经共用的 `for` 变量的类型改变同一子句里别的命题的读法：
      `a: "… x ⊗ y …" and b: "… x * x …" for x` 里 `a` 的 mark 定下 `x :: 'a`，`b` 里裸写的 `*` 就照这个类型读。
-   - 加一个 `for` 可能改变两个 mark 里哪个起作用：`"group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ x * y = y * x"`（`H` 没有声明）里，
-     写 `for G` 时 `*` 是 `H` 的，不写时（与 `lemma … for G` 里）是 `G` 的；反过来对 concept 自己的 field 上的 mark 也会发生。
-     要哪一个就把 structure 写出来：`x *⇘G⇙ y`。
    - `for` 变量与 field、类型是 concept 的 field、`\<S>` 同名时不出声地遮住它们：
      `+ assumes a: "0 ≤ norm x" for norm x` 说的是对一切 `norm`、`x` 都有 `0 ≤ norm x`，不成立，这个 concept 是空的。
 9. 块里留下的 attribute 的参数随定理导出（7.5）带来的：

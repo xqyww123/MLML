@@ -955,8 +955,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 名字的到达范围：
   - nested concept instance 声明时存下的 fact 在 ambient structure 的 concept 名下，ambient structure 的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到；
   - instance context 里后来存下的东西只在实例自己的 lookup chain 上。`context group.sub` 里存的 lemma `l`，在 group 的块里用短名 `sub.l`：
-    在存下它的那个 theory T 里找得到；在后来的 theory 里，只有 T 自己也打开过 group 的块时才找得到（那时 T 的前缀在 group 的 lookup chain 上），
-    否则写全名 `group.sub.l`。
+    在存下它的那个 theory T 里找得到；在后来的 theory 里，只有 T 的前缀记在 group 的 lookup chain 上时才找得到，否则写全名 `group.sub.l`。
+    T 的前缀记上的有两种：T 自己打开过 group 的块；导入在 T 里给 group 绑了有名字的副本（A 区文件 7.4，E 区文件 7.4）。
 
 ### 11.3 fixes
 
@@ -1023,6 +1023,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - `context int_mod`（带参数、副本不带前提）：这个实例已由 `import_concept` 成为 import site 时，交回存着的带 `?n` 的那一条；
   - 假设了 `concept t` 的上下文（`context group.sub`；只带条件而没有参数的 `context f`）：现做，得到固定的项上、不带前提的形式；
     要指声明过的那条副本时写 `r[xOF group.sub.of_concept]`（`f` 的是 `r[xOF f.of_concept]`）。
+- r 指的已经是这个实例的有名字的副本时（11.5）直接写 `r`：副本没有 concept 前提，`r[of_concept _]` 报 `The rule "…" has no concept premise at all`。
 - 要指别的 structure term 时写那条 concept fact：`group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF：`group.sub.closed[xOF s]`。
 
 ### 11.7 notation
