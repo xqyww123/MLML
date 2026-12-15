@@ -2046,6 +2046,14 @@ view 的插入：
 25. 语句头上的类型看不见写在它后面的 mark 时，悄悄读成块的或全局的同名类型（10.6）。
 26. monoid 的块里只要语句标记了另一个类型不同的 monoid，`q` 就不能裸写（10.4）。
     例外：写在那个 mark 前面的 mark 自己的类型里，`q` 仍读成块的（10.4、10.6；原未签代价 32）。
+
+局部上下文：
+27. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
+
+header：
+28. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节；原未签代价 27）。
+
+类型的短名（续）：
 29. binder 的体里有 mark 的 structure term 提到这个 binder 的变量时，binder 上写的类型里的短名要由写在这个 binder 前面的 mark 或上下文的 implicit structure 提供；
     只有写在它后面、范围盖住它的 mark 提供时报错。所以在 binder 的体里加一个这样的 mark，可以让原来读得出的语句报错（10.5；原未签代价 28）。
 30. mark 自己的 structure term 里写的类型与上一条说的 binder 上写的类型里，一个短名只有写在它后面、范围盖住它的 mark 提供时报错，
@@ -2069,12 +2077,6 @@ view 的插入：
     绕法照那一句说的：先声明结构的类型，或写展开的类型（10.6；原未签代价 34）。
 - 第 29 至 33 条与第 6、26 条的补充：作者把决策交给 Fable agent，由 Fable agent 接受，不再由作者签收
   （作者 2026-12-15 03:43 UTC：「既然是交给 Fable agents 了，就不用我定了，我是把决策交出去了」）。
-
-局部上下文：
-27. `locale … opening b` 印两次、`class … opening b` 印四次同一句 warning；不直接在 theory 上的 `interpretation` 带来的 concept 的声明不登记、不提示（11.5）。
-
-header：
-28. header 里 `k⇘r⇙` 的 `r` 类型还不知道、或是 refinement X 的类型时，按类型找不到 X 的条目，与在 X 的块里读法不同（第 6 节；原未签代价 27）。
 
 ## 待定
 
