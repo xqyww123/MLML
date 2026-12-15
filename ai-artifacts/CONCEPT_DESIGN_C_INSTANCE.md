@@ -438,7 +438,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 判断 `C \<S>` 推不推得出：
   - 在从 theory 建起的上下文里固定 `\<S>` 与 `for` 变量，只假设用户写的条件；ambient structure 的块里的假设不在里面。
   - 用户写的每条条件照先后各作为一次拆（assumption destruction 连同 activation），然后对 `C \<S>` 跑不留条件的搜索（B 区文件；与 selector Simpset 的 solver `concept_condition` 用的是同一个）；证得出就判为推得出。
-  - 这几次拆的上限固定为 50，不可配置；到了就停，不报错、不出 warning；被拦下的后果只是判为推不出，`C \<S>` 照旧留着。用户写的几条条件共用这一个上下文。
+  - 这几次拆的上限固定为 50，不可配置；到了就停，不报错、不出 warning，只在开着 `concept_extraction_trace` 时由 B 区文件 15.4 的第一条说出；被拦下的后果只是判为推不出，`C \<S>` 照旧留着。用户写的几条条件共用这一个上下文。
   - 判断是确定的：selector Simpset 限的是步数，同一份输入、同一个 theory 内容判出同一个结论。
   - 它不是逻辑蕴含：两条条件合起来才推得出、或 ambient structure 只在 view 之下的情形判为推不出。
   - 结果随声明处 theory 的内容而定，定下之后不变：之后登记的规则与 theory 合并都不改变已声明的实例；
@@ -1006,8 +1006,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 短名照 lookup chain 落到 global form 上：`context group.sub` 里的 `closed` 是 destruction lemma `group.sub.closed : concept (group.sub ?G ?H) ⟹ …`，
   它的前提与块里 lemma 导出后的前提一致。
 - ambient structure 的 concept 自己有同名的 fact 时写 `group.closed`：lookup chain 上 `group.sub` 排在 `group` 前面，这是 fact 名字空间的遮蔽，不复制任何 fact。
-  【待定】group 的 `closed` 标了 `[concept_export]`、又在 group 的块里写过 `import_concept sub`（theory 层写 `import_concept (in group) sub`）时，`context group.sub` 里的 `group.closed` 落到有名字的副本 `group.sub.group.closed` 上，
-  而不是 group 自己的那条；副本的名字与 lookup chain 怎样配合没有定。
+- `context X` 里写 `E.fact`（E 是一个 concept）：
+  - X 有这条 fact 的有名字的副本时，指那条副本；没有时，指 E 自己的那条。带 theory 名的名字（`Group.group.closed`）总是指 E 自己的那条。
+  - 例：group 的 `closed` 标了 `[concept_export]`、又在 group 的块里写过 `import_concept sub`（theory 层写 `import_concept (in group) sub`）时，
+    `context group.sub` 里的 `group.closed` 是副本 `group.sub.group.closed`。自动导入的实例上也一样：`context int.group` 里的 `group.inv_inv` 是 `int.group.group.inv_inv`。
+  - 这是 lookup chain 的规则本身：X 的前缀排在最前，逐个去试（A 区文件 7.4）；不为副本另设规则（第 17 节第 17 项）。
 - `if K: "group K"` 这类别的 concept 参数不导入任何东西：它是一条假设，`concept_fact` 能关 `group K`，通用 lemma 以 `?S := K` 直接作用于它。
 
 ### 11.6 `of_concept` 的本地形式
@@ -1639,9 +1642,6 @@ instance group.sub
   assumes "concept (group.sub \<S> H)"
 ```
 
-### 16.9 待批的【待定】
-
-- 判断 `C \<S>` 推不推得出时那几次拆撞上限（7.4）的 trace 行：还没有批；这一处只在 `concept_extraction_trace` 之下印，不报错、不出 warning。
 ## 17. 已接受的代价
 
 1. 判断 `C \<S>` 推不推得出的结果随声明处 theory 的内容而定（7.4）：同一段声明在内容不同的 theory 里可以得到不同的 iff、intro rule 与 xOF 位置，两种都正确，定下之后不变。
@@ -1691,6 +1691,12 @@ instance group.sub
     - 接受的理由：
       - attribute 若在存下的定理上算，就会碰到前提 `concept (c ?xs)` 与化过的左边，参数里也读不到实例的参数与块的 `\<S>`；
       - 第二条只换了写的地方（`x.e[where n = 1]`）。
+17. `context X` 里，带 concept 名的 `E.fact` 在 X 有这条 fact 的有名字的副本时指副本（11.5）：要 E 自己的那条，得写带 theory 名的名字。
+    以后给 E 的一条 lemma 加上 `[concept_export]`，会改变这种上下文里已写好的证明中 `E.fact` 的意思。
+    - 接受的理由：
+      - 这是 lookup chain 逐个试前缀的规则本身，Isabelle 的上下文里 fact 遮蔽同名的全局 fact 也是这样；
+      - 只看名字分不开这种情形与该指副本的情形（ring 的块里的 `add.assoc`）；
+      - `[concept_export]` 从不自动加上，碰到的少；`thm`、`find_theorems`、Sledgehammer 在那里印出的名字都读得回来。
 
 ## 18. 还没有实现的部分
 
@@ -1698,8 +1704,7 @@ instance group.sub
 
 ## 待定
 
-1. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
-2. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
+现在没有。
 
 ## 已知、暂未签收的代价
 

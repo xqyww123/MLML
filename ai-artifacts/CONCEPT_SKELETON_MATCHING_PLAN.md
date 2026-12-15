@@ -495,7 +495,8 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 - `Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）在 simp 的收尾 solver 起的搜索里今天就证不出：是今天的代码的缺陷，与这个改动无关。
   写在 B 7.2（【待定】），改法由 concept B1 定；探针 `measure/breakdown/probe2.ML`。
 - `Core_Test_Reasoner` 第 1059 行（`index_agrees`）偶尔失败，与这个改动无关：Poly/ML 的并行 minor GC 可能把一个不可变的对象复制两次，
-  `pointer_eq` 因此不能当"同一个对象"用（证据在 `iter7/flake/`）。包里拿指针做判断的各处已由 concept B1 改掉（`contrib/concept` 76159be）。
+  `pointer_eq` 为真仍然一定是同一个对象；为假却不说明是两个对象。所以它只能当捷径用（为真就不必再比），
+  不能凭它为假下结论，也不能要求它为真（证据在 `iter7/flake/`）。包里这样用的各处已由 concept B1 改掉（`contrib/concept` 76159be）。
 
 ### 10.7 到落地还差的
 
