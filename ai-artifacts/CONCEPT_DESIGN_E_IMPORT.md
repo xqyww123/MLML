@@ -135,6 +135,11 @@
   - view 处做出的副本（3.4）。
   - concept 的块里 `import_concept` 做出的副本（3.5）。
 - 行按定理 global form 第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
+- base concept `concept` 的表里没有行：global form 第一条前提是 `concept ?x` 的 fact 不记成行，后面有没有别的 concept 前提都一样（理由在 3.7 的"不记成行的"）。
+  - 这只出现在块里照原样存下的 fact 上：`declare (in C) foo [simp]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact 照原样存，`foo` 是 theory 层的 `concept ?M ⟹ P ?M` 时，第一条前提就是 `concept ?M`。
+    块里证出的 lemma 的 global form 以 `C ?S` 开头，仍是 C 的行。
+  - 声明照旧在 theory 里生效，只是各 import site 没有它的副本，与这条规则写在 theory 层时一样。
+  - 后面跟着别的 concept 前提的（`concept ?x ⟹ group ?y ⟹ …`）不改记到后面那个 concept 名下：行只按第一条前提归档，块里不挪前提。要它在 group 的实例上有副本，把它写在 group 的块里。
 - 表里每一行的第一条 concept 前提都是这张表的 concept 的谓词。
 - 不进任何表：`concept_instance` 绑的 fact、instance context 里的 lemma、global concept instance 处做出的副本、instance context 里的 `import_concept` 做出的副本、块在自己的结构变量上做出的副本（3.9）。
 - item rule 是声明 concept 时系统登记的 concept intro rule，不是表里的行，导入不复制它。
@@ -189,13 +194,16 @@
 - 看哪些声明：与块里的 fact 一样，规则带的每个有 handler 的声明都算：`simp`、`iff`、`intro`、`elim`、`dest`、extended cong 的 `cong`、`[concept_intro]`。
   `[concept_export]` 也算：它只要形状的前两条；与标记一起写的、有 handler 的添加也不问第三条，也不按"重复"跳过（3.2）。
 - 形状，三条都满足才记成行：
-  - 规则恰有一条 concept 前提，它是 `C ?x`，`?x` 是 schematic 变量。
+  - 规则恰有一条 concept 前提，它是 `C ?x`，`?x` 是 schematic 变量，`C` 不是 base concept `concept`。
   - 这条前提在哪个位置都行：记行时把它挪到最前，规则上非负的 `consumes` 加一。
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
     `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论。
 - 不记成行的（第 15 节第 5、19 项）：
   - 两条以上 concept 前提的规则；没有 concept 前提的规则；
+  - 唯一的 concept 前提是 base concept 的（`concept ?x`）规则：它讲的是这个类型的每个结构。
+    base concept 在一条 lookup chain 上每个类型层各出现一次（如 `ring.add S` 与 `group.monoid (ring.add S)` 上），记成行时同一个 import site 会得到同一行的两份副本。
+    块里照原样存下的 fact 也一样：第一条前提是 `concept ?x` 的都不是行，不论后面有没有别的 concept 前提（3.3）。
   - locale 的 fact；interpretation 的 fact；
   - ML 里 `addsimps`、`addIs` 加的；
   - 证明里的声明（`simp add:`、`have [simp]`）；
@@ -1035,7 +1043,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
 4. `[concept_intro]` 的副本在 view 处与全局实例处由补全给出（4.3）：
    - 补出的规则第一条前提是 view 上的 fact（`group (GA ?h)`），不是所在 concept 的 fact（`group_hom ?h`），搜索多走一步；
    - 导入额外用 `concept_import_simp` 改写的那种写法，补出的规则里没有。
-5. theory 层写的规则记成行的范围（3.7）：两条以上 concept 前提的、locale 的 fact、ML 里加的都不进。
+5. theory 层写的规则记成行的范围（3.7）：两条以上 concept 前提的、唯一的 concept 前提是 base concept 的、locale 的 fact、ML 里加的都不进。
+   块里照原样存下、第一条前提是 `concept ?x` 的 fact 也不进（3.3）。
    theory 层的 `[simp del]` 也删到各处的副本（stock 的 interpretation 不这样：theory 层的删除只删原规则）。
 6. 块在 concept 自己的结构变量上导入（3.9）：证明里的 `auto del:` 删不到这些副本；副本没有名字。
 7. 不做 case 分解（6.7）：用模式写的 field 值在副本里原样留着，按分量写的副本要用户自己实例化。
