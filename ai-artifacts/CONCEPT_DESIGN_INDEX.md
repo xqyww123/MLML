@@ -159,12 +159,12 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   补全的一步用到的等式里有一条要拆，这一步补出来的就拆。
 - 向前用的规则（如 `pg`）不论先声明还是后声明，它向前用出的结论都拆，受 `concept_extraction_limit` 管（B 区文件 28、32.4）。
 - 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
-  - concept 自己的行（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
+  - concept 自己的 notes（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
     在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
     这一步不是 import site（E 区文件）。
   - simp 规则进 simpset 之前先化成下层的写法（类型层文件）。
 - theory 层写的这类规则，恰有一条 concept 前提 `C ?x`、`?x` 是 schematic 变量、并出现在工具拿去匹配的那一部分里时，
-  也记成 `C` 的表里的一行，在各 import site 得到副本（E 区文件）。
+  也记成 `C` 的一条 note，在各 import site 得到副本（E 区文件）。
 - 补全做起来之后，导入不再给 concept intro rule 做副本，只在块里打开的 nested concept instance 处、instance context 里与 `use_concept` 保留。
 - 细则、深度的规则、仍不补的例外与施工的次序在 B 区文件。
 
@@ -313,7 +313,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **`global_form`**：Pure 的一个通用的开关：它之下存定理、做定义、做声明的结果照 theory 的 target 的方式存。
   concept 的块与 instance context 里，`definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 六个命令走它
   （`record` 在 `localized_record` 做好之后加入）；`fun`、`function`、`inductive`、`typedef` 等不走，存下的定理带 `C ?S`（A 区文件）。
-- **导入、import site、副本**：2.3。对已有的 import site 补上新规则叫"保持最新"。**concept 的表、行**：导入读的、每个 concept 一张的规则的表，表里的一条叫一行。
+- **导入、import site、副本**：2.3。对已有的 import site 补上新规则叫"保持最新"。**concept 的 notes、note**：导入读的、每个 concept 一组的规则，相当于 stock locale 的 `notes`，其中一项叫一条 note（作者 2026-12-15：不叫"行"）。
   **handler**：一种声明登记给导入的、说"这种声明的副本怎样做"的处理函数。
 - **`[concept_export]`**：2.3；没有反面的标记。
 - **`of_concept`**：`r[of_concept "P"]` 先用 `concept_fact` 证出 `P`，再照 xOF 的做法用它填 `r` 的第一条 concept 前提。
