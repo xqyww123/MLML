@@ -751,9 +751,11 @@
   被上限拦下的工作在上下文的 selector Simpset 多了一条等式之后才接着做。
   三种情形都是预测看不到的改写：闸跳过了本该存下的带标记的条，表里少一条 fact，照它的 form 写的目标可能因此证不出。
   闸的论证假设 `u` 是步数上限之内达到的 form。
+  这三种情形里，为被跳过的条记下的 form 也不是它真正的 form；向前作用的规则在这一条上读的是记下的那个（31.4、31.7 第 7 项）。
 - `rewrites` 等式的左边是一个项的 major parent 的 view（`group.monoid (f int.x) = foo`）时，`concept (f int.x)` 得不到；
   头是常量或 view 的左边让闸在这个头的每个项上都不再跳过【未签】。
-- 向前用的规则对得上的条，快的那一步、闸与 item rule 都不跳过。
+- 向前用的规则不改变带标记的条的去向：它对得上的条，快的那一步、闸与 item rule 照旧跳过；
+  规则在 activation 为这一条记下的 form 上作用（第 25 节）。
 
 ### 12.4 计数
 
@@ -1214,9 +1216,17 @@ assumption destruction：
   - 别的 concept 的 item rule 从它们的 activation list 读。
   - 预测：在那一层里、`u` 之外每个头是常量的子项上问 selector Simpset 会不会在那里改写，全都不会才跳过。
   - "不写着 `concept_instance` 定义出的常量"这个条件只留给快的那一步，对预测放开。
-- 向前用的规则对得上的条（直接或经 entailment），快的那一步、闸、item rule 的标记都不跳过：实例化、化成 form、交给那条规则。
-  对不对得上，照 activation 为这一条记下的项判：闸读标记记着的那一层套在前提记下的 form 上，快的那一步与 item rule 读这一条在 `t` 上的实例。
-  规则用在这一条化成的 form 上；form 与那个写法不同、规则又对不上 form 时，什么都不做（第 28 节写明的限制）。
+- 向前用的规则对得上的条（直接或经 entailment）去向不变：快的那一步、闸、item rule 的标记照旧跳过它，不为规则把它化成 form。
+  - 规则在每一条上查，与这两种规则同一处（31.4）：化成 form 的条在它的 form 上；被跳过的条在 activation 为它记下的 form 上
+    （闸跳过的：标记记着的那一层套在前提记下的 form 上；快的那一步与 item rule 跳过的：这一条在 `t` 上的实例）。
+  - 被跳过的条上对上了才造它的定理（31.4），不为它跑 selector Simpset；产物是下一轮要走的 fact，这一批照 31.5 数；这一条本身不数、不存。
+  - 闸不跳过的条化成 form 之后才交给规则；form 与写出来的样子不同、规则又对不上 form 时，什么都不做（第 28 节写明的限制）。
+  - 闸预测不准的三种情形（12.3）里，规则读的是预测的 form（31.7 第 7 项）。
+  【Fable agent 2026-12-15 受作者委托定：向作者报告，作者可推翻。
+  原文是"都不跳过：实例化、化成 form、交给那条规则"（作者 2026-12-06 08:02:45 UTC 确认）。
+  那时被跳过的条上没有定理，规则没法在那里用；向前的那一半做出来之后，被跳过的条上已经在记下的 form 上取规则、要用时才造定理（31.4）。
+  向前用的规则走同一处；与原文相比只在闸预测不准的三种情形里不同，别处产物相同，少化一次 form、少数 1。
+  concept B1 的方案评审 2026-12-15 第 F3 项；决定的全文在 `concept_B1_forward_half_2026-12-10/plan_d_review_2026-12-15/veto_decision_fable.md`】
 - 没有 item rule 的条（第 26 节那三类）照常实例化、在前提下化成 form、补强，新的才存（structure term 的头是 schematic 变量的不存）。
 - 补充的 activation：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做；其中带标记的条在去重之后照样过闸与比较。
 - 碰到：activation 经过它跳过的条、或已到过的条时，算碰到这一条：记在它名下的被上限拦下的工作（上下文里的或 theory 里存的）接着做；
@@ -1295,7 +1305,7 @@ assumption destruction：
     交来 `H ⟹ graded (mkm c)` 时，条 `comm_group (graded.comp (mkm c) ?i)` 化成 form 是 `comm_group (Fm c ?i)`，被改写了；
     存下的是 `graded (mkm c) ⟹ comm_group (Fm c ?i)`，不是 `H ⟹ comm_group (Fm c ?i)`。
   - `concept_fact_max_leaps` 默认 20；照本节的数法（各自 leap 之和），在这个上限处丢的目标是已接受的。
-- 向前用的规则在 item rule 的结论上的产物必须有：向前用的规则对得上的条 activation 时不跳过（第 25 节）；
+- 向前用的规则在 item rule 的结论上的产物必须有：activation 时规则在这一条上作用，这一条被跳过时在为它记下的 form 上（第 25 节）；
   存着的 item rule 上的产物由补全做出（第 32 节），规则后于 concept 声明、先于 concept 声明都做，两种先后证得出的目标相同（32.1）。
   - 规则后于 concept 声明：规则登记时走存着的 item rule（32.5）。
   - 规则先于 concept 声明：登记 item rule 的那一次写入，就是 32.1 说的"一条 concept intro rule 在 theory 层登记时"；
@@ -1381,14 +1391,15 @@ assumption destruction：
   - selector Simpset 里、规则自己的变量上不作用。
   - 层级检查：结论 `E t` 的 `E` 是 `D′` 或 `D′` 的祖先时，不作用在 `D′ t` 上。
   - 停机：它的步进循环探测；绕回自己的规则只转一圈；不做"每条链至多一步"。
-  - activation 不跳过它对得上的条（第 25 节）；晚声明时由补全补上，这是硬要求（第 32 节）；
+  - activation 跳过的条上它照样作用：在为这一条记下的 form 上查，对上了才造这一条的定理，这一条本身不化成 form、不数、不存（第 25 节，31.4）；
+    晚声明时由补全补上，这是硬要求（第 32 节）；
     先于 concept 声明时，它在这个 concept 的 item rule 上的产物在登记 item rule 时由补全做出（第 26 节）。
   - 角落 `grp (mk ?F) ⟹ grp (?F 0)` 允许向前用。
   - 写明的限制（标准做法也没有；代价已签，第 39 节第 25 项，32.9）：向前用的规则只对着走到的 fact 的 form 匹配；
-    列表里的条也是化成 form 之后才交给它（第 25 节）。
+    列表里的条也只在它的 form 上交给它：化成 form 的条在化成的 form 上，被跳过的条在为它记下的 form 上（第 25 节）。
     第一条前提里有部分的规则（`Fg: monoid (group.monoid ?G) ⟹ Pg ?G`，`comm_group (ring.add ?R) ⟹ q ?R`），
     那个部分在走到的 fact 里被等式改写了的地方对不上，不补。五种等式（33.1）都一样。
-    - 例：`assume "group G"`（`G` 是变量）时，条 `monoid (group.monoid G)` 不被跳过，`Fg` 给出 `Pg G`。
+    - 例：`assume "group G"`（`G` 是变量）时，条 `monoid (group.monoid G)` 被快的那一步跳过，`Fg` 在为它记下的 form 上给出 `Pg G`。
       实例 `Z7`（第 20 节）上，`monoid (group.monoid Z7)` 化成 form 是 `monoid Z7m`，`Fg` 的第一条前提对不上它，`Pg Z7` 做不出来。
       `group_hom` 的 node 的等式（5.1）之下同样：交 `group_hom h`，或交 `monoid (group.monoid (group_hom.GA h))`，都得不到 `Pg (group_hom.GA h)`。
     - 照旧有的：`Fg` 在 concept 声明时登记的、写在变量上的规则（parent rule、field 的规则、item rule）上的产物照做（第 24、26 节，32.5）；
@@ -1563,6 +1574,8 @@ assumption destruction：
   - 每次遍历对每个（规则，走到的 fact 的 concept）现算一次，不存、不在数据里另开一格；与补充的 activation 共用一个在项上算差的函数（命题相同才算给出）。
   - 这些条保留 `D` 的列表里的标记，走与 activation list 里的条同一段代码：快的那一步或闸决定跳不跳，不跳的化成 form，被改写的才存；不带标记的每次都化成 form、存下。
   - 每处一次 activation，收多出的条；事先看得出可能多出的那几条都会被跳过时，不去算哪些是多出的，收整个列表（每条都被跳过，结果相同）。
+    列表里某一条的 concept 或它的祖先名下记着向前用的规则时不这样收，照算多出的条：
+    不是多出的条由走到的 fact 自己的 activation 交给规则，在 `D t` 之下再交一次只多出带前提的重复产物。
   - 例：`fdu` 在 `domain` 的 fact 上多出 `units` 上的两条；`cc` 在 `cyc` 的 fact 上多出 `comm_group` 的列表里 `cyc` 的列表没有给出的条；`cgI` 没有多出的条。
 - 产物：走到的 fact（不带前提的）填进 `L` 的那条前提得到的定理，别的前提留着。
   - 填 concept 前提与 `of_concept`、xOF、导入用同一个函数：它自己沿定义给出的 entailment 与 major parent 的 view 把 fact 带到前提的 concept 与项上
@@ -1635,6 +1648,7 @@ assumption destruction：
   - 链（`D t` 上又取到 `L2: D ?S ⟹ … ⟹ E ?S`）照走；只走到、什么都没做的也记下，同一次遍历里再走到时不再往下走。
 - 向前用的规则也在 `L` 走到的每个 `D t` 上查，照它们在任何 fact 上的查法，但只查 `D` 与 `D` 的定义给出的祖先里、这条路上同一个项上的 fact 还没有盖住的那些。
   对上了才造站在 `D t` 位置上的那条定理；产物是下一轮要走的 fact，这一批数 1。`D t` 仍不进表。
+  一次 activation 跳过的条上同样查，在为它记下的 form 上；对上了才造这一条的定理，这一条仍不化成 form、不数、不存（第 25 节）。
   例：`cc` 与 `F: comm_group (gprod ?G ?H) ⟹ comm_group ?G`，`assume "cyc (gprod A B)"`：`comm_group A` 证得出。
 - 不作用的地方与向前用的规则相同：算 activation list 的那次遍历里、selector Simpset 里、登记的规则自己的变量上的 fact。
 
@@ -1711,6 +1725,9 @@ assumption destruction：
    站在 `D t` 位置上的定理带前提时，为碰被拦下的工作而做出的条碰不到记在不带前提的那一条名下的工作（标准做法同样碰不到）。
 6. 每个循环只转一圈（`hd` 在变量上那一圈不做）。
 7. 闸没有盖住的情形与 activation list 里的条相同（12.3）。
+   在那三种情形里，向前作用的规则在被跳过的条上读的是预测的 form，不是这一条真正化出来的 form：
+   在预测的 form 上对得上的照那个写法做（向前用的规则的产物写在预测的 form 上，可以是标准做法不给的一条对的 fact）；
+   只在真正的 form 上才对得上的不做；那一条本身照旧不存。
 8. 闸预测不准时，记在被跳过的条名下的被拦下的工作碰不到（item rule 一侧同此）。
 9. `concept_instance` 的 stage one：存下的规则对得上的 obligation 原样留给 stage two，不拆成公理。
 10. 删掉一条规则，它引起存下的条随它删掉（还有别的规则也存它的照留）：`[concept_intro del] fdu` 之后、没有 `Lp` 时，目标 `comm_group (units Zm)` 证不出。
@@ -1872,7 +1889,7 @@ assumption destruction：
   - 沿 `?S := t` 的那几路结论保留头；经"第一条前提对上"那一路之后头不知道；那一路记下的、只给 activation 读的规则只在头相同或有一边不知道时接。
   - 同一个定义用在登记时、合并时、块的层上，以及晚声明的向前用的规则上。
 - 晚声明的向前用的规则也经这两种规则的链补：照同一个"够得着"走存着的规则，以规则前提的 concept 代替新规则所记的 concept；
-  在这样的规则上只为新规则做第 31 节；新规则对得上的 `D` 多出的条不跳过；产物照第 28 节接着拆，受 `concept_extraction_limit` 管（32.4）。
+  在这样的规则上只为新规则做第 31 节；`D` 多出的条里被跳过的，新规则在为它记下的 form 上作用（第 25 节）；产物照第 28 节接着拆，受 `concept_extraction_limit` 管（32.4）。
 - 同一遍里两类声明互相作用：等式补出来的规则也是向前作用的规则要走的 fact；这两种规则存下的被改写的条也受后来的等式补全。两种先后的结果要相同。
   - 向前的一步不代值：产物继承所走的那条规则走过的声明、深度记录与 `through_body` 标记（三样，与 32.4 拆得的条相同）。
   - 这两种规则的产物的来源只写那条规则，由哪一种工作做出的都一样（登记时的遍历、晚声明时的这一遍、接着做被上限拦下的工作；31.6）：
