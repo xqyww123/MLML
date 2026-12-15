@@ -323,7 +323,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **selector simproc、`concept_selector`**：每个 selector 与每个 view 常量各一个 simproc，按参数的头现场合成"它作用在一个结构上等于什么"的等式；
   交给 Sledgehammer 的名字一律写成 `[[concept_selector "t"]]`，用户还可以写挂在 fact 上的 `h[concept_selector f]`（A 区文件、类型层文件）。
 - **selector Simpset**：类型层维护的内部的 simpset：selector simproc、关 `concept _` 条件的 solver `concept_condition`、各实例的 `rewrites` 等式；
-  导入、assumption destruction、notation table 的规范化、`concept_instance` 都只用它。
+  导入、assumption destruction、`concept_instance` 都只用它。
+  notation table 的规范化不用它：只用 concept 的等式（node 的等式与映射的 leaf 的等式），不用实例的等式，entry 里的实例的 structure term 因此保持写出来的样子（D 区文件 3.1）。
 - **family**：`concept_family a` 声明的 qualifier；其下 `concept_instance a: D` 定义 `a.D`（C 区文件）。
   新成员 `a.C` 有可接的成员时，接在 family 里已有的一个成员 `a.P` 上（`a.P` 叫它所接的成员），沿用 `a.P` 的 field；
   `C` 是 refinement、新成员不带条件时，它不定义自己的常量，用 `a.P` 的；带条件的 refinement 成员定义自己的常量（C 区文件）。
