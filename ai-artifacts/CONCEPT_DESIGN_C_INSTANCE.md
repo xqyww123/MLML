@@ -524,6 +524,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - 读等式时查一次，查的是左边存下的样子（头上那个常量的参数用 selector Simpset 化过）：`group.monoid (marked.group (vm K))` 化成 `group.monoid K` 的也报。
     证完之后再对 attribute 留下、存下的那条等式查一次（`[symmetric]` 掉转左右的、`[THEN eq_reflection]` 写成 `≡` 的也在内），报错的位置是用户写的那条等式。
 - 等式上的 attribute 照 A 区文件 7.5 那条规则（作者定）：用户写的 attribute 连同系统加的 `simp`，在 proof obligation 的上下文里、对证完的等式算一次。
+  - 它们留下的不是等式时，证完之后报错（16.7），位置是用户写的那条等式。前提可以有，`≡` 也算等式；写在量词底下的不算，与用户这样写时相同。
   - 参数在那里读：实例的参数按它们的名字，块里的 nested concept instance 上 `\<S>` 是块的结构、短名照块里的 lookup chain，D 区的 notation 照常。
   - 改写定理的 attribute 就作用在那里证完的等式上：实例的参数是固定的，左边还没有化（9.4），前面还没有 `concept (c ?xs)`。
   - 然后等式照 9.4 存下（左边 head 常量的参数用 selector Simpset 化一遍，化的是 attribute 留下的等式），再按命令自己的导出离开（9.4 的"导出的形状"）；
@@ -1601,6 +1602,21 @@ Please state it as a simp lemma instead
 ```
 The rewriting "group.monoid (F a) = base a"⌂ cannot have the monoid part of "F a" as its left side, as "F" is a variable
 Please state it as a simp lemma instead
+```
+
+- `rewrites` 等式上的 attribute 留下的不是等式（8.2；报错，证完之后，发在那条等式的位置上；第一个引号里是用户写的等式，第二个引号里是 attribute 留下的命题）。
+  用户只写了一个 attribute 时（例：`[THEN in_singleton]`，`in_singleton` 是 `x = y ⟹ x ∈ {y}`）：
+
+```
+The attribute of the rewriting "vbase G = group.monoid G"⌂ turns it into "vbase G ∈ {group.monoid G}", which is not an equation
+Please remove it
+```
+
+  - 写了两个以上时（例：`[symmetric, THEN in_singleton]`）：
+
+```
+The attributes of the rewriting "vbase G = group.monoid G"⌂ turn it into "group.monoid G ∈ {vbase G}", which is not an equation
+Please remove the attribute that does so
 ```
 
 ### 16.8 instance context
