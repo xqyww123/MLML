@@ -509,8 +509,12 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
 - 等式的左边是实例的 structure term 外面套着一个或几个 major chain 的 view 时（下面写作 `V X`；`rewrites "group.monoid int.group = int.monoid"`），在声明时报错（文案在 16.7）。
-  - 理由：`where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`），拒绝它可以接受。
-    收下这种等式时，它把存下的规则里的 `V X` 改写成右边，规则里没有了 `P (V X)`（P 是 V 通到的那个 node 的 concept），补强从这些规则再也得不出 X 的 concept。
+  - 【待定】这条检查的去留。作者 2026-12-15：补强与 selector Simpset 是冲突的——补强读化过之后的条目里 `V u` 的形状，
+    selector Simpset 里的等式可以先把这个形状改写掉；两者靠"改写掉 `V u` 的等式只在 u 已知成立时生效"这条没人强制的约束共存，
+    用户的 `rewrites` 等式不守它（B 区文件未签的第 4 项）。这条检查只补在实例自己的 view 这一角上，而这一角照上面的约束本来不丢东西
+    （实例的等式带 `concept (c ?xs)` 或实例不带条件，9.4）；用户已经写了等价的 `where` 子句时它也报错。
+    冲突的解法交给 Fable agent 从根上设计；这条检查随解法去留。
+  - 原来写的理由：`where P = t` 给得出同一条等式，条件也对；给不出的只有带前提的等式（`rewrites "c ⟹ group.monoid X = M"`）。
   - 看的是读出来的等式，不是照写的文本：composite name 在读入时已经展开，`marked.monoid X = t` 与 `group.monoid (marked.group X) = t` 同样报错；读入时补上的 view 也算。
   - 左右两边照"前提 ⟹ 左 = 右"的形状读出，与判多余的那一条是同一步；带不带前提都报错。
   - 左边去掉头上那串 major chain 的 view 之后，要与实例的 structure term 是同一个项（aconv）。不定义常量的成员的 structure term 是 `a.P 参数`（第 1 节），它的等式同样查。
@@ -1611,6 +1615,7 @@ instance group.sub
 
 1. `group.closed` 在 `context group.sub` 里落到有名字的副本上：副本的名字与 lookup chain 怎样配合（11.5；与 B 区、E 区一起定）。
 2. 判断 `C \<S>` 时撞上限的 trace 行（16.9）。
+3. 左边是实例自己的 view 的 `rewrites` 等式那条检查的去留，随补强与 selector Simpset 冲突的解法定（8.2）。
 
 ## 已知、暂未签收的代价
 

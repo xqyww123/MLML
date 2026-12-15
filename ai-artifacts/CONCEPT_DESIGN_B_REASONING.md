@@ -553,7 +553,10 @@
 
 ### 7.4 `concept_instance` 用它的地方
 
-- stage one 用 construction rule 与 selector Simpset，不先试 `concept_fact`。
+- stage one 用 construction rule 与 selector Simpset。
+  写在另一个结构上的子目标没有可用的规则时，拆成定义的公理之前先试一次不留条件的 `concept_fact`，证出就不拆；
+  顶上那一步来自同类型 source 的目标、不定义常量的 family 成员的目标也先这样试。"有没有可用的规则"的判法（下面第三条）不变
+  【C 区 2026-12-15，`contrib/concept` 343dd48：Fable agent 受作者委托定，C 区文件第 17 节第 15 项；原文是"不先试 `concept_fact`"；细则在 C 区文件】。
 - stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
 - stage one 问"这条子目标有没有可用的规则"：一条规则照写出来的样子或经 form 那一步对得上、并且实例化后的前提都不在"正在构造的目标"里（按 form 比，不带假设），就算有。
   补全用实例的等式代值补出来的规则（32.3 关上的）不算。
@@ -1476,7 +1479,8 @@ assumption destruction：
   - 安全标记与距离：不带 `!` 的不安全、leap `d′+1`；带 `!` 的由用户担保安全、leap `d′`；第一条前提沿用目标的距离；系统不检查 `!`。
 - 内核里一项的三种状态、停下的判断、试不过时的收回与放弃的登记见 5.5，对每个必须不留条件地解出的目标都一样。
 - `concept_instance`：stage one 只把登记时带 `!`、concept 距离是 0、对得上、concept 前提里没有正在构造的目标的这种规则算作"有规则可用"（7.4）；
-  不带 `!` 的照旧把 obligation 拆成定义的公理；
+  不带 `!` 的不算可用的规则；另一个结构上的 obligation 在拆成定义的公理之前先试一次不留条件的 `concept_fact`（7.4），
+  那次搜索照常读这种规则，证不出才拆；
   `ringI!`、`cringI!` 时另一个结构上的 obligation 原样留给 stage two。
 - trace：这些规则不另印一行；失败时印 15.2 的那几行，只在 `concept_fact` 里印，simp、auto 里不印。
 - 标 `[concept_extraction]`、第一条前提不是 concept fact 的这种形状（`ringI_q`）也后向用；结论还要接着做 assumption destruction 的地方由向前的那一半做。
