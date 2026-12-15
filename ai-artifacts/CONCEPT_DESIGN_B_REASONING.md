@@ -1185,7 +1185,7 @@ assumption destruction：
 
 - static part 只经一个私有的函数写：先在不含这条 fact 的 theory 上算，再把 fact 与算出的一切一次写进去。
 - 往里登记的入口：实例的命令写一次它的 intro rule 与 fact；系统的规则成批登记（导入的副本也走这个入口，安全标记由调用方给，每条带着 `through_body` 标记的值）。
-- theory 层用户登记、删除 `[concept_intro]` 规则时，导入要知道，好把形状合适的记成 concept 的表里的行（E 区文件）。
+- theory 层用户登记、删除 `[concept_intro]` 规则时，导入要知道，好把形状合适的记成 concept 的表里的 note（E 区文件）。
 - 声明 concept 时，每条 parent rule、field 的规则与 `concept (C.q ?S)` 经系统的入口进表，结论照常拆、做 activation。
 - 挡住并全存：登记一条规则时，包从 theory 建一个临时的上下文，固定规则自己的变量（前提带在定理上，不假设），在里面拆规则的结论、做 activation；
   拆与 activation 放进这个临时上下文的 intro table 的规则（下面叫临时表），再带着原规则的前提一次写进 static part（下面说的"导出"）。
@@ -1311,7 +1311,7 @@ assumption destruction：
 - `concept_instance`：stage one 只要有 item rule 用得上一个 obligation，就把它原样留给 stage two；
   stage two 在生效距离 0 上跑 `concept_fact`（不安全的规则只在不留条件时用得上，C 区文件 8.5）；失败时用户拿到原样的 obligation。
 - 合并与声明：列表与规则出自同一次声明，所以合并时共同祖先的条跳过；每条自己的 item rule 在表里多一条规则；声明时那次遍历什么都不跳；item rule 不挡住后来的声明。
-- 导入不复制 item rule：它不是 concept 的表里的行。
+- 导入不复制 item rule：它不是 concept 的表里的 note。
 - 删掉一条登记的规则，它让 activation 跳过的条也一起没了。
 - 用户看得到的：数到的目标与 activation 变少；trace 里出现 item rule；实例上没改写的写法多一个目标；`C t` 证得出、但从没交给包时，`t` 的部分上的目标（如 `comm_group (twin.a t)`）现在经 item rule 证得出；
   声明时表里的规则变多；前提只经另一条 item rule 才到时每步多一个目标。
@@ -1983,14 +1983,14 @@ assumption destruction：
   这些副本是登记的规则，照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
 - 导入退下之后，补出来的规则的第一条前提是 view 上的 fact（`group (GA ?h)`），不是 view 所在的那个结构上的 fact（`group_hom ?h`）：搜索多一步。
 - theory 层用户写的 `[concept_intro]` 规则照旧进 intro table（locale 的 interpretation 也照旧登记它）；
-  其中只有一条 concept 前提、形状合适的，另成为 concept 的表里的行，只在导入保留的地方做副本（E 区文件）。
+  其中只有一条 concept 前提、形状合适的，另成为 concept 的表里的 note，只在导入保留的地方做副本（E 区文件）。
 
 ### 33.4 `through_body` 标记
 
 - 意思：这条规则经过了一个 nested concept instance。
   nested concept instance 处的副本是表里自己的规则，补全把它带到这个实例所在的 concept 的 view 与实例上；它不再多走一步进别的 nested concept instance。
-- 标记就是导入的行上已有的那一个；导入给 nested concept instance 处的副本加上，随规则存下；补出来的规则与向前的产物继承它。
-  它的值按做副本的那一处定：在 nested concept instance 处做的副本带标记，即使它所出自的那一行不带。
+- 标记就是导入的 note 上已有的那一个；导入给 nested concept instance 处的副本加上，随规则存下；补出来的规则与向前的产物继承它。
+  它的值按做副本的那一处定：在 nested concept instance 处做的副本带标记，即使它所出自的那条 note 不带。
 - 带 `through_body` 标记的规则不与 nested concept instance 的声明一起补，代值的一步与照现在的样子改写的一步都不走；concept 的等式、全局实例的等式、向前作用的规则照走。
 - 用 nested concept instance 的声明补出来的规则也带上标记。同一个命题的两条合并时，不带 `through_body` 标记的胜。
 - 一个实例是不是 nested concept instance，补全、导入与 `concept_instance` 用同一个判断（一个函数）。
@@ -2207,7 +2207,7 @@ assumption destruction：
    - 真实的库里各 view 上的条数在第 5 步量（那时才有移植过来的库）；打开之前以替身库上的数代替（表 1.42–1.48 倍）。索引的维护随第 4 步的量一起给一行。
    - 这一步已默认打开并提交，没有开关。导入那边的对照检查与"导入在 view 处不再做 concept intro rule 的副本"由导入那边做（E 区文件"还没有实现的部分"）。
 2. simp 规则进 simpset 之前先化（concept A1），与第 1 步并行（类型层文件）。
-3. theory 层的工具规则记成 concept 的表里的行的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
+3. theory 层的工具规则记成 concept 的表里的 note 的钩子；块在自己的结构变量上导入一次（concept E；E 区文件）。两者都要改 concept 的 Isabelle 树。
    - 这一步已提交；剩下的只有 E 区文件第 14 节里在第一个移植过来的库上量的那几项，随第 5 步。
 4. 实例的 source 的等式喂进补全（concept A1、concept B1、concept C）；concept A1 建键里的索引（这一步打开之前必须有，交回能匹配目标的全部规则、次序照旧；匹配照 5.1：只实例化规则的变量，目标自己的 schematic variable 固定）。
    - 索引与每个键里的表并存：键里的条按结论的 structure term 分组，一个 Pure `Net` 里每个 structure term 存一次；
@@ -2408,8 +2408,8 @@ fact 怎样进来、item rule：
 20. 缓存的前提条件也包括消条件里 simp 与 solver 读的、concept 之外的选项：缓存开着时用 attribute 改了它们
     （如 auto_sledgehammer 的事实清单里写 `[[simp_depth_limit = 5]]`），之后取到的记录是在原来的选项下做的（37.1）。
 21. 补全在导入一侧与类型层一侧的几项在 E 区文件与类型层文件各自的这一节：块里 `import_concept` 只带过了判据的副本；
-    theory 层的工具规则记成行时，没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不成行，
-    先声明后删除留成一对行，每条合适的声明的时间；
+    theory 层的工具规则记成 concept 的表里的 note 时，没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不记，
+    先声明后删除留成一对 note，每条合适的声明的时间；
     块在自己身上导入时别的 import site 可能多做重复的副本；simp 规则先化时证明里带假设的 fact 那一支。
 22. 实例的声明补出来的规则与向前用的规则经补全做出的产物拆时受 `concept_extraction_limit` 管：
     声明 concept、声明实例、登记规则、theory 开头时各可能印上限的 warning、留下被拦下的工作；每个补出的不同的命题各遍历一次，第 4 步起变多（32.4）。
