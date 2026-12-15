@@ -160,7 +160,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   registry 里没有这个 key 时，才在文法里找这个 key 的已有的产生式；另行声明的 section 也找。
 - 目标是保留集合之外的逻辑常量：displace，撤掉产生式，这些常量进这个 key 的 original constant 的集合。
   用户不能声明类型自带的那一条。没有 original constant 的 template（`⊗`）没有类型自带的那一条。
-- 目标是 indexed 的逻辑常量：也 displace；它的常量不进 original constant 的集合，记在 registry 里（常量、key、结构的类型）：
+- 目标是 indexed 的逻辑常量（HOL-Algebra 的 `.≠` 那样的 abbreviation 也算）：也 displace；它的常量不进 original constant 的集合，记在 registry 里（常量、key）：
   不写下标时作用到 Isabelle 的默认结构上作候选，写了 `k⇘X⇙` 时作用到 `X` 上（2.11）；`k⇩∅` 不看它们。
   它的 parse rule 与 print rule 只在文法里剩下的产生式都不带来它时才撤。
 - 目标是 syntax constant（λ、case、binder 等）或保留集合里的常量（Pure 自己的 `_`、`⟹`、`⋀`、`≡` 等）：拒绝，报 12.2 的 reserved 那一句。
@@ -316,7 +316,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 3.5 实例的表
 
 - 在自己的 instance context 里定义过东西（definition、abbreviation、`notation`）的实例有一张表，按需创建，
-  entry 以 ambient structure 与 `for` 的变量为参数（`foo ↦ group.sub.foo ?S ?H`）。
+  entry 以 ambient structure 与 `for` 的变量为参数（`foo ↦ group.sub.foo ?S ?H`），它的项也照 3.1 规范化。
 - 它用在形状对得上的 structure term 上（头是这个实例的常量）：按写出来、复合 view 之后的 structure term 的形状查，不看类型推断，不看任何 fact。
 - 实例的表只添 key：instance context 里不能把结构的类型上已有意思的 key 绑到别的项。
   这只在实例声明时查；concept 后来声明同名的 key 时不查，撞了在用到处报歧义、写长名。

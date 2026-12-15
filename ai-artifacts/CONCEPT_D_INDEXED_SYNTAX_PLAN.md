@@ -70,7 +70,7 @@
   这挡的是悄悄读错：HOL-Algebra 的 `⊗` 是 `infixl 70`（`Group.thy:21`），concept 模板若是 `infixr`，`U` 里 `lemma (in Group.monoid) "a ⊗ b ⊗ c = a ⊗ (b ⊗ c)"` 就读成一条平凡的等式。
 - 每个 theory 开头只顶替 indexed production、不顶替撞了的普通 notation，理由：合并时库的模板成不了生效的模板（6.12 的 (2)"算作先登记的"只是登记时的规则），顶替就要按 concept 模板的优先级重读库的文本，只在 `theory` 那一行有信号；
   对 indexed notation 本方案接受这个代价，因为作者要的是与这些库兼容；对普通 notation，留 Isabelle 自己的歧义报告，它在用到的地方报出来。是否把两者合成一条规则，等 6.12 的 (1) 已定的原型测量之后再提。
-- 登记表为每个被顶替的 indexed 常量记下它的 key 与它第一个参数（结构）的类型，合并时取并集（6.12 的 (6)）。
+- 登记表为每个被顶替的 indexed 常量记下它的 key，合并时取并集（6.12 的 (6)）；结构的类型不记，用时从常量声明的类型取。
   记在撤掉它那条产生式的 key 下，当场记；一个常量在几个 key 下都有被顶替的记号时，记在每一个下，与登记的先后无关。
 - 登记时，被顶替的 indexed production 照 6.12 的 (2) 算作先登记的模板，与被顶替的 stock notation 一样。合并时没有登记表数据的 parent 不带模板，生效的总是登记表里的。
 - 手写的 `syntax` 里有 `index` 参数的（`_finprod`、`_finsum`）不另立规则：它们的目标是 syntax constant，登记模板撞上时照 6.12 的 (4) 第 3 步用已批的那句拒绝，合并时撞上的照 6.12 的 (1) 不处理的那些一样留给 Isabelle 的歧义。已知没有这样撞的：它们的 key 里有约束变量槽后跟 `∈`（`FiniteProduct.thy:306-308`）。
