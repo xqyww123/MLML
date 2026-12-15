@@ -2319,7 +2319,7 @@ fact 怎样进来、item rule：
     那个部分在走到的 fact 里被等式改写了的地方不起作用（标准做法也没有）：实例 `Z7` 上、`group_hom.GA h` 上都得不到 `Pg …`，变量上照常。
     它在写在变量上的规则上的产物里拆出的、头是常量的 concept fact 照旧证得出；关系 fact 本身、写在结构本身上的 concept fact 得不到。
     补救：第一条前提写在结构本身上，或标 `[simp]`，或按名字用（第 28 节）【作者 2026-12-14 09:12:41 UTC 签】。
-26. 导入另用 `concept_import_simp` 改写的那种写法，补出来的规则里没有；theory 层用户写的 `[concept_intro]` 规则里形状不合的（两条以上 concept 前提等）不成为 concept 的表里的行，
+26. 导入另用 `concept_import_simp` 改写的那种写法，补出来的规则里没有；theory 层用户写的 `[concept_intro]` 规则里形状不合的（两条以上 concept 前提等）不成为 concept 的表里的 note，
     对它们只剩照原样交给 `concept_fact`、`r[of_concept …]`、写进块或 `(in C)`。
 27. 在带 `assumes` 的无名块里声明的这两种规则，补全对它没用（32.7）。上限与循环的边上，补过的块与新开的同样的块所含的可以不同。
 28. 合并时跳过 parent 补过的，表里可以少一条（32.6）。
