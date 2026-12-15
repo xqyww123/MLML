@@ -84,6 +84,8 @@
   （`A` 就是第 0 节说的它所在的 concept），作用在 `A` 在这条 lookup chain 上所在的项上，即前一段所到的 structure term 外面套着零个或几个 major chain 的 view（6.8）。
   例：ring 的块里 `import_concept add.sub`：`add` 在 ring 里找到，到 `ring.add \<S>`，它是 comm_group；`sub` 沿 comm_group 的 lookup chain 在 group 里找到，
   打开 `group.sub (ring.add ?S) ?H`。
+  在 `A` 里找 `A.z` 时，依次试为 `A` 记下的各个前缀，与 fact 的短名相同（A 区文件 7.4）：声明在 `Sign.mandatory_path` 的路径下的也找得到；实例的别名不算。
+  这样打开的 import site 以 C 与写下的路径为名，不看路径指到哪个实例。【未签】
 - 都接受 `(in C)`；可以连写 `import_concept a b c`，依次做。
 - 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块），另加 instance context。不能写在证明里，证明里用 `use_concept`。
 - 块里紧跟在同一块声明的 nested concept instance 之后写也行；做出的副本与在块外声明、再导入的相同。
@@ -1130,4 +1132,11 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 已知、暂未签收的代价
 
-无。
+1. `import_concept` 的路径后来指到另一个实例时，再写一次什么都不做，也不出声（2.5）：
+   - 例：一个 theory 里声明并打开了 `(in group) sub`，后来的 theory 再声明 `(in group) sub`，新的取代旧的（C 区文件 7.2）；
+     那里的 `import_concept (in group) sub` 不打开新的那个。
+   - 例：`import_concept (in group) sub` 打开的是 `monoid.sub`，之后 group 自己声明了 `sub`；再写一次不打开 `group.sub`。
+   - 两个互不导入的 theory 各声明、各打开一个同名的实例时，合并之后只有一个保持最新。
+   - 补救：给后来的实例另起名字；证明里用 `use_concept`。
+   - 接受的理由：少见。两个实例各成一个 import site 时，它们的有名字的副本同名，此后每条由两处都导入、标了 `[concept_export]` 的 lemma 都报 fact 重名，
+     要另加一套规则定名字归谁。
