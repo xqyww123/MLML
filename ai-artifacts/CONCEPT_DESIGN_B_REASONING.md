@@ -860,7 +860,9 @@
   （例：`hd: grp G ⟹ has_derived G`，而 `has_derived` 的定义给出 `grp (derived G)`）。这种循环要停在一圈。
 - 停住它的设计在第二部分讲向前的那一半的一节：用上一条 introduction rule about an arbitrary structure 或 user-registered entailment 的一步、
   用上 activation list 里一条的一步都进一段；沿定义给出的 entailment 的一步不被问、不被剪；剪不掉的循环由上限结束。
-- 这一部分还没有实现；在它做出来之前，这种循环只靠上限停。
+- 已实现（`contrib/concept` ef62e7a）：用上 introduction rule about an arbitrary structure 的一步与用上 activation list 里一条的一步进探测、可以被剪，
+  沿定义给出的 entailment 的一步不被问、不被剪。user-registered entailment 的那几步随第 30 节一起做；
+  在那之前恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝，所以 `hd` 这样的环还登记不进来。
 - 循环报告里经 activation list 的一步与 entailment 的一步印成 `by the definition of "‹C›": ‹fact›`（第 15 节）。
 
 ## 14. 配置选项
@@ -953,7 +955,7 @@ concept extraction stopped a loop of rules after one round: repeated, the round 
 - k ≥ 2 处：第一行是 `concept extraction stopped loops of rules after one round, at ‹k› places: repeated, each round below would make larger and larger facts without end`；
   前三处各印一块；共四处时末尾 `  and 1 more place`，五处以上 `  and ‹k − 3› more places`。
 - 规则的一步印 `by ‹rule›: ‹fact›`。经 activation list 的一步与 `concept_entailment` 的一步印 `    by the definition of "‹C›": ‹fact›`：
-  这一行随 13.6 的那部分一起做，现在的代码里没有。
+  已实现（`contrib/concept` ef62e7a）。
   文字里不出现 activation list、item、view、marked。
 - 声明 concept 时：`  fact: ‹F›` 换成 `  statement: ‹S›`，`‹S›` 是用户写的陈述（不带包加的 `C \<S>`，变量照包存的样子印，如 `?x`）；一圈的各行也不带那条前提。
 - 只在类型里变大的一圈：`in general` 那一行下面，每个改了的类型变量一行，如 `    the type "?'a" becomes "?'a list"`。
@@ -2208,8 +2210,10 @@ assumption destruction：
 - user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
 - 向前用的规则（第 28 节）：在它做出来之前，`[concept_extraction]` 拒绝第一条前提是 concept fact 的引理（第 28 节拒绝的文案第 4 句），
   introduction rule about an arbitrary structure 除外（它先被认出、收下）。
-- 向前的那一半（第 31 节）：已提交的只有 introduction rule about an arbitrary structure 后向的那一半；31.1 的例子现在证不出。它与 13.6 一起施工。
-  删规则时收回它引起存下的条所要的来源（31.6）也在其内。
+- 向前的那一半（第 31 节）：introduction rule about an arbitrary structure 的那一半已提交（`contrib/concept` ef62e7a），
+  连同 13.6 的探测与删规则时随它删掉它引起存下的条（31.6）；31.1 的例子证得出。晚声明时的那一遍、合并、块的层也已提交（b70abbc，32.5–32.7）。
+  还没有的：user-registered entailment 与向前用的规则的那一半（第 30、28 节）；
+  块里删规则时各层收回它存下的条（32.7：现在的代码在层上什么都不收回，测试 `Late_Blocks.thy` 钉着这个行为，要随之改）。
   施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`：今天照这个形状被拒，第 30 节做出来以后是 entailment。
@@ -2225,7 +2229,8 @@ assumption destruction：
    - 深度规则（32.3，连同那里的两个例子与"同一个命题一条开着、一条关上的合并，两种声明次序"的测试）；补出来的规则按声明的种类存（32.4）；合并时的跳过（32.6）；
    - `through_body` 标记：导入那边在第 1 步之前交出，补全读它；
    - 向前作用的规则经同一遍补全作用在补出来的规则上（32.5），必测 `hd` 加 `derived (FG ?k) = FG (Suc ?k)`。
-   - 这一步已提交；其中向前作用的规则那一项随向前的那一半做。
+   - 这一步已提交；向前作用的规则那一项里，introduction rule about an arbitrary structure 的已提交（`contrib/concept` b70abbc），
+     user-registered entailment 与向前用的规则的随第 30、28 节做。
 1. node 的等式与映射的 leaf 的等式喂进补全（concept A1 与 concept B1），由类型层给出等式。
    - 测试：原型的 60 项；登记与合并时刻的测试；每对声明种类的先后测试（以证得出的目标为准）；每种等式的删除测试；"拆"对"不拆"的对照里属于这一步的几项（38.4）。
    - 打开之前在替身库与同态层级上量：最大的 concept 定义 1 秒报警、绝不超过 10 秒；
