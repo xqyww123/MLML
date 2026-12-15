@@ -250,7 +250,10 @@
 - source 与实例同一个类型时（hidden field 不是 `True` 的 refinement 成员、走到同一类型的只沿 major chain 走的子句、`名字: "t"`、给出整个结构的 `= t` 与 `others = t`），
   等式是 `X = s`：它不进 selector Simpset，simp 不用它，`concept_fact` 的搜索也不沿它走；同类型而名字不同的实例是不同的结构。
   `X` 的各个 view 上的等式照上面照常在。
-- 这些等式在常量定义出来的那一刻证出，以两边各带条件的形式存下，用的时候照上面的规矩消条件；所以在实例自己的 proof obligation 里就能用。
+- 这些等式在常量定义出来的那一刻证出，所以在实例自己的 proof obligation 里就能用。
+  - 两边的条件都由字面上是 `True` 的 hidden field 消掉时（上面"两边都是时不带条件"），定义时就消掉，存不带条件的等式，用时只代入。
+    这只看项的头常量，在哪里用都一样；有条件的实例停在带 qualifier 的 view 上时也是这样。
+  - 其余以两边各带条件的形式存下，用的时候照上面的规矩消条件。
 - 写了 `名字: "t"` 的实例，类型层另给实例命令一个入口，交回 `concept X ⟹ concept (V t) ⟹ X = V t`。
 - 实例命令读 `rewrites` 子句时，先把它将要交给类型层的蕴含交来；类型层在那个证明上下文里把它们当作假设，只用来比较项，不存。
 
@@ -261,7 +264,7 @@
   再下一层 `semigroup_hom.SA (monoid_hom.semigroup_hom (group_hom.monoid_hom X))` 的 source 是 `monoid.semigroup (group.monoid K)`；离 hom 第 j 层的 view 记 j 条。
 - 条件照 6.4：从 `K` 到那个 node 的那串 view 里有 field 的 view 时，两边的 hidden field 都是字面上的 `True`，不带条件；
   那串 view 都是 major chain 的 view 时（hom 层级），带 `K` 的条件。
-- 存的形状与别的 source 相同：`concept (R X) ⟹ concept (N K) ⟹ R X = N K`。
+- 存的形状与别的 source 相同：`concept (R X) ⟹ concept (N K) ⟹ R X = N K`，两边的 hidden field 都字面上是 `True` 时不带条件（6.4）。
 - 它逐个 leaf 的等式由上一级 source 的逐个 leaf 的等式经 node 的等式带过来，不重读实例的值；所以上一级 source 证得出，它就证得出，不取决于实例各个值的写法。
 - 实例接在 family 的成员上、那一层已有 source 时，那一层的 view 先化成所接的成员，这些 source 不触发：上例的 `X` 接在成员 `Y: monoid_hom` 上时，`monoid_hom X` 先化成 `Y`，`MA Y` 与 `group.monoid K` 仍是同一个 node 的两个名字【未签】。
 - 一个实例的 source 对"换名"与"派生"封闭：一个 source 所在的 node 经 node 的等式另有一个名字时，照那个名字再记一条【未签】。
@@ -342,7 +345,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 ### 7.2 concept 的等式的用处
 
 - 类型层用一个函数列出一个 concept 的等式（node 的等式与映射的 leaf 的等式）。一个 concept 的定义给出的这些等式算一个声明。
-- 用这些等式的有三处。列出来的那个函数只由第一处读；后两处不读它，照 selector simproc 的办法按项去查同样的等式
+- 用这些等式的有四处。列出来的那个函数只由第一处读；后三处不读它，照 selector simproc 的办法按项去查同样的等式
   （view 没有 source 的地方的 node 的等式；一个 view 上的 leaf 的值），类型层为此给"这个项里有没有可化的地方"与"把它化掉"两个函数：
   - intro table 的补全（B 区文件）：表里的 concept intro rule 与这些等式合起来的结果存一次。
   - simp 规则先化成下层的写法【未签】：一条 simp 规则进 simpset 之前，它的左右两边各自化成 simp 在一个项上试规则那一刻这个项已有的样子：
@@ -371,6 +374,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     - 证明里带假设的 fact 也先化：simp 每次调用把它假设的前提做成改写规则时同样化（作者 2026-12-13 定：先有精确的检查，再收这一支，每条前提的时间列出）；
       每次 simp 调用、每条前提都付这份时间（代价 2）【未签】。
   - 块在 concept 自己的结构变量上导入时，挑出要改写的 note（E 区文件）。
+  - notation 表的条目存下之前照这些等式化，再做 β、η 化简；不用实例的等式（D 区文件 3.1）。
 - 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全；什么时候打开在 B 区文件。
 
 ## 8. selector Simpset 与 selector simproc
@@ -397,7 +401,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败【未签】。
 - 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理
   （可以只在这一次调用里并进一个额外的 simpset）；入口把调用处 simplifier 的前提带进来。
-- 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、notation 的规范化、`concept_instance` 的 stage one、实例里比较几条路来的值。
+- 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、`concept_instance` 的 stage one、实例里比较几条路来的值。
 - 步数上限：选项 `concept_selector_simp_step_limit`，默认 150。
   - 只有 selector Simpset 的运行计步；类型层固定规则的改写不计。
   - 嵌在一次运行里的运行共用最外层那次的上限。
