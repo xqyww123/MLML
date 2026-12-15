@@ -890,8 +890,8 @@
 - 停住它的设计在第二部分讲向前的那一半的一节：用上一条 introduction rule about an arbitrary structure 或 user-registered entailment 的一步、
   用上 activation list 里一条的一步都进一段；沿定义给出的 entailment 的一步不被问、不被剪；剪不掉的循环由上限结束。
 - 已实现（`contrib/concept` ef62e7a）：用上 introduction rule about an arbitrary structure 的一步与用上 activation list 里一条的一步进探测、可以被剪，
-  沿定义给出的 entailment 的一步不被问、不被剪。user-registered entailment 的那几步随第 30 节一起做；
-  在那之前恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝，所以 `hd` 这样的环还登记不进来。
+  沿定义给出的 entailment 的一步不被问、不被剪。用上 user-registered entailment 的一步也进探测、可以被剪
+  （6af53be：它与那两种规则的行走同一段代码）；`hd` 登记得进来，它那一圈还没有自己的测试。
 - 循环报告里经 activation list 的一步与 entailment 的一步印成 `by the definition of "‹C›": ‹fact›`（第 15 节）。
 
 ## 14. 配置选项
@@ -1630,7 +1630,7 @@ assumption destruction：
   - 例：`fdu` 在 `domain` 的 fact 上多出 `units` 上的两条；`cc` 在 `cyc` 的 fact 上多出 `comm_group` 的列表里 `cyc` 的列表没有给出的条；`cgI` 没有多出的条。
 - 产物：走到的 fact（不带前提的）填进 `L` 的那条前提得到的定理，别的前提留着。
   - 填 concept 前提与 `of_concept`、xOF、导入用同一个函数：它自己沿定义给出的 entailment 与 major parent 的 view 把 fact 带到前提的 concept 与项上
-    （这个函数也沿 user-registered entailment 走，那一半还没有实现，A 区文件）；前提是关系的照拆 fact 时的做法填。
+    （这个函数也沿 user-registered entailment 走，6af53be）；前提是关系的照拆 fact 时的做法填。
   - 产物从不进表。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
 - 存法：
   - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，存法照第 26 节：
@@ -2290,7 +2290,14 @@ assumption destruction：
 - 搜索每用一条规则印一行的 trace（15.2）。
 
 第二部分：
-- user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
+- user-registered entailment（第 30 节）已提交（`contrib/concept` 6af53be）：恰好是 `C ?S ⟹ D ?S`、对所有类型成立的引理，两个 attribute 都收成 entailment；
+  定义已经给出的印那条 warning 并忽略。
+  搜索、concept 距离、前提保持距离、匹配时消前提、xOF 与 `of_concept` 的填法与"填不上"的判断、stage one 都读它；
+  存法照第 30 节（清单、闭包、只给 activation 读的那一条、待补的声明的记录）。
+  第 31、32 节对它都已起作用：activation 经它传导，走到的 `D t` 上照样取那里的规则（31.4）；晚声明时的那一遍（32.5）、合并（32.6）、块的层（32.7）、两个 `del`（31.6、35）。
+  - 还没有的：第 21 节那几项计时；`hd: grp ?G ⟹ has_derived ?G` 这样恰好是 entailment、又与定义绕成一圈的测试
+    （现有测试里的 `hd` 都带一条别的前提，走的是 introduction rule about an arbitrary structure）；块里删规则时各层收回（32.7，与那两种规则同一件）。
+  - 仍被拒绝的：证明里的登记（报错）；locale、class、bundle 里的登记印 warning、不起作用。
 - 向前用的规则（第 28 节）：登记、文字与遍历里的那一部分已提交（`contrib/concept` 5a12fab）：
   `[concept_extraction]` 收第一条前提是 concept fact 的引理，遍历里它与这两种规则的行同一批，在 fact、列表里的条（化成 form 的与被跳过的）与走到的 `D t` 上作用。
   还没有的：theory 里存着的规则对着这些规则的补全、合并与删除（第 32 节的那几处）；
@@ -2305,11 +2312,11 @@ assumption destruction：
   - 全文：`concept_B2_skeleton_matching_2026-12-14/discussion/round7_fable_adopt_premise_states.md`；原型与评审在同一目录。代价见文末第 31、32 项。
 - 向前的那一半（第 31 节）：introduction rule about an arbitrary structure 的那一半已提交（`contrib/concept` ef62e7a），
   连同 13.6 的探测与删规则时随它删掉它引起存下的条（31.6）；31.1 的例子证得出。晚声明时的那一遍、合并、块的层也已提交（b70abbc，32.5–32.7）。
-  还没有的：user-registered entailment 的那一半（第 30 节）、向前用的规则的补全、合并与删除（上一条）；
+  还没有的：向前用的规则的补全、合并与删除（上一条）；
   块里删规则时各层收回它存下的条（32.7：现在的代码在层上什么都不收回，测试 `Late_Blocks.thy` 钉着这个行为，要随之改）。
   施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
-  `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`：今天照这个形状被拒，第 30 节做出来以后是 entailment。
+  `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
 - 带别的前提的 item rule（第 27 节）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
@@ -2323,7 +2330,8 @@ assumption destruction：
    - `through_body` 标记：导入那边在第 1 步之前交出，补全读它；
    - 向前作用的规则经同一遍补全作用在补出来的规则上（32.5），必测 `hd` 加 `derived (FG ?k) = FG (Suc ?k)`。
    - 这一步已提交；向前作用的规则那一项里，introduction rule about an arbitrary structure 的已提交（`contrib/concept` b70abbc），
-     user-registered entailment 的随第 30 节做，向前用的规则的随它的补全那一步做（遍历里的那一部分已提交，5a12fab）。
+     user-registered entailment 的已提交（6af53be），向前用的规则的随它的补全那一步做（遍历里的那一部分已提交，5a12fab）。
+     "必测 `hd` 加 `derived (FG ?k) = FG (Suc ?k)`"现在是用带一条别的前提的规则测的（`Late_FG_World.thy`）；`hd` 本身作 entailment 的那一个随向前用的规则的补全做。
 1. node 的等式与映射的 leaf 的等式喂进补全（concept A1 与 concept B1），由类型层给出等式。
    - 测试：原型的 60 项；登记与合并时刻的测试；每对声明种类的先后测试（以证得出的目标为准）；每种等式的删除测试；"拆"对"不拆"的对照里属于这一步的几项（38.4）。
    - 打开之前在替身库与同态层级上量：最大的 concept 定义 1 秒报警、绝不超过 10 秒；
