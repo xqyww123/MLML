@@ -525,6 +525,11 @@
   - 包自己算 form 或一条 fact 的样子时（6.1），unsafe solver 不接结论带 schematic 变量的目标。
   - 最后剩下的子目标的前提，照 simp 与 auto 假设子目标前提的办法假设下来：每条先交给 mksimps handler，全部交完再一起成为 simplifier 的前提；
     由前提做出的改写规则不留。
+    【待定】一次关条件拿到的子目标里又有这些前提，simplifier 从那一份重新做出它们的改写规则；
+    但 HOL 的算术 simproc 能从 simplifier 的前提里的同一条把它证成 `True` 的前提（nat、int 上的线性等式与不等式）先被去掉，它的规则也就没有了：
+    `Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）在这个位置证不出，在别的入口证得出。
+    原版 Isabelle 在同样的上下文（前提在 simplifier 的前提里而没有规则）里也这样（2026-12-15 量，四棵树相同，
+    `concept_B2_skeleton_matching_2026-12-14/measure/breakdown/probe2.ML`）。改法由 concept B1 定。
   - mksimps handler 在包自己的化简之内只告诉搜索；前提有缓存时取存好的结果；否则拆。每条有缓存的前提都取得到。
   - solver 与方法都交"照原样假设下来的前提"；方法证得出的，simp 从带量词的前提也证得出，从不抛异常。
   - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提【未签：欠一个探针，文末未签清单第 4 条】。
