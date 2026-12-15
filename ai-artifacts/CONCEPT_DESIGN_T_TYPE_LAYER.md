@@ -495,9 +495,11 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     refinement 的那条（`comm_group S ≡ group S ∧ …` 的 `group S`）说的是同一个结构，是 `concept_entailment` 里的一条 entailment。
   - 键由搜索从 structure term 的头读，类型层不给键。
   - 给 activation 的闸的查询：
-    - selector Simpset 能不能在这个项自己身上（参数照原样）改写它：头是 view 时，看这个项有没有 source 或 node 的等式、有没有别的条目的左边以这个 view 为头；
-      头是别的常量时，看有没有条目的左边以它为头；
-    - selector Simpset 把一个项化成什么会不会随上下文变；
+    - selector Simpset 能不能在这个项自己身上（参数照原样）改写它，"在它身上"含在它的头带着前几个参数的那一段上：
+      头是 view 时，看这个项有没有 source 或 node 的等式、有没有别的条目的左边可能对得上它；头是别的常量时，看有没有条目的左边可能对得上它。
+      "可能对得上"：左边的头是这个常量、类型对得上，且把项截到左边的参数个数之后 `Term.could_unify` 说可能（C 区 conflict_strengthening 方案 3.2，contrib/concept 11067d3）；
+    - selector Simpset 把一个项化成什么会不会随上下文变：项里有带 source 的实例常量；或把项做 β 化简后，
+      在 abstraction 之下、每个头是常量的作用及其参数上（与闸自己走的项相同），有带前提的改写规则、别的 procedure 或会做假设的 congruence rule 的左边可能对得上；
     - selector simproc 之外有没有条目的左边全由给定的常量组成；
     - 一个 structure term 是不是 selector simproc 拆不开的项：既不是作用在全部参数上的实例，也不是作用在一个结构上的 view（major parent 的 view 也算），
       如变量、不是实例的常量。
