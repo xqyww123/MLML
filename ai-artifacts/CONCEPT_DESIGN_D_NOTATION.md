@@ -567,7 +567,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.1 stage −200
 
 - D 区的读入是 stage −200（在 HOL 的 coercion 的 −100 之前）的一个 term check 里的一个动作（它能交回改过的上下文），每次检查跑一次。
-- 这个 check 里的次序：展开整批项里的 composite name；把 binder 上写的类型抄进 λ 的类型槽（类型里有短名的照 10.5：读 mark 要用的在读到它时抄，其余的在 mark 读完后抄）；
+- 这个 check 里的次序：展开整批项里的 composite name；把头是写明的实例或 view 的命题 `e` 换成 `C e`（5.10）；把 binder 上写的类型抄进 λ 的类型槽（类型里有短名的照 10.5：读 mark 要用的在读到它时抄，其余的在 mark 读完后抄）；
   D 区读 mark、下标与记号（先按书写的先后读 mark：每个 mark 的 structure term 用排在它前面的 implicit structure 读，再按读出的 structure term 定它的范围；
   mark 读完后换项里其余的类型短名（10.5）；然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major parent 的 view（第 7 节）。
 - 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 template 的槽位，照接。
@@ -707,14 +707,18 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   stage −200 的报错、没有候选、Isabelle 的类型错误、一起看（5.7）时没有哪种组合通过类型检查算对不上。它在不可见的上下文里跑，用 D 区自己的开关。
 - 之后的检查的 stage 不跑；别的 node kind 的 node 先定不下时算对不上。【未签】
 
-### 5.10 头是 trigger shape 的命题
+### 5.10 structure term 写在命题的位置
 
 - `Trueprop e` 里 `e` 的头是 trigger shape 时（写不写结构都算）：每个候选，若作用后的 β 范式是一个 `concept_instance` 定义出的常量或 view 的常量的完整应用，
   就包成 `λas. C (t as)`；之后由类型挑。`C` 是定义那个常量的 `concept_instance` 写的 concept；view 的常量取这个 view 通到的 concept
   （`Trueprop (group.monoid G)` 读成 `monoid (group.monoid G)`）。
   头写了结构（`k⇘r⇙ as`）时候选照 5.3 (c) 取。例：`G :: 'a group`、此处没有 implicit structure 时，`Trueprop (sub⇘G⇙ K)` 按类型读成 `group (group.sub G K)`。
-- 这样的命题不添 implicit structure（要添就写 `⟦structure⟧`）；在 header 里例外：整条假设 `q: "quotient N"` 照此读成 `C K` 时，
-  与写出来的 `C K` 一样给 notation（第 6 节）。
+- `e` 的头是写明的常量（长名：`group.sub G H`、`int.group`、`X.G \<S>`），是 `concept_instance` 定义出的常量或 view 的常量的完整应用时，
+  在 stage −200 读 mark 与记号之前就换成 `C e`，`C` 同上，此后处处与写出来的 `C e` 一样，写在 `e` 后面的 mark 也是（C 区文件第 12 节）。
+  例：`group.sub G K ⟦structure⟧ ⟹ twice x = y` 与 `group (group.sub G K) ⟦structure⟧ ⟹ twice x = y` 读法相同，`assumes "group.sub G K" (structure)` 同样。
+  （长名后面的 mark：Fable agent 2026-12-15 受作者委托定。）
+- 这样的命题不添 implicit structure（要添就写 `⟦structure⟧`）；在 header 里例外：整条假设 `q: "quotient N"` 照此读成 `C K` 时
+  （写长名的 `q: "group.sub M N"` 同样），与写出来的 `C K` 一样给 notation（第 6 节）。
 - 写在 `Trueprop e` 的 `e` 后面的 mark（`e ⟦structure⟧`、命题后面的 `(structure)`），`e` 的头是 trigger shape、不是写成 `C K` 的：
   在 stage −200 用这个 mark 前面的 implicit structure 读 `e`，照上面那一步看它的头的候选；至少一个候选读成 concept fact、
   读成 concept fact 的都给出同一个 `C` 时，这个 mark 就是 `C e`，处处与写出来的 `C e ⟦structure⟧` 一样（报错里引成 "C e"；
@@ -730,11 +734,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     - concept 不同的两条 implicit structure 各提供一个同名的实例：在头上写结构（`sub⇘G⇙ K ⟦structure⟧`），或写 `C e ⟦structure⟧`；
     - 提供这个名字的 mark 写在后面：在头上写结构，或把那个 mark 写到前面（写成 `C e ⟦structure⟧` 时报 5.5 的那个错）；
     - 头写了结构、结构的类型在 stage −200 还不知道、有这个名字的几个 owner concept 给出的 `C` 不同：给结构标类型，或写 `C e ⟦structure⟧`；
-    - `e` 是变量、头不是 trigger shape（写长名的 `group.sub G K ⟦structure⟧`）、在连接词底下，或是注解：写 `C e ⟦structure⟧`。
+    - `e` 是变量、头是别的常量或没有带齐参数的这种常量、在连接词底下，或是注解：写 `C e ⟦structure⟧`。
   - 头写了结构时，候选里既有读成 concept fact 的、又有别的类型是 `bool` 的，两者都对得上就是歧义，报 12.2 那几段；写 `k⇘C r⇙` 或给 `r` 标类型。
   - 要按实例的 concept 以外的 concept 读时（它的祖先或一个 refinement），mark 不报错地取实例的 concept，要写 `C e ⟦structure⟧`。
   - 不是 concept fact 的候选在 mark 下选不到：不带 mark 时读成它的命题，带了 mark 是类型错误。
-  - 这样的 mark 写在后面时，不算类型短名的提供者（10.6"mark 自己的 structure term 里写的类型"那一条）。
+  - 由候选定 concept 的这种 mark 写在后面时，不算类型短名的提供者（10.6"mark 自己的 structure term 里写的类型"那一条）；头是写明的常量的算。
 
 ## 6. 读 concept 的 header
 
@@ -744,7 +748,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   展开只用来判这个形状、分第 2 类与第 4 类，交去检查的仍是写出来的命题；abbreviation 不论是用户的还是库的都展开。
   缘由：检查过的命题里它们都已展开，X 建好的表照检查过的命题认这样的假设；读 header 时认出的要与它是同一批。
   A 区封闭时为 payload 带着的自由变量加的 `⋀`，在这个名字由表读走时不算：照读出来的命题判。
-  说 `\<S>`（可套 major chain 的 view）的是第 2 类；说别的结构的是第 4 类；只是一个 structure term、照 5.10 读成 `C K` 的整条假设同样算。
+  说 `\<S>`（可套 major chain 的 view）的是第 2 类；说别的结构的是第 4 类；只是一个 structure term、照 5.10 读成 `C K` 的整条假设同样算，
+  头是 trigger shape 的（`q: "quotient N"`）与写长名的（`q: "group.sub M N"`）都是。
   major parent 与类型是 concept 的 field 总给 notation。
 - 第 2 类的假设先在 `\<S>` 已固定成 X 的类型的上下文里单独检查，view 由插入 view 的那一步补上。
 - 基础的表：除第 4 类之外的一切（major parent、第 2 类、X 自己的 field 与类型是 concept 的 field）。
@@ -1161,7 +1166,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   没有排在前面的提供它、而写在这个 mark 后面、范围盖住它的 mark 提供它时报错（12.8），有 Isabelle 的同名类型也不退回它；
   这一句里写在后面的 mark 照它写的样子判断（读到这个短名时它还没有读）：范围按它的 structure term 里写出的被绑定的变量定，不是 4.3 的读出的 structure term；
   concept 取写出的，要读了类型短名才知道 concept 的 mark 不算；是不是同一个 structure term 也按写的比。
-  照 5.10 由候选定 concept 的 mark（`sub K ⟦structure⟧`）也不算。
+  照 5.10 由候选定 concept 的 mark（`sub K ⟦structure⟧`）也不算；头是写明的常量的（`group.sub G K ⟦structure⟧`）算，concept 取头给出的。
   这个 mark 自己与写在同一个 structure term（照 4.7）上的 mark 不算提供者。此外没有提供者时照 10.5 用 stock 的读法。
   与语句头上写成 `"K" :: "q"` 的 mark 自己的类型只在这一处不同：那里看不见后面的 mark，悄悄读成块的或全局的同名类型（上面"语句头上的类型"一条）。
   检查之前读别的单独读的类型要用到这个 mark 时（语句头上写在它后面的元素、命令单独读的类型），它的类型在那时只用排在它前面的读出；
@@ -2164,13 +2169,14 @@ header：
 mark 与读入（续）：
 34. `concept_instance` 的 `where` 的值里写的 mark 只管这个值，不给声明的别的部分用；以为它管到别处时，那里与没有这个 mark 时一样读：
     concept 自己的符号报错，借用的 stock 符号读成 Isabelle 的，名字照 2.4 读（4.6）。
-35. 写在读成 `C e` 的命题后面的 mark，只在至少一个候选读成 concept fact、读成 concept fact 的都给出同一个 `C` 时成立（5.10）：
+35. 写在读成 `C e` 的命题后面的 mark，只在至少一个候选读成 concept fact、读成 concept fact 的都给出同一个 `C` 时成立（5.10）；
+    头是写明的 `concept_instance` 定义出的常量或 view 的常量时 `C` 由头定，总成立：
     - concept 不同的两条 implicit structure 各提供一个同名的实例时，或提供这个名字的 mark 写在后面时，报 "must be a concept fact"，不说为什么；
       头写了结构、结构的类型还不知道、几个 owner concept 给出的 `C` 不同时也是；
     - 头写了结构时，读成 concept fact 的候选与别的类型是 `bool` 的候选都对得上就是歧义（不写 mark 时也是）；
-    - `e` 是变量、头不是 trigger shape、在连接词底下或是注解时，照旧要写 `C K`；
+    - `e` 是变量、头是别的常量或没有带齐参数、在连接词底下或是注解时，照旧要写 `C K`；
     - 要按实例的 concept 以外的 concept 读时不报错，要写 `C e ⟦structure⟧`；
-    - 不是 concept fact 的候选在 mark 下选不到；这样的 mark 写在后面时不算类型短名的提供者。
+    - 不是 concept fact 的候选在 mark 下选不到；由候选定 concept 的这种 mark 写在后面时不算类型短名的提供者（头是写明的常量的算）。
 36. clause 的封闭与 `obtains`、`consider` 的分支的量词不定先后（4.3、4.4、4.5、4.8）：说到 clause 或分支自己的变量的 mark 不因此排在前面。
     - 写在它前面的同类型的 mark（括号里的；语句头上的；说到 `for` 或上下文固定的变量的，写在前面的 clause 里的也算；`consider` 之前证明块里的）
       提供的 key 读成前一个的，不出声；要自己的结构的写下标或注解，clause 里还可以把 binder 写出来。

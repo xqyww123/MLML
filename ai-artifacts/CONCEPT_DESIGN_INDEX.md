@@ -210,8 +210,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 - 命题的位置上写的项，头是 `concept_instance` 定义出的常量或 view 的常量时，读作它的 concept fact：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`。
   只看头，变量不读（`assumes "K"` 要写 `group K`）。`if subgroup: "sub H"` 带上的条件因此是 `sub H` 的 concept fact。
-- 这一步是 D 区读入时的一步（D 区文件 5.10）。头是 trigger shape 的写法（`sub H`、`sub⇘G⇙ H`）已经这样读（`contrib/concept` f8c5da4）；
-  写出长名的（上面的 `group.sub G H`）还没有，做不做没有定【待定，归 D 区】。`where 名字: "t"` 的条件由命令自己这样读出（C 区文件第 12 节）。
+- 这一步是 D 区读入时的一步（D 区文件 5.10）：头是 trigger shape 的写法（`sub H`、`sub⇘G⇙ H`）与写出长名的（上面的 `group.sub G H`）都这样读
+  （`contrib/concept` f8c5da4、0a87675）。`where 名字: "t"` 的条件由命令自己照同一个规则读出（C 区文件第 12 节）。
 
 ## 4. 术语表
 
