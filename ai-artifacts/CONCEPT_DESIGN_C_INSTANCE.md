@@ -1694,9 +1694,7 @@ instance group.sub
 
 ## 18. 还没有实现的部分
 
-- header 里 field 的 mixfix 给的符号（3.1 例子里的 `*`）还读不到：A 区读 header 时把 field 的 mixfix 丢了（A 区文件第 13 节），
-  D 区收不到它的 template；由 A 区在 header 的那几步里交给 D 区。在那之前这样的运算写 field 的短名（`mult x h`）或长名；
-  块里用 `notation` 声明的符号与块里 `definition`、`abbreviation` 的 mixfix 读得到。
+现在没有。
 
 ## 待定
 
