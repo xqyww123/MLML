@@ -579,7 +579,7 @@
   写在另一个结构上的子目标没有可用的规则时，拆成定义的公理之前先试一次不留条件的 `concept_fact`，证出就不拆；
   顶上那一步来自同类型 source 的目标、不定义常量的 family 成员的目标也先这样试。
   原则：关于新实例自己的常量的语句照语法拆开，关于别的 structure 的语句交给搜索；那一次搜索不留条件、不实例化，必须一次证完，证不出时不留东西；
-  一般的证不出不出 warning，撞上 `concept_fact_goal_limit` 时印 15.1 的 gave up 那一句（这一句还没有实现）。
+  一般的证不出不出 warning，撞上 `concept_fact_goal_limit` 时印 15.1 的 gave up 那一句（`contrib/concept` 13105df）。
   "有没有可用的规则"的判法（下面第三条）不变
   【C 区 2026-12-15，`contrib/concept` 343dd48：Fable agent 受作者委托定，C 区文件第 17 节第 15 项；原文是"不先试 `concept_fact`"；细则在 C 区文件】。
 - stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
@@ -924,7 +924,7 @@
 ### 15.1 `concept_fact` 的 warning 与报错
 
 - proof method 在任何方案之前被目标数上限停下（warning，方法失败）；`concept_instance` 的两个阶段里的搜索被目标数上限停下时也印这一句
-  （stage one 那一次不留条件的搜索的这句还没有实现；C 区文件 8.4）：
+  （stage one 那一次不留条件的搜索也印，`contrib/concept` 13105df；C 区文件 8.4）：
   `Tactic concept_fact gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
 - proof method 有了方案之后被停下（warning）：
   `Tactic concept_fact stopped collecting alternative solutions after searching 10000 goals, so the proof obligations it outputs may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
@@ -1417,10 +1417,13 @@ assumption destruction：
   `[concept_extraction]` 从不把一条应该是 introduction rule 的引理悄悄登记成 introduction rule，而是照模式报 warning 或错误并提示改用 `[concept_intro]`。
 - 结论头是常量就够后向用。
 - 向前用的规则（不能后向用的，如 `pg`）：一条对得上的 concept fact 出现时向前用一步，结论接着拆。
-  - 每条 fact 上跑对得上它的那一批；表里已有一模一样的规则时，向前用的规则不进这一处的那一批（遍历的根除外）；有规则对得上才开始一批。
+  - 每条 fact 上跑对得上它的那一批；表里已有一模一样的规则时，向前用的规则不进这一处的那一批（遍历的根，即进来的那条 fact 与它打开成的各部分，除外：
+    这个例外为的是再交一次同一条 fact 就得到下一轮，而交来的 fact 是经它的各部分读的，第 23 节、13.2）；有规则对得上才开始一批。
     这一批与这一处取到的这两种规则是同一批（31.5）；那两种规则不管这一条存没存都取（31.4）。
   - selector Simpset 里、规则自己的变量上不作用。
   - 层级检查：结论 `E t` 的 `E` 是 `D′` 或 `D′` 的祖先时，不作用在 `D′ t` 上。
+    这一条沿路查，与 31.4 的第二样一样：这条路上同一个项 `s` 上更早的 fact 已经有 `E` 或 `E` 的后代时，不做出 `E s`；
+    被路挡住的不记成这条规则用过，另一条路上重新判。【遍历的根的范围与这一条：Fable agent 2026-12-15 受作者委托定，concept B1 报来】
   - 停机：它的步进循环探测；绕回自己的规则只转一圈；不做"每条链至多一步"。
   - activation 跳过的条上它照样作用：在为这一条记下的 form 上查，对上了才造这一条的定理，这一条本身不化成 form、不数、不存（第 25 节，31.4）；
     晚声明时由补全补上，这是硬要求（第 32 节）；
@@ -1485,7 +1488,8 @@ assumption destruction：
 - 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时，`[concept_intro]` 的第二句换成指向另一个 attribute 的一句：
   `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] instead`。
   只在 theory 里、而且 `[concept_extraction]` 的检查收下同一条定理（不报错、也不报 warning）时印；别处照上面的第二句。
-  向前用的规则做出来时启用：在那之前 `[concept_extraction]` 不收这种形状，这一句印不出来。
+  向前用的规则做出来时启用：在那之前 `[concept_extraction]` 不收这种形状，这一句印不出来；
+  第一条前提是关系的引理除外，`[concept_extraction]` 今天就收它们，这一句对它们已经印。
 
 ## 29. introduction rule about an arbitrary structure
 
