@@ -14,7 +14,7 @@
 - concept 的表：每个 concept 一张，记着导入这个 concept 时要搬的规则；表里的一项叫一行。它与 intro table 是两张不相干的表。
 - 组：一个 concept 加一个 structure term。出自同一个 concept、落在同一个 structure term 上的行属于一组。
 - 一般形式：表里存的那一行本身，它第一条 concept 前提里的 structure term 是变量。concept 自己的规则的一般形式是它记成行时的样子：
-  块里的就是它的 global form，theory 层写的是把 concept 前提挪到最前的那一条（3.7）；view 处或块里 `import_concept` 做出的行，一般形式是那一行，不是最初的那条规则（那条叫原规则）。
+  块里的就是它的 global form，theory 层写的是把 concept 前提挪到最前的那一条（3.7），块里照 theory 层办的 fact（3.3）也是；view 处或块里 `import_concept` 做出的行，一般形式是那一行，不是最初的那条规则（那条叫原规则）。
 - 一次调用：导入的一次工作，即一次 `import_concept`、一次自动导入、一次处理 note（含 theory 层记行的一条命令）、合并 theory 开头的一次补齐、
   一次 `use_concept`、一次 `of_concept` 或 xOF。
 - header 行：包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 在 C 的表里的那一行。
@@ -131,15 +131,21 @@
     - 经 concept 的 target 存下（块里、`context C`、`lemma (in C)`、那里的 `lemmas` 与 `declare`）、定理 global form 第一条前提是这个 concept 的谓词的 fact；
     - 带 attribute 的 header `assumes`；
     - header 行（3.6）；
-    - theory 层写的、形状合适的规则（3.7）。
+    - theory 层写的、形状合适的规则（3.7）；块里照原样存下、第一条前提给不出行的 fact 照它办（见下）。
   - view 处做出的副本（3.4）。
   - concept 的块里 `import_concept` 做出的副本（3.5）。
-- 行按定理 global form 第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
+- 行按一般形式第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
+- 块里照原样存下的 fact（`declare (in C) foo […]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact），第一条前提给不出行时（不是 concept 前提、是 `concept ?x`、或不在变量上），照 theory 层写的规则办（3.7）：
+  添加、删除、`[concept_export]` 记的行都与同一条声明写在 theory 层时相同。
+  - 例：theory 层的 `T: x ∈ g9.carrier G ⟹ g9 G ⟹ …`。`declare (in g9) T [simp]` 记成 g9 的一行，concept 前提挪到最前；`declare (in g9) T [simp del, simp]` 先记删除行、再记一行，各处的副本最后仍是 simp 规则。
+  - 理由：块把这种 fact 的声明直接作用在 theory 上，与 theory 层写同一条声明效果相同。表里记的不同，各处的副本就与一般形式对不上，也不出声：块里删了再加，theory 里规则回来了，副本一直删着。
+  - 所以同一条声明写在块里，到的副本不比写在 theory 层少。第一条前提是 `D ?x`（`D` 不是 base concept）的照旧原样记成 D 的行，不问形状。
+  - 与 theory 层只差一处：与 `[concept_export]` 一起写的、没有 handler 的声明也带到有名字的副本上，与块里别的行一样（3.2）；这次 note 交来的 attribute 已经求过值。
 - base concept `concept` 的表里没有行：global form 第一条前提是 `concept ?x` 的 fact 不记成行，后面有没有别的 concept 前提都一样（理由在 3.7 的"不记成行的"）。
   - 这只出现在块里照原样存下的 fact 上：`declare (in C) foo [simp]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact 照原样存，`foo` 是 theory 层的 `concept ?M ⟹ P ?M` 时，第一条前提就是 `concept ?M`。
     块里证出的 lemma 的 global form 以 `C ?S` 开头，仍是 C 的行。
   - 声明照旧在 theory 里生效，只是各 import site 没有它的副本，与这条规则写在 theory 层时一样。
-  - 后面跟着别的 concept 前提的（`concept ?x ⟹ group ?y ⟹ …`）不改记到后面那个 concept 名下：行只按第一条前提归档，块里不挪前提。要它在 group 的实例上有副本，把它写在 group 的块里。
+  - 后面跟着别的 concept 前提的（`concept ?x ⟹ group ?y ⟹ …`）不改记到后面那个 concept 名下：它有两条 concept 前提，照 theory 层写的规则办也不是行（3.7）。要它在 group 的实例上有副本，把它写在 group 的块里。
 - 表里每一行的第一条 concept 前提都是这张表的 concept 的谓词。
 - 不进任何表：`concept_instance` 绑的 fact、instance context 里的 lemma、global concept instance 处做出的副本、instance context 里的 `import_concept` 做出的副本、块在自己的结构变量上做出的副本（3.9）。
 - item rule 是声明 concept 时系统登记的 concept intro rule，不是表里的行，导入不复制它。
@@ -212,8 +218,9 @@
 - 删除：有 handler 的声明的删除（`[simp del]`、`[rule del]`、`[iff del]`、extended cong 的删除、`[concept_intro del]`）记成删除行，照第 4 节的"删除"跟到各处的副本。
   写在 theory 层的与写在块里的（包括 `declare (in C) …`）用同一个办法找行。
   - 找哪些行：concept 自己的行（块的、header 的、theory 层的）里工具认得出是这条规则的，每个命题各取最近记下的那条，各记一条删除行；不先判形状。
-  - 块里的删除，被删的 fact 自己的命题不另找：这次 note 记下的那一行带着这条删除，它就是这个命题的删除行。
+  - 块里的删除，被删的 fact 是这次 note 的行时，它自己的命题不另找：这次 note 记下的那一行带着这条删除，它就是这个命题的删除行。
     别的命题的删除行排在它前面，所以同一条命令里写在删除后面的添加（`[simp del, simp]`）在各处最后生效，与 theory 里一致。
+  - 被删的 fact 不是这次 note 的行时（块里照原样存下、第一条前提给不出行的，3.3），整条照 theory 层办：删除照上面找行，同一条命令里写在它后面的添加照形状与"重复"另记一行，排在删除行之后。
   - 比法照工具自己的：simp 比 simplifier 由它做出的 rewrite rule，`rule del` 比规则本身，`iff del` 两样都比；变量名不同就是另一条规则。
     被删的规则按它记成行时的样子比：concept 前提挪到最前（形状的第二条）；下面的"重复"也这样比。
     所以 theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的行 `C ?x ⟹ A ⟹ B` 也被取回，stock 的工具不会删它（第 15 节第 19 项）；
@@ -235,6 +242,7 @@
   - 经过它的：theory 层的 `lemma`、`declare`、`lemmas`、无名的 `context … begin … end` 连同它开着的各层、`unbundle`。
   - 不经过它的：interpretation、locale 里的 fact、包自己往 theory 存 target 的 fact、导入自己声明的副本。
   - 钩子交来的是 global form 的 fact 连同各自的 attribute，以及 Isabelle 为它们存下的结果；钩子上什么都没登记时不调用它。
+  - 块里照原样存下、第一条前提给不出行的 fact 不经过这个钩子：块的 note 把它交给同一段处理（3.3），一条 fact 只在一处记行。
   - 每条记行的命令把打开的 import site 与它们 lookup chain 上的行扫一遍，时间随打开的 import site 增长（第 15 节第 21 项）。
 - theory 层的 `[concept_intro]` 规则：
   - 它照旧登记进 intro table，intro table 的补全照管它（B 区文件）；
@@ -685,7 +693,7 @@
     补救是把带等式的那个成员声明在用到这个 node 的成员之前。
 
 ### 8.6 记什么
-- 每一次 note 记成行，按定理 global form 第一条前提的 concept 归档；记下时得到一个序号作身份。
+- 每一次 note 记成行，按一般形式第一条前提的 concept 归档；记下时得到一个序号作身份。
   header 行、header `assumes`、theory 层写的规则与它们的删除行也在记下时各得一个序号。
 - view 处或块里 `import_concept` 做出的行，身份是"做出它的那个 import site，加上它来自的那一行的身份"；
   import site 按名字认，所以同一行在互不导入的两个 theory 里各做一遍时身份相同。
