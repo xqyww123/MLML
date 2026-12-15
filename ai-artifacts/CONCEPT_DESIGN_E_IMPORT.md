@@ -884,7 +884,11 @@
   这样同一个结构的两个实例不会给同一个常量两种不同的写法。
 - 存下的等式加进 selector Simpset（6.5），并喂给 intro table 的补全（B 区文件）。
 - 每一项必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有），别的形状在声明时报错：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
-- 等式的左边是实例的 structure term 外面套着 major chain 的 view 时，在声明时报错，flex mode 与 strict mode 相同：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
+- 每条等式按整个左边判，规矩在 C 区文件 8.2，文案在 C 区文件 16.7，flex mode 与 strict mode 相同：
+  - 多余的给 warning、被忽略（本节开头）；
+  - 实例的 source 的等式或 node 的等式在左边的头上把它改写成别的项时，冲突，在声明时报错；
+  - 左边是一个变量的 major chain 的 view 时，在声明时报错；
+  - 其余照收：左边是实例的 structure term 外面套着 major chain 的 view 的等式不另设限制。
 - view 没有 `rewrites`。没有事后追加：已有的副本不变，同名 fact 不能再声明；事后证出的等式只是普通 lemma，不回溯。
 
 ## 13. 用户可见文案
