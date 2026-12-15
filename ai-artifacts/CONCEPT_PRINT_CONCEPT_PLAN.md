@@ -2,7 +2,7 @@
 
 状态：第 3 稿。方案评审（`concept_A_print_concept_plan_review_2026-12-14/ruling.md`）与复审（同目录 `rereview_ruling.md`）的修正都已写入；作者的决定在第 1、9 节。
 第 1、2、4、5 步已实现并推送（contrib/concept 4e212e1，代码评审在 `concept_A_print_concept_code_review_2026-12-14/`）；实现时的调整在第 12 节。
-还差：C 区的 `declared_instances`（等作者下令）到了之后，印实例的 `if`、`for` 与带名字的子句。
+实例的 `if`、`for` 与带名字的子句：C 区的 `declared_instances`（contrib/concept 343dd48）到了之后补上（代码评审在 `concept_A_print_concept_if_code_review_2026-12-15/`）。
 打印格式由作者批准（2026-12-14），写在 `CONCEPT_DESIGN_A_DECLARATION.md` 7.12；本方案只写怎样做。
 维护：concept A1。
 
@@ -66,7 +66,7 @@
 ### 2.4 `instances`
 
 - 哪些：`Concept_Type.instances thy` 中 `Concept_Instance.host_concept thy name = SOME C` 的那些；按短名的字母序。nested instance 不在 family 里（`concept_instance.ML:549-551`）。
-- 每个实例的值写在它的 `params` 上（宿主的结构在最前）；印之前把宿主的结构换成 `𝒮`。
+- 每个实例的值写在它的 `params` 上（宿主的结构在最前）；宿主的结构就是块里固定的 `𝒮`（同名同类型），照原样印。
 - 头 `短名: "concept 的类型"`：`instance` 记录的 `concept`。
 - `where`：
   - 存下的 `sources` 里既有写出的 source，也有由 node 等式推出的，没有标记分开（`concept_type.ML:4582-4596`）；而且写出的 source 可以互相共用 leaf，不能用 `where_clauses` 的 `take_given` 去重。
@@ -219,4 +219,9 @@ val pretty: print -> Pretty.T                       (*the layout of 7.12*)
 - 第 5 步告诉语义检索时：`Where_Named` 的实例从 C 区的记录取子句。
 - 评审建议把每个实例排成一个 `Pretty.block [str "- ", chunks …]`；构建实测其下各行只缩进两格，不是四格，所以仍逐行排版，`with_clause` 改为给出（第一行，其下各行），去掉走不到的分支。
 - 实例给出 major parent 的 node 的子句，右边在没有 implicit structure 的上下文里印成 view 的长名（`pg = pog.pg 𝒮`），即用户写的写法；major parent 的 view 没有短名。
-- 第 3 步：D 区的导出已在 f4ad6e5；C 区的 `declared_instances` 等作者下令，`if`、`for`、带名字的子句先不印。
+- 第 3 步：D 区的导出在 f4ad6e5；C 区的 `declared_instances` 在 343dd48（作者 2026-12-15 约 02:34 UTC 下令）。
+- 实例取自 C 区的记录（宿主是 `C` 的那些），参数从类型层的实例记录取；每个嵌套实例都有这份记录，没有"无记录时"的分支。
+  带名字的子句的实例（类型层给 `Where_Named`）的子句取自记录的 `named`。
+- `if` 的命题在块里印，与 `where` 一样固定实例的其余参数：结构参数 `K` 的下标照写成 `K`（`k_sub: carrier⇘K⇙ ⊆ carrier`），不带它的 concept。
+- 不再把宿主换成 `𝒮`，也不改实例的类型变量：原先的换法会把宿主没有的类型变量印成 `?'b`。
+- 记录里照读的项（如 `pg.pm (pog.pg G)`）照 D 区打印项的规矩印，里层 major parent 的 view 省去（`b: pg.pm G`），读回是同一个项。
