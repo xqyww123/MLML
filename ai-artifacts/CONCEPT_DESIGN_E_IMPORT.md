@@ -609,6 +609,7 @@
 - 进 intro table 的副本只来自两处：4.3 的三种地方做的 `[concept_intro]` 副本；标了 `[concept_export]` 的 lemma 上照字面挂的 `[concept_intro]`。
 - `[concept_intro]` 的副本不起名，也不记名字表达式；在 theory 上经系统登记规则的入口进 intro table，不经用户的 attribute；
   在证明上下文里（`use_concept`）挂 attribute `[concept_intro]`（4.3）。
+  两处都先去掉副本上原规则的 name hint：intro table 记下规则登记时的名字，而副本与原规则说的不是同一件事（B 区文件：导入的副本没有名字）。
   用到这种规则的推导写成证明文本时用 `[[concept_fact "P"]]`。
 - 安全标记照原规则：原规则写了 `!` 的是用户给的安全，否则是不安全的；`[concept_export]` 的副本照字面全挂。
 - 位置记做出这条副本的那条命令的；合并 theory 时做出的没有位置。
