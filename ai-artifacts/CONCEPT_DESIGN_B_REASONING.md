@@ -1297,7 +1297,7 @@ assumption destruction：
       - `The name "item_rules" is reserved and cannot be used as the name of an assumption`
       - `You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
       - `The name "item_rules" is reserved and cannot be used as the name of a theorem`
-  - intro table 里的规则不记名字（表里没有存名字的一格）；补强与补全得到的规则不起名字。
+  - 补强与补全得到的规则不起名字（表里的规则记不记名字见 3.2：记登记时那个 fact 的 name hint）。
     第 31 节只给 activation 读的那几条，它们的定理带着登记的规则的名字的 hint（Isabelle 自己带名字的办法），只有循环报告读它；比较、去重都不读它【concept B2 2026-12-13 定】。
   - item rule 与表里别的规则一样参加补全（第 32 节）；这不代替在实例上存被改写的条。
 - 搜索那边：
