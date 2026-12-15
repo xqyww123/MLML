@@ -1503,8 +1503,7 @@ assumption destruction：
 - 把 `pg` 这种只能向前用的引理标成 `[concept_intro]` 时，`[concept_intro]` 的第二句换成指向另一个 attribute 的一句：
   `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] instead`。
   只在 theory 里、而且 `[concept_extraction]` 的检查收下同一条定理（不报错、也不报 warning）时印；别处照上面的第二句。
-  向前用的规则做出来时启用：在那之前 `[concept_extraction]` 不收这种形状，这一句印不出来；
-  第一条前提是关系的引理除外，`[concept_extraction]` 今天就收它们，这一句对它们已经印。
+  已启用（`contrib/concept` 5a12fab：`[concept_extraction]` 收这种形状）。
 
 ## 29. introduction rule about an arbitrary structure
 
@@ -1690,7 +1689,7 @@ assumption destruction：
 - 一次 activation 里的条按列表的次序走：排在前面、取过规则的条（带别的前提的除外）算在后面的条的路上；下面的第二样与第 28 节的层级检查都这样读。
   这次 activation 的 fact 成立时它们都成立，它们的列表也在这张列表里。
   （与"被路挡住的不记成用过"一起定的：没有它，持有一个部分的 concept 的每次 activation 里，部分上的规则会在后面的条上再跑一遍。
-  施工时若量到没有这一条也不重跑，就去掉它。）
+  concept B1 施工时验证过：没有这一条规则确实重跑，有两条检查显示，所以留着。）
 - 取到的 `L` 用在这里，三样都要成立：
   - `L` 的 `?S` 的类型对得上 `t` 的类型，sort 也查；
   - `D t` 没有被这条路上同一个项上的某条 fact 经定义给出（只看定义给出的祖先，否则 `cyc Z7` 会把 `cc` 自己挡掉）；
@@ -2292,8 +2291,10 @@ assumption destruction：
 
 第二部分：
 - user-registered entailment 的登记（第 30 节）：在它做出来之前，恰好是 `C ?S ⟹ D ?S` 的引理照旧被拒绝。
-- 向前用的规则（第 28 节）：在它做出来之前，`[concept_extraction]` 拒绝第一条前提是 concept fact 的引理（第 28 节拒绝的文案第 4 句），
-  introduction rule about an arbitrary structure 除外（它先被认出、收下）。
+- 向前用的规则（第 28 节）：登记、文字与遍历里的那一部分已提交（`contrib/concept` 5a12fab）：
+  `[concept_extraction]` 收第一条前提是 concept fact 的引理，遍历里它与这两种规则的行同一批，在 fact、列表里的条（化成 form 的与被跳过的）与走到的 `D t` 上作用。
+  还没有的：theory 里存着的规则对着这些规则的补全、合并与删除（第 32 节的那几处）；
+  31.4 的三处改动（被路挡住的行不记成用过、一次 activation 里前面的条算在后面的条的路上、"表里已有就不进"只在不带前提时）是下一次提交。
 - 关条件时前提只处理一次（改 6.1、6.3、6.6、37.2；Fable agent 2026-12-15 受作者委托定：收，带六处改动）：
   - 每个 solver 拿到的子目标不变（6.1 不动）。只改现成的 solver `simplifier` 的里面：一次搜索里，同一批前提（起作用的假设加条件自己的前提）
     只让 simplifier 处理一次，留下那个上下文；每个条件在里面单独改写，改写的结果放回前提之下，收尾（收尾的 solver、查 fact、looper）照今天、在这次关条件自己的上下文里做。
@@ -2304,7 +2305,7 @@ assumption destruction：
   - 全文：`concept_B2_skeleton_matching_2026-12-14/discussion/round7_fable_adopt_premise_states.md`；原型与评审在同一目录。代价见文末第 31、32 项。
 - 向前的那一半（第 31 节）：introduction rule about an arbitrary structure 的那一半已提交（`contrib/concept` ef62e7a），
   连同 13.6 的探测与删规则时随它删掉它引起存下的条（31.6）；31.1 的例子证得出。晚声明时的那一遍、合并、块的层也已提交（b70abbc，32.5–32.7）。
-  还没有的：user-registered entailment 与向前用的规则的那一半（第 30、28 节）；
+  还没有的：user-registered entailment 的那一半（第 30 节）、向前用的规则的补全、合并与删除（上一条）；
   块里删规则时各层收回它存下的条（32.7：现在的代码在层上什么都不收回，测试 `Late_Blocks.thy` 钉着这个行为，要随之改）。
   施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
@@ -2322,7 +2323,7 @@ assumption destruction：
    - `through_body` 标记：导入那边在第 1 步之前交出，补全读它；
    - 向前作用的规则经同一遍补全作用在补出来的规则上（32.5），必测 `hd` 加 `derived (FG ?k) = FG (Suc ?k)`。
    - 这一步已提交；向前作用的规则那一项里，introduction rule about an arbitrary structure 的已提交（`contrib/concept` b70abbc），
-     user-registered entailment 与向前用的规则的随第 30、28 节做。
+     user-registered entailment 的随第 30 节做，向前用的规则的随它的补全那一步做（遍历里的那一部分已提交，5a12fab）。
 1. node 的等式与映射的 leaf 的等式喂进补全（concept A1 与 concept B1），由类型层给出等式。
    - 测试：原型的 60 项；登记与合并时刻的测试；每对声明种类的先后测试（以证得出的目标为准）；每种等式的删除测试；"拆"对"不拆"的对照里属于这一步的几项（38.4）。
    - 打开之前在替身库与同态层级上量：最大的 concept 定义 1 秒报警、绝不超过 10 秒；
