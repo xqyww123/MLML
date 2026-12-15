@@ -209,7 +209,9 @@ concept_instance (in ordered_group) subog: ordered_group
     - 这些试读里，类型推断之后的检查那一段不跑；别的 node kind 的 node 先定不下时（如 dot syntax 启用之后），这条线索算读不通
       （D 区文件 5.9，那里标着【未签】）。
     - 最后那一次读入照常，还未定的由 D 区在用户写的符号上报。
-    - 除最后那一次以外，带线索的读入都在 hook `Concept_Instance.Link_Reading` 给的上下文里读，D 区在那里挂上它的读法。
+    - 这一批的每一次读入（最后那一次在内）都在 hook `Concept_Instance.Value_Reading` 给的上下文里读，参数是 `where` 的值在这一批里的位置；
+      D 区在那里让每个值各成一条陈述（D 区文件 4.6）。
+    - 除最后那一次以外，带线索的读入都在这之上再加 hook `Concept_Instance.Link_Reading` 给的上下文，D 区在那里挂上它的读法。
 - 条件里出现不是参数的自由变量时不另查：内核拒绝那个定义。
 
 ## 5. 同一个 field 经几条路给到时
@@ -493,21 +495,26 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 每条等式按整个左边判：不论哪个实例声明它、左边是不是它自己的 view，判法相同。左边取它存下的样子（头上那个常量的各个参数用 selector Simpset 化过，9.4），
   再用有上限的 selector Simpset 把整个左边化成 form：
   - 化出来与右边整个化出来的是同一个项：多余；
-  - 实例的 source 的等式或 node 的等式在左边的头上把它改写成了另一个项：冲突，在声明时报错（16.7），两种模式相同；
-  - 其余照收。
+  - 类型层给的等式在左边的头上把它改写成了另一个项：冲突，在声明时报错（16.7），两种模式相同。
+    类型层给的等式是 selector simproc 给的四种：实例的 source 的等式、node 的等式、header 的 `where` 映射的 leaf 的等式、selector 在实例上的值。
+  - 其余照收；别的 `rewrites` 等式在头上把左边改写成了另一个项的也照收，两条都留着（E 区文件 6.5）。改写成同一个项的按第一条算多余。
+  - "头上"包括头上那个常量连同它的前几个参数（函数值的 field：`monoid.mult X x y` 里的 `monoid.mult X`），与类型层判"可能在头上改写"的读法相同。
   - 合取那一条（下文）先于这里的判断。
   - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
     selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面。
   - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
     一条等式多余与否只看 theory 与这条等式自己。
-  - 冲突报错的理由：一个有 source 的 view 只有一种 form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
-    这条等式声明之后存下的条目取用户的 form，声明之前存下的条目与照 `where` 子句的值写的目标仍是 source 的 form，按先后分成两种 form，
-    写成另一种的目标从这些条目证不出。
+  - 冲突报错的理由：类型层给出值的项（一个有 source 的 view、`where` 给了值的 component）只有一种 form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
+    这条等式声明之后存下的条目取用户的 form，声明之前存下的条目与照 `where` 子句的值写的目标仍是类型层给的 form，按先后分成两种 form，
+    写成另一种的目标从这些条目证不出。这与第 5 节一个 field 的两个值化不成同一个项时报错是同一条规则。
+    改写函数值的 field 时，simp 先改写头上的 `monoid.mult X`，用户的等式永远不生效。
   - 例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
     头上那个常量的参数用 selector Simpset 化过是 `int.monoid`，两边相同：多余。
   - 例：`concept_instance zc: "int comm_group" where monoid = zint  inv = "uminus"` 里 `group.monoid zc` 化成 `zint`：
     `rewrites "group.monoid zc = zint"` 多余；`rewrites "group.monoid zc = zadd"` 冲突（`zadd` 是另一个 monoid）；
     `rewrites "group.monoid (f int.x) = foo"` 的左边没有东西改写，照收。
+  - 例：`zint2: "int monoid" where carrier = "UNIV"  mult = "(+)"  one = "0"` 上 `rewrites "monoid.carrier zint2 = {x. True}"` 冲突；`= UNIV` 多余。
+    用户的出路与第 5 节相同：改 `where` 的值，或删掉这条等式；改写别的实例的 component、或带前提时，写成 `rewrites` 外面的 simp lemma。
 - 左边是一个变量的 major chain 的 view（变量是实例的参数、块的结构 `\<S>`、等式自己的变量），或是一个头上是变量的项的这种 view 时，在声明时报错（16.7），两种模式相同。
   - 例：`concept_instance e: … rewrites "group.monoid K = base K" if K: "'a group"`。
   - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那一部分，不只是这个实例的；
@@ -1576,8 +1583,9 @@ The existing rewriting comes from "monoid = zint"⌂
   - 第二行按来源三种写法：
     - 这条声明里的子句：照写的样子印（16.1），`⌂` 指那条子句；短写的 `= t` 印成 `"others = t"`，`⌂` 指 `=` 后面的项（同 16.4）；
       `名字: "t"` 本身带着引号，外面不再加（`The existing rewriting comes from submonoid: "sub.monoid G H"⌂`）；
-    - 别的实例的声明（family 里所接的成员也是）：`The existing rewriting comes from the instance "int.group"⌂`，`⌂` 指那个实例的声明；
-    - 一个 concept 的 node 的等式（类型层照 node 的等式给下面的 node 记下的 source，它的等式也是，6.3）：
+      给 component 值的子句同此（`The existing rewriting comes from "carrier = UNIV"⌂`）；
+    - 别的实例的声明（family 里所接的成员、别的实例上 component 的值也是）：`The existing rewriting comes from the instance "int.group"⌂`，`⌂` 指那个实例的声明；
+    - 一个 concept 的 node 的等式或 header 的 `where` 映射的 leaf 的等式（类型层照 node 的等式给下面的 node 记下的 source，它的等式也是，6.3）：
       `The existing rewriting comes from the concept "group_hom"⌂`，`⌂` 指那个 concept 的声明。
 
 - `rewrites` 等式的左边是一个变量的 major chain 的 view（8.2；报错，两种模式相同，发在那条等式的位置上；第一个引号里是读等式时用户写的等式，
@@ -1673,10 +1681,6 @@ instance group.sub
 - header 里 field 的 mixfix 给的符号（3.1 例子里的 `*`）还读不到：A 区读 header 时把 field 的 mixfix 丢了（A 区文件第 13 节），
   D 区收不到它的 template；由 A 区在 header 的那几步里交给 D 区。在那之前这样的运算写 field 的短名（`mult x h`）或长名；
   块里用 `notation` 声明的符号与块里 `definition`、`abbreviation` 的 mixfix 读得到。
-- `rewrites` 等式按整个左边判的那一条（8.2，"冲突"那句文案在 16.7）还没有实现：现在判多余时只化两边头上常量的参数。
-  实现里仍有一句设计里已撤下的报错（左边是实例自己的 view 时 `… cannot have the monoid part of "e" as its left side`）；
-  装上冲突的判法与去掉它同时做，不单去掉。
-- stage one 的搜索撞上 `concept_fact_goal_limit` 时的 warning（8.4）还没有实现：要 B 区文件里不留条件的搜索交回"被上限截断"；在那之前不出 warning。
 
 ## 待定
 

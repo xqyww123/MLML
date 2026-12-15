@@ -2108,11 +2108,14 @@ assumption destruction：
 - `rewrites` 等式照整个左边来判（规则在 C 区文件 8.2，文字在 16.7），哪个实例声明的都一样：
   - 左边是变量上的 major chain 的 view（变量是参数、`\<S>`、等式自己的变量，或头上是变量的项）：报错，两种模式一样；读等式时查一次，证完之后在 attribute 留下的等式上再查一次。
   - 左边照存下的样子用有界的 selector Simpset 化成 form（不带这个实例自己的 `rewrites`，带它自己的 source）：
-    与右边的 form 相同是多余的（上一条的 warning）；被一个 source 或 node 的等式在头上改写成别的项是冲突，报错，两种模式一样；其余照收。
+    与右边的 form 相同是多余的（上一条的 warning）；被类型层给的等式在头上改写成别的项是冲突，报错，两种模式一样；其余照收。
+    类型层给的等式是 selector simproc 给的四种：实例的 source 的等式、node 的等式、header 的 `where` 映射的 leaf 的等式、selector 在实例上的值。
+    别的 `rewrites` 等式在头上把左边改写成另一个项的也照收，两条都留着；改写成同一个项的按多余算。
   - 左边是实例自己的 structure term 外面套着 major chain 的 view 的等式不再另有限制（原先在声明时报错，撤掉了）。
   - 照收的、左边的头上是 major chain 的 view 的等式登记一条关于 `concept` 的规则（3.6 末条）。
   - 【Fable agent 2026-12-15 受作者委托定（同一份 DECISIONS.md 第 2、3、4 问）；两段文字作者 06:02:22 与 06:10:47 UTC 批准。
-    "变量上的 view 报错"已实现（`contrib/concept` 398871d）；照整个左边判与撤掉旧的报错还没有实现，C 区一次提交做。】
+    冲突管到类型层给的每一种等式（各分量的值在内）是后来一个 Fable agent 定的，作者准许写进文档。
+    都已实现：`contrib/concept` 398871d（变量上的 view 报错）、4eb386e（照整个左边判，撤掉旧的报错）。】
 
 ## 34. 被上限拦下的工作
 
