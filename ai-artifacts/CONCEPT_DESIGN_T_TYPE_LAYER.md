@@ -256,6 +256,7 @@
   - 其余以两边各带条件的形式存下，用的时候照上面的规矩消条件。
 - 每条 source 记下它的来历：子句给的记下那条子句的位置（路径的最后一个名字处，与别的报错指向同处；`名字: "t"` 是名字处，`others = t` 是 `others` 处）；
   family 的成员给的不记位置（成员就是它的项的头）；node 的等式做出的（6.5）记下做出它的最后那条 node 的等式所在的 view。
+  实例的每个 leaf 的值也照样记下给出它的子句的位置（`others = t` 给的记 `others` 处），取自所接的成员的不记。
   实例命令报 `rewrites` 等式与已有的改写冲突时，第二行由此说改写来自哪里（C 区文件）。
 - 写了 `名字: "t"` 的实例，类型层另给实例命令一个入口，交回 `concept X ⟹ concept (V t) ⟹ X = V t`。
 - 实例命令读 `rewrites` 子句时，先把它将要交给类型层的蕴含交来；类型层在那个证明上下文里把它们当作假设，只用来比较项，不存。
@@ -461,7 +462,9 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 化参数用的 selector Simpset 是加进本实例自己的 `rewrites` 等式之前的那个。
 - 每条等式按整个左边判，不论哪个实例声明它、左边是不是它自己的 view（规则在 C 区文件 8.2，文案在 16.7）：存下的左边用有上限的 selector Simpset 整个化成 form，
   - 与右边整个化出来的是同一个项：多余，发一条 warning 并忽略：不登记为 simp，不进 `x.rewrites`，没有 proof obligation；
-  - 实例的 source 的等式或 node 的等式在左边的头上把它改写成了另一个项：冲突，声明时报错；第二行照 6.4 记下的来历说那个改写来自哪里；
+  - 类型层给的等式在左边的头上把它改写成了另一个项：冲突，声明时报错；第二行照 6.4 记下的来历说那个改写来自哪里。
+    类型层给的等式是 selector simproc 给的四种：实例的 source 的等式、node 的等式、header 的 `where` 映射的 leaf 的等式、selector 在实例上的值；
+    别的 `rewrites` 等式不算；
   - 其余照收。
 - 这样存下的等式印出来的左边不是用户写的样子（第 14 节）。
 
@@ -517,7 +520,12 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 实例（C 区）：定义实例的入口（`where` 的两种写法：子句表，或 `名字: "t"` 的表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
   一个 concept 的 major chain 上拥有类型的各个 concept；实例的参数交到 family 某个成员手上时的样子；family 的成员的记录；view 等于 source 的等式；
   `名字: "t"` 的等式入口；读 `rewrites` 时假设蕴含的入口；交来"实例成立则 source 成立"的蕴含的入口；
-  selector simproc 在一个 view 项上找的 source（连同实例与来历，6.4）与 node 的等式（连同给出它的 view），只按项查。
+  selector simproc 在一个项的头上（只带前几个参数的头也算）做的那一步：它的等式，连同这条等式来自哪里（6.4 记下的来历）：
+  - 某个实例的声明里的一条子句（实例与子句的位置），实例的 source 与 component 的值都是这样；
+  - 某个实例：source 或值取自所接的成员时，是那个成员；
+  - 某个 concept：node 的等式，以及 header 的 `where` 给出或映射的 leaf。
+    从 selector 往里读，第一个给出或映射这个 leaf 的 header 就是；只是存着这个 leaf、header 没有说它的 view 不算。
+    所以 `order.carrier (ordered_group.ord X)` 来自 concept `ordered_group`，`X` 是实例时也是。
 - 导入（E 区）：一个结构里由别的结构给出的 node（header 整个给出、有 node 的等式的；实例取作 source 的只沿 major chain 走的子句给出的），导入在那里跳过相应的 note；
   selector Simpset 的初值单独导出，供导入另起的 simpset 用。导入不做 case 分解：用模式写的 field 值在副本里与在用户的 simp 里一样，只由 8.2 的规则管。
 
