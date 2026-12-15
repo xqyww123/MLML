@@ -2313,9 +2313,12 @@ assumption destruction：
     只让 simplifier 处理一次，留下那个上下文；每个条件在里面单独改写，改写的结果放回前提之下，收尾（收尾的 solver、查 fact、looper）照今天、在这次关条件自己的上下文里做。
   - 留下的这一份与备忘同样的范围与重用规矩（造它时没有起搜索的整次搜索里都可用，否则只在同样的处境里），键同备忘；不进 37.1 的缓存；
     造它花的步数与目标数记下来，每次用它的关条件各付一次。造它超出这次关条件的余量时，这次关条件算到了步数上限。
-  - simplifier 那边的入口在 extended_cong 里（作者 2026-12-15 05:09:45 与 06:12:51 UTC 准许）；评审过，待改、待 extended cong 的回归。
-  - 量到的（原型，cslh19 负载 2–9，要在改完之后重量）：一次关得掉的关条件，前提是目标自己的 50 条时，今天 133.6 毫秒，造这一份的那次 9.6 毫秒、以后每次 1.4 毫秒。
-  - 全文：`concept_B2_skeleton_matching_2026-12-14/discussion/round7_fable_adopt_premise_states.md`；原型与评审在同一目录。代价见文末第 31、32 项。
+  - simplifier 那边的入口在 extended_cong 里（作者 2026-12-15 05:09:45 与 06:12:51 UTC 准许）。
+    入口与包这一侧的补丁都已做好，没有提交：定稿在评审，入口还待 extended cong 的回归。
+    现状、材料与到落地还差的各步在 `CONCEPT_SKELETON_MATCHING_PLAN.md` 第 10 节。
+  - 量到的（cslh19，空闲的机器；基准是没有这个改动的 `contrib/concept` 6af53be）：一次关得掉的关条件，前提是目标自己的 100 条时，
+    今天 687 毫秒，造这一份的那次 26.8 毫秒、以后每次 3.0 毫秒；没有假设的各行与今天差在 ±2% 之内；只用一次的那一份多 8–10%。
+  - 全文：`concept_B2_skeleton_matching_2026-12-14/discussion/round7_fable_adopt_premise_states.md`；补丁与评审在同一目录。代价见文末第 31、32 项。
 - 向前的那一半（第 31 节）：introduction rule about an arbitrary structure 的那一半已提交（`contrib/concept` ef62e7a），
   连同 13.6 的探测与删规则时随它删掉它引起存下的条（31.6）；31.1 的例子证得出。晚声明时的那一遍、合并、块的层也已提交（b70abbc，32.5–32.7）。
   还没有的：向前用的规则的补全、合并与删除（上一条）；
