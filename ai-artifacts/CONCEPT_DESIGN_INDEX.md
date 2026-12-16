@@ -174,6 +174,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 - 共用一个类型的所有 concept 里，一个 key（符号连同 type pattern；名字只看名字）只指一个项；由一条命令写下的冲突在声明处报错。
 - 不由命令写下的冲突（经 header 带进来的，或 theory 合并之后才出现的）两边都留着，在用到处报歧义。
+  - 其中一边是 refinement 自己声明的那一条时，refinement 自己的表里只留它自己声明的；按类型读时两条都是候选（D 区文件第 14 节第 50 条）。
 - refinement 与拥有类型的 concept 共用类型，所以 refinement 不能给继承来的符号或短名另绑一个项。
 - 细则与文案在 D 区文件。
 
