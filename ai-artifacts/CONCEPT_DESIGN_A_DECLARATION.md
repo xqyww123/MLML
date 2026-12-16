@@ -702,6 +702,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 块里的 `simproc_setup`。
 - 交给在 `global_form` 之下运行的命令一条依赖块的假设的 fact（7.7）。
 - 在定义函数的块之外、或隔了带 `(in …)` 的命令之后写 `termination`。
+- 块里登记的 `[transfer_rule]`：存下的 global form 带前提 `C ?\<S>`，`transfer` 不用这样的规则，也不报错，目标里的那个常量原样留着；块里与实例上都如此。
+  - 导入不为 `transfer_rule` 做副本。实例上要用，自己登记消掉前提的那一份：`lemmas [transfer_rule] = C.r[OF 实例的 concept fact]`。
+  - 块里的 `transfer` 默认泛化目标里的全部自由变量，`\<S>` 也在内，泛化之后目标与块的假设脱钩；写 `transfer fixing: \<S>`。
+  - 实测（2026-12-16，12-14 构建的 Concept heap）：块里 `dbl_transfer [transfer_rule]: "rel_fun (=) (=) (λx. op x x) dbl"` 在块里与实例 `zm` 上都没有换掉 `dbl`；
+    另登记 `mon.dbl_transfer[OF zm]` 之后，实例上换成了 `op⇘zm⇙ x x`。
 
 ### 7.11 块里别的命令
 
