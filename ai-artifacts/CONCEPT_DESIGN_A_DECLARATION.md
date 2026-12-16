@@ -642,7 +642,15 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 在块里包在 `global_form` 里跑，结果不带 concept 前提。
   - `definition double where …` 得到全局的常量 `monoid.double`，第一个参数是 `\<S>`：`monoid.double ?\<S> ?x = …`。
   - 右边不用 `\<S>` 的定义，参数照 stock 的规则只取用到的固定的变量，得到 `C.two` 这样不带 `\<S>` 的常量。
-  - `record` 在 `localized_record` 做好之后同样包进去。
+  - `record` 在 `localized_record` 做好之后同样包进去。它在 background theory 里建常量，到不了块的定义入口，所以经 Pure 的钩子 A（11.1）登记：
+    - 块与 instance context 里，A 区应答钩子 A，只登记字段的 selector。应答做定义入口在常量建好之后做的事：先 `check_constant`（concept 的块里），再调 `Defined`。
+      所以字段在块里有短名，字段的 mixfix 进 concept 的表，theory 得 `NoSyn`，与块里的 `definition` 相同。
+    - record 的其余常量（`px_update`、`p.more`、`p.more_update`、`p.make`、`p.fields`、`p.extend`、`p.truncate`、`p_ext`）不登记，块里也写长名：
+      每个 record 都有同名的 `more`、`make` 等，登记了，一个块里的第二个 record 就被拒绝；
+      update 与 `p_ext` 带 record 的打印翻译，登记了，块里就印不成 record 的写法。
+    - record 语法里裸写的字段名（`⦇px = 1⦈`、`r⦇px := 1⦈`）经 Pure 的钩子 B 由 D 区读（D 区文件）。
+    - theory 层与 stock 的 locale 里没有人应答钩子 A，record 照 stock。
+    - Fable agent 受作者委托定，2026-12-16（`concept_D_open_items_2026-12-15/fable/block_record.md`）。
 - 判据：一个命令在 `global_form` 之下运行，当且仅当它不向用户要证明，它的证明也不去上下文的规则集里找 fact；
   它用到的 fact 只有描述它所处理的类型的那些（typedef 的定理、登记的 BNF、datatype 自己的规则）。
   - 入选之后，交给它一个依赖块的假设的这类 fact，属于不支持的用法，不检查。
@@ -655,6 +663,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `abbreviation` 成为一个全局的 abbreviation 常量 `C.sq`，参数照 stock 的规则，用用户写的 print mode；块里不留本地的 abbreviation。
 - 钩子 `Concept_Package.Defined`：块里每定义或缩写一个没有 concealed 的常量，调一次，给出是谁的块（concept 的块或 instance context）、
   用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
+  - 经块的定义入口定义的都算：`definition`、`abbreviation`，与 datatype 包经 target 定义的构造子、`case_`、`rec_`、`size_` 常量；record 只有字段，经钩子 A（见上）。
   - 块里的短名挂在它上面（D 区文件）；块里 `definition`、`abbreviation` 上写的 mixfix 只交给它。
   - dot 写法启用时，它的登记也挂在这里：同一套常量也登记 dot 写法，不用 `\<S>` 的常量登记成 `λ_. const`，读得到但不印回。
     【待定：dot 写法启用时一起定的几件，见文末待定 1】
@@ -939,6 +948,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - theory 层存定理的函数末尾的一个钩子，与 `clasimp.ML` 导出的一个函数：导入用（E 区文件）；这两处还没有提交。
 - 隐藏 locale 的改动见 10.9。
 - lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
+- 登记常量的钩子 A（`local_theory.ML`，照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
+  要自己管这里的常量的短名的包，交回登记一个常量的函数（照写的 binding 与 mixfix、常量），否则交回 `NONE`。
+  在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 在 `proof_context.ML`，归 D 区（D 区文件）。
+  两个钩子都还没有加（第 13 节）。
 
 ### 11.2 `Concept_Package` 给别的区的接口
 
@@ -946,7 +959,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `Noted`：一个钩子，状态是 `local_theory`，参数是 `{concept, kind, facts}`（facts 是这次存进 theory 的带名字的定理与它们的 attribute 的源文本）；
   定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
   导入在这里记 note、处理各个 import site，并做块在自己的结构变量上的那一次导入。
-- `Defined`：见 7.7。
+- `Defined`：见 7.7。A 区对钩子 A 的应答也经它登记，所以 record 的字段在 D 区那边与块里的定义一样。
 - `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
 - `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
@@ -1276,7 +1289,7 @@ sublocale cannot be used in concept "monoid": a concept is not a locale
 Please use interpretation instead, whose facts last until the end of this context
 ```
 
-### 12.27 用户文档里的三段（讲块的那一节）
+### 12.27 用户文档里的四段（讲块的那一节）
 
 > Inside a concept block or an instance context, `typedef` is not supported. A type cannot depend on the structure of the block, so nothing is lost by writing the `typedef` before the block.
 
@@ -1288,7 +1301,13 @@ Please use interpretation instead, whose facts last until the end of this contex
 > Inside a concept block, a fact taken by its name is the stored theorem, `C ?S ⟹ …`. An attribute that compares its argument with the theorem, such as `cong "R"`, therefore refuses an argument that mentions the structure of the block.
 > Take the local form first: `declare foo [of_concept _, cong "R"]`, or in a proof `note foo [of_concept _, cong "R"]`.
 
-（`C` 换成文档里例子的 concept 名。）
+> A record defined inside a concept block or an instance context is used there as at the theory level.
+> Its fields are written by their bare names, both as selectors (`px r`) and in the record syntax (`⦇px = 1, py = 2⦈`, `r⦇px := 1⦈`, `⦇px :: nat, py :: nat⦈`).
+> A mixfix annotation on a field is a notation of the concept, like that of a definition in the block.
+> The other constants of the record have no bare names. Write their long names, also inside the block: `C.px_update`, `C.p.more`, `C.p.make`, `C.p.fields`, `C.p.extend`, `C.p.truncate`.
+> Where the structure of the concept is not available, write the long name of a field: `C.px r`, `⦇C.px = 1, py = 2⦈`, `r⦇C.px := 1⦈`. In the record syntax, a structure marked inside the same term does not provide the field names.
+
+（`C` 换成文档里例子的 concept 名，`p` 换成 record 名。第四段由 Fable agent 起草（7.7），等 record 在块里做好再放进用户文档。）
 
 ### 12.28 `concept` 命令结束时的常量清单
 
@@ -1320,7 +1339,8 @@ Locales are disabled and replaced by the concept command
   header 的 notation 表：读 header 的次序与 D 区的钩子（2.2），header 的项经这个 concept 将来的表读（2.2），header 里普通的 field 的 mixfix（7.7），
   继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
-- 块里的 `record`：等 `localized_record`。
+- 块里的 `record`（7.7）：等 `localized_record`，与 Pure 的钩子 A、B（11.1）。两个钩子谁加、何时加，由 D 区报作者；
+  A 区对钩子 A 的应答在钩子加上之后写，测试用 ML 的替身（在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记）。
 
 ## 14. 已接受的代价
 
@@ -1363,6 +1383,12 @@ Locales are disabled and replaced by the concept command
 31. 用户给被隐藏的名字起的别名，再隐藏时不出声地去掉（10.9）。
 32. 没有测试直接断言"各 parent theory 隐藏了同一组 locale 时，开头不再补隐藏"（10.9）。
 - 第 29 至 32 条：作者睡前授权 Fable agent 决策，由一个 Fable agent 签收。
+
+块里的 record（7.7；还没有实现）：
+33. 只有字段有短名：`px_update f r`、`p.make` 之类在块里也要写 `C.px_update`、`C.p.make`。
+34. record 没有登记的常量不与 concept 的常量比名字：concept 有叫 `make`、`more`、`fields`、`extend`、`truncate` 的 component 或定义时，
+    长名 `C.make` 被 record 的同名常量占去（theory 层的 record 对 `T.make` 也是这样）。
+- 第 33、34 条：Fable agent 受作者委托定块里的 record 时接受（2026-12-16）。
 
 ## 待定
 
