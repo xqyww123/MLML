@@ -577,6 +577,10 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      它从 `git archive` 导出的头加上这些文件构建。它只提交合并；它推送之后本区提交、推送自己的文件。
    - 补丁对的是 96ced36（2026-12-16 的头，10.4）。B3 来叫时头若又走了：在当时的头上重打一遍、把十一个测试 session 重跑一遍；
      合并后的树上也跑一遍（实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
+     头已经又走了（2026-12-16，2aea9cb）：`concept_search.ML` 里打不上的只有 `solver_context_of` 的注释那一处，
+     那段注释又改了一次（现在说的是 `concept_fact` 这个 solver 与 `Concept_Reasoner.give_premises` 放进搜索上下文的前提都不在调用的 simpset 里；
+     bdb3d07 让 covering 也留下 contextual simpset，改在 `concept_reasoner.ML`）。本区的那一句照旧加在它的文字之后；别的四个文件仍打得上。
+     不为每个新提交重搬，等 B3 来叫时一次搬到当时的头上。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
