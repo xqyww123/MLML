@@ -486,6 +486,7 @@
 
 - 关条件用最外层调用处上下文里用户的 simpset（规则、simproc、cong），所以 `[simp]` 声明起作用，结果像 `by simp` 一样随它变。
   整次调用（含嵌套的搜索）用同一份。最外层的搜索由一次 selector Simpset 运行起的，用那次运行换下的那一份。
+  最外层的搜索由 solver `concept_fact` 在最后剩下的子目标上起的，用 simp 交给 solver 的那一份（7.2）。
 - 关条件用的各个 solver 取自用户层那次 simp 调用时记下的 simpset；关条件装自己的 subgoaler（不带查 fact 的那个 solver 的 `asm_simp_tac`），
   它取代用户自己设的 subgoaler。
 - theory 层的内部调用（`concept_instance` 判 ambient structure 的前提、登记与导入时存规则）用声明那一刻 theory 的 simpset，
@@ -540,11 +541,14 @@
   - 包自己算 form 或一条 fact 的样子时（6.1），unsafe solver 不接结论带 schematic 变量的目标。
   - 最后剩下的子目标的前提，照 simp 与 auto 假设子目标前提的办法假设下来：每条先交给 mksimps handler，全部交完再一起成为 simplifier 的前提；
     由前提做出的改写规则不留。
-    【待定】一次关条件拿到的子目标里又有这些前提，simplifier 从那一份重新做出它们的改写规则；
-    但 HOL 的算术 simproc 能从 simplifier 的前提里的同一条把它证成 `True` 的前提（nat、int 上的线性等式与不等式）先被去掉，它的规则也就没有了：
-    `Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）在这个位置证不出，在别的入口证得出。
-    原版 Isabelle 在同样的上下文（前提在 simplifier 的前提里而没有规则）里也这样（2026-12-15 量，四棵树相同，
-    `concept_B2_skeleton_matching_2026-12-14/measure/breakdown/probe2.ML`）。改法由 concept B1 定。
+    它们只在这次搜索自己的上下文里是 simplifier 的前提（mask 因此成立，搜索把它们读作起作用的假设）；
+    这次调用关条件用的 simpset（6.5）是 simp 交给 solver 的那一份，里面没有它们：
+    关条件的 simplifier 从子目标的那一份假设它们、做出它们的改写规则，与 proof method 的入口、与嵌套的搜索一样。
+    原因：前提既在子目标里、又在关条件的 simpset 的前提里而没有规则时，HOL 的算术 simproc 从 simpset 里的那一份把子目标里的那一份证成 `True`，
+    它就做不成规则：`Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）证不出（2026-12-15 量，
+    `concept_B2_skeleton_matching_2026-12-14/measure/breakdown/probe2.ML`；proof method 的入口 2026-11-29 为同一件事改用了单独的槽）。
+    【Fable agent 2026-12-16 受作者委托定，不改 Isabelle：向作者报告，作者可推翻；
+    全文 `concept_B1_forward_half_2026-12-10/fable_solver_premises.md`；已提交（`contrib/concept` 96ced36）】
   - mksimps handler 在包自己的化简之内只告诉搜索；前提有缓存时取存好的结果；否则拆。每条有缓存的前提都取得到。
   - solver 与方法都交"照原样假设下来的前提"；方法证得出的，simp 从带量词的前提也证得出，从不抛异常。
   - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提【未签：欠一个探针，文末未签清单第 4 条】。
@@ -941,6 +945,10 @@
   - P 不带前提、不是 concept fact：`concept_fact could not prove "x ∈ carrier G"⌂: it is not a concept fact`
   - P 带前提、结论不是 concept fact：`concept_fact could not prove "group G ⟹ x ∈ carrier G"⌂: its conclusion is not a concept fact`
 - 数是 1 时写 `1 goal`；括号里的数是上限的两倍。
+- 一句 warning 只在它说的事成立时印。目标带 schematic 变量时，proof method 先照原样搜这个目标，再试由 fact 给变量取值的各种实例化：
+  - 照原样的那次搜索被停下时，"放弃"那一句只在整次调用最后没有解时印（印在"证不出"的话之前）；
+  - "停止收集"那一句印在交出带着那些 proof obligation 的结果之前；一个实例化直接证掉目标、那个结果没有被取用时不印。
+  两句的文字不变（`contrib/concept` 96ced36；concept B2 定）。
 - 上面"放弃"与"停止收集"的四句之后，有可能循环的规则时另起几行：
   `The following rules may loop:` 下面每条一行 `  "‹规则的命题›"⌂`；只有一条时 `The following rule may loop:`。不印次数。
 - 这些只在看得见的位置印；simp 里的 solver 与 trigger 不印。

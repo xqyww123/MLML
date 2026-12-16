@@ -439,8 +439,9 @@
   - 用一个 simproc 把 simplifier 处理完前提的上下文截出来（只在测量的副本里试过）：与今天的做法有五处细微的不同。
   - "假设多于若干条（例如 15 条）就退成两边各自化简后照字面对"（作者 2026-12-15 问过）：50 条假设时 4.56 毫秒，
     但证不证得出随假设的条数跳变，而且只管实参等式，管不到普通的关条件。
-  - "simpset 里已有的假设不再写进子目标"：simp 的收尾 solver 起的搜索里，那些前提在 simpset 里只有前提、没有规则，
-    子目标上的那一份是它们的规则的唯一来源；路上另一层的假设还要能改写它们。
+  - "simpset 里已有的假设不再写进子目标"：simp 的收尾 solver 起的搜索里，子目标上的那一份是那些前提的规则的唯一来源
+    （讨论时它们在 simpset 里只有前提、没有规则；`contrib/concept` 96ced36 起它们根本不在关条件的 simpset 里，B 7.2）；
+    路上另一层的假设还要能改写它们。
 
 ### 10.3 定下的
 
@@ -529,8 +530,8 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 
 ### 10.6 途中查清的两件别的事
 
-- `Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）在 simp 的收尾 solver 起的搜索里今天就证不出：是今天的代码的缺陷，与这个改动无关。
-  写在 B 7.2（【待定】），改法由 concept B1 定；探针 `measure/breakdown/probe2.ML`。
+- `Q z ⟹ g y = z ⟹ Q (g y)`（`g y`、`z` 是 nat）在 simp 的收尾 solver 起的搜索里原先就证不出：是原先的代码的缺陷，与这个改动无关。
+  已由 concept B1 修掉（`contrib/concept` 96ced36，B 7.2；Fable agent 受作者委托定的改法）；探针 `measure/breakdown/probe2.ML`。
 - `Core_Test_Reasoner` 第 1059 行（`index_agrees`）偶尔失败，与这个改动无关：是那条检查自己写错了，它要求 `pointer_eq` 为真。
   相等的值在堆里本来就可以有几份，`pointer_eq` 为假什么也不说明，它只能当捷径用（为真就不必再比）。
   这一次让它为假的是 Poly/ML 的并行 minor GC 把一个不可变的值复制成了两份（证据在 `iter7/flake/`）。
@@ -572,13 +573,14 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - 搬到当时的头上时要处理的（2026-12-16 在 8b02762 上看到的）：
      - `tests/ROOT` 打不上：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`）；两边的话都留。
        别的四个文件仍打得上。
-     - concept B1 的下一个提交要改 `solver_context_of` 的注释与 `call_simpset` 的注释的第一句：`concept_fact` 这个 solver 把 simp 交给它的 simpset
+     - concept B1 的提交 96ced36 改了 `solver_context_of` 的注释与 `call_simpset` 的注释的第一句：`concept_fact` 这个 solver 把 simp 交给它的 simpset
        留作 contextual simpset（`Concept_Type.keep_contextual_simpset`，8b02762），调用的 simpset 里不再有 solver 放进它的搜索上下文的那些前提。
        本区后提交：在它的文字上加本区的那一句（`for_closing` 往一份状态的上下文上放的就是这里为一次关条件放的），它的那一点留着。
-     - 那个提交动的正是关条件在哪个 simpset 里跑（它是 B 7.2 那处【待定】的修正）。本区的代码靠两点：前提 L 仍作为子目标的前提交来；
+     - 那个提交动的正是关条件在哪个 simpset 里跑（它是 B 7.2 那处缺陷的修正）。本区的代码靠两点：前提 L 仍作为子目标的前提交来；
        一次搜索的各次关条件用同一个 simpset。concept B1 2026-12-16 答：两点都不变。simp 的收尾 solver 起的搜索里，关条件跑在 simp 交给 solver 的那个 simpset 里
        （里面没有 solver 自己的前提；simp 在外面假设下来的仍在，带着规则），仍是一次搜索一个；起作用的假设照旧经子目标到每次关条件，个数与 L 相同。
        变的只是：这些前提的规则现在由关条件的 simplifier 从子目标做出，HOL 的算术不再能先去掉一份。
-       它提交之后在它的头上重跑；`Premise_States_Test` 里"没有这个改动时"的各句重新对一遍。
+       在它的头上重跑（下一条）；`Premise_States_Test` 里"没有这个改动时"的各句重新对一遍。
+   - 【待定】2026-12-16 已让实现的 agent 把补丁搬到 96ced36 上并重跑（第十二轮），不等 B3 来叫：结果到了改这一条。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
