@@ -2478,7 +2478,7 @@ assumption destruction：
   搜索、concept 距离、前提保持距离、匹配时消前提、xOF 与 `of_concept` 的填法与"填不上"的判断、stage one 都读它；
   存法照第 30 节（清单、闭包、只给 activation 读的那一条、待补的声明的记录）。
   第 31、32 节对它都已起作用：activation 经它传导，走到的 `D t` 上照样取那里的规则（31.4）；晚声明时的那一遍（32.5）、合并（32.6）、块的层（32.7）、两个 `del`（31.6、35）。
-  - 还没有的：第 21 节那几项计时；块里删规则时各层收回（32.7，与那两种规则同一件）。
+  - 还没有的：第 21 节那几项计时。块里删规则时各层收回（32.7，与那两种规则同一件）已提交（`contrib/concept` c619521）。
     `hd: grp ?G ⟹ has_derived ?G` 这样恰好是 entailment、又与定义绕成一圈的那一例已测：
     `hd_all` 加 `derived (FG ?k) = FG (Suc ?k)`，四种先后（`contrib/concept` 24d302a）。
   - 仍被拒绝的：证明里的登记（报错）；locale、class、bundle 里的登记印 warning、不起作用。
@@ -2502,12 +2502,13 @@ assumption destruction：
     今天 687 毫秒，造这一份的那次 26.8 毫秒、以后每次 3.0 毫秒；没有假设的各行与今天差在 ±2% 之内；只用一次的那一份多 8–10%。
   - 全文：`concept_B2_skeleton_matching_2026-12-14/discussion/round7_fable_adopt_premise_states.md`；补丁与评审在同一目录。代价见文末第 31、32 项。
 - 第一阶段的 fact 的条目只因这两种规则才在表里时照新的做 activation（第 25 节；32.7、32.8），连同块里删规则时各层收回：
-  theory 与块的层都写好了，过了代码评审与两次重新评审，十个测试 session 通过，时间量过（第 39 节第 36 项、文末第 17、37 项）；
-  两种先后的各对测试都是检查，删除之前、之后都相同；
-  还没有提交，等作者批七个新的测试文件（concept B1 2026-12-16）。
+  已提交（`contrib/concept` c619521）。theory 与块的层用同一个判断，跟着补全走；层上记来源，层上的删除按来源收回。
+  过了代码评审与两次重新评审，十个测试 session 在提交的那棵树上通过，时间量过（第 39 节第 36 项、文末第 17、37 项）；
+  两种先后的各对测试都是检查（`Late_Compare`、`Late_Trigger`），删除之前、之后都相同。
+  没有用构建做出来的三处各在原处注明（32.4、32.7、32.8）。
 - 向前的那一半（第 31 节）：introduction rule about an arbitrary structure 的那一半已提交（`contrib/concept` ef62e7a），
   连同 13.6 的探测与删规则时随它删掉它引起存下的条（31.6）；31.1 的例子证得出。晚声明时的那一遍、合并、块的层也已提交（b70abbc，32.5–32.7）。
-  还没有的：块里删规则时各层收回它存下的条（32.7：现在的代码在层上什么都不收回，测试 `Late_Blocks.thy` 钉着这个行为，要随之改）。
+  块里删规则时各层收回它存下的条（32.7）也已提交（c619521；测试 `Late_Blocks.thy` 随之改了）。
   施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
