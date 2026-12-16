@@ -567,7 +567,15 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - 树里有入口之前，`concept_search.ML` 与它的测试不放进 `contrib/concept` 的工作副本：别的区从那里构建，调用入口的代码在现在的树上编不过（B3 2026-12-16）。
    - B3 来叫时，把补丁打在 `contrib/concept` 当时的头上，把改过的文件整份放在本区的 ai-artifacts 下交给它；
      它从 `git archive` 导出的头加上这些文件构建。它只提交合并；它推送之后本区提交、推送自己的文件。
-   - 补丁对的是 fe68907（2026-12-15 的头；2026-12-16 在 7589a15 上仍打得上，没有重跑）。在当时的头与合并后的树上把十一个测试 session 重跑一遍
+   - 补丁对的是 fe68907（2026-12-15 的头）。在当时的头与合并后的树上把十一个测试 session 重跑一遍
      （实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
+   - 搬到当时的头上时要处理的（2026-12-16 在 8b02762 上看到的）：
+     - `tests/ROOT` 打不上：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`）；两边的话都留。
+       别的四个文件仍打得上。
+     - concept B1 的下一个提交要改 `solver_context_of` 的注释与 `call_simpset` 的注释的第一句：`concept_fact` 这个 solver 把 simp 交给它的 simpset
+       留作 contextual simpset（`Concept_Type.keep_contextual_simpset`，8b02762），调用的 simpset 里不再有 solver 放进它的搜索上下文的那些前提。
+       本区后提交：在它的文字上加本区的那一句（`for_closing` 往一份状态的上下文上放的就是这里为一次关条件放的），它的那一点留着。
+     - 那个提交动的正是关条件在哪个 simpset 里跑。本区的代码靠两点：前提 L 仍作为子目标的前提交来；一次搜索的各次关条件用同一个 simpset。
+       已问 concept B1 这两点变不变；它提交之后 `Premise_States_Test` 里"没有这个改动时"的各句要在它的头上重新对一遍。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
