@@ -364,7 +364,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - `concept`、`concept_instance`、`import_concept`、notation 的检查阶段、`concept_fact` 的搜索都在 HOL。
 - 文件少、structure 大；文件名与结构名可以随实现调整。xOF 在结构 `Rule_Attributes` 里，以后同类的 attribute 也放那里。
 - "类型没定下来"的检查是一个可复用的接口，不依赖类型层（A 区文件）。
-- concept 给 HOL 的 `rewrite` 方法打一个补丁，使 trigger payload 的 binder 的名字不破坏它（D 区文件）；这个补丁已定，还没有写。
+- concept 给 HOL 的 `rewrite` 方法打一个补丁，使 trigger payload 的 binder 的名字不破坏它（D 区文件 9.1）；
+  这个补丁已提交在 concept 的 Isabelle 树里（`src/HOL/Library/rewrite.ML`，6d05d19）。
   这个补丁在 concept 第一次公开发布之后、作为一个单独的小补丁提给 Isabelle 的开发者；何时提、由谁发，届时由作者下令，在那之前不联系任何人。
   上游收下之前（或不收），concept 的 Isabelle 树一直带着它，每次移植到新的 Isabelle 版本都多合并一个文件。【未签】
 
