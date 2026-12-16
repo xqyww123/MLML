@@ -567,8 +567,11 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - 它等 extended cong 把循环检测合并在 9878478 之上并推送（extended cong 自己的检查还在跑：变异、回归、代价、代码评审），两样一起合并；
      它暂存合并时来叫本区交文件（第 5 步）；
    - 10.4 多的那一行由它在合并提交里手工加上，照 `isa7/isabelle_tree_against_71a3907.diff`（它核对过：`raw_simplifier.ML` 的各处与 9878478 相同）；
-   - 同一次构建还带着 concept E 在 `src/Pure/variable.ML` 的一处修正（`Variable.next_bound` 跳过已声明的名字时逐个查）
-     与 concept D 没有提交的两个文件（`proof_context.ML`、`rewrite.ML`）。包这一侧的 `next_bound_name` 读的正是 `Variable.next_bound`：
+   - concept 的树的头现在是 6d05d19（concept D 2026-12-16 提交了它的两个文件 `proof_context.ML`、`rewrite.ML`），合并打在它之上；
+     `isa7/isabelle_tree_against_71a3907.diff` 只碰 `raw_simplifier.ML` 与 `simplifier.ML`，6d05d19 没有动这两个文件。
+     本区在 cslh19 上跑测试用的树还是 71a3907 加入口；合并之后改在合并出的树上跑。
+   - 同一次构建还带着 concept E 在 `src/Pure/variable.ML` 的一处修正（`Variable.next_bound` 跳过已声明的名字时逐个查）。
+     包这一侧的 `next_bound_name` 读的正是 `Variable.next_bound`：
      合并之后的树上要看 `Premise_States_Test` 里"the counter of bound names"那几条钉着的数变不变。
 5. 包这一侧由本区自己提交在 `contrib/concept` 上，随第 4 步的那一次构建，要作者的命令
    （concept B1 2026-12-15：它手上没有 `concept_search.ML` 的改动，提交后把提交号告诉它）。
