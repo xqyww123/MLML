@@ -543,10 +543,14 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    三处 DIFF 都只是"choices compared by the debug flag in this process so far: N"那一行的数，是标准里列明的噪声。
    退出码为 1 的四个构建在没有入口的那次（p41）也是 1。
    两个测试 session 在第十轮的文件上也过了（extended cong 的构建 ect_b2final，2026-12-15；回归跑时用的是改测试之前的两个 theory）。
-   【待定】第十一轮的定稿已交给它（2026-12-16）：去掉注释比对两个 ML 文件，把定稿放进它的工作树，两个测试 session 再跑一次。
-   它的结果到了，本区核对它的工作树与定稿逐字节相同，然后问作者提交入口的事。
-3. 入口提交在 extended_cong 上，要作者的命令。怎样占用它的工作树：`entry_commit_procedure.md`
-   （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。
+   第十一轮的定稿它也比对过、跑过了（2026-12-16）：去掉注释之后两个 ML 文件的代码与回归跑的那一版相同；
+   两个测试 session 在定稿上都过（它的构建 ect_b2final11）。
+   它的工作树里现在放的正是 ecbb985 加定稿的补丁与三个测试文件（本区逐字节核对过），没有提交，它不再动，等本区提交。
+3. 入口提交在 extended_cong 上，要作者的命令（证据都齐了，2026-12-16 问）。怎样占用它的工作树：`entry_commit_procedure.md`
+   （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。两处提交：
+   - Isabelle 树 `contrib/extended_cong/worktrees/Isabelle2026-extended_cong`，分支 `Isabelle2026/extended_cong`：`src/Pure/raw_simplifier.ML`、`src/Pure/simplifier.ML`；
+   - `contrib/extended_cong` 的 main：`tests/ROOT`、`tests/extended_cong_test.ML`，新文件 `tests/pure/Extended_Cong_Test_Pure_Rewrite_Premises.thy`、
+     `tests/hol/Extended_Cong_Test_Rewrite_Premises.thy`；提交说明末尾照它的惯例写 Isabelle 树的提交号。它那里未跟踪的 `LICENSE`、`README.md`、`tools/` 不是我们的，不碰。
 4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
 5. 包这一侧由本区自己提交在 `contrib/concept` 上，随第 4 步的那一次构建，要作者的命令
    （concept B1 2026-12-15：它手上没有 `concept_search.ML` 的改动，提交后把提交号告诉它）。
