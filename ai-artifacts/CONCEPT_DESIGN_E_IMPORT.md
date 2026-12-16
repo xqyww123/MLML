@@ -514,7 +514,8 @@
      其中的 concept fact 由 concept 的 mksimps handler 补强后放进这一遍化简的上下文的 intro table，不拆、不 activation。
    - `A ⟶ B` 里的 `A` 同样只用来消条件，不改写 `B`。
    - 等式的条件 `concept _` 由 selector Simpset 的 solver `concept_condition` 从 intro table 证掉；别的条件由 solver 从这些前提里关；消不掉的，那个项保持原样。
-   - 到达步数上限时这一遍交回规则原样、不出消息；这时副本没有被改写，原规则对得上它，判据不通过。
+   - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果（6.5）。
+   - 到达步数上限、或一个项在它自己改写的结果里又出现时，这一遍交回规则原样、不出消息；这时副本没有被改写，原规则对得上它，判据不通过。
 4. 把规则的变量放回 schematic（import site 的参数仍固定）。
 5. 导出：q 成为副本的第一条前提，import site 的参数放回 schematic；变量编号归零；规则标签照抄；
    `consumes` 是正数时照位置改（消掉的 concept 前提在它数到的几条之内时减一，放到开头的前提每条加一，计数是 0 时不动）；case 名不动；挂上原规则的 name hint。
@@ -527,7 +528,10 @@
 - 例：`int.monoid` 声明时自动导入，那时还没有 `int.comm_monoid`；后者带一条关于 `Units int.monoid` 的 `rewrites` 等式时，`int.monoid` 处已有的副本不变；
   `int.comm_monoid` 自己声明时导入整条 lookup chain，monoid 的规则在它那里用上了这条等式。
 - 左边相同、右边不同的两条等式都在，用哪条随 simplifier；不设规则，不报错。
-- 用户等式之间（几个实例的等式合起来也算）的循环不检查：一次改写走满步数上限后交回输入，代价是每次碰到那个项都走满一遍上限（第 15 节第 24 项）。
+- 用户等式之间（几个实例的等式与 `concept_import_simp` 的规则合起来也算）绕成的环，由 simplifier 的循环探测处理（extended cong）：
+  - 在同一个位置上绕成环时，改写停在环上最小的项，副本照它做。例：实例的等式 `da x = db x` 与 `concept_import_simp` 的规则 `db y = da y` 绕成环，规则 `tagl (db \<S>) = True` 的副本是 `tagl (da x) = True`。
+  - 一个项在它自己改写的结果里又出现（`dh x = dk (dh x)`）算错，这一遍交回规则原样。
+  - 不成环、越改越大的改写（`dg x n = dg x (Suc n)`）不在探测之内，走满步数上限后交回规则原样（第 15 节第 24 项）。
 - view 由已有实例填时（`where add = int_add.group`）不需要另设规则：那个实例的等式已在 selector Simpset 里。
 - view 的值经 `others = t` 给出、`others` 补上了它的 leaf 时，view 从值上认 source，与写了 `q = "C.q t"` 一样（类型层文件、C 区文件）；
   family 里所接的成员是它那个 node 的 source，被这个 source 盖住的 view 不从值上认，它的等式由那个 node 的等式经同余得出（类型层文件）。
@@ -1113,8 +1117,10 @@ Bad syntax⌂. The correct syntax of import_concept is:
     每条删除让它的工具把 concept 自己的每条 note 认一遍，一条删除的时间随 concept 自己的 note 数增长：
     simp 的删除每条 note 约多 4 µs，自己的 note 有 600 条时块里的一条删除约 3.8 ms（不认别的 note 时约 1.4 ms），与 theory 层的一条删除相当。
 23. 判据在声明那一刻判，以后不重判（第 5 节）：当时证得出、后来依据被删，那一处的规则回到对得上却用不了。
-24. 用户的 `rewrites` 等式之间的循环不检查（6.5）：每次碰到那个项都走满一遍步数上限。
-    作者希望 simplifier 有一个高效的、通用的循环探测；这件交给 extended cong，在它现在的工作做完之后做。
+24. 用户等式绕成的环由 simplifier 的循环探测停在环上最小的项（6.5）；剩下的代价：
+    - 不成环、越改越大的改写，每次碰到那个项都走满一遍步数上限，副本是规则原样；
+    - 一个项在自己改写的结果里又出现时，副本是规则原样。
+    - 做一条副本的时间（合成的规则，cslh19，负载 2 至 3，21 次的中位数）：不改写 0.03 至 0.06 ms；成环 0.21 至 0.40 ms；走满步数上限（150 步）0.74 ms；项在结果里又出现 0.04 ms。
 25. 祖先的 note 取在 major parent 的 view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 view，参数换成有 source 的实例之后，
     `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。移植库时查这种情形多不多（第 14 节第 9 项）。
 26. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
