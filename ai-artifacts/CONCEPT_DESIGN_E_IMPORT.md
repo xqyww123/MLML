@@ -514,7 +514,8 @@
      其中的 concept fact 由 concept 的 mksimps handler 补强后放进这一遍化简的上下文的 intro table，不拆、不 activation。
    - `A ⟶ B` 里的 `A` 同样只用来消条件，不改写 `B`。
    - 等式的条件 `concept _` 由 selector Simpset 的 solver `concept_condition` 从 intro table 证掉；别的条件由 solver 从这些前提里关；消不掉的，那个项保持原样。
-   - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果（6.5）。
+   - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果、不出消息（6.5）；
+     这一遍在不可见的上下文里做，循环的 warning 只在 `simp_trace` 下有文字。
    - 到达步数上限、或一个项在它自己改写的结果里又出现时，这一遍交回规则原样、不出消息；这时副本没有被改写，原规则对得上它，判据不通过。
 4. 把规则的变量放回 schematic（import site 的参数仍固定）。
 5. 导出：q 成为副本的第一条前提，import site 的参数放回 schematic；变量编号归零；规则标签照抄；
