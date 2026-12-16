@@ -2416,6 +2416,11 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
+- proof method 与 concept 前提（第 10 节）：还没有进 concept 的 Isabelle 树。INDEX 5.5 末尾列的四个函数那里都没有：
+  `Concept.concept_positions` 与 `Rule_Cases.concept_get` 只在 light_locale 的树里、没有提交，`Induct.cases_candidates` 与 `Induct.induct_candidates` 还没有做。
+  在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
+  concept A1 做，先写计划、过评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
+  「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
 - auto_sledgehammer 照 Sledgehammer 自己的办法取目标的前提与结论（7.5）；在那之前 trigger 不用带 `⋀` 参数的开着的前提。
 - Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
