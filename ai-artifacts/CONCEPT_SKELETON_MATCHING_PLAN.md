@@ -524,9 +524,12 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 1. （做完了：照定稿的评审改，并在 `contrib/concept` 的头 fe68907 上跑了十一个测试 session 与探针，10.4、10.5。）
    入口那边只改了注释与测试。extended cong 自己去掉注释比对过（2026-12-15）：回归跑的那一版与定稿（补丁的 md5 以 7badd61a 开头）
    在两个 ML 文件里代码相同，所以回归的结果对定稿算数。它另在定稿上重跑两个测试 session，结果先告诉本区。
-2. extended cong 的回归：2026-12-15 约 10:45 UTC 本机内存不足，它的后台任务被停掉，回归当时还在排队；
-   作者已让它在机器空闲之后重跑，这一项排第一；2026-12-15 15:30 UTC 前后开跑。入口的补丁与两份测试已由它放在自己的工作树里，没有提交。
-   它把 `compare_p41_p42.txt` 发来之后，照 `entry_commit_procedure.md` 里的通过标准核对。
+2. （做完了，通过）extended cong 的回归 p42，对比文件 `ai-artifacts/extended_cong_prototype/phase4_one_rule/results/p42/compare_p41_p42.txt`。
+   本区照 `entry_commit_procedure.md` 的通过标准逐项核对过：K1、K1b、长链各行有差别的 0 行（156、80、30 行），代数那一组计数有差别的 0 行（156 行），
+   EC4_Probes 265 行 ok、0 行 FAIL，`F3_Check.txt` 逐字节相同，两个测试 session 都跑完；
+   三处 DIFF 都只是"choices compared by the debug flag in this process so far: N"那一行的数，是标准里列明的噪声。
+   退出码为 1 的四个构建在没有入口的那次（p41）也是 1。
+   还差一样：extended cong 把定稿的文件放进它的工作树、重跑两个测试 session（回归跑时用的是改测试之前的两个 theory）。
 3. 入口提交在 extended_cong 上，要作者的命令。怎样占用它的工作树：`entry_commit_procedure.md`
    （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。
 4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
