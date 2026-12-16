@@ -575,7 +575,10 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      - concept B1 的下一个提交要改 `solver_context_of` 的注释与 `call_simpset` 的注释的第一句：`concept_fact` 这个 solver 把 simp 交给它的 simpset
        留作 contextual simpset（`Concept_Type.keep_contextual_simpset`，8b02762），调用的 simpset 里不再有 solver 放进它的搜索上下文的那些前提。
        本区后提交：在它的文字上加本区的那一句（`for_closing` 往一份状态的上下文上放的就是这里为一次关条件放的），它的那一点留着。
-     - 那个提交动的正是关条件在哪个 simpset 里跑。本区的代码靠两点：前提 L 仍作为子目标的前提交来；一次搜索的各次关条件用同一个 simpset。
-       已问 concept B1 这两点变不变；它提交之后 `Premise_States_Test` 里"没有这个改动时"的各句要在它的头上重新对一遍。
+     - 那个提交动的正是关条件在哪个 simpset 里跑（它是 B 7.2 那处【待定】的修正）。本区的代码靠两点：前提 L 仍作为子目标的前提交来；
+       一次搜索的各次关条件用同一个 simpset。concept B1 2026-12-16 答：两点都不变。simp 的收尾 solver 起的搜索里，关条件跑在 simp 交给 solver 的那个 simpset 里
+       （里面没有 solver 自己的前提；simp 在外面假设下来的仍在，带着规则），仍是一次搜索一个；起作用的假设照旧经子目标到每次关条件，个数与 L 相同。
+       变的只是：这些前提的规则现在由关条件的 simplifier 从子目标做出，HOL 的算术不再能先去掉一份。
+       它提交之后在它的头上重跑；`Premise_States_Test` 里"没有这个改动时"的各句重新对一遍。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
