@@ -869,7 +869,11 @@
 - family 的每个成员，定义不定义自己的常量，都导入它的整条 lookup chain。
 - 两个成员上祖先的 note 取在化成同一个 source 的项上（`int.group` 上 monoid 的 note 取在 `group.monoid int.group` 上，化成 `int.monoid`），
   所以两条副本是同一个命题，后声明的那条被工具自己丢掉。
-- 两条只在一种情形不同：后声明的成员带着自己的 `rewrites` 等式，它那一处的副本用上了这些等式；先声明的成员处的副本不变（8.5）。
+- 两条只在两种情形不同：
+  - 后声明的成员带着自己的 `rewrites` 等式，它那一处的副本用上了这些等式；先声明的成员处的副本不变（8.5）。
+  - 后声明的成员的类型变量的 sort 比先声明的窄（family 的成员写在一串 class 上，如先声明的在 `'a::sgm` 上、后声明的在 `'a::monm` 上）：
+    后声明那一处的副本是先声明那一处的副本在更窄的 sort 上的特例，命题不同，工具不丢，两条都在；一条规则在它那一层之上的每个成员处各多一份【未签】。
+    不在 family 里、用 `where P = t` 接上一层的实例不重做这些副本（6.9），sort 不同时也是这样。
 
 ## 12. `rewrites` 子句
 - `concept_instance int: group where … rewrites inv_eq [simp]: "m_inv int.group = uminus"`：像 `assumes name [attr]: "…"` 一样可带 binding 名与 attribute，两者都可省。
@@ -1145,4 +1149,5 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 ## 已知、暂未签收的代价
 
-无。
+1. 同一个 family 的成员写在一串越来越窄的 sort 上时，下层的规则在每个更窄的 sort 上各重做一份副本，工具不丢（第 11 节）；
+   用 `where P = t` 接上一层的实例不重做（6.9）。
