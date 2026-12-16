@@ -688,7 +688,8 @@
     不改不报错，case 名对到错的前提上。Isabelle2026 的 HOL-Algebra 与 HOL-Computational_Algebra 里没有手写的正数 `consumes`，HOL-Number_Theory 有 1 处。
   - 没有取的：让 n 只数不是 concept 前提的前提，attribute 换算成位置（light_locale 的树里没有提交的做法）。它要改 Isabelle 的这个 attribute，
     theory 层照位置写的规则（E 区的测试 `Theory_Notes_Test.thy` 里的 `[consumes 2]`）会被读错；链进来的 fact 反正照位置填。
-  - `[cases pred]`、`[induct pred]`、`[coinduct pred]` 给没有标记的规则补的默认个数，数到作键的那条前提为止（含它）；没有 concept 前提的规则上就是 Isabelle 的 1。
+  - `[cases pred]`、`[induct pred]`、`[coinduct pred]` 给没有标记的规则补的默认个数，数到第一条不是 concept 前提的前提为止（含它）；
+    没有这样的前提时是 1。没有 concept 前提的规则上就是 Isabelle 的 1。
   - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
     链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
 - `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
