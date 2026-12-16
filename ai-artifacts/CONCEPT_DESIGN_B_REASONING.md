@@ -2474,6 +2474,13 @@ assumption destruction：
   activation list 里没有走到存下那一步的条（在实例项上被快的那一步或闸跳过的、item rule 够到的）碰到自己的条目之后，
   接着做的工作被上限拦下时只记在里面的条目名下，交来的那条 fact 不算到了上限；提高上限后再交它，拿不回这份工作，目标因此证不出。
   存下了的条没有这个问题。改成两种条在同一种节点上碰到自己的条目；concept B1 做，带评审【concept B2 2026-12-17 定：照 13.3 修】。
+  修法已写好、过了评审，等计时与作者批新的测试文件。
+- 同一条在另一条路上也还不成立（concept B1 2026-12-17 用构建做出来）：交来的是关系 fact（或合取里的关系那一支）、
+  它在 extraction rule 上做出的带前提的产物的 activation 之下有工作被上限拦下时，这份工作不记在交来的那条 fact 的任何东西名下：
+  块里与证明里这条 fact 不算到了上限、上限那一行不印、提高上限后再交它被跳过；theory 层只是不印那一行，再声明时照做。
+  修法：这种产物的 activation 的链以产物自己的条目开头，与不带前提的产物、与 concept fact 的 activation 一样；只动关系 fact 这条路。
+  concept B1 做，带评审【concept B2 2026-12-17 定：照 13.3 修；三种修法的比较在
+  `concept_B1_forward_half_2026-12-10/gap_second_stop_2026-12-17/relation_route_remedies.md`，取第一种】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
 - auto_sledgehammer 照 Sledgehammer 自己的办法取目标的前提与结论（7.5）；在那之前 trigger 不用带 `⋀` 参数的开着的前提。
 - Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
