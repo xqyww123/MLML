@@ -555,8 +555,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - `contrib/extended_cong` 的 main：69c0c1f（`tests/ROOT`、`tests/extended_cong_test.ML`、两个新的测试 theory）。
    它的流程里的 `bash contrib/extended_cong/init.sh` 本区没有跑成（本区的 shell 里没有 `isabelle-patch-control`），已告诉 extended cong；
    这次提交没有带进 base 的合并，stock 树没有要挪的。
-4. B3 把 extended_cong 合并到 concept，要作者对 B3 下令（B3 2026-12-16 已去问）：
-   - 它等 extended cong 把循环检测合并在 9878478 之上，两样一起合并；
+4. B3 把 extended_cong 合并到 concept。作者已对 B3 批准入口与循环检测一起合并（B3 2026-12-16 报告：「批准一起合并进 concept」）：
+   - 它等 extended cong 把循环检测合并在 9878478 之上并推送（extended cong 自己的检查还在跑：变异、回归、代价、代码评审），两样一起合并；
+     它暂存合并时来叫本区交文件（第 5 步）；
    - 10.4 多的那一行由它在合并提交里手工加上，照 `isa7/isabelle_tree_against_71a3907.diff`（它核对过：`raw_simplifier.ML` 的各处与 9878478 相同）；
    - 同一次构建还带着 concept E 在 `src/Pure/variable.ML` 的一处修正（`Variable.next_bound` 跳过已声明的名字时逐个查）
      与 concept D 没有提交的两个文件（`proof_context.ML`、`rewrite.ML`）。包这一侧的 `next_bound_name` 读的正是 `Variable.next_bound`：
