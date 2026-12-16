@@ -973,7 +973,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `left_shows_instance: thm -> bool`：判 header 那一条 note 的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
-- `printed_const`：报错里引一个常量时用的写法，照 `extern_const`；后来的常量占去了它的全部短名时印它的全名。D 区的报错照同一条规则印（6d3f0d4），D 区说会改成调它。
+- `printed_const`：报错里引一个常量时用的写法，照 `extern_const`；后来的常量占去了它的全部短名时印它的全名。D 区的报错也经它印（`contrib/concept` 02ee787）。
 - lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处）。
   concept 声明、concept 的块或 instance context 打开、实例的声明结束、导入绑有名字的副本（E 区）时经它记。
 - 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
