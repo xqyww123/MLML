@@ -551,7 +551,8 @@
     全文 `concept_B1_forward_half_2026-12-10/fable_solver_premises.md`；已提交（`contrib/concept` 96ced36）】
   - mksimps handler 在包自己的化简之内只告诉搜索；前提有缓存时取存好的结果；否则拆。每条有缓存的前提都取得到。
   - solver 与方法都交"照原样假设下来的前提"；方法证得出的，simp 从带量词的前提也证得出，从不抛异常。
-  - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提【已定把 handler 留在清掉的 simpset 里，还没打开：文末未签清单第 4 条】。
+  - `simp only:` 之下 concept 的 mksimps handler 也在（它留在清掉的 simpset 里，`contrib/concept` 36facbe）：simp 假设下来的前提照常拆。
+    【Fable agent 的裁定：原先证不出、留下之后干净就留下；concept B2 2026-12-16 照此定，向作者报告，作者可推翻；量的数在文末未签清单第 4 条】
   - 带 schematic 变量的前提也假设下来（stock 的 simp 跳过这种前提；证出的只多不少）。
   - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
 - selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `concept t`；见到带 schematic 变量的条件就不证，从不实例化。
@@ -2776,8 +2777,9 @@ fact 怎样进来、item rule：
 2. （已定，不再开着：`rewrites` 等式的左边是 major chain 的 view 时，等式登记一条关于 `concept` 的规则，3.6 末条；剩下的代价都已签，下一节第 33 项。）
 3. auto_sledgehammer 改之前，trigger 不用带 `⋀` 参数的开着的前提（原第 5 项，7.5）：改法早已定（照 Sledgehammer 那样取目标），做 trigger 时一起做，
    动 auto_sledgehammer 要作者下令；改之前接受。只在 auto_sledgehammer 的 fast_mepo 调它时有这个限制，Sledgehammer 自己的运行不受影响。
-4. `simp only:` 之下 handler `concept` 不在（7.2 标着【未签】的那一句的前一半，原清单漏列）：欠一个探针
-   （`using h: grp G` 之后 `simp only: r` 今天证不证得出；把 handler 留在清掉的 simpset 里之后测试与时间变不变）。
+4. （已定、已做，不再开着：`simp only:` 之下 handler `concept` 留着，`contrib/concept` 36facbe，7.2。下面是定之前的探针与量到的数。）
+   原先 `simp only:` 之下 handler `concept` 不在（7.2 那一句的前一半，原清单漏列），欠一个探针
+   （`using h: grp G` 之后 `simp only: r` 证不证得出；把 handler 留在清掉的 simpset 里之后测试与时间变不变）。
    探针做了一半（concept B1 2026-12-15、12-16）：今天证不出，把 handler 留下（`kept_by_clear_simpset`）就证得出；
    留下之后十个测试 session 照旧过，一处检查变了（`tests/Instance/Core_Test_Reasoner.thy` 1044–1046：
    `monoid (group.monoid (vqf vqx)) ⟹ concept (vqf vqx)` 上的 `simp only: vqf_monoid` 自己就把目标关掉了，后面的 `by concept_fact` 没有子目标可证）。
@@ -2796,8 +2798,8 @@ fact 怎样进来、item rule：
    墙钟 176、172（起跑时负载 2 到 3），138、321（不留的那一次被别的会话打扰），125、126 与 124、128（后两轮机器安静，一分钟与五分钟负载都低于 3 才起跑）；
    CPU 231、217，178、395，163、167，161、168。安静的两轮里留下的不慢（墙钟少 1 秒与 4 秒）。
    先跑不留的九轮里留下的七轮慢，先跑留下的四轮里只有负载 2 到 3 的那一轮留下的慢 4 秒：差的是一轮里的先后，不是开关。
-   所以打开；concept B1 提交，那一处检查由 C 区同时改。
-   上面变了的那一处检查算功能起了作用，不算失败；开关打开时那一步由 C 区去掉。
+   所以打开了（`contrib/concept` 36facbe，2026-12-17）。上面变了的那一处检查算功能起了作用，不算失败；C 区在同一个提交里把它改成一步。
+   十个测试 session 在打开之前与之后都过，输出逐项相同（311 项），没有别的检查变（concept B1 的构建）。
 5. 只在类型上不同、或只在 λ 里面不同的规则在键里分不开（原第 27 项的一点）：这种键上目标的时间等第一个移植过来的库数出来再定。
    读一个键时各组原先是一组接一组归并的，组多时是平方的；已改成对半归并（`contrib/concept` 4d16bc3，数字在下一节第 27 项），这一半不再开着。
    每条挤在一起的规则让一个目标多花多少，量过了（concept B1 2026-12-16，`contrib/concept` c619521，机器负载 1.3；
