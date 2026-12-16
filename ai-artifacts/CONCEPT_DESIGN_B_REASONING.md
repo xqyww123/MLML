@@ -681,15 +681,17 @@
   `consumes` 把它们算在内。
 - 规则上存的 `consumes` 是位置的个数，含它前面的 concept 前提，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
-  - `[consumes n]` 这个 attribute 照 Isabelle 原样，不改：正数数的是它作用的那条规则从前面数起的位置，concept 前提在内；
-    负数在用 attribute 时化成绝对的。`inductive` 与 `function` 给规则标的是负数，块里在导出之后才用，所以把前面的 concept 前提数在内，不用另管。
-    没有标记的规则是 0，链进来的 fact 照 Isabelle 原样插进目标。
-  - 代价：块里手写的正数要把存下的规则开头的 `C ?\<S>` 数进去（A 区文件 7.5）；从 locale 搬来的 `[consumes 1]` 要改成 2，
-    不改不报错，case 名对到错的前提上。Isabelle2026 的 HOL-Algebra 与 HOL-Computational_Algebra 里没有手写的正数 `consumes`，HOL-Number_Theory 有 1 处。
-  - 没有取的：让 n 只数不是 concept 前提的前提，attribute 换算成位置（light_locale 的树里没有提交的做法）。它要改 Isabelle 的这个 attribute，
-    theory 层照位置写的规则（E 区的测试 `Theory_Notes_Test.thy` 里的 `[consumes 2]`）会被读错；链进来的 fact 反正照位置填。
-  - `[cases pred]`、`[induct pred]`、`[coinduct pred]` 给没有标记的规则补的默认个数，数到第一条不是 concept 前提的前提为止（含它）；
-    没有这样的前提时是 1。没有 concept 前提的规则上就是 Isabelle 的 1。
+  - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成位置的个数：
+    第 n+1 条这样的前提之前的全部位置，这样的前提不到 n+1 条时是全部前提。所以排在前面的 concept 前提总在 `consumes` 之内。
+    负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
+  - 没有标记的规则读成 n = 0：开头的 concept 前提在 `consumes` 之内。
+    `[cases …]`、`[induct …]`、`[coinduct …]` 给没有标记的规则补默认个数（type 的 0、pred 的 1）时照同一种换算。
+  - 所以从 locale 搬来的 `[consumes 1]` 不用改。开头有 concept 前提的规则，链进来的第一条 fact 对着那条 concept 前提：
+    `using assms by (induct rule: f.induct)` 要写成 `using _ assms`，不写就失败。
+    theory 层照位置数、把 concept 前提也数进去写的 `[consumes 2]` 会被读成两条不是 concept 前提的前提
+    （E 区的测试 `Theory_Notes_Test.thy` 里有一处，这一节的实现进树时由 E 区改）。
+  - 这是 light_locale 的树里的做法，作者 2026-11-10 定"不自动消"时保留下来的
+    （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的计划 3.3 照它算位置。
   - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
     链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
 - `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
@@ -700,7 +702,7 @@
   elim 形状的规则里，结论正是规则的结论变量的前提（`(A ⟹ ?P)`）不可选；没有可选的，取最后一条 concept 前提（规则消去的就是这条 concept fact）。
 - 认 concept 前提照第 0 节的定义：`⋀xs. H₁ ⟹ … ⟹ C' t'` 里有一个 `Hᵢ` 的结论是 concept fact 的不算。
   `Concept.concept_positions` 照此；xOF 用的 `Concept.is_concept_prop`（索引 5.5）不变。
-- 这一节里 `consumes` 的各条子项、键的两条子项、major premise 与认 concept 前提这两条，是移植进 concept 的 Isabelle 树之前定的
+- 这一节里链进来的 fact 与 `_`、键的两条子项、major premise 与认 concept 前提这几条，是移植进 concept 的 Isabelle 树之前照 light_locale 的树里的做法写明的
   （concept A1 2026-12-16 问；清点在 `concept_A_b10_methods_2026-12-16/inventory.md`）【concept B2 2026-12-16 定：向作者报告，作者可推翻】。
 - 已知的限制：在块里定义的归纳谓词上 `inductive_cases` 与 `inductive_simps` 失败；用全名。
 - 除了 `concept_fact`，没有 proof method 自动实例化结构变量，`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 都不。
