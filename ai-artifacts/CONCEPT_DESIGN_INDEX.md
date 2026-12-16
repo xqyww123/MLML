@@ -352,6 +352,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - 结构 `Concept`：一张表，每个 concept predicate 记着它的 concept；认出 concept 前提；Minilang 依赖的接口；xOF 用的三个钩子；缓存的入口。
   - 用它认出、挪动 concept 前提的 proof method 的改动（B 区文件）。
   - 各区列出的几处通用的导出与钩子（D 区的读入与打印的钩子、局部上下文的那个值、导入用的两处、重新登记定理的标记等）。
+  - 一处通用的修正：`Variable.next_bound` 跳过已声明的名字时逐个查，不只跳一个（E 区文件 6.2 的最后一条靠它）。
 - concept 自己的机制不改 `locale.ML`；隐藏已有的 locale（A 区文件第 10 节）要改它与相关的几个文件，在 concept 的 Isabelle 树里，只露出 ML 接口，没有 Isar 命令。
 - 不改任何 `.thy` 文件（Pure 与 HOL 的 stock 的 theory 都算）；Pure 的新代码作为新的 ML 文件加载。目的：语义数据库里 theory 的键不变。
 - Pure 的用户可见的文字不提 concept；例外有两处：D 区文件里没有加载 `Concept` 时读到 mark 的三句；

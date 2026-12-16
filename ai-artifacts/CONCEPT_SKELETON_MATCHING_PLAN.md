@@ -8,7 +8,8 @@
 `concept_B2_skeleton_matching_2026-12-14/comparison3_record.md`。
 第 5 节各条等作者签；签之前不写进最终设计文件（`CONCEPT_DESIGN_*.md`）。
 分两段：第一段是匹配（第 2 节），不动存下的东西；第二段是少存（第 3 节），等第一段量过再做。
-途中分出一个单独的改动：关条件时前提只处理一次（第 10 节），已定，补丁已做好，待评审、回归与提交。
+途中分出一个单独的改动：关条件时前提只处理一次（第 10 节），已定。simplifier 的入口已提交在 extended_cong 上（9878478）；
+包这一侧的补丁已定稿，等入口合并到 concept 的树之后提交。
 
 ## 0. 术语
 
@@ -405,6 +406,9 @@
 - 2026-12-15 06:12:51 UTC，在会话 B3，对"入口放在 extended_cong 还是 concept"：
   「同意这个分两段的入口放在 extended_cong 里 / 但建议是哪个 agent 设计的就由哪个 agent 实现审查、构建、提交」。
 - 采不采用：第 5 节各条签了之后定。
+- 2026-12-15 14:58:45 UTC，对"可以把 `ai-artifacts/CONCEPT_SKELETON_MATCHING_PLAN.md` 提交进 MLML 仓库并推到 origin 吗"：「可以」。
+- 2026-12-16 03:09:37 UTC，对"可以把两个 ML 文件提交到 Isabelle 树的 `Isabelle2026/extended_cong` 分支，把四个测试文件（其中两个是新文件）
+  提交到 `contrib/extended_cong` 的 main，并各自推到 origin 吗"：「可以」。
 
 ## 10. 关条件时前提只处理一次（对 `contrib/concept` 单独的一个改动）
 
@@ -489,7 +493,7 @@
     一份状态给关条件的东西在造的时候定成三种之一（只有等式、等式连同上下文、用不上）。
     测试里没有做的一样：拿今天的 solver 的一份拷贝当对照（要抄约 25 行没有导出的代码，会与原件走样）；
     代之以把整个测试 theory 在没有这个改动的 fe68907 上跑了一遍，各条"没有这个改动时"的说法都对得上。
-  - 第十轮改出来的部分的评审（2026-12-15；入口的测试与约定 `entry_review/review3_1.md`，包这一侧 `closing_review/review3_1.md`）：
+  - 第十轮改出来的部分的评审（2026-12-16；入口的测试与约定 `entry_review/review3_1.md`，包这一侧 `closing_review/review3_1.md`）：
     两份都是改几处后可以提交，都没有找出代码的问题，都说没有丢掉原有的检查。
     - 入口，要改的（两个 ML 文件仍只改注释）：
       - 约定里"以后的调用与一次做完的调用结果相同"只在以后的调用保持同样的 prover、mode、subgoaler、looper 与选项时成立，要把条件写全；
@@ -542,19 +546,27 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    EC4_Probes 265 行 ok、0 行 FAIL，`F3_Check.txt` 逐字节相同，两个测试 session 都跑完；
    三处 DIFF 都只是"choices compared by the debug flag in this process so far: N"那一行的数，是标准里列明的噪声。
    退出码为 1 的四个构建在没有入口的那次（p41）也是 1。
-   两个测试 session 在第十轮的文件上也过了（extended cong 的构建 ect_b2final，2026-12-15；回归跑时用的是改测试之前的两个 theory）。
+   两个测试 session 在第十轮的文件上也过了（extended cong 的构建 ect_b2final，2026-12-16；回归跑时用的是改测试之前的两个 theory）。
    第十一轮的定稿它也比对过、跑过了（2026-12-16）：去掉注释之后两个 ML 文件的代码与回归跑的那一版相同；
    两个测试 session 在定稿上都过（它的构建 ect_b2final11）。
    它的工作树里现在放的正是 ecbb985 加定稿的补丁与三个测试文件（本区逐字节核对过），没有提交，它不再动，等本区提交。
-3. 入口提交在 extended_cong 上，要作者的命令（证据都齐了，2026-12-16 问）。怎样占用它的工作树：`entry_commit_procedure.md`
-   （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。两处提交：
-   - Isabelle 树 `contrib/extended_cong/worktrees/Isabelle2026-extended_cong`，分支 `Isabelle2026/extended_cong`：`src/Pure/raw_simplifier.ML`、`src/Pure/simplifier.ML`；
-   - `contrib/extended_cong` 的 main：`tests/ROOT`、`tests/extended_cong_test.ML`，新文件 `tests/pure/Extended_Cong_Test_Pure_Rewrite_Premises.thy`、
-     `tests/hol/Extended_Cong_Test_Rewrite_Premises.thy`；提交说明末尾照它的惯例写 Isabelle 树的提交号。它那里未跟踪的 `LICENSE`、`README.md`、`tools/` 不是我们的，不碰。
-4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
+3. （做完了）入口已提交并推到 origin（作者 2026-12-16「可以」，第 9 节）：
+   - Isabelle 树，分支 `Isabelle2026/extended_cong`：9878478（在 ecbb985 上；`src/Pure/raw_simplifier.ML`、`src/Pure/simplifier.ML`）；
+   - `contrib/extended_cong` 的 main：69c0c1f（`tests/ROOT`、`tests/extended_cong_test.ML`、两个新的测试 theory）。
+   它的流程里的 `bash contrib/extended_cong/init.sh` 本区没有跑成（本区的 shell 里没有 `isabelle-patch-control`），已告诉 extended cong；
+   这次提交没有带进 base 的合并，stock 树没有要挪的。
+4. B3 把 extended_cong 合并到 concept，要作者对 B3 下令（B3 2026-12-16 已去问）：
+   - 它等 extended cong 把循环检测合并在 9878478 之上，两样一起合并；
+   - 10.4 多的那一行由它在合并提交里手工加上，照 `isa7/isabelle_tree_against_71a3907.diff`（它核对过：`raw_simplifier.ML` 的各处与 9878478 相同）；
+   - 同一次构建还带着 concept E 在 `src/Pure/variable.ML` 的一处修正（`Variable.next_bound` 跳过已声明的名字时逐个查）
+     与 concept D 没有提交的两个文件（`proof_context.ML`、`rewrite.ML`）。包这一侧的 `next_bound_name` 读的正是 `Variable.next_bound`：
+     合并之后的树上要看 `Premise_States_Test` 里"the counter of bound names"那几条钉着的数变不变。
 5. 包这一侧由本区自己提交在 `contrib/concept` 上，随第 4 步的那一次构建，要作者的命令
    （concept B1 2026-12-15：它手上没有 `concept_search.ML` 的改动，提交后把提交号告诉它）。
-   补丁对的是 fe68907（2026-12-15 的头）。提交时头若又走了：在当时的头上重打一遍、把十一个测试 session 重跑一遍
-   （实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
+   - 树里有入口之前，`concept_search.ML` 与它的测试不放进 `contrib/concept` 的工作副本：别的区从那里构建，调用入口的代码在现在的树上编不过（B3 2026-12-16）。
+   - B3 来叫时，把补丁打在 `contrib/concept` 当时的头上，把改过的文件整份放在本区的 ai-artifacts 下交给它；
+     它从 `git archive` 导出的头加上这些文件构建。它只提交合并；它推送之后本区提交、推送自己的文件。
+   - 补丁对的是 fe68907（2026-12-15 的头；2026-12-16 在 7589a15 上仍打得上，没有重跑）。在当时的头与合并后的树上把十一个测试 session 重跑一遍
+     （实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
