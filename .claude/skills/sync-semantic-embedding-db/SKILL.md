@@ -71,6 +71,10 @@ release: the release downloads this very tarball, exports it (dropping the
 tombstones) and packages the result — what you upload is what everyone
 eventually gets.
 
+If the snapshot is for a data release, `isabelle-semantics collect --migrate-on-hash-change --dry-run` over all
+theories of the release must first report nothing to interpret: the release's export goes by the theory hashes
+that the database saw last.
+
 1. **Make sure nothing is writing the cache** (a mid-write LMDB packages a corrupt
    snapshot). Confirm no live collection/embedding process holds open data fds —
    idle shells whose cwd is the dir are fine:
@@ -141,11 +145,14 @@ current" when there is nothing new). It refuses when a conda-delivered system
 DB would shadow the pulled copy — update through conda there. Then restart any
 running RPC host / REPL server.
 
+The embedding vectors of the AFP are not included; a search computes those it needs through the embedding API. To
+install them all: `conda install -c https://conda.qiyuan.me isabelle-semantic-data isabelle-semantic-data-vec-afp`,
+or outside conda `isabelle-semantics pull --afp-vectors`.
+
 ## Releasing the published data package
 
-Release isabelle-semantic-data only on the owner's order, with the SKILL
-conda-release. The package ships
-the snapshot that is on HF when it is built. Uploading one (see above) is not a
-release step: do it only when the owner's order says so. A new
+Release isabelle-semantic-data and isabelle-semantic-data-vec-afp, always together, only on the owner's order,
+with the SKILL conda-release. They ship the snapshot that is on HF when they are built. Uploading one (see above) is
+not a release step: do it only when the owner's order says so. A new
 `isabelle-semantic-embedding` must be on the channel before the first data
 release that changes format expectations.
