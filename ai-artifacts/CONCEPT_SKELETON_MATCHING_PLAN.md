@@ -460,12 +460,13 @@
 - 入口，对 extended_cong ecbb985：`isa6/isabelle_tree_against_ecbb985.patch`。
   导出 `Raw_Simplifier.rewrite_premises`、`Simplifier.simp_tac_prover`、`Simplifier.asm_full_simp_premises`；导出清单与约定在 `iter7/extended_cong_exports.txt`。
   测试在 `isa6/ec_tests/`（两个 theory、ROOT 的改动、`extended_cong_test.ML` 里新加的一个函数，进 `contrib/extended_cong` 的测试 session）。
-  照定稿的评审改过之后与送去回归的那一版的差别只在注释：`iter10/entry_old_to_new.diff`；改之前的在 `iter10/before/`。
+  定稿的补丁 md5 以 3c39d0b4 开头；打在 ecbb985 上，`raw_simplifier.ML` 的 md5 以 209e2244 开头，`simplifier.ML` 的以 3c37c3ab 开头。
+  它与送去回归的那一版的差别只在注释，分两次改：`iter10/entry_old_to_new.diff`、`iter11/entry_old_to_new.diff`；各次改之前的在 `iter10/before/`、`iter11/before/`。
 - concept 分支上入口另要一行（`asm_full_simp_premises` 里照 `generic_simp_tac` 那样先过 `Concept.simp_entry`）：`isa7/isabelle_tree_against_71a3907.diff`。
   这一行不会引起冲突，合并时要人加，所以要写进给 B3 的合并说明。
-- 包这一侧，对 `contrib/concept` fe68907：`iter10/concept_against_fe68907.patch`
+- 包这一侧，对 `contrib/concept` fe68907：`iter11/concept_against_fe68907.patch`
   （`concept_search.ML`、`concept_type.ML`、`tests/ROOT`、`tests/Search/Search_Toys_Test.thy`、新测试 `tests/Search/Premise_States_Test.thy`）。
-  评审读的是它的前一版 `iter9/concept_against_6656532.patch`；两版的差别在 `iter10/concept_iter9_to_iter10.diff`。
+  评审读过的各版与其间的差别：`iter9/concept_against_6656532.patch`、`iter10/concept_iter9_to_iter10.diff`、`iter11/concept_iter10_to_iter11.diff`。
 - 评审：
   - 入口两份（`entry_review/review_1.md`、`review_2.md`），读的是改之前的一版，结论是改几处后可以提交；指出的各处已改
     （约定重写、去掉不起作用的参数、交出的上下文的可见性与 body 模式恢复成调用方的、测试里没测到东西的用例）。
@@ -497,7 +498,9 @@
     - 包这一侧，要改的：三处测试的注释（一处说错了是哪个 solver 关掉的，两处钉着的数没有说全理由）；
       两处改用 Isabelle 已有的函数（`HOLogic.is_Trueprop`、`Logic.occs`）；几处注释。
     - 不改的：用不上的那一份仍放在同一个 record 里（评审的可选建议是把它拆成单独的一支）；改 record 的注释说清它的各项在那时不用。
-  - 【待定】照这两份改的一轮（第十一轮）在做。它在代码上只有上面那两处替换，其余是注释与测试的注释；改完本区读全部差别。
+  - 照这两份改完了（第十一轮，`implementer_report_iteration11.md`）。代码上只有那两处替换，其余是注释与把测试里的调用包进带名字的检查；
+    两份差别本区逐行读过，没有再送评审。十一个测试 session 在 fe68907 上加补丁都过，输出与第十轮相同；
+    extended_cong 的两个测试 session 在 ecbb985 上加定稿都过（cslh19，构建用的文件留在 `measure/cslh19/i11ect/`）。
 
 ### 10.5 量到的
 
@@ -532,16 +535,16 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
 ### 10.7 到落地还差的
 
 1. （做完了：照定稿的评审改，并在 `contrib/concept` 的头 fe68907 上跑了十一个测试 session 与探针，10.4、10.5。）
-   入口那边只改了注释与测试。extended cong 自己去掉注释比对过（2026-12-15）：回归跑的那一版与定稿（补丁的 md5 以 7badd61a 开头）
-   在两个 ML 文件里代码相同，所以回归的结果对定稿算数。它另在定稿上重跑两个测试 session，结果先告诉本区。
+   入口那边只改了注释与测试。extended cong 自己去掉注释比对过第十轮的那一版（2026-12-15）：与回归跑的那一版在两个 ML 文件里代码相同，
+   所以回归的结果对它算数。第十一轮又只改了注释，定稿已交给它再比对一次。
 2. （做完了，通过）extended cong 的回归 p42，对比文件 `ai-artifacts/extended_cong_prototype/phase4_one_rule/results/p42/compare_p41_p42.txt`。
    本区照 `entry_commit_procedure.md` 的通过标准逐项核对过：K1、K1b、长链各行有差别的 0 行（156、80、30 行），代数那一组计数有差别的 0 行（156 行），
    EC4_Probes 265 行 ok、0 行 FAIL，`F3_Check.txt` 逐字节相同，两个测试 session 都跑完；
    三处 DIFF 都只是"choices compared by the debug flag in this process so far: N"那一行的数，是标准里列明的噪声。
    退出码为 1 的四个构建在没有入口的那次（p41）也是 1。
-   两个测试 session 在定稿的文件上也过了（extended cong 的构建 ect_b2final，2026-12-15；回归跑时用的是改测试之前的两个 theory）。
-   它的工作树里现在放的正是 ecbb985 加定稿的补丁与三个测试文件（本区逐字节核对过），没有提交，它不再动，等本区提交。
-   第十轮的改动的评审（10.4）若要再改测试或注释，改完要请它把这两个测试 session 再跑一次。
+   两个测试 session 在第十轮的文件上也过了（extended cong 的构建 ect_b2final，2026-12-15；回归跑时用的是改测试之前的两个 theory）。
+   【待定】第十一轮的定稿已交给它（2026-12-16）：去掉注释比对两个 ML 文件，把定稿放进它的工作树，两个测试 session 再跑一次。
+   它的结果到了，本区核对它的工作树与定稿逐字节相同，然后问作者提交入口的事。
 3. 入口提交在 extended_cong 上，要作者的命令。怎样占用它的工作树：`entry_commit_procedure.md`
    （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。
 4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
