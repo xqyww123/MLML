@@ -2221,6 +2221,7 @@ assumption destruction：
 - 谁在一次 tactic 调用里改了上下文的假设、fact 或选项，谁在改的地方开新的一份或把缓存拿掉。
   - 包在四处拿掉：假设一条前提的那一处（拆与只登记两支）；`concept_fact` 证一个带前提的子目标时，方法与 attribute 各一处；带前提的 fact 化成 form 时转换结论的那一处。
     没有前提时这几处不拿。
+  - `Concept_Fact.covering`（给 TAT 问上下文的规则盖不盖得住一条引理）在给出引理的前提之前把缓存拿掉，有没有前提都拿；它的搜索在最外层的入口开新的一份。
   - 证明上下文里 attribute `concept_intro` 与 `extract_concepts` 把缓存拿掉（不放回）。
   - 改 concept 选项的 attribute 无害：值在键里；改别的选项（Isabelle 自己的、别的工具的，如 `[[simp_depth_limit = n]]`）的 attribute 拿不掉缓存，
     归前提条件。只有先打开缓存、再求值用户文字的调用方才碰得到（Isar 的 method 在打开缓存之前就求值自己的 fact 清单）：
@@ -2292,7 +2293,7 @@ assumption destruction：
   - auto_sledgehammer 在入口与 Minilang agent 的 `FactInTime` 处每次调用开一份；并行的分支、成功检查与存下的证明的重放共用它；
     重放也用缓存，耗时与首次运行相近；文本带 `simp:` 修饰时首次运行与重放通常互相取不到记录。
   - 量到的时间存作重放时限（CPU 1.5 倍加 1 或 3 秒；墙钟 2 倍加 3 秒）；时间在缓存开着时量。
-- 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享；不记的那几种搜索总是真做；
+- 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享（Poly/ML 并行的垃圾回收偶尔把同一个值复制成两份，这时也不共享，只多一次真搜）；不记的那几种搜索总是真做；
   两次包起来的调用不共享；没有人包的 Isar 方法每次 simp 调用（或每个 tactic 入口）一份。
   一份表还留在 Isar 为 `back` 存着的那一步的其余结果里，同任何回溯的 tactic 的搜索状态一样，与那一步的状态同存亡；别的调用用不到它。
 
@@ -2312,7 +2313,7 @@ assumption destruction：
   - 合并只读那个值与依赖，不读 theory、上限与 trace；`registered_work` 只把值交给 stage、上限与 trace 都与登记时相同的运行。
   - 键仍是这次运行所在 theory 的 stage（一份缓存里总是同一个）：照 `Generation_Cache` 对结果里带着定理的要求把 theory 放进键，
     使命中对不对既不靠合并不读 theory，也不靠 `registered_work` 那一步检查。
-  - 依赖是合并开始时的数据：contextual part、notes、concept facts 三样，各按指针比。
+  - 依赖是合并开始时的数据：contextual part、notes、concept facts 三样，各按指针比（垃圾回收把一个值复制成两份时只是不命中，重做一次合并）。
   - 不另限每个键下的列表长度，也不需要：一份至多留两代、各 16 次插入，即至多 32 对，查一次至多比 32 个依赖。
 - 搜索的缓存不是这个模块的用户；类型层自己的缓存也不做成它的实例。
 
