@@ -948,10 +948,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - theory 层存定理的函数末尾的一个钩子，与 `clasimp.ML` 导出的一个函数：导入用（E 区文件）；这两处还没有提交。
 - 隐藏 locale 的改动见 10.9。
 - lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
-- 登记常量的钩子 A（`local_theory.ML`，照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
+- 登记常量的钩子 A，`Local_Theory.Local_Const_Names`（照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
   要自己管这里的常量的短名的包，交回登记一个常量的函数（照写的 binding 与 mixfix、常量），否则交回 `NONE`。
-  在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 在 `proof_context.ML`，归 D 区（D 区文件）。
-  两个钩子都还没有加（第 13 节）。
+  在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 是 `Proof_Context.Short_Name_Consts`，归 D 区（D 区文件）。
+  两个钩子在 concept 的 Isabelle 树 0d4a2b7。
 
 ### 11.2 `Concept_Package` 给别的区的接口
 
@@ -968,6 +968,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `left_shows_instance: thm -> bool`：判 header 那一条 note 的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
+- `printed_const`：报错里引一个常量时用的写法，照 `extern_const`；后来的常量占去了它的全部短名时印它的全名。D 区的报错照同一条规则印（6d3f0d4），D 区说会改成调它。
 - lookup chain：`parent_chain`、`qualifiers`、`recorded_prefixes`、`record_prefix`（唯一的写入处）。
   concept 声明、concept 的块或 instance context 打开、实例的声明结束、导入绑有名字的副本（E 区）时经它记。
 - 填前提：`fill_concept_premise: Proof.context -> int -> thm -> thm -> thm option`；
@@ -1339,8 +1340,9 @@ Locales are disabled and replaced by the concept command
   header 的 notation 表：读 header 的次序与 D 区的钩子（2.2），header 的项经这个 concept 将来的表读（2.2），header 里普通的 field 的 mixfix（7.7），
   继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
   还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
-- 块里的 `record`（7.7）：等 `localized_record`，与 Pure 的钩子 A、B（11.1）。两个钩子谁加、何时加，由 D 区报作者；
-  A 区对钩子 A 的应答在钩子加上之后写，测试用 ML 的替身（在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记）。
+- 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
+  Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
+  测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
 
 ## 14. 已接受的代价
 
