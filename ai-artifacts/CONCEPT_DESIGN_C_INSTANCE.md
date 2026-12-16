@@ -355,7 +355,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 | 常量 | `C.x :: C ⇒ A ⇒ D` | 普通常量 `x`，有无参数一样 | `x.D :: D`，不建祖先的常量 |
 | 裸名上的 fact | `C.x` | `x` | `x.D` |
 | instance context | `context C.x` | `context x` | `context x.D` |
-| 继承（一致性检查、view 等于 source、沿用 field） | 无 | 无；再写一次 `x: D'` 是常量重定义，Isabelle 报错 | 有（第 10 节） |
+| 继承（一致性检查、view 等于 source、沿用 field） | 无 | 无；同一个 theory 里再写一次 `x: D'` 是常量的重复声明，Isabelle 报错；别的 theory 里写同名的实例，定义的是那个 theory 名下的另一个常量，不继承前一个 | 有（第 10 节） |
 | 有名字的导入副本 | `C.x.E.fact` | `x.E.fact` | `x.D.E.fact` |
 
 - global concept instance 没有 `ambient`。
