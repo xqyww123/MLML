@@ -85,7 +85,7 @@
   例：ring 的块里 `import_concept add.sub`：`add` 在 ring 里找到，到 `ring.add \<S>`，它是 comm_group；`sub` 沿 comm_group 的 lookup chain 在 group 里找到，
   打开 `group.sub (ring.add ?S) ?H`。
   在 `A` 里找 `A.z` 时，依次试为 `A` 记下的各个前缀，与 fact 的短名相同（A 区文件 7.4）：声明在 `Sign.mandatory_path` 的路径下的也找得到；实例的别名不算。
-  这样打开的 import site 按路径指到的实例认（第 14 节第 11 项）：后来的 theory 再声明同名的实例、或 lookup chain 上更近的 concept 声明了同名的实例时，
+  这样打开的 import site 按路径指到的实例认：后来的 theory 再声明同名的实例、或 lookup chain 上更近的、有自己类型的 concept 声明了同名的实例时，
   再写一次打开新的那个，旧的照旧保持最新；两个互不导入的 theory 各打开一个时，合并之后两个都保持最新。
 - 都接受 `(in C)`；可以连写 `import_concept a b c`，依次做。
 - 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块），另加 instance context。不能写在证明里，证明里用 `use_concept`。
@@ -1020,7 +1020,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 ## 14. 还没有实现的部分与施工次序
 
 下面几件是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
-第 5 项的对照检查做过了，两步都通过；第 6、7、9、11 项还没有做。
+第 5 项的对照检查做过了，两步都通过；第 11 项已经实现；第 6、7、9 项还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
@@ -1065,8 +1065,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
     extended cong 给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加了与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
     结论是等式、前提里先有已登记的关系、后有没登记的关系的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记）：
     `rule_kind` 给第一条前提的关系 ueqx；照它读时，没登记的那条前提按形状读，副本的存下、登记、删除与别的一样。
-11. concept 里的 import site 按路径指到的实例认（2.5）：还没有实现。现在按 C 与写下的路径认，路径后来指到另一个实例时再写一次什么都不做，也不出声；
-    合并之后只有一个保持最新。做的时候 import_notes 里同一条规则的两条 note 取后一条。
+11. concept 里的 import site 按路径指到的实例认（2.5）：已经实现。site 的名字是写下的路径（块里是 C 加路径，instance context 里是 x|路径），后接路径各段指到的常量；
+    import_notes 里同一条规则的两条 note 给的副本，后一条的取代前一条的。
 
 ## 15. 已接受的代价
 
@@ -1132,6 +1132,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
       `int.monoid.foo` 是 ring 的，`int.group.bar` 是 group 的；在后一个实例的 instance context 里，`group.bar` 可能读到前一个实例的副本。
     - 后一个实例打开之前已经绑好的名字仍归前一个。
     - 两个互不导入的 theory 合并之后，名字归哪一个随导入的先后。
+      两个 theory 各自再声明了这个实例时，合并之后才读副本的地方（如之后声明的实例），每条规则的名字归没有陈述这条规则的那个 theory 的实例；两处再声明之前就有的规则随导入的先后。
     - 补救：用 `concept_family`（成员的名字不同），或写带 theory 名的名字；不起名的副本用 `r[of_concept "…"]` 取。
 
 ## 待定
