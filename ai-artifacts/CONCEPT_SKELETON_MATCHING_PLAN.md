@@ -588,6 +588,12 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      到 02ee787（2026-12-16 稍后）仍只有这一处打不上：2aea9cb 之后本区的四个文件里只有 `tests/ROOT` 变了，补丁在它上面仍打得上。
      到 c619521（2026-12-17，concept B1 的块里删规则；它给 `tests/ROOT` 加了七个 theory）同样：只有这一处打不上，其余四个文件打得上。
      不为每个新提交重搬，等 B3 来叫时一次搬到当时的头上。
+     B3 来叫了（2026-12-17：extended cong 推了 `Isabelle2026/extended_cong` 23ad1a0，含 9878478 与循环检测）。
+     本区在 `contrib/concept` a04fb1a（当时 origin 的头）上搬了一遍：干净的导出上打补丁，只有那一处注释手工重做，别的照补丁；
+     五个整文件放在 `concept_B2_skeleton_matching_2026-12-14/overlay_a04fb1a/`（`concept_search.ML`、`concept_type.ML`、`tests/ROOT`、
+     `tests/Search/Search_Toys_Test.thy`、新的 `tests/Search/Premise_States_Test.thy`；旁边的 `.diff` 只供读），路径与基准的头已交给 B3。
+     这一份只对 a04fb1a 成立：头再走时（concept A1 有一个新的测试 session 等作者批，会改 `tests/ROOT`）在新的头上重做。
+     十一个测试 session 还没有在这一份上重跑，等 B3 的树建好之后在合并出的树上跑。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
