@@ -531,7 +531,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    EC4_Probes 265 行 ok、0 行 FAIL，`F3_Check.txt` 逐字节相同，两个测试 session 都跑完；
    三处 DIFF 都只是"choices compared by the debug flag in this process so far: N"那一行的数，是标准里列明的噪声。
    退出码为 1 的四个构建在没有入口的那次（p41）也是 1。
-   还差一样：extended cong 把定稿的文件放进它的工作树、重跑两个测试 session（回归跑时用的是改测试之前的两个 theory）。
+   两个测试 session 在定稿的文件上也过了（extended cong 的构建 ect_b2final，2026-12-15；回归跑时用的是改测试之前的两个 theory）。
+   它的工作树里现在放的正是 ecbb985 加定稿的补丁与三个测试文件（本区逐字节核对过），没有提交，它不再动，等本区提交。
+   第十轮的改动的评审（10.4）若要再改测试或注释，改完要请它把这两个测试 session 再跑一次。
 3. 入口提交在 extended_cong 上，要作者的命令。怎样占用它的工作树：`entry_commit_procedure.md`
    （先告诉 extended cong、在它的工作树里 `git pull --ff-only`、按路径提交、推到 origin）。
 4. B3 照作者的命令把 extended_cong 合并到 concept；把 10.4 多的那一行告诉它。
