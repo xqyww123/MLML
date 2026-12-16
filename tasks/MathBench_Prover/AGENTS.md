@@ -1,12 +1,16 @@
 # MathBench_Prover
 
+> **Not ported to Isabelle2026.** MathBench_Prover's 2026 port is set aside (owner,
+> 2026-11-11). `envir.sh` puts Isabelle2026 on PATH, so the build below, written for the
+> Isabelle2025-2 toolchain, does not work on the current main.
+
 ## Building the session heaps
 
 Build both `MathBench_ProverBase` (the heavy AFP heap) and `MathBench_Prover`
 (the child that loads the reconciliation + tactics on top) with:
 
 ```
-source envir.sh    # puts Isabelle2025-2 on PATH
+source envir.sh    # puts Isabelle2026 on PATH (see the note above)
 RPC_Host=127.0.0.1:27180 isabelle build -b -o threads=10 -o system_heaps MathBench_Prover MathBench_ProverBase
 ```
 
