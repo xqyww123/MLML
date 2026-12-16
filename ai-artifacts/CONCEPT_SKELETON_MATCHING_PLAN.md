@@ -594,6 +594,13 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      `tests/Search/Search_Toys_Test.thy`、新的 `tests/Search/Premise_States_Test.thy`；旁边的 `.diff` 只供读），路径与基准的头已交给 B3。
      这一份只对 a04fb1a 成立：头再走时（concept A1 有一个新的测试 session 等作者批，会改 `tests/ROOT`）在新的头上重做。
      十一个测试 session 还没有在这一份上重跑，等 B3 的树建好之后在合并出的树上跑。
+     B3 合并完、推了（2026-12-17）：`Isabelle2026/concept` 6d8f515（合并 search_visibility 673cf55，在 concept A1 的 083d286 之上），
+     `simplifier.ML` 里是本区的 `Concept.simp_entry` 那一版；concept E 的 `Variable.next_bound` 修正随后提交，树的头是 9208487。
+     B3 的构建（树的工作副本，`contrib/concept` a04fb1a 的导出加这五个文件）：HOL、Concept 与十二个测试 session 全过，
+     `Concept_Search_Test` 里 `Premise_States_Test` 跑了、`fits_closing` 那几项在内；日志里没有 "The simplifier leaves"、"cannot simplify"。
+     之后 `contrib/concept` 的头走到 a1a932b（concept D：`concept_notation.ML`、`view_step.ML`、`Concept.thy` 与几个测试），没有碰这五个文件，
+     所以这五个文件原样对 a1a932b 成立；但 a1a932b 加这五个文件的组合还没有人建过：实现的 agent 正在 cslh19 上、在树 9208487 上跑全部测试 session。
+     跑过之后请作者下令提交包这一侧（新文件 `tests/Search/Premise_States_Test.thy` 要他批）。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
