@@ -704,7 +704,9 @@
   `Concept.concept_positions` 照此；xOF 用的 `Concept.is_concept_prop`（索引 5.5）不变。
 - 这一节里链进来的 fact 与 `_`、键的两条子项、major premise 与认 concept 前提这几条，是移植进 concept 的 Isabelle 树之前照 light_locale 的树里的做法写明的
   （concept A1 2026-12-16 问；清点在 `concept_A_b10_methods_2026-12-16/inventory.md`）【concept B2 2026-12-16 定：向作者报告，作者可推翻】。
-- 已知的限制：在块里定义的归纳谓词上 `inductive_cases` 与 `inductive_simps` 失败；用全名。
+- 已知的限制：在块里定义的归纳谓词上 `inductive_simps` 失败（`equations matching pattern … is not unique`）；用全名。
+  `inductive_cases` 在这一节的实现进树之前也失败：它照 Isabelle 原样对着规则的第一条前提，也就是 concept 前提。
+  进树之后它对着 major premise，块里可用，得到的规则开头带着 `C ?\<S>`（concept A1 2026-12-16 在树的拷贝上实测，代码还没有进树）。
 - 除了 `concept_fact`，没有 proof method 自动实例化结构变量，`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 都不。
   没有固定的 `?S` 照 Isabelle 原样留着 schematic；用户写 `using group_axiom` 或 `rule: r[of \<S>]`。
   出 case 的方法在 schematic 变量上留下的是 Isabelle 自己的报错，包不另加检查。
