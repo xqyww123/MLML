@@ -420,8 +420,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - `cases`、`induct` 挑候选规则的两个函数：
     `Induct.cases_candidates: Proof.context -> thm list -> term option list list -> {rule_fact: thm option, facts: thm list, candidates: thm list}`；
     `Induct.induct_candidates: Proof.context -> Proof.context -> thm list -> term option list list -> thm list list`；两个方法改为调用它们，行为不变。
-  - 最后这四个还没有进 concept 的 Isabelle 树：前两个在 light_locale 的树里（没有提交），后两个还没有做。
-    连同 B 区文件第 10 节的实现，concept A1 做（作者 2026-12-16；B 区文件 38.1）。
+  - 最后这四个连同 B 区文件第 10 节的实现都在 concept 的 Isabelle 树里（083d286，concept A1 2026-12-17；B 区文件 38.1）。
 - Minilang 放进那一份之后，它的 xOF 在实例化 concept 之后做 selector 的改写、支持 iff 规则，都由共用的 `Rule_Attributes` 给出；在那之前不是。
 
 ### 5.6 与 locale 的关系

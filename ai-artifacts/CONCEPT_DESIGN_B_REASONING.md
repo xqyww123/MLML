@@ -705,8 +705,8 @@
 - 这一节里链进来的 fact 与 `_`、键的两条子项、major premise 与认 concept 前提这几条，是移植进 concept 的 Isabelle 树之前照 light_locale 的树里的做法写明的
   （concept A1 2026-12-16 问；清点在 `concept_A_b10_methods_2026-12-16/inventory.md`）【concept B2 2026-12-16 定：向作者报告，作者可推翻】。
 - 已知的限制：在块里定义的归纳谓词上 `inductive_simps` 失败（`equations matching pattern … is not unique`）；用全名。
-  `inductive_cases` 在这一节的实现进树之前也失败：它照 Isabelle 原样对着规则的第一条前提，也就是 concept 前提。
-  进树之后它对着 major premise，块里可用，得到的规则开头带着 `C ?\<S>`（concept A1 2026-12-16 在树的拷贝上实测，代码还没有进树）。
+  `inductive_cases` 对着 major premise，块里可用，得到的规则开头带着 `C ?\<S>`（concept 的 Isabelle 树 083d286 起，concept A1 实测）；
+  在那之前它照 Isabelle 原样对着规则的第一条前提，也就是 concept 前提，失败。
 - 除了 `concept_fact`，没有 proof method 自动实例化结构变量，`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 都不。
   没有固定的 `?S` 照 Isabelle 原样留着 schematic；用户写 `using group_axiom` 或 `rule: r[of \<S>]`。
   出 case 的方法在 schematic 变量上留下的是 Isabelle 自己的报错，包不另加检查。
@@ -2463,13 +2463,12 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
-- proof method 与 concept 前提（第 10 节）：还没有进 concept 的 Isabelle 树。INDEX 5.5 末尾列的四个函数那里都没有：
-  `Concept.concept_positions` 与 `Rule_Cases.concept_get` 只在 light_locale 的树里、没有提交，`Induct.cases_candidates` 与 `Induct.induct_candidates` 还没有做。
+- proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
+  `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy` 等作者批准新文件后提交。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
-  做了之后会变的（concept A1 的计划评审 2026-12-16 核过，代码还没有进树）：`using _ h` 原先失败，之后规则按第一条不是 concept 前提的前提选、
-  `C S` 成为最前面不带名字的子目标；`using C_axiom h` 今天就能用，之后规则同样改按那条前提选；
-  只写 `using h` 仍不行（`induct` 失败，`cases` 退到分情形），是第 10 节的设计。
-  concept A1 做，先写计划、过评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
+  现在：`using _ h` 可用，规则按第一条不是 concept 前提的前提选，`C S` 成为最前面不带名字的子目标；`using C_axiom h` 照旧可用；
+  只写 `using h` 不行（`induct` 落到按类型找的规则，`cases` 落到分情形），是第 10 节的设计。
+  concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 13.3 第一条在一种情形还不成立（concept B1 2026-12-17 用构建做出来，`contrib/concept` c619521 上）：
   activation list 里没有走到存下那一步的条（在实例项上被快的那一步或闸跳过的、item rule 够到的）碰到自己的条目之后，

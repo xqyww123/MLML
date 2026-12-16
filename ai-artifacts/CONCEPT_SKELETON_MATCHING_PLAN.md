@@ -569,6 +569,8 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - 10.4 多的那一行由它在合并提交里手工加上，照 `isa7/isabelle_tree_against_71a3907.diff`（它核对过：`raw_simplifier.ML` 的各处与 9878478 相同）；
    - concept 的树的头现在是 0d4a2b7（2026-12-16：concept D 的 6d05d19 改 `proof_context.ML`、`rewrite.ML`，0d4a2b7 在 `local_theory.ML`、`proof_context.ML` 加两个钩子），
      合并打在它之上；`isa7/isabelle_tree_against_71a3907.diff` 只碰 `raw_simplifier.ML` 与 `simplifier.ML`，这两个提交都没有动这两个文件。
+     2026-12-17 头到了 083d286：concept D 的 76de651 改 `expression.ML`、`proof_context.ML`，concept A1 的 083d286 是设计 B 第 10 节
+     （`concept.ML`、`rule_cases.ML`、`method.ML`、`induct.ML`、`classical.ML` 等十一个文件）；这两个也没有动那两个文件，最后动它们的仍是 71a3907。
      本区在 cslh19 上跑测试用的树还是 71a3907 加入口；合并之后改在合并出的树上跑。
    - 同一次构建还带着 concept E 在 `src/Pure/variable.ML` 的一处修正（`Variable.next_bound` 跳过已声明的名字时逐个查）。
      包这一侧的 `next_bound_name` 读的正是 `Variable.next_bound`：
