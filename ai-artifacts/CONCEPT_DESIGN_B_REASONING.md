@@ -551,7 +551,7 @@
     全文 `concept_B1_forward_half_2026-12-10/fable_solver_premises.md`；已提交（`contrib/concept` 96ced36）】
   - mksimps handler 在包自己的化简之内只告诉搜索；前提有缓存时取存好的结果；否则拆。每条有缓存的前提都取得到。
   - solver 与方法都交"照原样假设下来的前提"；方法证得出的，simp 从带量词的前提也证得出，从不抛异常。
-  - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提【未签：欠一个探针，文末未签清单第 4 条】。
+  - `simp only:` 之下 concept 的 mksimps handler 不在，这个 solver 不拆前提【已定把 handler 留在清掉的 simpset 里，还没打开：文末未签清单第 4 条】。
   - 带 schematic 变量的前提也假设下来（stock 的 simp 跳过这种前提；证出的只多不少）。
   - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
 - selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `concept t`；见到带 schematic 变量的条件就不证，从不实例化。
@@ -2709,12 +2709,19 @@ fact 怎样进来、item rule：
    探针做了一半（concept B1 2026-12-15、12-16）：今天证不出，把 handler 留下（`kept_by_clear_simpset`）就证得出；
    留下之后十个测试 session 照旧过，一处检查变了（`tests/Instance/Core_Test_Reasoner.thy` 1044–1046：
    `monoid (group.monoid (vqf vqx)) ⟹ concept (vqf vqx)` 上的 `simp only: vqf_monoid` 自己就把目标关掉了，后面的 `by concept_fact` 没有子目标可证）。
-   时间量了三轮（concept B1 2026-12-16；HOL-Library 的 `RBT_Impl` 导入到 `Concept` 上单独构建，多是 `datatype` 与 `fun`；
-   基准是不留 handler 的 `contrib/concept` 2aea9cb，另一边只把这个开关打开；两边严格交替，每次改一处注释强制重跑，起跑时负载低于 3；构建日志里的秒数）：
-   墙钟，不留 128、141、140（中位数 140），留下 143、144、175（中位数 144）；CPU，不留 166、184、181（中位数 181），留下 190、189、228（中位数 190）。
-   照中位数是墙钟多 3%、CPU 多 5%；六次里留下的每一次都比不留的每一次慢，三对三时这种排法碰巧出现的机会是二十分之一：
-   既不能说没有差别，也不能说有。再量六对之后定（Fable 的裁定：今天证不出、留下之后干净就留下；量得出的时间报作者）。
-   上面变了的那一处检查算功能起了作用，不算失败。
+   时间量了九轮（concept B1 2026-12-16；HOL-Library 的 `RBT_Impl` 导入到 `Concept` 上单独构建，多是 `datatype` 与 `fun`；
+   基准是不留 handler 的 `contrib/concept` 2aea9cb，另一边只把这个开关打开；每次改一处注释强制重跑，起跑时一分钟负载低于 3；构建日志里的秒数）：
+   墙钟，不留 128、141、140、375、151、190、140、151、182（中位数 151），留下 143、144、175、186、415、167、171、175、206（中位数 175）；
+   CPU，不留 166、184、181、433、198、248、183、193、239（中位数 193），留下 190、189、228、243、505、217、221、225、268（中位数 225）。
+   九轮里七轮留下的慢。这个差不能算在开关头上：每一轮都是先跑不留的、再跑留下的，"留下"与"一轮里后跑"分不开；
+   后六轮机器上有别的会话在跑，第 4 轮的不留与第 5 轮的留下慢到两三倍。
+   数调用次数才分得开（同一个 session，两边各构建一次）：handler 被调 146,520 次（不留）与 146,532 次（留下），
+   其中做了事的（拆了或并了前提）两边都是 0 次。
+   这个开关在代码里只读一处（`Raw_Simplifier.clear_simpset` 据它决定这个 handler 留不留在清掉的 simpset 里），handler 只在 `mksimps_context` 里被调：
+   所以它在这个 session 里的全部影响是多出 12 次立刻返回 `NONE` 的调用。
+   定：留下（Fable 的裁定：今天证不出、留下之后干净就留下；量得出的时间报作者）【concept B2 2026-12-16 定，向作者报告，作者可推翻】。
+   还没打开：打开之前 concept B1 把顺序倒过来（先跑留下的）再量几对；倒过来之后留下的不再显得慢就打开，仍然慢就带着数字报作者。
+   上面变了的那一处检查算功能起了作用，不算失败；开关打开时那一步由 C 区去掉。
 5. 只在类型上不同、或只在 λ 里面不同的规则在键里分不开（原第 27 项的一点）：这种键上目标的时间等第一个移植过来的库数出来再定。
    读一个键时各组原先是一组接一组归并的，组多时是平方的；已改成对半归并（`contrib/concept` 4d16bc3，数字在下一节第 27 项），这一半不再开着。
 
