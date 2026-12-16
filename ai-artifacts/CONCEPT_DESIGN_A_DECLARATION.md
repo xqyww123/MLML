@@ -1350,6 +1350,7 @@ Locales are disabled and replaced by the concept command
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
+
 ## 14. 已接受的代价
 
 声明：
