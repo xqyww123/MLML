@@ -469,7 +469,8 @@
   它与送去回归的那一版的差别只在注释，分两次改：`iter10/entry_old_to_new.diff`、`iter11/entry_old_to_new.diff`；各次改之前的在 `iter10/before/`、`iter11/before/`。
 - concept 分支上入口另要一行（`asm_full_simp_premises` 里照 `generic_simp_tac` 那样先过 `Concept.simp_entry`）：`isa7/isabelle_tree_against_71a3907.diff`。
   这一行不会引起冲突，合并时要人加，所以要写进给 B3 的合并说明。
-- 包这一侧，对 `contrib/concept` fe68907：`iter11/concept_against_fe68907.patch`
+- 包这一侧，对 `contrib/concept` 96ced36：`iter12/concept_against_96ced36.patch`
+  （它与对 fe68907 的那一版 `iter11/concept_against_fe68907.patch` 的差别：`iter12/concept_iter11_to_iter12.diff`，没有代码）
   （`concept_search.ML`、`concept_type.ML`、`tests/ROOT`、`tests/Search/Search_Toys_Test.thy`、新测试 `tests/Search/Premise_States_Test.thy`）。
   评审读过的各版与其间的差别：`iter9/concept_against_6656532.patch`、`iter10/concept_iter9_to_iter10.diff`、`iter11/concept_iter10_to_iter11.diff`。
 - 评审：
@@ -511,8 +512,14 @@
 
 cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/concept` 6af53be，Isabelle 树 71a3907；入口的基准是 extended_cong ecbb985。
 
-- 十一个测试 session 在 `contrib/concept` fe68907 上不加补丁、加补丁都过（定稿，第十轮）。输出变了的只有 `Search_Toys_Test` 里五处钉着的步数
-  （6→1、3→2、3→2、4→2、2→1）与两处记下的计数（Places 13：6/12 → 5/10；Handled 5：4/6 → 3/5）。
+- 十一个测试 session 在 `contrib/concept` fe68907（第十、十一轮）与 96ced36（第十二轮）上不加补丁、加补丁都过。
+  输出变了的只有 `Search_Toys_Test` 里五处钉着的步数（6→1、3→2、3→2、4→2、2→1）与两处记下的计数（Places 13：6/12 → 5/10；Handled 5：4/6 → 3/5）。
+  96ced36 上的那一遍里有 concept B1 为 B 7.2 的修正加的测试（`Hypotheses_Test`：simp 的收尾 solver 起的搜索），加补丁也过。
+- `Premise_States_Test` 里"没有这个改动时"的各句在 96ced36 上不加补丁重新对过，一句没变、钉着的数一个没变：
+  这个 theory 的搜索都从入口起，96ced36 只改 simp 的收尾 solver 起的最外层搜索。
+- 两次构建之间还有一个输出文件不同，与补丁无关：`tests/Reasoner/local_context_warn_test.out`。
+  那个测试在整个 session 里接着 warning 的出口，并行跑的别的 theory 的 warning 进不进这个文件随时刻变（同一份代码的两次构建就不同）；
+  去掉外来的行之后各次相同。
 - 65 条探针（61 条加 4 条）在 fe68907 上加补丁与不加逐行相同：两处接受的差别在探针里两边都失败，看不出来；
   它们由测试 theory 里的两条钉着（左边是蕴含式的用户规则：今天关掉、改后留着；400 条不相干的假设：今天留着、改后关掉）。
 - extended_cong 自己的两个测试 session 在 ecbb985 上加入口的定稿与测试都过。
@@ -568,19 +575,15 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
    - 树里有入口之前，`concept_search.ML` 与它的测试不放进 `contrib/concept` 的工作副本：别的区从那里构建，调用入口的代码在现在的树上编不过（B3 2026-12-16）。
    - B3 来叫时，把补丁打在 `contrib/concept` 当时的头上，把改过的文件整份放在本区的 ai-artifacts 下交给它；
      它从 `git archive` 导出的头加上这些文件构建。它只提交合并；它推送之后本区提交、推送自己的文件。
-   - 补丁对的是 fe68907（2026-12-15 的头）。在当时的头与合并后的树上把十一个测试 session 重跑一遍
-     （实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
-   - 搬到当时的头上时要处理的（2026-12-16 在 8b02762 上看到的）：
-     - `tests/ROOT` 打不上：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`）；两边的话都留。
-       别的四个文件仍打得上。
-     - concept B1 的提交 96ced36 改了 `solver_context_of` 的注释与 `call_simpset` 的注释的第一句：`concept_fact` 这个 solver 把 simp 交给它的 simpset
-       留作 contextual simpset（`Concept_Type.keep_contextual_simpset`，8b02762），调用的 simpset 里不再有 solver 放进它的搜索上下文的那些前提。
-       本区后提交：在它的文字上加本区的那一句（`for_closing` 往一份状态的上下文上放的就是这里为一次关条件放的），它的那一点留着。
-     - 那个提交动的正是关条件在哪个 simpset 里跑（它是 B 7.2 那处缺陷的修正）。本区的代码靠两点：前提 L 仍作为子目标的前提交来；
-       一次搜索的各次关条件用同一个 simpset。concept B1 2026-12-16 答：两点都不变。simp 的收尾 solver 起的搜索里，关条件跑在 simp 交给 solver 的那个 simpset 里
-       （里面没有 solver 自己的前提；simp 在外面假设下来的仍在，带着规则），仍是一次搜索一个；起作用的假设照旧经子目标到每次关条件，个数与 L 相同。
-       变的只是：这些前提的规则现在由关条件的 simplifier 从子目标做出，HOL 的算术不再能先去掉一份。
-       在它的头上重跑（下一条）；`Premise_States_Test` 里"没有这个改动时"的各句重新对一遍。
-   - 【待定】2026-12-16 已让实现的 agent 把补丁搬到 96ced36 上并重跑（第十二轮），不等 B3 来叫：结果到了改这一条。
+   - 补丁对的是 96ced36（2026-12-16 的头，10.4）。B3 来叫时头若又走了：在当时的头上重打一遍、把十一个测试 session 重跑一遍；
+     合并后的树上也跑一遍（实现的 agent 是 `a7da95996aac6a354`，任务里写明不做变异检查）。
+   - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
+     - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
+     - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
+       调用的 simpset 里不再有 solver 放进它的搜索上下文的那些前提），本区的那一句加在它的文字之后。
+   - 96ced36 动的正是关条件在哪个 simpset 里跑（B 7.2 那处缺陷的修正）。本区的代码靠两点：前提 L 仍作为子目标的前提交来；
+     一次搜索的各次关条件用同一个 simpset。concept B1 说两点都不变，实现的 agent 在代码里核对过：
+     起作用的假设仍由 `local_prem_thms` 从搜索的上下文读出（96ced36 只是在加前提之前先留下 contextual simpset），个数与 L 相同；
+     调用的 simpset 仍由最外层的搜索造一次，嵌套的搜索沿用。所以键与 `for_closing` 都不用改。
 6. 落地之后：B 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项与 INDEX 5.3 照 `round7_fable_adopt_premise_states.md` 第 8 节改；
    代价第 32 项的时间重量。
