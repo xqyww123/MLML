@@ -583,6 +583,7 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      头已经又走了（2026-12-16，2aea9cb）：`concept_search.ML` 里打不上的只有 `solver_context_of` 的注释那一处，
      那段注释又改了一次（现在说的是 `concept_fact` 这个 solver 与 `Concept_Reasoner.give_premises` 放进搜索上下文的前提都不在调用的 simpset 里；
      bdb3d07 让 covering 也留下 contextual simpset，改在 `concept_reasoner.ML`）。本区的那一句照旧加在它的文字之后；别的四个文件仍打得上。
+     到 02ee787（2026-12-16 稍后）仍只有这一处打不上：2aea9cb 之后本区的四个文件里只有 `tests/ROOT` 变了，补丁在它上面仍打得上。
      不为每个新提交重搬，等 B3 来叫时一次搬到当时的头上。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
