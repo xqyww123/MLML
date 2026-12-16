@@ -609,7 +609,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）。
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
-- 规则上的 `consumes` 是从前面数起的前提个数，把开头的 concept 前提算在内。
+- 规则上存的 `consumes` 是从前面数起的位置数，开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
+  存的是第 n+1 条这样的前提之前的位置数（B 区文件第 10 节）。
+  所以块里与 header 假设上 `[OF th, consumes 1]` 的 `OF` 与 `consumes` 数的是同一些前提：存 2，即 `C ?\<S>` 与 `OF` 之后剩下的第一条前提。
 - 那个标记是 ML 调用方守的约定，不加运行时的检查。
 - 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
 - 块存下一条 intro、elim、dest、iff 或 extended cong 的规则时，concept 自己的结构变量上另得一份照 concept 的等式改写过的、不带名字的副本（E 区文件）。
@@ -1414,7 +1416,6 @@ Locales are disabled and replaced by the concept command
    - `rotated`、`unfolded`、`simplified`、`folded` 不碰 `C ?\<S>`：`[unfolded C_def]` 不再展开这个前提。
    - 没有前提的假设上 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，不再以 `C ?\<S>` 作主前提接受它们。
    - 同一个 attribute 写在假设上与事后按名字用，效果不同：`C.r_imp[OF TrueI]` 面对的是 `C ?\<S>`。
-   - 同一串 attribute 里，`OF` 数假设自己的前提，`consumes` 数存下的 global form 的前提（第一个是 `C ?\<S>`）：`[OF th, consumes 1]`。
    - attribute 里 `[of t for z]` 的 `z` 不能与 field、view 同名，也不能叫 `\<S>`（`Duplicate fixed variable`）。
    - 改写定理的 attribute 打的 tag（`[tagged …]`）不保留（块里相同）；报错里印的是照写出来的假设；同一条 warning 可能报两次。
    - 参数里 field 的短名指这个 field，类型是 concept 的 field 的短名指它的 view（`two = l: "'a kc" + r: "'a kc" + …` 里的 `l` 是 `two.l ?\<S>`），
