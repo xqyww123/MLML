@@ -599,8 +599,13 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      B3 的构建（树的工作副本，`contrib/concept` a04fb1a 的导出加这五个文件）：HOL、Concept 与十二个测试 session 全过，
      `Concept_Search_Test` 里 `Premise_States_Test` 跑了、`fits_closing` 那几项在内；日志里没有 "The simplifier leaves"、"cannot simplify"。
      之后 `contrib/concept` 的头走到 a1a932b（concept D：`concept_notation.ML`、`view_step.ML`、`Concept.thy` 与几个测试），没有碰这五个文件，
-     所以这五个文件原样对 a1a932b 成立；但 a1a932b 加这五个文件的组合还没有人建过：实现的 agent 正在 cslh19 上、在树 9208487 上跑全部测试 session。
-     跑过之后请作者下令提交包这一侧（新文件 `tests/Search/Premise_States_Test.thy` 要他批）。
+     所以这五个文件原样对 a1a932b 成立。这个组合由实现的 agent 在 cslh19 上、在树 9208487 的一份自己的拷贝上建了（第十三次运行，2026-12-17）：
+     Pure、HOL、Concept 与 `tests/ROOT` 的十一个测试 session 全过；`Premise_States_Test` 跑了，它的输出与第十二轮在 96ced36 上的逐字节相同，
+     `fits_closing` 的四项都照钉着的数；日志与各 session 的消息里没有 "The simplifier leaves"、"cannot simplify"。
+     头随后到了 84f08ae（concept E 的两个提交，只改 `tests/Import/Import_Test.thy`）：在它加这五个文件上补跑了 `Concept_Import_Test`，过；
+     那里有一处 "The simplifier leaves"，是 84f08ae 新加的"等式绕成环"一节故意引出的循环探测的消息，与 premise states 无关。
+     报告在 `iter13/implementer_report_13.md`，日志在 `measure/cslh19/i13run/`、`i13import84/`。
+     已请作者下令提交包这一侧（新文件 `tests/Search/Premise_States_Test.thy` 要他批），等他答复。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
