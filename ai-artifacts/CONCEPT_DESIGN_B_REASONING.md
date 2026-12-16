@@ -2069,6 +2069,13 @@ assumption destruction：
   - 例：存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg`，补全做出 `P ⟹ group (group.nrm zG zN)`，拆它得 `P ⟹ group zG`（32.4）。
     `[concept_extraction del] pg` 之后两条都留着；`pg` 先声明时这两条是登记那条规则时拆出来的，删 `pg` 之后同样留着。
   【Fable agent 2026-12-14 受作者委托定】
+- 【待定】删除之后表里有什么，有一种情形随声明的先后变（concept B1 2026-12-16 在一次构建里做出来的）：
+  - 规则 `L` 晚声明的那一遍存下一条 `E` 与它的一条 item `F`（来源只有 `L`）；之后用户把 `E` 交给包，`E` 不是新的，它的列表不再做 activation，
+    `F` 的来源仍只有 `L`。删掉 `L`：`E` 留着（交来的），`F` 没了。
+  - 换一种先后（先交 `E`、再声明 `L`）：`F` 在 `E` 的 activation 里存下，有交来的那一路来源，删掉 `L` 之后还在。
+  - 例：entailment `Ecg: cg G ⟹ cgu G` 与 fact `cmun: comm_monoid (un zm)`；`E` 是 `comm_monoid (un zm)`，`F` 是 `semigroup zs`。
+  - 两条路：theory 里删除时，把失去来源 `L` 的各处的列表重做一次 activation（与 32.1 的"不重做 activation"不合）；
+    或列为一项例外，补救是把 `E` 再交一次。concept B1 在 300 个实例的世界上量第一条路的代价，数字到了再定。
 
 ### 32.9 仍不补的
 
@@ -2583,6 +2590,7 @@ fact 怎样进来、item rule：
 16. 带别的前提的 item rule：第三种标记；条自己的前提关掉同一个项上两条改写之一的条件时的缺口（第 27 节）。
 17. （量过了，不再开着：向前用的规则的时间，第 39 节第 34 项，2026-12-16 接受。事先定的标准是"没有这种规则的 theory 不变、38.3 的各行守住，就接受"。）
 18. 带别的前提的 item rule 的代价：第 16 条设计好之后量（concept 的声明；交 `C G`，1、4、16 个这样的条，与今天的存法比；要这一条的目标；重放）。
+19. theory 里删一条向前作用的规则之后，表里有什么在一种情形下随声明的先后变（32.8 末条）：删除时重做 activation，还是列为例外；等 concept B1 的数字。
 
 ## 已知、暂未签收的代价
 
