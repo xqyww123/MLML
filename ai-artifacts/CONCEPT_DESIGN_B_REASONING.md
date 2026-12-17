@@ -381,18 +381,20 @@
 - 这一层之下的条件，不论用户把前提写成规则的写法还是显示的写法，都关得掉：第一次运行关不掉、结果里有 form、某条前提的 form 与写法不同时，
   把前提换成 form 再跑一次；定理还原成用户的前提；每条前提的 form 一次搜索至多算一次。
 - 条件读给用户时是 selector Simpset 化简之后的样子，连同它自己的前提。关条件先试化简后的写法，关不掉且规则的写法不同时再试规则的写法，关得掉就留那种写法。
-  - 化简之后再去掉空的部分，用 HOL 自己的 simpset 里做这件事的三条 Pure 规则（`True_implies_equals`、`implies_True_equals`、`triv_forall_equality`）：
-    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，不出现的参数去掉。`⋀x. x ∈ A ⟹ True` 因此是 `True`，算成立，不交给用户、不必关；
+  - 化简之后再去掉空的部分，用 HOL 自己的 simpset 里做这件事的四条 Pure 规则
+    （`True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`triv_forall_equality`；类型层给的共用的转换 `Concept_Type.meta_true_conv`）：
+    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，前提是 `False` 的蕴含式是 `True`，不出现的参数去掉。
+    `⋀x. x ∈ A ⟹ True` 因此是 `True`，算成立，不交给用户、不必关；
     `True ⟹ P` 读成 `P`，关的也是 `P`。起作用的假设读给用户的样子同此，只动一条假设的里面：整条成了 `True` 的假设留在原位。
   - 做在算这个样子的那一处（一个条件、一条假设各是一个命题），所以判是不是 `True`、两个条件说的是不是同一件、交给 solver 的子目标、
-    造定理时换回规则的写法，都照去掉之后的样子，不另写证明。selector Simpset 自己不放这三条规则
-    （放了，导入做副本的那一遍会删掉副本顶上的前提，E 区文件），三条规则是类型层给的一个共用的转换。
-  - 起因：selector Simpset 开头要放进一组 HOL 的引理（`UNIV_I`、`subset_UNIV`、`ball_UNIV`、`bex_UNIV`、`simp_thms` 里讲 `True` 的；
-    取代 `concept_import_simp`，作者批的，E 区与类型层的事）。之后 `carrier zr = UNIV` 时条件 `⋀x. x ∈ A ⟹ x ∈ carrier zr` 化成 `⋀x. x ∈ A ⟹ True`；
+    造定理时换回规则的写法，都照去掉之后的样子，不另写证明。selector Simpset 自己不放这几条规则
+    （放了，导入做副本的那一遍会删掉副本顶上的前提，E 区文件 6.6）。
+  - 起因：selector Simpset 的初值里放进一组固定的 HOL 引理（讲 `UNIV` 与真值常量的，名单在 E 区文件 6.6；作者批的，E 区与类型层的事）。
+    之后 `carrier zr = UNIV` 时条件 `⋀x. x ∈ A ⟹ x ∈ carrier zr` 化成 `⋀x. x ∈ A ⟹ True`；
     现成的 solver `simplifier` 关条件时本来就把它关掉，"不关"与"只查"两档之下它原样留在结果里。
-  - 化成 `False` 的前提不在这三条之内：那样的条件照旧留着，由关条件的 solver 关。共用的转换若加上 `False_implies_equals`，这里随它。
   - 还没有实现；随类型层与 E 区的那次改动一起做。
-  【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻】
+  【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
+  先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定成四条之后照它改】
 
 ## 6. 条件的关闭
 
