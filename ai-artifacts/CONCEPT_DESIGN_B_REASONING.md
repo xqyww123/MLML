@@ -235,6 +235,7 @@
   实例自己的规则、系统存下的带变量的规则。保持它的是：activation 存下 form 与规则结论不同的带标记的条（12.3"存"）、view 下面的 `concept u`（3.6）、补全（第二部分），
   以及 `rewrites` 等式登记的关于 `concept` 的规则（3.6 末条）：它管的是系统唯一一条不存成规则的蕴含 `concept (V t) ≡ concept t`，
   由"放进 selector Simpset 与登记规则是同一次调用"保证；例外是 3.6 列的不登记的几种。
+  另一个例外：用 `[concept_import_simp]` 加进来的规则，补全不代值（33.6），所以系统蕴含留成 schematic 的那些位置上不变式对它不成立；丢的在 32.9。
 - header 的 `where` 给出的 node 的等式（如 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）进 selector Simpset 与 simp，
   所以被 simp 化简过的目标照字面对不上写在 `group.monoid ?G` 上的规则。补全把这样的规则与 node 的等式合起来的结果存下，目标就对得上（第二部分）。
 
@@ -2367,6 +2368,17 @@ assumption destruction：
   前提写成 `sfm (sfp {x. x ∈ Pow ?A})` 的规则：在 `Pow_iff` 加进来之前登记的对得上那条条目，之后登记的对不上，与那条条目何时登记无关
   （concept B1 2026-12-17 三者的六种先后都跑了，测试 `Selector_Rule_Orders`；下面的补救也跑了，证得出）。
   补救：把那个实例陈述出来（`r3[of "Pow A"]`）、声明 `[concept_intro]`；要代值的、关于一个实例的等式写进那个实例的 `rewrites`。
+- 同上，在结构位置上：加进来的规则左边是一个结构的一部分时（`group.monoid (gc y) = mc y`），
+  系统存在 `?S` 上的规则（view 的规则、field 的规则、item rule）与用户写在 `?S` 上的规则都不从它得到值。于是：
+  - 从 `Q y ⟹ group (gc y)` 证 `Q a ⟹ monoid (mc a)`：规则先加才证得出（activation 那时把挪动过的条存下）；fact 在先就证不出。
+    两个 parent 一边有 fact、一边有规则时，合并之后如同 fact 在先。
+  - 规则加进来之后才登记的、前提是 `monoid (group.monoid (gc ?y))` 的规则存在 `mc ?y` 上，碰上同一个缺口。
+  - 只经自己的 form 才到 view 的规则的目标，加了规则就丢：`Q a ⟹ monoid (if True then group.monoid (gc a) else x)`。
+  - 用户的 `P ?S ⟹ comm_monoid (group.monoid ?S)`：`mc a` 上的目标哪种先后都证不出。
+  - 补救：等式写进一个实例的 `rewrites`；或把 `group (gc y) ⟹ monoid (mc y)` 声明成 `[concept_intro]`，要哪个 concept 写哪个；
+    或在 fact 之前加规则（只补得上第一种）。
+  【Fable agent 2026-12-17 受作者委托定：接受为代价，不加代码；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision_3_views.md`；向作者报告，作者可推翻。
+  以上各条与补救都是读代码得出的，concept B1 在写测试跑】
 
 ## 33. 等式的补全
 
@@ -2448,6 +2460,8 @@ assumption destruction：
     规则的前提算用户前提，不放在前面（32.4）。块的层上只进那一层的 selector Simpset，上下文部分不补（32.7）。
   - 左边的头上是 major chain 的 view 的（`V u = r`），同一次调用里还给 theory 的表登记那条关于 `concept` 的规则，照 3.6 末条，不登记的几种也同；
     5.1 的不变式靠"放进 selector Simpset 与登记规则是同一次调用"，所以进 selector Simpset 的每一条等式都要。删这条规则时它留着，与存下的别的一样。
+    它只保住 `concept u`；view 的规则、field 的规则与 item rule 不从加进来的规则得到值（32.9）。所以关于一个结构的一部分的等式应当写进一个实例的 `rewrites`。
+    以后有库用这个 attribute 声明这样的等式时再补，做法是：左边的类型是 concept 类型的规则记成一条等式的声明，代值，像实例的等式那样关上，只存自己。
     【concept B2 2026-12-17 定：第一个决定的 3.2 本来就有，第二个没有改它，上面漏写了；向作者报告，作者可推翻】
   - 记录按命题认，从 selector Simpset 里删是按改写规则认的：用另一个写法、做成同一条改写规则的定理去删，规则删掉了、记录留着；
     之后合并把这条规则带回来时不再跟，把规则再加一次就跟上。少见，不为它做什么。
@@ -3231,6 +3245,10 @@ fact 怎样进来、item rule：
     - 换来的：代值的那一步在同一个世界里量到的三样都不再发生（做出来之后重量过，33.6）：
       一次声明 1225.2 毫秒与 705.8 毫秒（线是 1 秒）；一条条目从一个声明补出 1023 条；表从 306 条到 1362 条与 1660 条（4.5 倍、5.4 倍，线是 3 倍）；
       之后登记一条有 5 处的条目 0.875 → 17.790 毫秒、多 32 条。
+    - 左边是一个结构的一部分的规则（32.9 的下一条）：先有 fact、后加规则时，那条 fact 够不着新的写法。
+      十一个世界里，最多条目的头上那个 view 上的一条等式照现在的样子一条也对不上，代值才对得上 3 到 8 条；那里没有丢目标，因为实例自己的声明已经补过它。
+      `rewrites` 是写这种等式的地方，与第 33 项里 `rewrites` 之外的 `[simp]` 等式同样处理。
+      在那里代值的价钱量过：声明 0.34 到 1.95 毫秒（不代值、只进 selector Simpset 时 0.02 到 0.09）；不取不是因为时间，是因为一个 attribute 会有两种行为。
     （第二个 Fable agent 2026-12-17 受作者委托定：接受；向作者报告，作者可推翻。）
 40. 一条条目从一个声明补出来的条数不设上限（33.2）：v 处各自代值的出现给 2^v − 1 条。
     量到（把一条规则当作 concept 的声明喂进去）：5 处 31 条，10 处 1023 条，每条约 0.55 毫秒。不设上限、不加检查，与 32.3 那一种同样处理；38.3 的线照旧。
