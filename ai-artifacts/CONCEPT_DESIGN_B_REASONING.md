@@ -2371,6 +2371,38 @@ assumption destruction：
     冲突管到类型层给的每一种等式（各分量的值在内）是后来一个 Fable agent 定的，作者准许写进文档。
     都已实现：`contrib/concept` 398871d（变量上的 view 报错）、4eb386e（照整个左边判，撤掉旧的报错）。】
 
+### 33.6 用 `[concept_import_simp]` 增删的 selector 规则（已定，没有实现）
+
+- 起因：`[concept_import_simp]` 直接增删 selector Simpset 的规则（E 区文件 6.6，作者 2026-12-17 定）。表里的规则是登记时照当时的 selector Simpset 化成 form 存下的，
+  之后增删，目标照新的化，两边可能对不上。concept B1 用构建做出来：加一条 `Pow_iff` 让一个原先只经 form 证出的目标证不出；
+  规则 r1 在加之前登记、以它为前提的 r2 在加之后登记，丢一个目标（材料在 `concept_B1_forward_half_2026-12-10/selector_rule_changes_2026-12-17/`）。
+- 加：补全跟。一条加进来的规则是它自己的一个声明，是第六种等式：喂的是 simplifier 把这条定理做成的改写规则（所以不是等式的也收，`?x ∈ UNIV` 喂成 `(?x ∈ UNIV) ≡ True`）；
+  在补全的三个时刻补（32.1）；声明按规则的命题起名，两个 theory 声明同一条只记一个；补出来的只存自己、不拆；规则的前提算用户前提，不放在前面（32.4）。
+  块的层上只进那一层的 selector Simpset，上下文部分不补（32.7）。
+- 删：不跟。存下的都留着，只把这条规则从 selector Simpset 拿掉；用户规则的声明记录也拿掉。补全只加不减，要跟就得把条目重做，而条目不留化成 form 之前的定理。
+  固定规则与实例的 `rewrites` 等式被删时同样不跟；实例的声明记录、它补出来的、它登记的关于 `concept` 的规则都留着。把规则再加回来就照"加"跟上。
+- 两个 parent 合并：selector Simpset 取并集，一边删掉的规则在另一边还有时会回来。用户的规则回来时照"加"跟（没有记录的那一边是 pending）；
+  固定规则与实例的等式回来时不跟，补救是在合并的那个 theory 里用 `[concept_import_simp]` 再声明它。
+- 不管的：
+  - 左边的头不是常量的规则从不补，还让 selector Simpset 的每个快速检查都放行；
+  - 条件规则只在条目自己的前提给得出它的条件时补（32.9 已有的一项）；
+  - 只有一条前提被改写的条目不另存：那条前提多 1 个目标、深一层；
+  - 导入的副本不重做（E 区文件 8.5）。
+- 删了之后用户碰到的三种（例子逐行写在决定的全文第 4.2 节）：
+  - 照左边写的目标够不着规则在时登记的条目（条目存的是右边的写法）；
+  - 规则在时登记的规则，它的前提存的是那时的 form，够不着删之后登记的 fact；
+  - 实例的 `rewrites` 等式被删而仍是用户的 simp 规则时，`simp` 把目标写成右边，之后登记的条目留着左边。
+  补救：再加回来；用户自己的规则重新声明 `[concept_intro]`；照存下的写法写目标；最后一种把等式也从用户的 simpset 里删掉。删的时候不印 warning。
+- 加进来的规则右边是一个裸的结构变量时，条目的 form 会成为关于任意结构的规则：补全不存这样的，之后 `[concept_intro]` 这样的规则照现有的句子拒绝。不加新机制。
+- 量到的（concept B1 2026-12-17，十一个世界，不含 GC 的 CPU 毫秒，4 轮取最小，负载 1.2 到 3.6；基准是规则只加进 selector Simpset、不喂）：
+  声明碰不到条目时 0.02–0.10 → 0.04–0.12，碰到 1 到 8 条时 0.02–0.09 → 0.2–2.0；之后被这条记录补一步的登记 0.32–0.49 → 0.55–0.84；合并的 theory 开头不变；表多 0 到 2 条。
+  没有量的：规则左边的头在很多条目的 structure term 里出现的世界（值位置上是集合的；一条里出现 n 次时补全要走 2^n − 1 组出现）。量了报作者。
+- skeleton matching 若采用（没有定）：第一段的第 2 种比法在匹配时用当时的 selector Simpset 化条目的值，值位置上"加"之后对不上的那些由搜索自己够到，
+  "加"仍照上面跟（结构位置上的改写与照字面读表的各处要它）；"删"的三种缩到结构位置上。各种变体的影响在决定的全文第 7 节。
+- 顺带、没有定的：固定规则不在任何声明记录里，所以补全不为它们补"给变量取值"的一步；要不要把它们也记成声明，先量再说。
+【一个 Fable agent 2026-12-17 受作者委托定；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision.md`；接受的代价向作者报告，作者可推翻。
+实现归 concept B1，随 E 区把 attribute 改成写 selector Simpset 的那次改动】
+
 ## 34. 被上限拦下的工作
 
 - theory 层声明里被 `concept_extraction_limit` 拦下的工作存进 theory、记在它的规则名下（13.3）；
@@ -2548,6 +2580,9 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
+- 补全跟上 `[concept_import_simp]` 加进 selector Simpset 的规则（33.6）：concept B1 做，随 E 区把 attribute 改成写 selector Simpset 的那次改动；
+  做之前先量 33.6 里没有量的那个世界。
+- 条件读给用户时去掉空的部分（第 5 节末条）：concept B1 已写好、过了评审，等类型层的提交之后提交。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
