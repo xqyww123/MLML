@@ -95,3 +95,6 @@
 [submodule "contrib/search_visibility"]
 	path = contrib/search_visibility
 	url = git@github.com:xqyww123/isabelle-search-visibility.git
+[submodule "tasks/FLT"]
+	path = tasks/FLT
+	url = git@github.com:xqyww123/FLT.git
