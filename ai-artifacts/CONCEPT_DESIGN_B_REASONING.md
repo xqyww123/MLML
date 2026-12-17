@@ -1503,6 +1503,19 @@ assumption destruction：
 - `concept_instance` 的 stage one 原样留下它们用得上的 obligation；它们不参加给目标的 schematic variable 找值。
 - 多余的自己的规则留着，无害。
 - 【待定】条自己的 `Q` 关掉同一个项上两条改写之一的条件时，闸跳过它会丢目标；这个缺口做之前必须设计掉，做法没有定。
+  - 用构建做出来了（concept B1 2026-12-17，`contrib/concept` 4ee463b 对开了跳过的副本；
+    材料与六种做法在 `concept_B1_forward_half_2026-12-10/gate27_gap_2026-12-17/gap_and_remedies.md`）：
+    条 d 是 `lkf ?S ⟹ QF (f ?S 1) ⟹ comm_monoid (group.monoid (PF (RF (f ?S 0))))`，
+    两条等式是 `QF (f (kf y) 1) ⟹ RF (f (kf y) 0) = f (kf y) 0` 与 `PF (RF (f (kf y) 0)) = QG y`。
+    交来 `lkf (kf z)` 时，目标 `QF (f (kf z) 1) ⟹ comm_monoid (group.monoid (PF (f (kf z) 0)))` 今天由 d 存下的条目证出，开了跳过就证不出；
+    照用户写的样子（`… PF (RF (f (kf z) 0))`）问，两边都证得出。
+  - 丢的不只在闸上：fact 先声明、等式后声明的那种先后丢同一个目标。今天是补全拿着 d 自己的前提补出移过的写法；
+    跳过之后通到这一条的路上没有东西带着 `Q`，等式的用户前提在补全里又不放在前面（32.4）。
+    所以第一种标记（`R` 为空）都丢，前提由 `C ?S` 给出的也在内；第二种（规则恰好带 `Q`）与上面待定的第三种在两种先后下都不丢。
+  - 第一种标记的条，结论不带 `Q` 也成立；它多给的只是 `v` 在 `Q` 之下的 form。要丢，还得那两条改写不再合到一处。
+  - 这种改写落在结构位置上，不靠闸在值位置上照字面比。
+  - 与上面第三种标记的【待定】一起定：那里的另一种做法（条在共用的 view 的键上各有自己的规则）也是这里的一种做法。
+    concept B1 把几种做法并排量过之后交 Fable agent。
 
 ## 28. 用 `[concept_extraction]` 登记的规则
 
