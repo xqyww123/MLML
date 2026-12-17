@@ -991,7 +991,21 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
   - 目标一侧数字的写法每个目标只算一次，不随候选重算。
   - method 的子目标自己的假设不参加目标一侧的化简：经 simp 来的目标已由 simp 用假设改写过，只有直接用 method 时才差这一步，不为它加机制。
 - 仍然丢、采用时要作者认的（丙已量到的，值不含变量）：假设讲的是常量（`c0 = 5`）；规则登记之后才声明的 `[simp]`；`simp add:` 一个定义。
-- 在做（第二十次运行，实现的 agent）：把原型整理成送代码评审的一个改动，基准是 `contrib/concept` bed3fe2：
-  第一段、上面第 1、2、3、5 点与 concept B2 定的三点合成一种行为，试验用的开关全部去掉；测试改成钉住这种行为，丢的各类各留一项检查；
-  所有测试 session 对基准重跑；用户看得到的文案逐句列出；新文件列出。很挤的键上省的那两处（不为不交给 closing 的候选造等式、只给留下来的排次序）作单独的补丁量。
+- 候选的改动（第二十次运行，实现的 agent；第一部分交回，报告 `iter20/implementer_report_20_part1.md`）：
+  - 基准 `contrib/concept` bed3fe2；代码在 `iter20/final_goal/`，diff `iter20/candidate_against_bed3fe2.diff`，2754 行，
+    改 `concept_fact.ML`、`concept_reasoner.ML`、`concept_search.ML` 与 `tests/Search` 下的测试；新文件一个：`tests/Search/Skeleton_Matching_Test.thy`。
+  - 第一段、上面第 1、2、3、5 点与 concept B2 定的三点合成一种行为，试验用的开关全部去掉。
+  - 目标一侧实际做成的样子与上面第 5 点的字面不同：不是读表之前先化简目标，而是在一个候选的实参等式用 form 比不上时，
+    把这条等式里目标的那一侧换成它化简后的写法再比（一次搜索里每个不同的实参只化简一次，没有等式剩下的目标不化简）；表不照化简后的目标再读一遍。
+    取哪一种写进设计，等代码评审的裁定之后由 concept B2 定、向作者报告。
+  - 搜索怎样知道顶层目标来自 simp：solver `concept_fact` 在上下文上立一个用户写不到的标记，搜索读它；它进了搜索缓存的键。
+  - 测试（一次构建，在后来三处小改之前的代码上）：十二个 session 都过；与基准相比只有两个输出不同
+    （键的列表里多出化简后的写法 `ee (Suc 0)`；`Rules_Of_Test` 新的一节）；`Concept_Methods_Test` 与基准相同。
+    bed3fe2 给 selector Simpset 加的固定规则不改变任何一项结果。
+  - 改了的检查：`Search_Nested_Test` 四项的最小目标数上限 11→12、20→24、23→25、6→8；`Key_Index_Search_Test` 一项 trace 的行数 2→3；
+    `Skeleton_Matching_Test` 里随方案改的各项与新加的四节，逐项在报告第 3 节。
+  - 文案：没有新的句子；内容变了的有四处（trace 里化简后的样子也各有一行、关条件的那一行、证不出的那一行、`backward_rules` 列出两种写法），报告第 6 节。
+  - 代码评审在跑（2026-12-17，七个评审各一个角度、合并、逐条答辩、裁判）。
+  - 没有做的：cslh19 自 12:40 UTC 起连不上；搬到那时的头上（`contrib/concept` 已到 b7281d2）、全部 session 的重跑、文案的探针、计时都等它。
+    很挤的键上省的那两处是单独的补丁（`iter20/crowded_key.diff`），随那一批量。
 - 采用之前还要做的不变（文件开头的状态）：代码评审、搬到当时的头上重跑、文案、新文件逐个报批、改 B 区文件、提交。
