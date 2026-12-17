@@ -1820,8 +1820,9 @@ concept 的短名同时是某个 concept 里的名字：
 The assumption "ab"⌂ applies "abelian" to "\<S>", but "abelian" is both a concept and a name in concept "group". Please write "Lib.abelian \<S>" for the concept
 ```
 
-读 header 时认出的类别与 X 建好的表认的不同（第 6 节；flex mode 与 strict mode 都是报错；引号里的项是检查之后的那条 concept fact，在 header 的上下文里印，
-major parent 的 view 照常藏：`cm: "comm_monoid mon"` 给 `"comm_monoid \<S>"`，`q: "cq N"` 给 `"comm_group (quotient N)"`；作者 2026-12-16 批）：
+读 header 时认出的类别与 X 建好的表认的不同（第 6 节；flex mode 与 strict mode 都是报错；引号里的项是检查之后的那条 concept fact，
+照这条假设写成它之后读它用的表印（第 2 类的边与写在它前面的第 4 类），header 自己的名字写成名字，major parent 的 view 照常藏，不折回缩写：
+`cm: "comm_monoid mon"` 给 `"comm_monoid \<S>"`，`q: "cq N"` 给 `"comm_group (quotient N)"`；作者 2026-12-16 批）：
 
 ```
 The assumption "a"⌂ is read as a concept fact that its text does not show
@@ -2293,8 +2294,6 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
-    - 读 header 时认出的类别与 X 建好的表认的比较、不同时拒绝（第 6 节、12.3）：A 区在 `read_assumptions` 末尾调一个钩子（A 区命名），
-      D 区在 `header_reading` 里记下每条命题认成的类别，比较、报错；`Header_Test` 的 cost 26 那一段改成拒绝，H1.7 的 `left_out` 去掉；
     - obsolete usage 的 warning 与报错（2.11）：设计里有，代码里还没有；做时只对带位置的标注报，
       并数各命令印几次（`fable/unsigned_G1.md` 的 M4），仍印两次的命令照那里的 7.3 记进第 14 节；
     - 块里照 stock 声明的类型印成短名（10.7）：Pure 的钩子与 D 区的应答；
@@ -2327,6 +2326,8 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   候选定下之前那段带约束的文本是 placeholder 的参数，stage −1 的检查与 Isabelle 的 coercion 都带着它；contrib/concept a1a932b）；
   original constant 留成常量、由 D 区登记的打印的翻译印（8.4、8.5；contrib/concept a1a932b；theory 开头那一步登记的还没有，见上）；
   语句的 `(is …)` pattern 看得见这条语句的 mark（4.8；concept 的 Isabelle 树 76de651）。
+- 读 header 时认出的类别与 X 建好的表认的比较、不同时拒绝（第 6 节、12.3）：A 区的钩子 `Header_Checked`（contrib/concept 4ee463b），
+  D 区的比较与报错（contrib/concept 4a2c910）。
 - dot syntax 不启用（9.4）。
 
 ## 14. 已接受的代价
@@ -2634,6 +2635,8 @@ view 的插入（续）：
 80. 读了才看得出是整条 `C K` 的 header 假设（或读 header 时认成第 4 类、检查之后是第 2 类的）使 header 被拒绝（第 6 节、12.3），
     header 别处没有用到它带来的名字或符号时也是；要照报错写成 `C K`。
     这条报错在各子句都读得出之后才报：别的假设因少了它带来的符号而先报错时，先看到的是那一句。
+    报错里的项不折回缩写（折回会给回用户写的那个缩写）：库的缩写与 composite name 展开印（`N ∩ elems` 印成 `inf N elems`，`{}` 印成 `bot`），
+    照写读得回同一个项。
 - 第 75 至 80 条：Fable agent 2026-12-16 受作者委托定待定第 6、5、15 条与未签代价第 5、26 条时接受，不再由作者签收
   （`concept_D_open_items_2026-12-15/fable/pending_P3.md`、`pending_P2.md`、`stock_type_short_print.md`、`unsigned_G1.md`、`unsigned_G4.md`）。
 
