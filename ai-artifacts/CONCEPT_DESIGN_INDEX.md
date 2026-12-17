@@ -142,7 +142,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   一个只经这两种规则才是 `D` 的结构上，没有 `D` 的规则的副本；要用时写 `use_concept "D t"` 或 `r[of_concept "D t"]`。
   例：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 `cyc` 的实例：`concept_fact` 证得出 `comm_group Z7`，但 `comm_group` 的规则在 `Z7` 上的副本不会自动做出。
 - 导入的是有登记过的 handler 的那些声明：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只为 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`，
-  连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本不起名，只在不导入就用不上时才做；
+  连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本只在不导入就用不上时才挂声明；
+  concept 前提里有变量的副本，还要匹配时定得下这些变量、并看得见一个结构，才挂。
+- 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
   标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的全部声明重挂到副本上。
 - 导入不做 case 分解：用模式写的 field 的值在副本里原样留着。
 - 细节在 E 区文件。
