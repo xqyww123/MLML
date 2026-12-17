@@ -380,10 +380,14 @@
   造一条定理时证出的带外层的 concept 前提记下来，再碰到它、它的假设都在手上时直接用。
 - 这一层之下的条件，不论用户把前提写成规则的写法还是显示的写法，都关得掉：第一次运行关不掉、结果里有 form、某条前提的 form 与写法不同时，
   把前提换成 form 再跑一次；定理还原成用户的前提；每条前提的 form 一次搜索至多算一次。
+  这一条里的 form 指前提读给用户的样子（下一条：selector Simpset 化简之后再去掉空的部分），所以只是去掉了空的部分的前提也算"与写法不同"。
 - 条件读给用户时是 selector Simpset 化简之后的样子，连同它自己的前提。关条件先试化简后的写法，关不掉且规则的写法不同时再试规则的写法，关得掉就留那种写法。
   - 化简之后再去掉空的部分，用 HOL 自己的 simpset 里做这件事的四条 Pure 规则
     （`True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`triv_forall_equality`；类型层给的共用的转换 `Concept_Type.meta_true_conv`）：
-    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，前提是 `False` 的蕴含式是 `True`，不出现的参数去掉。
+    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，最后一条前提是 `False` 的蕴含式是 `True`，不出现的参数去掉。
+    `False` 不在最后时这四条不管（`False_implies_equals` 的结论是一个 HOL 命题；HOL 自己另有 simproc `eliminate_false_implies` 管它）：
+    那样的条件照留，由关条件的那一档关，现成的 solver `simplifier` 与"只查"（用 `FalseE`，`False` 在哪里都行）都关得掉。
+    共用的转换加不加那个 simproc 由类型层定，这里随它。
     `⋀x. x ∈ A ⟹ True` 因此是 `True`，算成立，不交给用户、不必关；
     `True ⟹ P` 读成 `P`，关的也是 `P`。起作用的假设读给用户的样子同此，只动一条假设的里面：整条成了 `True` 的假设留在原位。
   - 做在算这个样子的那一处（一个条件、一条假设各是一个命题），所以判是不是 `True`、两个条件说的是不是同一件、交给 solver 的子目标、
@@ -391,10 +395,13 @@
     （放了，导入做副本的那一遍会删掉副本顶上的前提，E 区文件 6.6）。
   - 起因：selector Simpset 的初值里放进一组固定的 HOL 引理（讲 `UNIV` 与真值常量的，名单在 E 区文件 6.6；作者批的，E 区与类型层的事）。
     之后 `carrier zr = UNIV` 时条件 `⋀x. x ∈ A ⟹ x ∈ carrier zr` 化成 `⋀x. x ∈ A ⟹ True`；
-    现成的 solver `simplifier` 关条件时本来就把它关掉，"不关"与"只查"两档之下它原样留在结果里。
-  - 还没有实现；随类型层与 E 区的那次改动一起做。
+    现成的 solver `simplifier` 与"只查"（用 `TrueI`）本来就把它关掉，只有"不关"一档之下它原样留在结果里。
+    现在三档之下它都不成为一次关条件：没有 solver 的运行，trace 里没有它的一行。
+  - 已写好、过了评审，还没有提交（concept B1 2026-12-17，在类型层那次改动的树的副本上；十二个 session 的输出与那棵树相同，搜索的测试多 14 项检查；
+    裁定在 `concept_B1_forward_half_2026-12-10/univ_true_selector_2026-12-17/pruning_review_ruling.md`）；类型层的提交之后提交，时间那时量。
   【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
-  先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定成四条之后照它改】
+  先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定成四条之后照它改。
+  "只查"一档本来关得掉、`False` 只管最后一条前提、上一条里 form 的意思，是评审的裁定指出后改的】
 
 ## 6. 条件的关闭
 
