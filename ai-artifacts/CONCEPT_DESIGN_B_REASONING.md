@@ -382,12 +382,10 @@
   把前提换成 form 再跑一次；定理还原成用户的前提；每条前提的 form 一次搜索至多算一次。
   这一条里的 form 指前提读给用户的样子（下一条：selector Simpset 化简之后再去掉空的部分），所以只是去掉了空的部分的前提也算"与写法不同"。
 - 条件读给用户时是 selector Simpset 化简之后的样子，连同它自己的前提。关条件先试化简后的写法，关不掉且规则的写法不同时再试规则的写法，关得掉就留那种写法。
-  - 化简之后再去掉空的部分，用 HOL 自己的 simpset 里做这件事的四条 Pure 规则
-    （`True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`triv_forall_equality`；类型层给的共用的转换 `Concept_Type.meta_true_conv`）：
-    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，最后一条前提是 `False` 的蕴含式是 `True`，不出现的参数去掉。
-    `False` 不在最后时这四条不管（`False_implies_equals` 的结论是一个 HOL 命题；HOL 自己另有 simproc `eliminate_false_implies` 管它）：
-    那样的条件照留，由关条件的那一档关，现成的 solver `simplifier` 与"只查"（用 `FalseE`，`False` 在哪里都行）都关得掉。
-    共用的转换加不加那个 simproc 由类型层定，这里随它。
+  - 化简之后再去掉空的部分，用类型层给的共用的转换 `Concept_Type.meta_true_conv`（T 区文件 8.1）。它不经 simplifier，不计步；
+    用的是 HOL 的 `True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`implies_False_swap` 与 Pure 的 `triv_forall_equality`：
+    `True` 的前提去掉，结论是 `True` 的蕴含式是 `True`，不出现的参数去掉；
+    前提链上任何位置有 `False`、链尾是一个 HOL 命题的蕴含式是 `True`（`False` 不在最后时照 HOL 的 simproc `eliminate_false_implies` 的做法先换到最后）。
     `⋀x. x ∈ A ⟹ True` 因此是 `True`，算成立，不交给用户、不必关；
     `True ⟹ P` 读成 `P`，关的也是 `P`。起作用的假设读给用户的样子同此，只动一条假设的里面：整条成了 `True` 的假设留在原位。
   - 做在算这个样子的那一处（一个条件、一条假设各是一个命题），所以判是不是 `True`、两个条件说的是不是同一件、交给 solver 的子目标、
@@ -397,11 +395,13 @@
     之后 `carrier zr = UNIV` 时条件 `⋀x. x ∈ A ⟹ x ∈ carrier zr` 化成 `⋀x. x ∈ A ⟹ True`；
     现成的 solver `simplifier` 与"只查"（用 `TrueI`）本来就把它关掉，只有"不关"一档之下它原样留在结果里。
     现在三档之下它都不成为一次关条件：没有 solver 的运行，trace 里没有它的一行。
-  - 已写好、过了评审，还没有提交（concept B1 2026-12-17，在类型层那次改动的树的副本上；十二个 session 的输出与那棵树相同，搜索的测试多 14 项检查；
-    裁定在 `concept_B1_forward_half_2026-12-10/univ_true_selector_2026-12-17/pruning_review_ruling.md`）；类型层的提交之后提交，时间那时量。
+  - 已提交：`contrib/concept` bed3fe2（2026-12-17，四个区合成的一个提交，concept A1 推送）。concept B1 的那一部分：
+    `selector_equation` 在快速检查说可能改写时先跑 selector 的转换，再 `meta_true_conv`，再 beta-eta，给出一条等式；
+    `Closing_Test` 末尾新的一节 17 项检查（`False` 不在最后的在内）。
+    评审的裁定在 `concept_B1_forward_half_2026-12-10/univ_true_selector_2026-12-17/pruning_review_ruling.md`。时间还没有量。
   【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
-  先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定成四条之后照它改。
-  "只查"一档本来关得掉、`False` 只管最后一条前提、上一条里 form 的意思，是评审的裁定指出后改的】
+  先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定下来之后照它改：提交的那一份前提链上任何位置的 `False` 都管。
+  "只查"一档本来关得掉、上一条里 form 的意思，是评审的裁定指出后改的】
 
 ## 6. 条件的关闭
 
@@ -2424,11 +2424,15 @@ assumption destruction：
 - 量到的（concept B1 2026-12-17，十一个世界，不含 GC 的 CPU 毫秒，4 轮取最小，负载 1.2 到 3.6；基准是规则只加进 selector Simpset、不喂）：
   声明碰不到条目时 0.02–0.10 → 0.04–0.12，碰到 1 到 8 条时 0.02–0.09 → 0.2–2.0；之后被这条记录补一步的登记 0.32–0.49 → 0.55–0.84；合并的 theory 开头不变；表多 0 到 2 条。
   没有量的：规则左边的头在很多条目的 structure term 里出现的世界（值位置上是集合的；一条里出现 n 次时补全要走 2^n − 1 组出现）。量了报作者。
-- skeleton matching 若采用（没有定）：第一段的第 2 种比法在匹配时用当时的 selector Simpset 化条目的值，值位置上"加"之后对不上的那些由搜索自己够到，
+- skeleton matching 采用之后（方向作者 2026-12-17 已定，`CONCEPT_SKELETON_MATCHING_PLAN.md` 11.4，第 2 种比法照留；还没有进 `contrib/concept`）：
+  第一段的第 2 种比法在匹配时用当时的 selector Simpset 化条目的值，值位置上"加"之后对不上的那些由搜索自己够到，
   "加"仍照上面跟（结构位置上的改写与照字面读表的各处要它）；"删"的三种缩到结构位置上。各种变体的影响在决定的全文第 7 节。
 - 顺带、没有定的：固定规则不在任何声明记录里，所以补全不为它们补"给变量取值"的一步；要不要把它们也记成声明，先量再说。
 【一个 Fable agent 2026-12-17 受作者委托定；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision.md`；接受的代价向作者报告，作者可推翻。
-实现归 concept B1，随 E 区把 attribute 改成写 selector Simpset 的那次改动】
+实现归 concept B1。E 区把 attribute 改成写 selector Simpset 的改动已在 `contrib/concept` bed3fe2，补全的这一步不在其中：
+它在量过上面没有量的那个世界之后，作为 concept B1 自己的提交进（一个 Fable agent 2026-12-17 定，
+`concept_A_selector_init_2026-12-17/review/fable_q1_decision.md`）。在那之前，规则加在它改写的条目之后时，那些条目留着旧的 form，
+之后形成的目标或规则可能够不着它们；规则要声明在它改写的条目之前（E 区文件 6.6）】
 
 ## 34. 被上限拦下的工作
 
@@ -2607,9 +2611,9 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
-- 补全跟上 `[concept_import_simp]` 加进 selector Simpset 的规则（33.6）：concept B1 做，随 E 区把 attribute 改成写 selector Simpset 的那次改动；
-  做之前先量 33.6 里没有量的那个世界。
-- 条件读给用户时去掉空的部分（第 5 节末条）：concept B1 已写好、过了评审，等类型层的提交之后提交。
+- 补全跟上 `[concept_import_simp]` 加进 selector Simpset 的规则（33.6）：concept B1 做，先量 33.6 里没有量的那个世界，量过之后作为它自己的提交进。
+  E 区把 attribute 改成写 selector Simpset 的改动已在 `contrib/concept` bed3fe2，没有等它（33.6 末尾）。
+- 条件读给用户时去掉空的部分（第 5 节末条）：已提交，`contrib/concept` bed3fe2；时间还没有量。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
