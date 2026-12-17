@@ -257,6 +257,8 @@
   - B 12.3 闸接受的三种损失里，改写落在值位置上的；
   - E 第 15 节第 17 项里 `[concept_intro]` 的副本不重判的那一部分。
 - 只收窄、不去掉的：
+  - B 代价第 39 项的例子（条目 `sfm (sfp {x. x ∈ ?S})`、加 `Pow_iff`、目标 `sfm (sfp {x. x ⊆ a})`）证得出了：
+    系统的 simpset 把 `{x. x ∈ ?S}` 化成 `?S`，化简后的样子 `sfm (sfp ?S)` 对得上（11.3；在测试里量到）。提交时 B 换一个例子或改说法；
   - B 6.3 的待定留下一半：假设是两个结构相等时（`a = b`，表里 `grp a`，目标被化成 `mon b`），
     改写的是结构位置上的部分，仍对不上；
   - B 5.2 的限制、form 那一步、补全里碰结构位置的部分。
@@ -1049,7 +1051,11 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
     - R4 驳回：一条来源写法的等式化简了、这条来源随后又让给它的化简后的样子，每次搜索每个实参至多一次，在上面写的单位之内。
   - 三处都改了，并搬到 `contrib/concept` 9caafed 上（`iter21/cand_9caafed/`、`iter21/base_9caafed/`）。另加一项检查：
     用 `[concept_import_simp]` 加一条改写值的规则，原来的条目与它化简后的样子都补出新的 form，表里一共四条。
-  - 没有做的：改后的代码在 9caafed 上跑全部 session、文案的探针、计时；候选很多而都对不上的几行比原型贵，原因在查。
+  - 在 9caafed 上跑全部 session：十一个过；`Concept_Item_Rules_Test` 里 22 项 `Selector_Rule_*` 的检查读法变了，不是错（`iter21/cmp_base9_g9.txt`）。
+    一条规则既在系统的 simpset 里、又用 `[concept_import_simp]` 加进 selector Simpset 时，条目登记时化简后的样子就是补全后来要存的那条，
+    两者并成表里的一条：它既跟来源一起删，又算来源的补全。那些测试只想看补全，它们的 theory 随这个提交把用到的两条规则从系统的 simpset 里去掉；
+    并成一条的情形在 `Skeleton_Matching_Test` 里另加一节。【concept B2 2026-12-18 定；向作者报告，作者可推翻】
+  - 没有做的：测试这样改了之后全部 session 再跑一次、文案的探针、计时；候选很多而都对不上的几行比原型贵，原因在查。
     cslh19 自 2026-12-17 12:40 UTC 起连不上，作者令改在本机做（第 9 节）：用 concept 的私有树 `contrib/concept/worktrees/Isabelle2026-concept`
     （1dba737，只读）与自己的 `ISABELLE_IDENTIFIER`；本机是共用的，计时写明负载；树与 cslh19 上的不同，绝对时间不与前面的表比。
     很挤的键上省的那两处是单独的补丁（`iter20/crowded_key.diff`），随那一批量。
