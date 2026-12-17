@@ -566,7 +566,8 @@
 - 包加载时把一组固定的 HOL lemma 放进 selector Simpset 的初值（类型层文件）。
   selector Simpset 用到的地方都用它们：做副本（6.4 第 3 步）、intro table 与搜索里的形式（B 区文件）、实例的证明义务（C 区文件）、`of_concept`。
 - attribute `[concept_import_simp]` 直接往 selector Simpset 里加规则，`[concept_import_simp del]` 直接删。TAT 不提供这个接口。
-  - 固定的这一组与实例的 `rewrites` 等式也删得掉：这是 E 区从作者的"直接添加/删除 the selector simpset"推出的，作者没有另外明说。
+  - 固定的这一组与实例的 `rewrites` 等式也删得掉（作者认可：「固定规则和实例的 rewrites 等式也能删，认可」）。
+  - 类型层自己的规则 `concept (C.P ?S) = concept ?S` 没有用户写得出的名字。用户自己再证一条陈述相同的 lemma 去删它是允许的，之后做出的形式里 `concept (C.P S)` 不再化成 `concept S`。
   - 例：carrier 写成 `Pow A` 的实例前，`declare Pow_iff [concept_import_simp]`，之后的副本里 `x ∈ Pow A` 成 `x ⊆ A`，与用户的 simp 化出的目标对得上。
   - 加进去的规则与固定的一组一样处处生效：做副本、intro table 与搜索、实例的证明义务、`of_concept`。
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
