@@ -570,10 +570,12 @@
   - 类型层自己的规则 `concept (C.P ?S) = concept ?S` 没有用户写得出的名字。用户自己再证一条陈述相同的 lemma 去删它是允许的，之后做出的形式里 `concept (C.P S)` 不再化成 `concept S`。
   - 例：carrier 写成 `Pow A` 的实例前，`declare Pow_iff [concept_import_simp]`，之后的副本里 `x ∈ Pow A` 成 `x ⊆ A`，与用户的 simp 化出的目标对得上。
   - 加进去的规则与固定的一组一样处处生效：做副本、intro table 与搜索、实例的证明义务、`of_concept`。
+  - 写在块里时，同时进（删时出）那一层的 selector Simpset，那一层的上下文部分不补（B 区文件 33.6、32.7）。
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
   - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下：
     - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行（B 区文件 33.6）。
+      【补全的这一步还没有实现（第 14 节第 12 项）；在那之前，规则要声明在它改写的条目之前】
     - 删除不跟：条目留着登记那一刻的形式，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
     - 删除只管到与留着这条规则的 theory 合并为止：合并时 selector Simpset 取并集，被删的规则回来。要它在合并的 theory 里仍然不在，在那里再删一次；
       要那里的条目跟上它，就在那里再用 `[concept_import_simp]` 声明它（第 15 节第 35 项）。
@@ -1066,7 +1068,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 ## 14. 还没有实现的部分与施工次序
 
 下面几件是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
-第 5 项的对照检查做过了，两步都通过；第 11 项已经实现；第 6、7、9、12 项还没有做。
+第 5 项的对照检查做过了，两步都通过；第 11 项与第 12 项的第 1、2 小项已经实现；第 6、7、9 项与第 12 项的其余还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
@@ -1113,9 +1115,10 @@ Bad syntax⌂. The correct syntax of import_concept is:
     `rule_kind` 给第一条前提的关系 ueqx；照它读时，没登记的那条前提按形状读，副本的存下、登记、删除与别的一样。
 11. concept 里的 import site 按路径指到的实例认（2.5）：已经实现。site 的名字是写下的路径（块里是 C 加路径，instance context 里是 x|路径），后接路径各段指到的常量；
     import_notes 里同一条规则的两条 note 给的副本，后一条的取代前一条的。
-12. 有名字的副本与固定规则，都还没有做，次序如下：
+12. 有名字的副本与固定规则，次序如下；第 1、2 小项已经实现，进了同一个提交：
     1. 类型层把 6.6 的固定规则放进 selector Simpset 的初值、改快速检查、给出 `meta_true_conv`；各区随之改的测试进同一个提交。【以类型层文件为准】
     2. E：`[concept_import_simp]` 改为直接增删 selector Simpset 的规则，它自己那张 simpset 与做副本时的合并去掉；6.4 第 3 步删 `True` 前提，`consumes`、case 名照位置改；第 5 节的两条不挂。
+       补全跟上加进来的规则（6.6，B 区文件 33.6）由 concept B1 另做，没有进这个提交。
     3. E：notes 收有名字的 fact 与 header 假设；有名字的副本照 3.2、7.4 起名，变量改名后同命题的不绑；`use_concept K:` 照 3.2 起名，顺带量一次调用的时间（待定第 6 项）。
     4. E：`[concept_export]` 的 attribute 参数（3.2）。
 
