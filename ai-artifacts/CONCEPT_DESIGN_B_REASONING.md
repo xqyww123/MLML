@@ -1499,7 +1499,8 @@ assumption destruction：
     向前用的规则 `F: comm_group (gprod ?G ?H) ⟹ comm_group ?G`（31.4）在它上面的产物是 `gp ?S ⟹ comm_group (gp.a ?S)`。
     `gp t` 证得出而没有交给包时，目标 `comm_group (gp.a t)` 靠这一条证出；`F` 声明在 `gp` 之前或之后，表里都有它。
   【Fable agent 2026-12-14 受作者委托定】
-- `concept_instance`：stage one 只要有 item rule 用得上一个 obligation，就把它原样留给 stage two；
+- `concept_instance`：stage one 只要有 item rule 用得上一个 obligation，就把它原样留给 stage two
+  （关于新实例自己的 view 的目标在此之前照构造拆开：view 的值取自一个没人知道性质的 structure term 时不改写成它，C 区文件 6.2）；
   stage two 在生效距离 0 上跑 `concept_fact`（不安全的规则只在不留条件时用得上，C 区文件 8.5）；失败时用户拿到原样的 obligation。
 - 合并与声明：列表与规则出自同一次声明，所以合并时共同祖先的条跳过；每条自己的 item rule 在表里多一条规则；声明时那次遍历什么都不跳；item rule 不挡住后来的声明。
 - 导入不复制 item rule：它不是 concept 的表里的 note。
@@ -1571,7 +1572,11 @@ assumption destruction：
   - "第三种在两种先后下都不丢"建出来了（concept B1 2026-12-17，4a2c910 加开关的副本，材料在同一目录的 `k27_phase1/`）：
     同一条经不带 `Q` 的条与带 `Q` 的条都够得到时，照第三种打标记，它被跳过（fact 在等式之后时由闸，在等式之前时由快的那一步），
     移过的目标在两种先后下都经带 `Q` 的那一条补全出来的自己的规则证出；改成各有自己的规则时也证得出。
-    把每条被跳过的带 `Q` 的条在 `Q` 之下化成 form、与预测比的核对，在各种设置与先后下没有一处不同。第二种还只是读出来的，随实现的测试建。
+    把每条被跳过的带 `Q` 的条在 `Q` 之下化成 form、与预测比的核对，在各种设置与先后下没有一处不同。
+  - 第二种（`R` 恰好是 `Q`，前提由 `C ?S` 本身给出）也建出来了（concept B1 2026-12-17，b7281d2 加第 27 节实现的副本，还没有评审与提交；
+    测试 `Items_Further` 79 项、`Items_Further_Order` 44 项都过）：
+    后代从祖先继承来的带 `Q` 的条由祖先的带 `Q` 的规则打标记，自己不登记规则；祖先关系之外的、或在别的 `Q` 之下重述的，登记自己的规则；
+    两个缺口 fixture 的后代上，移过的目标、照用户写的样子问的、各个对照在两种先后下都证得出。
 
 ## 28. 用 `[concept_extraction]` 登记的规则
 
