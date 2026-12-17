@@ -414,7 +414,9 @@
         这一次照留：只差空的部分的两种写法也算不同的写法（上一条），用户的前提写成哪一种都关得掉，不为这种条件另立一条规矩；
         它与 selector Simpset 改写过、又关不掉的条件付的是同一笔。【concept B2 2026-12-17 定；向作者报告，作者可推翻】
       - 造那条等式，每个条件约 60 到 75 微秒（原先这样的条件什么也不造），大半是固定变量，而这个转换不需要它：
-        selector Simpset 不改写时直接在条件上做转换。concept B1 在量这种改法，过它的评审之后由它请作者下令提交。
+        现在 selector Simpset 不改写时直接在条件上做转换，不固定变量（`contrib/concept` bdf8205，2026-12-17，作者下令）：
+        上面两行多出的 0.439 与 0.441 毫秒降到 0.360 与 0.373（最小值），造等式的部分 125 → 57 微秒与两个条件的 159 → 105 微秒。
+        剩下的约 50 微秒是转换自己，不再改。
   【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
   先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定下来之后照它改：提交的那一份前提链上任何位置的 `False` 都管。
   "只查"一档本来关得掉、上一条里 form 的意思，是评审的裁定指出后改的】
@@ -2386,7 +2388,7 @@ assumption destruction：
   - 补救：等式写进一个实例的 `rewrites`；或把 `group (gc y) ⟹ monoid (mc y)` 声明成 `[concept_intro]`，要哪个 concept 写哪个；
     或在 fact 之前加规则（只补得上第一种）。
   【Fable agent 2026-12-17 受作者委托定：接受为代价，不加代码；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision_3_views.md`；向作者报告，作者可推翻。
-  concept B1 同日在喂的那一步的副本上都跑了：四条（第一条 view、field、合并各一例）与前两种补救都如所写（测试 `Selector_Rule_Views`）】
+  concept B1 同日都跑了：四条（第一条 view、field、合并各一例）与前两种补救都如所写（测试 `Selector_Rule_Views`）】
 
 ## 33. 等式的补全
 
@@ -2415,7 +2417,7 @@ assumption destruction：
   - 给条目的变量代同样的值、放在前面的条件也相同的各组是一步，其中有一组要拆开时就拆开；
   - 存下的与每一组都算一遍时相同，改的只是怎样算。
   还没有实现：今天每一组都算一遍（一条有 10 处出现的条目 1023 组，对不上的与补出来是同一个 form 的也都走一遍；33.6 量到的）。
-  在喂 `[concept_import_simp]` 的规则的那一步之后，单独提交。
+  单独提交（33.6 的那一步已先进，9caafed）。
   【第二个 Fable agent 2026-12-17 受作者委托定，全文见 33.6 末尾；"同样的值给出同样的补出来的"是从代码读出来的，要用各个测试 session 的表前后相同来核】
 
 ### 33.3 导入退下的部分
@@ -2452,7 +2454,7 @@ assumption destruction：
     冲突管到类型层给的每一种等式（各分量的值在内）是后来一个 Fable agent 定的，作者准许写进文档。
     都已实现：`contrib/concept` 398871d（变量上的 view 报错）、4eb386e（照整个左边判，撤掉旧的报错）。】
 
-### 33.6 用 `[concept_import_simp]` 增删的 selector 规则（已定，没有实现）
+### 33.6 用 `[concept_import_simp]` 增删的 selector 规则
 
 - 起因：`[concept_import_simp]` 直接增删 selector Simpset 的规则（E 区文件 6.6，作者 2026-12-17 定）。表里的规则是登记时照当时的 selector Simpset 化成 form 存下的，
   之后增删，目标照新的化，两边可能对不上。concept B1 用构建做出来：加一条 `Pow_iff` 让一个原先只经 form 证出的目标证不出；
@@ -2471,6 +2473,7 @@ assumption destruction：
     它只保住 `concept u`；view 的规则、field 的规则与 item rule 不从加进来的规则得到值（32.9）。所以关于一个结构的一部分的等式应当写进一个实例的 `rewrites`。
     以后有库用这个 attribute 声明这样的等式时再补，做法是：左边的类型是 concept 类型的规则记成一条等式的声明，代值，像实例的等式那样关上，只存自己。
     【concept B2 2026-12-17 定：第一个决定的 3.2 本来就有，第二个没有改它，上面漏写了；向作者报告，作者可推翻】
+  - 补出来的条目的"走过的声明"里不记加进来的规则（32.3 的记录只管代值的步，它不走那一步）。
   - 记录按命题认，从 selector Simpset 里删是按改写规则认的：用另一个写法、做成同一条改写规则的定理去删，规则删掉了、记录留着；
     之后合并把这条规则带回来时不再跟，把规则再加一次就跟上。少见，不为它做什么。
   - 为什么不走代值的那一步：加一条规则改的是条目怎样化成 form，补的就是这个。它在副本、obligation、`of_concept` 里起的也只是这个作用，固定规则也是这样；
@@ -2487,7 +2490,7 @@ assumption destruction：
   - 左边的头不是常量的规则从不补，还让 selector Simpset 的每个快速检查都放行；
   - 条件规则只在条目自己的前提给得出它的条件时补（32.9 已有的一项）；
   - 只有一条前提被改写的条目不另存：那条前提深一层；手上有新 form 的 fact 时多 2 个目标（3 个对 1 个），这条前提本来就要当目标证时多 1 个（3 个对 2 个）
-    （concept B1 2026-12-17 在喂的那一步的副本上数的，测试 `Selector_Rule_Premise`）；
+    （concept B1 2026-12-17 数的，测试 `Selector_Rule_Orders`）；
   - 导入的副本不重做（E 区文件 8.5）。
 - 删了之后用户碰到的三种（例子逐行写在决定的全文第 4.2 节）：
   - 照左边写的目标够不着规则在时登记的条目（条目存的是右边的写法）；
@@ -2522,14 +2525,13 @@ assumption destruction：
   "加"仍照上面跟（结构位置上的改写与照字面读表的各处要它）；"删"的三种缩到结构位置上。各种变体的影响在决定的全文第 7 节。
   代值的那一步本来会存下的，skeleton matching 够不着（32.9）。
   skeleton matching 进来之后，补出来的、与原来的条目只在值位置上不同的 form 是经值位置那一步里多出的一个候选；这种 form 还存不存，是那份计划第 3 节的事。
-  两个改动谁先进都不改上面的决定；喂的那一步不等 skeleton matching。
+  两个改动谁先进都不改上面的决定；这一步先进了（9caafed）。
 - 固定规则不记成声明：selector Simpset 的规则，固定的与加进来的，都不代值，记了也没有可补的。合并时回来的固定规则照上面"两个 parent 合并"那一条。
 【一个 Fable agent 2026-12-17 受作者委托定；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision.md`；接受的代价向作者报告，作者可推翻。
 量过值位置上是集合的世界之后，"加"那一条、固定规则那一条与 33.2 末条由第二个 Fable agent 同日定（同一目录的 `fable_decision_2_sets.md`）。
-实现归 concept B1。E 区把 attribute 改成写 selector Simpset 的改动已在 `contrib/concept` bed3fe2，补全的这一步不在其中：
-它在量过上面没有量的那个世界之后，作为 concept B1 自己的提交进（一个 Fable agent 2026-12-17 定，
-`concept_A_selector_init_2026-12-17/review/fable_q1_decision.md`）。在那之前，规则加在它改写的条目之后时，那些条目留着旧的 form，
-之后形成的目标或规则可能够不着它们；规则要声明在它改写的条目之前（E 区文件 6.6）】
+已提交：attribute 改成写 selector Simpset 在 `contrib/concept` bed3fe2，补全的这一步在 9caafed（concept B1，2026-12-17，作者下令），
+连同六个新的测试 theory（`Selector_Rule_World`、`_Orders`、`_Shapes`、`_Views`、`_Delete`、`_Merge`，153 项检查）。
+代码评审的裁定在 `concept_feed_code_review_2026-12-17/ruling.md`】
 
 ## 34. 被上限拦下的工作
 
@@ -2708,12 +2710,7 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
-- 补全跟上 `[concept_import_simp]` 加进 selector Simpset 的规则（33.6）：concept B1 做，作为它自己的提交进。
-  33.6 里没有量的那个世界量过了，量过之后定成只走不代值的那一步。已在 b7281d2 的副本上做出来，两种世界都重量了（33.6）；代码评审在做，之后由 concept B1 请作者下令提交。
-  E 区把 attribute 改成写 selector Simpset 的改动已在 `contrib/concept` bed3fe2，没有等它（33.6 末尾）。
-- 补全的一步按条目的不同的实例各算一次（33.2 末条）：concept B1 做，在上一条之后单独提交；各个测试 session 的表前后相同才算对。
-- 条件读给用户时去掉空的部分（第 5 节末条）：已提交，`contrib/concept` bed3fe2；时间量过了（同一条）。
-  只有那个转换起作用的条件每次调用多约 0.44 毫秒，concept B1 在查花在哪里。
+- 补全的一步按条目的不同的实例各算一次（33.2 末条）：concept B1 做，单独提交；各个测试 session 的表前后相同才算对。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
@@ -3248,7 +3245,7 @@ fact 怎样进来、item rule：
     （Fable agent 2026-12-16 受作者委托定：接受。）
 39. 用 `[concept_import_simp]` 加进 selector Simpset 的规则，补全只照条目现在的样子补，不给条目的变量代值（33.6、32.9）：
     - 靠那种代值才证得出的目标证不出。fixture 上量到一个（条目 `sfm (sfp {x. x ∈ ?S})`、加 `Pow_iff`、目标 `sfm (sfp {x. x ⊆ a})`）；
-      另有一种随先后而定的情形，先是读出来的，后来在喂的那一步的副本上六种先后都跑了，如所读（32.9）。真实的库里有多少这样的条目现在数不出：十一个世界里没有一个 structure term 里有 `∈`，也还没有移植过来的库。
+      另有一种随先后而定的情形，六种先后都跑了（32.9）。真实的库里有多少这样的条目现在数不出：十一个世界里没有一个 structure term 里有 `∈`，也还没有移植过来的库。
     - 一条改写 N 条条目的规则给表加 N 条：量到造出来的那条规则改写 306 条里的 300 条，表从 306 到 606 条（38.3 里"超过 2 倍告诉作者"的线下面一点），
       声明 47.4 毫秒，每条约 0.16 毫秒。
     - 换来的：代值的那一步在同一个世界里量到的三样都不再发生（做出来之后重量过，33.6）：
