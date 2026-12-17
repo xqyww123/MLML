@@ -967,8 +967,15 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
   导入在这里记 note、处理各个 import site，并做块在自己的结构变量上的那一次导入。
 - `Defined`：见 7.7。A 区对钩子 A 的应答也经它登记，所以 record 的字段在 D 区那边与块里的定义一样。
+- `Header_Symbols`：一个钩子，参数是 concept 的全名、它自己的 field（带类型与 mixfix）与它自己的 qualifier，照 header 的次序，状态是 theory；
+  类型造出之前调。D 区在这里登记 field 的写法，使 header 的项照这个 concept 将来的表读（2.1、7.7）。
 - `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
 - `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
+- `Header_Reading`：一个钩子，参数是 concept 的全名，状态是读 header 的上下文与各子句里各条假设的名字和命题（parse 过、封闭、没检查）；
+  全部子句 parse 完、检查任何一条之前调一次。D 区在这里建这个 concept 的表，交回的上下文用来检查各子句，交回的命题代替写出的（2.2）。
+- `Header_Checked`：一个钩子，状态是 `unit`；全部子句检查完之后调，交给它 `Header_Reading` 交回的上下文、concept 的全名、结构 `S`，
+  与各条假设的名字（带位置）和命题，正是 `define` 拿到的那些：检查过、封闭、写在 `S` 上，照 header 的次序。
+  D 区在这里比较它按写出的形状认出的假设与这个 concept 的表（设计 D 第 6 节，12.3 的报错）。
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
   变量的编号不归零，所以 `simp del: C.a` 删得掉它（假设是关系时；各种形状都可写 `simp del: C.a[THEN Eq_TrueI]`）。
