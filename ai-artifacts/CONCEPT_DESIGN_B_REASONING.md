@@ -2378,7 +2378,8 @@ assumption destruction：
   - 补救：等式写进一个实例的 `rewrites`；或把 `group (gc y) ⟹ monoid (mc y)` 声明成 `[concept_intro]`，要哪个 concept 写哪个；
     或在 fact 之前加规则（只补得上第一种）。
   【Fable agent 2026-12-17 受作者委托定：接受为代价，不加代码；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision_3_views.md`；向作者报告，作者可推翻。
-  以上各条与补救都是读代码得出的，concept B1 在写测试跑】
+  concept B1 同日在喂的那一步的副本上跑了：第一、三、四条（第一条 view 与 field 各一例）与前两种补救都如所写（测试 `Selector_Rule_Views`）；
+  合并与第二条还只是读出来的】
 
 ## 33. 等式的补全
 
