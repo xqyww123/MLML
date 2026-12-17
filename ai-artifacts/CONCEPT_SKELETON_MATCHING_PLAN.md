@@ -608,7 +608,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      作者 2026-12-17 下令提交（对"把这五个文件（含新文件）提交到 `contrib/concept` 的 main 并推到 origin"答「可以」）：
      提交在 36facbe 之上，`contrib/concept` 7cc0422，已推到 origin；暂存的四个已有文件的 diff 与测过的那一份逐行相同。
      B 区文件的 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项、38.1 与索引 5.3 已照此改。
-     premise states 到此落地。剩下的：在提交的代码上重量 B 文末第 32 项与第 16 节第 14 项；skeleton matching 第二阶段搬到它之上（本计划前面各节）。
+     premise states 到此落地。提交的代码上的时间也重量了（第十四次运行，2026-12-17，cslh19；基准 36facbe 对 7cc0422；
+     数字在 B 文末第 32 项与第 16 节第 14 项，表与报告在 `iter14/`）。
+     剩下的：skeleton matching 第二阶段搬到它之上（本计划前面各节）。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，
