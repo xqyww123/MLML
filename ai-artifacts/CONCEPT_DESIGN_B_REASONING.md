@@ -398,7 +398,17 @@
   - 已提交：`contrib/concept` bed3fe2（2026-12-17，四个区合成的一个提交，concept A1 推送）。concept B1 的那一部分：
     `selector_equation` 在快速检查说可能改写时先跑 selector 的转换，再 `meta_true_conv`，再 beta-eta，给出一条等式；
     `Closing_Test` 末尾新的一节 17 项检查（`False` 不在最后的在内）。
-    评审的裁定在 `concept_B1_forward_half_2026-12-10/univ_true_selector_2026-12-17/pruning_review_ruling.md`。时间还没有量。
+    评审的裁定在 `concept_B1_forward_half_2026-12-10/univ_true_selector_2026-12-17/pruning_review_ruling.md`。
+  - 时间（concept B1 2026-12-17，同一目录的 `pruning_timing_4039_summary.md`；基准是 bed3fe2 加一个开关、把 `selector_equation` 换回 d8d61b2 的那一份，
+    两种设置在一个进程里轮流，单线程，8 轮，不含 GC 的 CPU 毫秒，最小 / 中位数；1 分钟负载起跑时低于 3，5 分钟负载约 4）：
+    - 重放（第 39 节第 34 项的材料，104 项）与交 fact（28 行）：各行各轮都重叠，没有一项的结果不同
+      （重放不带规则的那一行 190.9 / 199.1 → 188.1 / 193.8，两种规则都带的 211.2 / 228.8 → 210.8 / 226.8）。
+    - selector Simpset 把条件化成 `True` 的一次调用：1.321 / 1.369 → 1.262 / 1.319（不再关它），重叠；把一条前提化成 `True` 的：1.734 / 1.793 → 1.602 / 1.774，重叠。
+    - 没有可去掉的东西、selector Simpset 也不改写的条件（只做事先的那个判断）：0.585 / 0.599 → 0.584 / 0.595。
+    - 只有这个转换起作用的条件（selector Simpset 不改写它，它自己带着空的部分：`⋀y. dr 6`；`True ⟹ dr 8` 与 `dr 9 ⟹ True`）：
+      0.869 / 0.948 → 1.308 / 1.413 与 1.006 / 1.027 → 1.447 / 1.490，各轮不重叠，每次调用多约 0.44 毫秒。
+      原先这样的条件什么也不算，现在要造那条等式（固定变量、转换、beta-eta）。规则的条件自己写着 `True` 的前提或不出现的 `⋀` 的才到这一行。
+      这 0.44 毫秒花在哪里，concept B1 在查（转换本身不需要固定变量）。
   【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
   先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定下来之后照它改：提交的那一份前提链上任何位置的 `False` 都管。
   "只查"一档本来关得掉、上一条里 form 的意思，是评审的裁定指出后改的】
@@ -2615,7 +2625,8 @@ assumption destruction：
 第一部分：
 - 补全跟上 `[concept_import_simp]` 加进 selector Simpset 的规则（33.6）：concept B1 做，先量 33.6 里没有量的那个世界，量过之后作为它自己的提交进。
   E 区把 attribute 改成写 selector Simpset 的改动已在 `contrib/concept` bed3fe2，没有等它（33.6 末尾）。
-- 条件读给用户时去掉空的部分（第 5 节末条）：已提交，`contrib/concept` bed3fe2；时间还没有量。
+- 条件读给用户时去掉空的部分（第 5 节末条）：已提交，`contrib/concept` bed3fe2；时间量过了（同一条）。
+  只有那个转换起作用的条件每次调用多约 0.44 毫秒，concept B1 在查花在哪里。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
