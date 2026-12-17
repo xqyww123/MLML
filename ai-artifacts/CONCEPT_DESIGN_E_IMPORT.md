@@ -114,7 +114,8 @@
 - 有名字的 lemma 在每个 import site 上，副本与一般形式不同时得到一个有名字的副本；名字照 7.4。
   - 有名字的 lemma 指带名字记成 note 的规则：块里存下的有名字的 fact、有名字的 header `assumes`、theory 层写的已记成 note 的规则（3.7）。
     theory 层写的、不带声明也没标记的 lemma 不记成 note（3.7），没有副本，也就没有名字。
-  - "不同"比整条陈述，不只比判据里被匹配的那一部分：有一处被改写就起名。没有变样时一般形式自己就对得上目标。
+  - "不同"指副本的陈述（去掉 concept 前提）不是一般形式（去掉第一条 concept 前提）的实例，比法与第 5 节相同（单向匹配，连类型），但比整条陈述，不只比判据里被匹配的那一部分。
+    只换了 structure term 写法的不算：取在 `group.monoid int.group` 上、化成 `int.monoid` 的副本仍是一般形式的实例，不起名，一般形式自己就对得上目标。
   - 例：`lemma (in mon) unit_unique: "(⋀a. mult u a = a) ⟹ u = one"`，实例 `tm`（`mult = f`、`one = e`）上有 `tm.unit_unique: (⋀a. f ?u a = a) ⟹ ?u = e`。
   - 起名为的是让 Sledgehammer 与按名字引用的证明用得上副本；声明照旧由判据定。名字绑在副本那一条定理上，绑名字时不再挂一遍 attribute。
 - 不绑名字的两种：
@@ -126,7 +127,7 @@
 - 所以这种 lemma 上的 `[concept_intro]` 在每个 import site 都照挂，作为系统登记的 concept intro rule 进 intro table；extended cong 的 `cong` 被拒收时静默；别的照字面挂，报错照旧。
 - 声明照字面全挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
   - 例：带 `[dest]` 的 lemma `monoid \<S>` 在 `int.group` 上的副本没有前提，classical reasoner 报错，声明实例的命令失败。
-  - 平凡的与空的副本例外，什么都不挂（第 5 节）。
+  - 两种例外（第 5 节）：平凡的与空的副本什么都不挂；被匹配的前提全被删掉的 `elim`、`dest`（与结论是裸 schematic 变量的 `intro`）不挂这种声明，副本照样存下、照样起名。
 - 这类错误下面接一行，说明当时在把哪条规则导入到哪一处（文案在第 13 节）。
 - 没有反面的标记。系统从不自动打这个标记。
 - 标记记在 concept 的 notes 里，可以事后在块里补（如 `declare (in group) foo [concept_export]`）。
@@ -169,6 +170,7 @@
 
 ### 3.4 view 处的副本进 notes
 - view `C.q` 处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
+  平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。块里 `import_concept` 处（3.5）同样。
 - 例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的 view `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，view 处不声明，但记进 ordered_group 的 notes。
   实例 `N`（`ord.le = myle`）导入 ordered_group 时读到这条 note，做出 `myle x x`，在 `N` 处通过判据并声明。
 - 例：ring 的加法 view `add` 是交换群，monoid 的 `r_one [simp]` 在 view 上的副本是 `ring ?S ⟹ x ∈ carrier ?S ⟹ plus ?S x (zero ?S) = x`；
@@ -318,7 +320,6 @@
   - 工具凭哪些命题认一条规则：删除凭它找 note（3.7 的"删除"），规则按记成 note 时的样子（concept 前提在最前）。`simp` 是 simplifier 由它做出的 rewrite rule；`iff` 是这些加规则本身；`[concept_intro]` 是规则本身、变量名不计；别的是规则本身。
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
   - 可以注明"攒一批"：它的添加不逐条做，在下一条删除之前与调用结束时一次交给 `declare`。
-  - 可以注明连只经 selector Simpset 改写的那种形式（6.1）一起声明。
   - 可以注明它在 view 处与全局实例处不声明：那里只有标了 `[concept_export]` 的 note 带着它的声明，全局实例处也不为它做副本（4.3）；内置的只有 `[concept_intro]` 注明。
   - 可以注明它的删除只交给这一处挂过它的添加的键（4.6）；内置的只有 `[concept_intro]` 注明。
 - 只关心"工具拿规则的哪一部分去匹配"的包，用现成的 `needed` 与默认的 `declare` 即可。
@@ -397,7 +398,7 @@
 - 参数里的项：导入整体不是一个 morphism，参数里的项另用一个只改写项的 morphism（照做副本的实例化，再用做副本那一遍的 simpset 改写）作用在 attribute 的 source 上，用到时才算。
   内置的八个都用不到它。
 - 删除：一条声明是删除（第一个参数是 `del`）时不做副本、不跑判断，在每个 import site 把这条规则存着的副本交给它的 `declare`；这一处没有存着的副本时不挂。
-  存着的副本按删除那条 note 自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。`[concept_intro]` 的副本两种形式都删。
+  存着的副本按删除那条 note 自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。
   `[concept_intro del]` 只在这一处、这个键下给这条规则挂过 `[concept_intro]` 时才交给 `declare`；存着的副本只是为别的声明（如 `simp`）留的时不挂。
   所以在 view 处与全局实例处它只到标了 `[concept_export]`、与标记一起写了 `[concept_intro]` 的 lemma 的副本；那里补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
 - 删除要跟到所在 concept 的 notes：在副本会进 notes 的 import site（view 处，块里打开的 nested concept instance 处），这一处在删除那条 note 自己的键下做出过 note 时，
@@ -444,7 +445,8 @@
   - `elim`、`dest` 的副本没有前提。
   - `elim`、`dest` 的被匹配的前提（标了 `consumes n` 时前 n 条，没标时第一条）全部成了 `True`、被删掉的（6.4 第 3 步）：
     删掉之前它对不上任何假设，删掉之后它对每个目标都去试。结论是裸 schematic 变量的 `intro` 同样。
-    只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样存下、照样起名。
+    只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样存下、照样起名，删完之后一条前提都不剩的也一样（上一条只管声明）。
+    标了 `[concept_export]` 的照字面挂的声明也这样跳过（3.2）。
   - `simp`、`iff` 的副本带着前提，而前提里有左边没有的 schematic 变量（项的或类型的；对关系的陈述，关系那一项里的变量也算左边的）。
     例：view 把 field 给成 `carrier = "UNIV"` 时，`finite (carrier ?S)` 的副本是 `tu ?S ⟹ finite (UNIV :: ?'a set)`。要这条规则时写 `r[of_concept "P"]`。
   - header note 的副本带着前提 q、而左边已经看不出是哪个实例时不挂 simp；不带前提 q 的照常。
