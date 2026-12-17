@@ -555,6 +555,7 @@
   - 09:26:55 UTC：「可以继续测，但我想就定下来我原本想的丙方案了」
   - 09:27:40 UTC：「此外我想确认，对于 goal 中的 structure 我们在求解前也会化简的对吗？」
   - 12:08:42 UTC，对"goal 一侧的化简进不进设计？我建议进"：「goal 一侧的化简进设计」。
+- 2026-12-17 13:44:33 UTC，cslh19 连不上之后：「cslh19 的确是离线了，你先都在本地来做吧」（构建、测试与计时改在本机做）。
 - 2026-12-17 09:26:55 UTC，对"可以把 `concept_search.ML` 和 `tests/Search/Premise_States_Test.thy` 这两个文件的改动提交到 `contrib/concept` 的 main 并推到 origin 吗"：
   「可以」（`contrib/concept` d8d61b2，第 8 节第 6 条）。
 
@@ -1006,6 +1007,8 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
     `Skeleton_Matching_Test` 里随方案改的各项与新加的四节，逐项在报告第 3 节。
   - 文案：没有新的句子；内容变了的有四处（trace 里化简后的样子也各有一行、关条件的那一行、证不出的那一行、`backward_rules` 列出两种写法），报告第 6 节。
   - 代码评审在跑（2026-12-17，七个评审各一个角度、合并、逐条答辩、裁判）。
-  - 没有做的：cslh19 自 12:40 UTC 起连不上；搬到那时的头上（`contrib/concept` 已到 b7281d2）、全部 session 的重跑、文案的探针、计时都等它。
+  - 没有做的：搬到那时的头上（`contrib/concept` 已到 b7281d2）、全部 session 的重跑、文案的探针、计时。
+    cslh19 自 2026-12-17 12:40 UTC 起连不上，作者令改在本机做（第 9 节）：用 concept 的私有树 `contrib/concept/worktrees/Isabelle2026-concept`
+    （1dba737，只读）与自己的 `ISABELLE_IDENTIFIER`；本机是共用的，计时写明负载；树与 cslh19 上的不同，绝对时间不与前面的表比。
     很挤的键上省的那两处是单独的补丁（`iter20/crowded_key.diff`），随那一批量。
 - 采用之前还要做的不变（文件开头的状态）：代码评审、搬到当时的头上重跑、文案、新文件逐个报批、改 B 区文件、提交。
