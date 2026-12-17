@@ -2518,7 +2518,7 @@ assumption destruction：
 
 第一部分：
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
-  `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy` 等作者批准新文件后提交。
+  `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
   现在：`using _ h` 可用，规则按第一条不是 concept 前提的前提选，`C S` 成为最前面不带名字的子目标；`using C_axiom h` 照旧可用；
   只写 `using h` 不行（`induct` 落到按类型找的规则，`cases` 落到分情形），是第 10 节的设计。
