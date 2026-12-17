@@ -273,6 +273,7 @@
   view 下面的带前提的 `concept u` 总是 1。到 form 目标的那一步是 0。
 - 带前提的 fact 上有 item rule 的条：被快的那一步或闸跳过的、化成 form 后没被改写的都不存，只经 item rule 到达；
   经它到达时，生效的 leap 是 item rule 那一步与 fact 那一步各自的 leap 之和（不带前提的 fact 那一步 leap 0，和不变）。
+  这是 item rule 那一步自己不留条件时的数；带别的前提的 item rule（第 27 节）留下它的 `Q` 时，那一步照下面"生效距离"一条自己另加一次。
   被改写的条怎样存、例子，在第 26 节。
 - **一步**：规则 R 用在距离 d、规则数 n 的目标上，每条 concept 前提成为距离 `d + leap`、规则数 `n+1` 的新目标。
   例外：目标连同它的项所 presuppose 的，沿 parent 边给出一条前提时，这条前提保持距离 d。
@@ -1433,7 +1434,8 @@ assumption destruction：
 - 登记：
   - 登记规则本身：补强过的那一条，加上它在 view 下面那个 structure term 上的 `concept u`；结论不拆。
   - 存在 static part，键是 structure term 的头；与 activation list、标记在同一次写入里写。
-  - 登记时断言：每条登记的 item rule 字面上给出它该给的结论。
+  - 登记时断言：每条 item rule 化成 form 之后、补强之前，字面上就是它那一条。
+    表里的是补强之后的：补强让实例上的 `D u` 顶替了它时（3.6），存下的那一条沿 parent 边给出它，不是字面给出，断言不说这一条。
   - 它不是用户登记的：`[concept_intro del]` 删不掉，对它的定理写 `del` 报 `Not a declared concept_intro rule:`；
     parent rule、field 的规则、跨 major chain 的 view 的 header 假设的规则、`C.q.concept` 也是这样。
   - 位置：concept 的声明处。
@@ -1471,7 +1473,8 @@ assumption destruction：
       有了移植的库或 AoA 的运行之后，用已有的计数器数真实的证明读到展开的条的次数；
       20 个测试会话里量到的 0 次只说明包自己的测试，不说明真实的使用。
   - 生效距离：带前提的 fact 上的条：快的那一步或闸跳过的只经 item rule 到达；不跳过的化成 form，没被改写的不存，被改写的照下一条存。
-    经 item rule 到达时，生效距离是 item rule 那一步与 fact 那一步各自的 leap 之和（`H ⟹ graded T`：1 变 2）。
+    经 item rule 到达时，生效距离是 item rule 那一步与 fact 那一步各自的 leap 之和（`H ⟹ graded T`：1 变 2）；
+    item rule 那一步自己也留下条件时（第 27 节的 `Q`）照 5.3 再加那一步的，两步的 leap 都是 1 时是 3。
   - 带前提的 fact 上被改写的条，凡带标记的，存成标记它的规则在它前提所说的项上的实例，不带 fact 的前提，不安全；与向前的那一半同一种存法。
     标记它的规则是 item rule 还是登记在 view 上的规则都一样：挪动过的条与没挪动的同样计数【concept B2 2026-12-13 定】。
     存下的那一条总是不安全，不再随 fact 带 `!`：`[concept_intro!] grp G ⟹ grp (pam.grp G H)` 上被挪动的 view 的条存成
