@@ -385,8 +385,11 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 
 ### 8.1 selector Simpset
 
-- selector Simpset 是类型层维护的内部 simpset，不对用户开放，没有用户可见的名字。
-- 它的起点：清空的 simpset，加 `HOL_basic_ss` 的两个 solver，加包加载时 Main 里那些让每个参数都能被改写的同余规则（`if`、`case` 的同余规则不在内）。
+- selector Simpset 是类型层维护的内部 simpset，没有用户可见的名字；用户只经 `[concept_import_simp]`（E 区文件）往里加、减规则。
+- 它的起点：清空的 simpset，加 `HOL_basic_ss` 的两个 solver，加包加载时 Main 里那些让每个参数都能被改写的同余规则（`if`、`case` 的同余规则不在内），
+  加 HOL 的一组固定规则：去掉值带来的 `UNIV`，与由此留下的 `True`、`False`（51 条，清单与取舍的标准在 E 区文件 6.6）。
+  - 固定规则是 HOL 的 lemma 或它们的实例，不另起名字；`[concept_import_simp del]` 删得掉它们。
+  - 不收 Pure 层的 `True_implies_equals` 一类：simplifier 在 `⟹` 上也改写，会删掉顶层的前提、挪动 consumes 的位置。
 - 它里面有：
   1. selector 作用在实例上，等于给的值：`group.inv int.group = uminus`；经 view 读实例的 leaf，给实例里存的值。
   2. 被 header 的 `where` 映射的 leaf 朝声明这个 field 的 concept 的写法改写；node 的等式（第 7 节）。
@@ -403,11 +406,18 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   （导入的副本因此与用户 simp 出来的形式一致），把 `concept (group.monoid G)` 化成 `concept G`。
 - 所以 simp 过的 fact 说的是 source：`monoid (group.monoid (group.sub G H))` 化成 `monoid (sub.monoid (group.monoid G) H)`，带的是 source 的 hidden field，
   不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败【未签】。
-- 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理
-  （可以只在这一次调用里并进一个额外的 simpset）；入口把调用处 simplifier 的前提带进来。
+- 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理；
+  入口把调用处 simplifier 的前提带进来。
 - 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、`concept_instance` 的 stage one、实例里比较几条路来的值。
+- 另有一个 conversion `meta_true_conv`，不用 selector Simpset，也不经 simplifier，所以不计步：自底向上，用 HOL.thy 的
+  `True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`implies_False_swap` 与 Pure 的 `triv_forall_equality`，
+  在给它的项里各处（前提里面在内）去掉 `True` 前提，把结论为 `True` 的蕴涵与前提链上任何位置有 `False`、链尾是 `Trueprop` 的蕴涵化成 `True`
+  （`False` 前提照 HOL 的 simproc `eliminate_false_implies` 的做法处理），去掉不出现的 `⋀`。
+  项里没有这些可改之处时（`has_meta_true_redex`）立即返回。
+  由调用者决定用在哪里：导入在副本的每个前提上用，再按位置剪掉 `True` 前提（E 区文件）；`concept_instance` 用在留给用户的子目标上（C 区文件）；
+  B 区用在条件上。
 - 步数上限：选项 `concept_selector_simp_step_limit`，默认 150。
-  - 只有 selector Simpset 的运行计步；类型层固定规则的改写不计。
+  - 只有 selector Simpset 的运行计步，起点里的固定规则在内；类型层不经 simplifier 的改写（如 `meta_true_conv`）不计。
   - 嵌在一次运行里的运行共用最外层那次的上限。
   - 到达上限的那次运行算作"没有结果"，不报错；选项 `concept_fact_trace`（在类型层声明）开着时印两行 trace（第 12 节）。
   - simplifier 的 loop detection（选项 `simp_loop_detection`，默认开）在这些运行里照常起作用：改写成环时，这次运行停在环里最小的项上，不必走到上限；
@@ -508,7 +518,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   - 给 activation 的闸的查询：
     - selector Simpset 能不能在这个项自己身上（参数照原样）改写它，"在它身上"含在它的头带着前几个参数的那一段上：
       头是 view 时，看这个项有没有 source 或 node 的等式、有没有别的条目的左边可能对得上它；头是别的常量时，看有没有条目的左边可能对得上它。
-      "可能对得上"：左边的头是这个常量、类型对得上，且把项截到左边的参数个数之后 `Term.could_unify` 说可能（C 区 conflict_strengthening 方案 3.2，contrib/concept 11067d3）；
+      "可能对得上"：左边的头是这个常量、类型对得上，且把项截到左边的参数个数之后 `Term.could_unify` 说可能（C 区 conflict_strengthening 方案 3.2，contrib/concept 11067d3），
+      左边的每个常量都在截出的项里、类型是左边里那个类型的实例；
     - selector Simpset 把一个项化成什么会不会随上下文变：项里有带 source 的实例常量；或把项做 β 化简后，
       在 abstraction 之下、每个头是常量的作用及其参数上（与闸自己走的项相同），有带前提的改写规则、别的 procedure 或会做假设的 congruence rule 的左边可能对得上；
     - selector simproc 之外有没有条目的左边全由给定的常量组成；
