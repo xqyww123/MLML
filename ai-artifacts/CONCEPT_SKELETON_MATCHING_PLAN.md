@@ -605,7 +605,10 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
      头随后到了 84f08ae（concept E 的两个提交，只改 `tests/Import/Import_Test.thy`）：在它加这五个文件上补跑了 `Concept_Import_Test`，过；
      那里有一处 "The simplifier leaves"，是 84f08ae 新加的"等式绕成环"一节故意引出的循环探测的消息，与 premise states 无关。
      报告在 `iter13/implementer_report_13.md`，日志在 `measure/cslh19/i13run/`、`i13import84/`。
-     已请作者下令提交包这一侧（新文件 `tests/Search/Premise_States_Test.thy` 要他批），等他答复。
+     作者 2026-12-17 下令提交（对"把这五个文件（含新文件）提交到 `contrib/concept` 的 main 并推到 origin"答「可以」）：
+     提交在 36facbe 之上，`contrib/concept` 7cc0422，已推到 origin；暂存的四个已有文件的 diff 与测过的那一份逐行相同。
+     B 区文件的 6.1、6.3、6.6、37.1、37.2、第 16 节第 14 项、38.1 与索引 5.3 已照此改。
+     premise states 到此落地。剩下的：在提交的代码上重量 B 文末第 32 项与第 16 节第 14 项；skeleton matching 第二阶段搬到它之上（本计划前面各节）。
    - 搬到 96ced36 上时不是照搬的只有两处，都不是代码（第十二轮）：
      - `tests/ROOT`：`Concept_Search_Test` 的说明那几行 concept A1 也改了（加了 `Covering_Test`、`Rules_Of_Test`），两边的话都留；
      - `solver_context_of` 的注释：concept B1 的 96ced36 改过它（`concept_fact` 这个 solver 把 simp 交给它的 simpset 留作 contextual simpset，

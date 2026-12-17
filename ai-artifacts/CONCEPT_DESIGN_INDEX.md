@@ -383,6 +383,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   concept 的树自 `Isabelle2026/concept` 2c75bd9 起有这个提交；条件里的 concept fact 由 concept 登记在 simplifier 标准 solver 里的 `concept_fact` 证。
   2026-12-13 令接的那一项（`contrib/concept` d8b1db8）因此去掉
   【作者 2026-12-14 12:53:53 UTC 交 concept B2 自决（「这个交给你自决了，最好 run a Fable agent to double check」）；一个 Fable agent 复核后 concept B2 定】；细则在 B 区文件 6.1。
+- concept 的现成 solver `simplifier` 用 extended_cong 的一个入口：`Simplifier.asm_full_simp_premises`，把一个子目标的前提照 `asm_full_simp_tac` 的办法化简一次、
+  交出化简之后的上下文（`Isabelle2026/extended_cong` 9878478，concept 的树自 6d8f515 起；包这一侧 `contrib/concept` 7cc0422；B 区文件 6.3）。
 - 块里声明的类型的短名并在 concept 里，没有单独的 feature。
 - concept 用到 `generic_mksimps` 的机制与数化简步数的部分；lookup chain 用 `default_fact_qualifiers`；`global_form` 的六个入口属于 `global_form` 这个 feature。
 - session `Concept` 依赖 Performant_Isabelle_ML（`Roundtrip_Syntax`，读得回来的打印，1.5）。
