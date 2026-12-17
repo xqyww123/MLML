@@ -230,11 +230,12 @@ concept_instance (in ordered_group) subog: ordered_group
   两条子句直接给同一个 leaf、同一条路径写了两次、node 与它自己存的 field 各给一次，都在内。hidden field 不比较。
 - "相同"：两个值都取类型检查之后、在实例最终类型上的形式；先比 aconv；不同就各自用 selector Simpset 化简、做 beta-eta 之后再比 aconv，类型也算在内。
   不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，什么都不假设。
+  selector Simpset 里有一组固定的 HOL 规则，声明之前的 `[concept_import_simp]` 也往里加、从里删规则（8.4），比较的结果随之而定：`UNIV ∩ A` 与 `A` 比成相同。
   用模式写的 field 值隔着两个结构读出来也要比成相同：比较时 selector Simpset 改写两遍，第二遍连以模式开头的值也化开
   （selector simproc 平时不给这种 field 原来的等式，比较里要用上；类型层文件）。
 - 结果有三种：
   - 相同：接受。本文件说的等式这时都证得出（view 等于 source 的等式，`q = t` 给出的在内）；只靠展开定义证不到时，类型层用比较得到的那条定理。
-  - 不同：报错，不变成 proof obligation，也不只警告。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 与 `{x. True}`）。
+  - 不同：报错，不变成 proof obligation，也不只警告。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 与 `{x. True}`：固定规则不把 `{x. True}` 化成 `UNIV`）。
     用户的出路：把值写成印出来的样子，或删掉多余的子句。
   - 比不出来：比较时 selector Simpset 的一次调用到达步数上限。报"比不出来"那一句，不报"值不一致"。
 - 一个 field 有三个及以上的值、有的比出不同、有的比不出来时，报"值不一致"，只列比出不同的那几个值；"比不出来"只在没有任何一对比出不同时报。
@@ -605,9 +606,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     照"其余 obj"处理；条件消不掉时等式不生效，那个 node 照构造拆成公理。
   - source 与新实例同一个类型：`X = s` 只用在两处：construction rule 留下的裸前提 `P X`（refinement parent，header 里同类型的 `assumes`），
     条件消得掉时改写成 `P s`，消不掉时照构造；以及上面"顶上的目标"那一步。proof obligation 之外命令不用这条等式。
-- selector Simpset 里除了 `concept_condition`，solver 只按假设、按自反、按 `True` 关子目标，没有算术之类的判定过程：
-  stage one 不证公理：一条子目标拆开时，拆出的公理只看声明怎么写；哪些子目标拆开，还看声明之前登记了哪些规则（第 17 节第 15 项）。
-  例：`zint: monoid where carrier = "UNIV :: int set"  mult = "(+)"  one = "0"` 交给用户 monoid 的五条公理，写在给出的值上。
+- selector Simpset 里除了 `concept_condition`，solver 只按假设、按自反、按 `True`、按前提 `False` 关子目标，没有算术之类的判定过程：stage one 不证公理。
+  它改写用的只有类型层的等式、各实例的 `rewrites` 等式、一组固定的 HOL 规则（去掉值带来的 `UNIV` 与由此留下的 `True`、`False`；类型层文件 8.1），
+  以及 `[concept_import_simp]` 加进去的规则（E 区文件 6.6）。
+  - 一条子目标拆开时，拆出哪些公理、写成什么样，看声明怎么写，也看声明之前 `[concept_import_simp]` 加了、删了哪些规则；化成 `True` 的公理不交给用户（8.6）。
+  - 哪些子目标拆开，还看声明之前登记了哪些规则（第 17 节第 15 项）。
+  - 例：`zint: monoid where carrier = "UNIV :: int set"  mult = "(+)"  one = "0"` 交给用户 monoid 的三条公理（结合律与两条单位元律），写在给出的值上，
+    不带前提 `x ∈ UNIV`；说 carrier 对 `mult` 封闭、`one` 在 carrier 里的两条化成了 `True`。
 - selector Simpset 的每次调用受配置项 `concept_selector_simp_step_limit`（默认 150 步）限制，命令不设、不改；
   到达上限的那次调用交回它的输入，这一处就当没有改写；不出 warning。
 - 构造之前不先对新实例自己的常量试 `concept_fact`；实例的 fact 不以 `= True` 放进任何 simpset。
@@ -647,6 +652,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 先公理，再祖先实例的条件，最后 `rewrites` 的 obligation；aconv 相同的子目标并成一个
   （从头给出的 cring 实例里，幺半群的公理在 `ring X` 与 `comm_monoid (ring.monoid X)` 之下各构造一次，并掉一次）。
+- 交出之前，每条子目标用类型层的 `meta_true_conv`（类型层文件 8.1）去掉前提 `True` 与不出现的 `⋀`；化成 `True` 的子目标（有前提 `False` 的在内）就此关掉。
+  去掉之后相同的子目标再并成一个。
 - 什么都不剩时证明写 `.`。
 
 ## 9. 证明结束时做的事
@@ -1682,7 +1689,7 @@ instance group.sub
       没有可用规则、关于别的 structure 的每条子目标，不定义常量的成员的顶上目标，与 `D s` 没有可用规则时有同类型 source 的顶上那一步；
       每次受 `concept_fact_goal_limit` 限制；只在声明时花，不在之后的证明里。
       量过（各类声明各一条，与基准交替量三轮）：基准 3.1–15.0 ms，现在的做法 2.8–17.3 ms，每条声明两边的范围重叠。
-    - 声明之前登记的规则可以让这条声明要证的子目标变少，甚至一条不剩：为较多子目标写的证明可能失败
+    - 声明之前登记的规则、`[concept_import_simp]` 加的规则（8.4）可以让这条声明要证的子目标变少，甚至一条不剩：为较多子目标写的证明可能失败
       （如按编号指子目标、给已经没有的子目标写的 `show`、一条不剩时的 `by (auto …)`），要删掉多出来的几步；一条不剩时证明写 `.`（8.6）。
       这与在前面加一条 `[simp]` 规则使后面的 `apply simp` 失败是同一类事。
 16. `rewrites` 等式上的 attribute 照 A 区文件 7.5 的规则在 proof obligation 的上下文里算（8.2）：
