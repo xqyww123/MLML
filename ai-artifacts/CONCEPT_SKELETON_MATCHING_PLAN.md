@@ -1017,7 +1017,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
     - 做成的那一种少了"再照字面、用 form 比一次"：规则 `grp G ⟹ cgrp (sgp G (pset A))` 证不出它自己的一个实例证得出的目标（`Pow sgS` 化简成 `pset sgS`）。
     - 与"先化简、再读表"证得出的相同：化简只动值位置，化简后照字面对得上的条目，原来的写法在结构位置上也对得上，本来就是经值位置那一步的候选；
       便宜的是照字面就对上的目标不化简，表不读两遍。
-  - 搜索怎样知道顶层目标来自 simp：solver `concept_fact` 在上下文上立一个用户写不到的标记，搜索读它；它进了搜索缓存的键。
+  - 搜索怎样知道顶层目标来自 simp：solver `concept_fact` 在上下文上立一个用户写不到的标记，搜索在开头读一次，随即在自己的上下文上关掉，
+    所以搜索里面的 selector 运行与关条件不受它影响；selector Simpset 的 solver `concept_condition` 在它起的搜索上也关掉它。它进了搜索缓存的键。
+    不化简的只有这个顶层目标、它的 form 目标与它经值位置的那个目标。
   - 测试（一次构建，在后来三处小改之前的代码上）：十二个 session 都过；与基准相比只有两个输出不同
     （键的列表里多出化简后的写法 `ee (Suc 0)`；`Rules_Of_Test` 新的一节）；`Concept_Methods_Test` 与基准相同。
     bed3fe2 给 selector Simpset 加的固定规则不改变任何一项结果。
@@ -1032,7 +1034,15 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
     - 给工具列规则的函数：K8（化简后的样子不带来源的名字，它是包做的条目，列成"名字：陈述"是假的）；K15（用上下文的 simpset，不用 theory 的）。
     - 其余是重复的代码、说错的注释、测试没有钉住的点。驳回的六条：K9、K16、K18、K22、K26 与 K27 的大半。
     - 都由实现的 agent 在 `iter21/` 里改；K6、K7 只记代价（11.3）。
-  - 没有做的：评审的修改、搬到那时的头上（`contrib/concept` 已到 b7281d2）、全部 session 的重跑、文案的探针、计时（只在改完的代码上量一次）。
+  - 改完了（第二十一次运行，`iter21/cand/`，搬到 `contrib/concept` b7281d2 上；全部 diff `iter21/candidate_against_b7281d2.diff`，3096 行）：
+    十二个 session 都过；与基准相比仍只有那两个输出不同，与改之前相比只多 `Rules_Of_Test` 新的四行（`iter21/cmp_base_g1.txt`、`iter21/cmp_old_g1.txt`）。
+  - 复查过了（2026-12-17，三个评审、逐条答辩、裁判；裁定 `iter21/review/ruling.md`）：第一轮成立的都改对了；再改三处小的就可以请作者下令提交，不必再评审：
+    - R1：两句注释说错了。
+    - R2：补一项检查：化简后的写法也对不上、作目标的那一侧去求解的那条路（`k + 0` 对 `m`）。
+    - R3："目标来自 simp"的标记还漏在一条路上：solver 在搜索之外为目标造 form 给变量找值时，selector Simpset 的 solver `concept_condition` 起的搜索也读到它。
+      在 `concept_condition` 里把它关掉，一行，加一项检查。
+    - R4 驳回：一条来源写法的等式化简了、这条来源随后又让给它的化简后的样子，每次搜索每个实参至多一次，在上面写的单位之内。
+  - 没有做的：这三处与重跑全部 session、文案的探针、计时（在做）。
     cslh19 自 2026-12-17 12:40 UTC 起连不上，作者令改在本机做（第 9 节）：用 concept 的私有树 `contrib/concept/worktrees/Isabelle2026-concept`
     （1dba737，只读）与自己的 `ISABELLE_IDENTIFIER`；本机是共用的，计时写明负载；树与 cslh19 上的不同，绝对时间不与前面的表比。
     很挤的键上省的那两处是单独的补丁（`iter20/crowded_key.diff`），随那一批量。
