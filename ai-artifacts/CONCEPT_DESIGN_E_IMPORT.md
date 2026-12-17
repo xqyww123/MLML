@@ -574,7 +574,8 @@
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
   - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下：
-    - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行（B 区文件 33.6）。
+    - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行：这条规则照条目现在的样子改写得了的每个条目，在旧形式旁边多一个新形式。
+      它不给条目的变量取值：关于任意集合 `?S` 的条目，不会在 `?S := Pow ?B` 上多出第二个形式（B 区文件 33.6、32.9）。
       【补全的这一步还没有实现（第 14 节第 12 项）；在那之前，规则要声明在它改写的条目之前】
     - 删除不跟：条目留着登记那一刻的形式，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
     - 删除只管到与留着这条规则的 theory 合并为止：合并时 selector Simpset 取并集，被删的规则回来。要它在合并的 theory 里仍然不在，在那里再删一次；
@@ -583,6 +584,7 @@
     - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
     - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
     - 不要加右边是一个裸的结构变量的规则：intro table 里条目的形式会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
+    - 一条规则改写得了 intro table 里的 N 个条目，就给它添 N 个条目（量过：306 个里改写了 300 个，B 区文件 33.6）。
 - 名单，三组：
   - `UNIV`：`UNIV_I`、`subset_UNIV`、`not_top_less`、`ball_UNIV`、`bex_UNIV`、`UNIV_not_empty`、`empty_not_UNIV`、`UNIV = UNIV`（`simp_thms(6)` 的实例）、
     `Int_UNIV_left`、`Int_UNIV_right`、`Un_UNIV_left`、`Un_UNIV_right`、`insert_UNIV`、`UNIV_Times_UNIV`、`Pow_UNIV`、`vimage_UNIV`；
@@ -1218,3 +1220,5 @@ Bad syntax⌂. The correct syntax of import_concept is:
 
 1. 同一个 family 的成员写在一串越来越窄的 sort 上时，下层的规则在每个更窄的 sort 上各重做一份副本，工具不丢（第 11 节）；
    用 `where P = t` 接上一层的实例不重做（6.9）。
+2. `[concept_import_simp]` 加进来的规则不给 intro table 条目的变量取值（6.6）：条目 `sfm (sfp {x. x ∈ ?S})` 不会由 `Pow_iff` 多出 `sfm (sfp {x. x ⊆ ?B})`（B 区文件 32.9）。
+   补救：把实例上的那条陈述写出来、声明成 `[concept_intro]`；关于一个实例、要给出值的等式写进那个实例的 `rewrites`。
