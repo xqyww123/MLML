@@ -8,8 +8,9 @@
 `concept_B2_skeleton_matching_2026-12-14/comparison3_record.md`。
 第 5 节各条等作者签；签之前不写进最终设计文件（`CONCEPT_DESIGN_*.md`）。
 分两段：第一段是匹配（第 2 节），不动存下的东西；第二段是少存（第 3 节），等第一段量过再做。
-途中分出一个单独的改动：关条件时前提只处理一次（第 10 节），已定。simplifier 的入口已提交在 extended_cong 上（9878478）；
-包这一侧的补丁已定稿，等入口合并到 concept 的树之后提交。
+途中分出一个单独的改动：关条件时前提只处理一次（第 10 节），已落地：simplifier 的入口在 extended_cong 上（9878478），
+经 B3 合并进 concept 的树（6d8f515）；包这一侧是 `contrib/concept` 7cc0422（2026-12-17）。
+第一段还在私有副本里、基于它之前的头；下一步是把它搬到 7cc0422 之后的头上，重量第 5 节第 4 条里随假设涨的各行（第 8 节第 5 条）。
 
 ## 0. 术语
 
@@ -409,6 +410,8 @@
 - 2026-12-15 14:58:45 UTC，对"可以把 `ai-artifacts/CONCEPT_SKELETON_MATCHING_PLAN.md` 提交进 MLML 仓库并推到 origin 吗"：「可以」。
 - 2026-12-16 03:09:37 UTC，对"可以把两个 ML 文件提交到 Isabelle 树的 `Isabelle2026/extended_cong` 分支，把四个测试文件（其中两个是新文件）
   提交到 `contrib/extended_cong` 的 main，并各自推到 origin 吗"：「可以」。
+- 2026-12-17，对"可以把那五个文件（含新文件 `tests/Search/Premise_States_Test.thy`）提交到 `contrib/concept` 的 main 并推到 origin 吗"：「可以」
+  （`contrib/concept` 7cc0422，10.7）。
 
 ## 10. 关条件时前提只处理一次（对 `contrib/concept` 单独的一个改动）
 
