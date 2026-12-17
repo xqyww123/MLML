@@ -119,7 +119,7 @@
   - 例：`lemma (in mon) unit_unique: "(⋀a. mult u a = a) ⟹ u = one"`，实例 `tm`（`mult = f`、`one = e`）上有 `tm.unit_unique: (⋀a. f ?u a = a) ⟹ ?u = e`。
   - 起名为的是让 Sledgehammer 与按名字引用的证明用得上副本；声明照旧由判据定。名字绑在副本那一条定理上，绑名字时不再挂一遍 attribute。
 - 不绑名字的两种：
-  - 平凡的与空的副本：结论成了 `True` 或 `t = t`，或有一条前提成了 `False`（第 5 节）；
+  - 平凡的与空的副本：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）；
   - 变量改名后命题与一条已绑名字的副本相同的副本：先绑上的那条留着，后到的不绑，声明照常挂。只与已绑名字的副本比，不与 HOL 或用户写的 lemma 比。
 - 标了 `[concept_export]` 的 lemma 在每个 import site 都绑一个名字，不看判据，副本没有变样也绑（上一条的两种照样不绑）；与标记一起写的声明照旧挂到副本上，也不看判据。
   别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
@@ -171,6 +171,7 @@
 ### 3.4 view 处的副本进 notes
 - view `C.q` 处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
   平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。块里 `import_concept` 处（3.5）同样。
+  被匹配的前提全被删掉、因而在这一处不挂的 `elim`、`dest`、`intro` 声明（第 5 节），也不随这条 note 带走：前提已经删掉，到了哪个实例上都一样不该挂。
 - 例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的 view `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，view 处不声明，但记进 ordered_group 的 notes。
   实例 `N`（`ord.le = myle`）导入 ordered_group 时读到这条 note，做出 `myle x x`，在 `N` 处通过判据并声明。
 - 例：ring 的加法 view `add` 是交换群，monoid 的 `r_one [simp]` 在 view 上的副本是 `ring ?S ⟹ x ∈ carrier ?S ⟹ plus ?S x (zero ?S) = x`；
@@ -441,7 +442,7 @@
   - 这一处的前提，与它们和这一处的 fact 沿 lookup chain 给出的 concept fact，直接算证得出、不搜；一处之内同一个目标只搜一次。
 - 下面几种副本即使通过也不挂这种声明：
   - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest` 规则有一条前提与结论相同。
-  - 平凡的副本：结论成了 `True` 或 `t = t`（如 carrier 是 `UNIV` 时的闭包规则）。空的副本：有一条前提成了 `False`。这两种什么声明都不挂，也不起名（3.2）。
+  - 平凡的副本：结论成了 `True`、`t = t` 或 `t ≡ t`（如 carrier 是 `UNIV` 时的闭包规则；header note 的副本 `True ≡ True`）。空的副本：有一条前提成了 `False`。这两种什么声明都不挂，也不起名（3.2）。
   - `elim`、`dest` 的副本没有前提。
   - `elim`、`dest` 的被匹配的前提（标了 `consumes n` 时前 n 条，没标时第一条）全部成了 `True`、被删掉的（6.4 第 3 步）：
     删掉之前它对不上任何假设，删掉之后它对每个目标都去试。结论是裸 schematic 变量的 `intro` 同样。
@@ -564,15 +565,21 @@
   这样的前提在 Sledgehammer 的 premise selection 里压低副本的名次（目标里没有 `UNIV` 这个常量）。
 - 包加载时把一组固定的 HOL lemma 放进 selector Simpset 的初值（类型层文件）。
   selector Simpset 用到的地方都用它们：做副本（6.4 第 3 步）、intro table 与搜索里的形式（B 区文件）、实例的证明义务（C 区文件）、`of_concept`。
-- attribute `[concept_import_simp]` 直接往 selector Simpset 里加规则，`[concept_import_simp del]` 直接删；固定的这一组与实例的 `rewrites` 等式也删得掉。TAT 不提供这个接口。
+- attribute `[concept_import_simp]` 直接往 selector Simpset 里加规则，`[concept_import_simp del]` 直接删。TAT 不提供这个接口。
+  - 固定的这一组与实例的 `rewrites` 等式也删得掉：这是 E 区从作者的"直接添加/删除 the selector simpset"推出的，作者没有另外明说。
   - 例：carrier 写成 `Pow A` 的实例前，`declare Pow_iff [concept_import_simp]`，之后的副本里 `x ∈ Pow A` 成 `x ⊆ A`，与用户的 simp 化出的目标对得上。
   - 加进去的规则与固定的一组一样处处生效：做副本、intro table 与搜索、实例的证明义务、`of_concept`。
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
-  - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下，增删之后目标照新的化，两边可能对不上。
-    【待定：B 区的补全是否、怎样跟上这里的增删，与它跟上实例的 `rewrites` 等式一样】
-  - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
-  - 选规则时照下面固定的一组的标准：左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。
+  - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下：
+    - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行（B 区文件 33.6）。
+    - 删除不跟：条目留着登记那一刻的形式，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
+    - 删除只管到与留着这条规则的 theory 合并为止：合并时 selector Simpset 取并集，被删的规则回来。要它在合并的 theory 里仍然不在，在那里再删一次；
+      要那里的条目跟上它，就在那里再用 `[concept_import_simp]` 声明它（第 15 节第 35 项）。
+  - 选规则的劝告：
+    - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
+    - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
+    - 不要加右边是一个裸的结构变量的规则：intro table 里条目的形式会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
 - 名单，三组：
   - `UNIV`：`UNIV_I`、`subset_UNIV`、`not_top_less`、`ball_UNIV`、`bex_UNIV`、`UNIV_not_empty`、`empty_not_UNIV`、`UNIV = UNIV`（`simp_thms(6)` 的实例）、
     `Int_UNIV_left`、`Int_UNIV_right`、`Un_UNIV_left`、`Un_UNIV_right`、`insert_UNIV`、`UNIV_Times_UNIV`、`Pow_UNIV`、`vimage_UNIV`；
@@ -1108,7 +1115,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 12. 有名字的副本与固定规则，都还没有做，次序如下：
     1. 类型层把 6.6 的固定规则放进 selector Simpset 的初值、改快速检查、给出 `meta_true_conv`；各区随之改的测试进同一个提交。【以类型层文件为准】
     2. E：`[concept_import_simp]` 改为直接增删 selector Simpset 的规则，它自己那张 simpset 与做副本时的合并去掉；6.4 第 3 步删 `True` 前提，`consumes`、case 名照位置改；第 5 节的两条不挂。
-    3. E：notes 收有名字的 fact 与 header 假设；有名字的副本照 3.2、7.4 起名，变量改名后同命题的不绑；`use_concept K:` 照 3.2 起名，顺带量一次调用的时间（待定第 5 项）。
+    3. E：notes 收有名字的 fact 与 header 假设；有名字的副本照 3.2、7.4 起名，变量改名后同命题的不绑；`use_concept K:` 照 3.2 起名，顺带量一次调用的时间（待定第 6 项）。
     4. E：`[concept_export]` 的 attribute 参数（3.2）。
 
 ## 15. 已接受的代价
@@ -1186,14 +1193,22 @@ Bad syntax⌂. The correct syntax of import_concept is:
     - notes 与副本变多。在一份量过的材料上，ring 的 notes 从 61 条（只收带声明的）到 227 条（其中 209 条做在 view `add` 上），
       一个 ring 实例上的副本从 61 条到 340 条；Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms。
     - 第 16、31 项在全部有名字的 lemma 之间出现，比以前常见；在 `context X` 里写 `E.fact` 改指 X 上的副本（7.4 末条）的情形也更多。
+35. `[concept_import_simp del]` 的删除，intro table 不跟（6.6；B 区文件 33.6）。用户会碰到这几种情形：
+    - 删除之前登记的条目照当时的形式存着，照被删规则的左边写的目标对不上它。
+      例：`declare Pow_iff [concept_import_simp]` 之后登记 `sfm (sfp {x. x ∈ Pow A})`，删掉 `Pow_iff` 之后，同样写的目标 `by concept_fact` 证不出，写成 `{x. x ⊆ a}` 的证得出。
+    - 删除之前存下的前提照当时的形式写，对不上删除之后登记的 fact。
+    - 删掉实例的 `rewrites` 等式之后它仍是用户的 simp 规则：simp 把目标化成右边，之后登记的条目却照左边存下。
+    - 与留着这条规则的 theory 合并时规则回来，这一边删除之后照当时的形式存下的条目，对不上合并之后照规则化的目标。
+    - 补救：把规则再加回来；用户自己的规则再用 `[concept_intro]` 声明一次，照现在的形式登记；实例或导入放进去的，照存下的写法写目标，或者把 fact 写出来交过去；
+      删 `rewrites` 等式时同时写 `[simp del]`。
 
 ## 待定
 
-1. 库里怎样写 cong 规则的下标前提（4.4）。
-2. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-3. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
-4. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
-5. `use_concept K:` 给有名字的 lemma 都起名之后，一次调用的时间（第 9 节、第 14 节第 12 项）。
+2. 库里怎样写 cong 规则的下标前提（4.4）。
+3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
+4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
+5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
+6. `use_concept K:` 给有名字的 lemma 都起名之后，一次调用的时间（第 9 节、第 14 节第 12 项）。
 
 ## 已知、暂未签收的代价
 
