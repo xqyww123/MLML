@@ -325,7 +325,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **`rewrites`**：每个实例把 `rewrites` 子句里留下的等式（多余的被忽略，C 区文件）绑成的 fact（`int.group.rewrites`），这些等式都登记为 `simp`；`rewrites` 是实例的名字空间里的保留名。
 - **selector simproc、`concept_selector`**：每个 selector 与每个 view 常量各一个 simproc，按参数的头现场合成"它作用在一个结构上等于什么"的等式；
   交给 Sledgehammer 的名字一律写成 `[[concept_selector "t"]]`，用户还可以写挂在 fact 上的 `h[concept_selector f]`（A 区文件、类型层文件）。
-- **selector Simpset**：类型层维护的内部的 simpset：selector simproc、关 `concept _` 条件的 solver `concept_condition`、各实例的 `rewrites` 等式；
+- **selector Simpset**：类型层维护的内部的 simpset：selector simproc、关 `concept _` 条件的 solver `concept_condition`、各实例的 `rewrites` 等式、
+  一组固定的 HOL 规则（51 条，去掉值带来的 `UNIV` 与由此留下的 `True`、`False`；类型层文件 8.1，清单在 E 区文件 6.6）。
+  它没有用户可见的名字；用户只经 `[concept_import_simp]` 往里加、从里删规则，固定规则与实例的等式也删得掉（E 区文件 6.6）。
   导入、assumption destruction、`concept_instance` 都只用它。
   notation table 的规范化不用它：只用 concept 的等式（node 的等式与映射的 leaf 的等式），不用实例的等式，entry 里的实例的 structure term 因此保持写出来的样子（D 区文件 3.1）。
 - **family**：`concept_family a` 声明的 qualifier；其下 `concept_instance a: D` 定义 `a.D`（C 区文件）。
