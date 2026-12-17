@@ -584,6 +584,8 @@
     - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
     - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
     - 不要加右边是一个裸的结构变量的规则：intro table 里条目的形式会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
+    - 不要拿它加关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`），这种等式写进实例的 `rewrites`。
+      用 attribute 加时，先前已有的关于 `gc y` 的 fact 得不到 `mc y` 上的形式（B 区文件 32.9）。
     - 一条规则改写得了 intro table 里的 N 个条目，就给它添 N 个条目（量过：306 个里改写了 300 个，B 区文件 33.6）。
 - 名单，三组：
   - `UNIV`：`UNIV_I`、`subset_UNIV`、`not_top_less`、`ball_UNIV`、`bex_UNIV`、`UNIV_not_empty`、`empty_not_UNIV`、`UNIV = UNIV`（`simp_thms(6)` 的实例）、
@@ -1222,3 +1224,4 @@ Bad syntax⌂. The correct syntax of import_concept is:
    用 `where P = t` 接上一层的实例不重做（6.9）。
 2. `[concept_import_simp]` 加进来的规则不给 intro table 条目的变量取值（6.6）：条目 `sfm (sfp {x. x ∈ ?S})` 不会由 `Pow_iff` 多出 `sfm (sfp {x. x ⊆ ?B})`（B 区文件 32.9）。
    补救：把实例上的那条陈述写出来、声明成 `[concept_intro]`；关于一个实例、要给出值的等式写进那个实例的 `rewrites`。
+   关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`）也是这样，补救见 B 区文件 32.9。
