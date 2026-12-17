@@ -556,6 +556,10 @@
   - 09:27:40 UTC：「此外我想确认，对于 goal 中的 structure 我们在求解前也会化简的对吗？」
   - 12:08:42 UTC，对"goal 一侧的化简进不进设计？我建议进"：「goal 一侧的化简进设计」。
 - 2026-12-17 13:44:33 UTC，cslh19 连不上之后：「cslh19 的确是离线了，你先都在本地来做吧」（构建、测试与计时改在本机做）。
+- 2026-12-17 13:51:00 UTC，对会话 concept B2：「长久授权在本机构建」。
+  concept B2 的读法：本会话与它派的 agent 在本机跑 `isabelle build` 不必每次再请令，直到作者收回；
+  其余的规矩不变（先等机器空、`systemd-run` 加 `nice` 与 `choom`、至少 8 线程、一次一个、不加 `-c` 与 `-f`、只在 concept 的私有树上且不改它）。
+  提交、推送、改 Isabelle 树仍各要作者的令。
 - 2026-12-17 09:26:55 UTC，对"可以把 `concept_search.ML` 和 `tests/Search/Premise_States_Test.thy` 这两个文件的改动提交到 `contrib/concept` 的 main 并推到 origin 吗"：
   「可以」（`contrib/concept` d8d61b2，第 8 节第 6 条）。
 
