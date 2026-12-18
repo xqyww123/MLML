@@ -12,6 +12,7 @@
 - `concept_instance` 定义一个 concept instance 的常量，并证明它满足所声明的 concept。
 - 一条命令至多定义一个常量；family 里不带条件的 refinement 成员不定义常量，只证明并绑定一条 fact。
 - 新实例的 field 值由子句给出：逐个 field 给，或整块取自一个已有的项（`P = t`、`q = t`、`others = t`、`= t`、`名字: "t"`）。
+- 子句后面写了 `(transparent)` 的，它给的值在用户的 simp 里展开；没写的不展开，实例在那里是抽象的（3.5）。实例自己的每个 leaf 的等式有名字 `x.f`，用来手动展开（6.4）。
 - 命令是 VCG：它只生成 proof obligation；自动的部分全部跑完之后，把剩下的子目标作为一个目标交给用户。
 - 证明结束后，命令绑定实例的 fact、destruction lemma 与 `of_concept`，存下 `rewrites` 等式，登记实例的 intro rule 并对实例的 fact 做 activation；
   不带参数的 global concept instance 自动导入（只带条件、常量是多态的那一种除外，9.6）。
@@ -40,12 +41,19 @@
 - parent 只指 major parent；header 里带名字的项都叫 field。类型是 concept 的 field `q` 有它的 view `C.q`，下文说"field `q` 的 view"。
 - "实例的 intro rule"指每个实例在 intro table 里的那一条 `前提 ⟹ D (实例的 structure term)`；它不是用 `[concept_intro]` 登记的规则。
 - stage one、stage two：proof obligation 的两个自动阶段（8.4、8.5）。
+- 透明的子句：后面写了 `(transparent)` 的 `where` 子句或短写 `= t`（3.5）。一个 leaf 展开：用户的 simp 把实例上的这个 leaf 改写成它的值。
+- 开关：实例的每个 leaf 展不展开，在声明时由各条子句透明与否算好、记在实例的记录里（3.5）。
+- 别名：子句给出一个与实例同类型的 source 时，实例是这个 source 的别名（3.5）。
+- 读值的申请：类型层的 `request_values`；覆盖 x 的申请让一次 selector Simpset 的运行把 x 当作每条子句都透明来读（3.5、8.4）。
 
 ## 2. 命令的写法
 
 - 写法：`concept_instance [(in C)] x: D [= t] [where …] [rewrites e₁ and … and eₙ] [if c₁ and … and cₙ] [for v₁ … vₙ]`，后面接证明。
 - 每种子句都可以不写，至多写一次，只能照这个先后。
 - `where` 的各项只用空格分隔；不加引号的项只能是单个词：`where group = "sub H"  ord.le = ord.le`。
+- `where` 的每条子句与短写 `= t` 的项后面可以跟 `(transparent)`（3.5）：`where carrier = H (transparent)  mult = mult`、`x: D = t (transparent)`。
+  读法同 `function (sequential)`：`transparent` 不是关键字，照样可以作 field 名、变量名。
+  括号里写别的、写两次 `(transparent)`：报 Bad syntax，位置在那个括号；`(transparent` 没有右括号时也报 Bad syntax。
 - `if` 子句之间用 `and`；每条 `if` 子句必须有名字（没有名字是 Bad syntax，文案在 A 区文件），不收 attribute。
 - `rewrites` 是自己的一个子句，写法照 Isabelle 的 `interpretation … rewrites`：等式用 `and` 连，每条可以带名字与 attribute。
   写了 `名字: "t"` 之后照样可以接 `rewrites`；没有 `where` 也可以单写 `rewrites`。
@@ -95,7 +103,8 @@ concept_instance (in group) normal: group
   for N :: "'a set"
 ```
 
-- `where` 给出的值不登记成等式；读 field 的等式由 selector simproc 现场合成（6.4）。
+- 每种子句后面都可以写 `(transparent)`，它定这条子句给的值在用户的 simp 里展不展开（3.5）。
+- `where` 给出的值不登记成 simp 规则（leaf 的等式的名字见 6.4）；用户的 simp 读 field 的等式由 selector simproc 现场合成，照 3.5 的开关。
 
 ### 3.2 `P = t`
 
@@ -154,6 +163,7 @@ concept_instance (in ordered_group) subog: ordered_group
   - 后面还可以接 `where`：`where` 里写出的 field 与 `P = …` 先算，`= t` 只补剩下的；有了 `= t` 就不能再在 `where` 里写 `others = …`。
   - 例：`concept_instance int: ring = int_mult.monoid where add = int_add.group` 等于 `where others = int_mult.monoid  add = int_add.group`。
   - 例：`concept_instance zadd: comm_group = int_add.group`：field 都取自 `int_add.group`，实例不带条件，用户只证交换律。
+  - `= t (transparent)` 是 `others = t (transparent)`。
 - 界线：`= t` 只给值，不带条件；`名字: "t"` 带一条条件。
 
 ### 3.4 `名字: "t"`
@@ -171,6 +181,59 @@ concept_instance (in ordered_group) subog: ordered_group
   - 名字照 `if` 子句的规则：必写；保留名与重名的检查相同。
   - 闭项不拒绝（global concept instance 可以只有条件、没有参数）。
 - `where subgroup: "sub N"` 与 `if subgroup: "sub N"` 只差关键字：后者只加条件、不给 field；写错成后者时报"component 没给全"。
+- 后面可以写 `(transparent)`：`where subgroup: "sub N" (transparent)`（3.5）。
+
+### 3.5 `(transparent)`
+
+- 透明的子句给的 leaf 在用户的 simp 里展开成值；不透明的子句给的不展开：
+  `zm: monoid where carrier = "UNIV :: int set"  mult = "(+)"  one = "0"` 上用户的 simp 把 `monoid.one zm` 留着，用户用名字手动展开（`simp add: zm.one`，6.4）。
+- 例：
+  - 全部展开：`zint: monoid where carrier = "UNIV :: int set" (transparent)  mult = "(+)" (transparent)  one = "0" (transparent)`；
+  - 商群：`where eq = "eq_mod (coset_rel N)"  others = \<S> (transparent)`：`eq` 不展开，别的 leaf 展开成在 `\<S>` 上读出的值；
+  - `normal: group where subgroup: "sub N" (transparent) if conj: "…" for N`；
+  - `zadd: comm_group = int_add.group (transparent)`。
+- 开关在声明时算好、记在实例的记录里（类型层文件）。一个 leaf 照下面三条中第一条用得上的：
+  1. family 里沿用的 leaf（10.3）：用户的 simp 总是把它读到所接的成员上，再照那个成员的开关；所接的成员是用 `名字: "t"` 写的也一样（10.5）。
+     - 本条命令里重述这种 leaf 的子句只拿来比较（10.4），它透明与否不起作用。不定义常量的成员的 leaf 全是沿用来的。
+     - view 那条等式的前提没证出来时也读到成员上。
+     - 例：sub.monoid 里给 carrier 的子句不透明时，`monoid.carrier (sub.comm_monoid G H)` 化成 `monoid.carrier (sub.monoid G H)`；透明时化成 `H`。
+  2. 存下的值是这个 leaf 在子句给出的一个 source 上的读法：
+     - source 使实例成为别名，或是跟着别名的子句走的 field 的 view 的 source（下面）：照这条子句透明与否；
+     - source 是一部分（取自别的类型的结构：别的 node 上的 `P = t`、`q = t`、别名之外从 `others` 认出的）：用户的 simp 总是把它读到那个 source 上（6.2），
+       再照 source 自己的开关；给这部分的子句透明不透明都一样。
+     - header 从 `q = t` 的 view 里映射出去、又没有别的子句给的 leaf 也在内：`zr4: ring where mult = …  one = …  add = za` 的 carrier 读到 `za` 上。
+  3. 其余每个 leaf：本条声明里给它值的子句中有一条透明，它就展开。直接给、经整个 node 给、经 header 的映射给、由 `others` 补上，都算。
+     - 理由：几条子句给同一个 leaf 时存下哪个值由第 5 节的先后定，用户看不见，开关不该随它。
+     - 给一部分的子句上的 `(transparent)` 只在这里看得出：`carrier = "UNIV"  ord = int.order (transparent)` 让 carrier 展开成 `UNIV`；
+       只有 `ord = int.order` 给 carrier 时，carrier 照第 2 条读到 `int.order` 上。
+     - 落到这一条的还有：写在 `q = t` 之前的子句给的 leaf、从 `others` 认出的 node 里写下的 leaf、family 里 `名字: "t"` 给的所接成员那个 node 以外的 leaf。
+- 别名：子句给出一个与实例同类型的 source（给出整个结构的 `= t` 或 `others = t`、family 之外的第一条 `名字: "t"`、refinement 上与实例共用类型的 `P = t`）时，
+  实例是这个 source 的别名。
+  - 只由这条子句给出全部 field 时，别名整个照它透明与否：不透明时用户的 simp 在 x 上什么都不改写，major chain 的 view 也不动；
+    透明时 view 与 leaf 都读到 source 上，再照 source 自己的开关。`X = s` 本身照旧从不是改写规则（6.2）。
+  - 存下的是别的子句写下的值的 leaf 照第 3 条：`zadd: comm_group = int_add.group where inv = "uminus" (transparent)` 的 inv 展开，view 不动。
+  - 别名由 `others = t`、`= t` 给出时，从这条子句的值上另认出的 field 的 view 的 source（6.1）也跟这条子句走；`名字: "t"` 给出的别名不认这种 source。
+  - family 里与所接成员同类型的成员不是别名，照第 1 条。
+  - 理由：别名的 view 等式是 `X = s` 套上 view 的结果；`X = s` 有意不用（6.2），只让 view 改写会把别名拆成两半。
+  - 例（`int_add.group` 是它的 family 里唯一的成员，它与 `group.sub` 的子句都不透明；`group (normal G N)` 在上下文里已知）：
+
+| 声明 | `group.monoid x` | `group.inv x` |
+|---|---|---|
+| `zadd: comm_group = int_add.group` | 不动 | 不动 |
+| `zadd: comm_group = int_add.group (transparent)` | `group.monoid int_add.group` | `group.inv int_add.group` |
+| `normal: group where subgroup: "sub N" …` | 不动 | 不动 |
+| `normal: group where subgroup: "sub N" (transparent) …` | `group.monoid (group.sub G N)` | `group.inv (group.sub G N)` |
+
+- source 带条件而 simplifier 消不掉时，那条等式不生效，写下的值在 x 上照它自己的开关读；不另设规则（沿用的 leaf 照第 1 条，不在此列）。
+- 碰不到任何 leaf 的 `(transparent)` 照收，不报错、不警告。
+- 透明的子句给的值只是一个类型不是 concept 类型的参数时（子群的 `carrier = H`）也不警告：
+  这样写成值的目标（整数上的 `a + b ∈ H`）找不到 theory 层的规则，但这与透明与否无关；这个条件也对不准哪些规则受影响，而这种声明很常见。
+  用户在证明里用 `use_concept`、`r[of_concept …]`。
+- 开关只在声明时定。之后的 `declare x.f [simp]` 只改用户的 simp，不改开关。
+  `declare x.f [simp del]`、`simp del: x.f` 对展开的 leaf 不起作用：名字是动态 fact，从不在 simpset 里，Isabelle 报 `Rewrite rule not in simpset:`；
+  展开的 leaf 在用户的 simp 里收不回（第 17 节）。
+- 不申请时处处照开关读：用户的 simp、selector Simpset、intro table 与搜索的形式与条件、导入的副本、`[[concept_selector]]`（类型层文件）。
+  只有结果不存成规则或形式的运行申请读值：第 5 节的比较、stage one（8.4）。名字的等式由类型层从记录造，读的是存下的值（6.4）。
 
 ## 4. 类型
 
@@ -231,6 +294,7 @@ concept_instance (in ordered_group) subog: ordered_group
 - "相同"：两个值都取类型检查之后、在实例最终类型上的形式；先比 aconv；不同就各自用 selector Simpset 化简、做 beta-eta 之后再比 aconv，类型也算在内。
   不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，什么都不假设。
   selector Simpset 里有一组固定的 HOL 规则，声明之前的 `[concept_import_simp]` 也往里加、从里删规则（8.4），比较的结果随之而定：`UNIV ∩ A` 与 `A` 比成相同。
+  比较的运行申请读所有实例的值，不看开关（3.5）；前面已有一条 `rewrites` 等式改写这个 leaf 时，比较读到的是它给的写法（规则在 selector simproc 之前试，8.2）。
   用模式写的 field 值隔着两个结构读出来也要比成相同：比较时 selector Simpset 改写两遍，第二遍连以模式开头的值也化开
   （selector simproc 平时不给这种 field 原来的等式，比较里要用上；类型层文件）。
 - 结果有三种：
@@ -281,13 +345,15 @@ concept_instance (in ordered_group) subog: ordered_group
 
 ### 6.2 等式
 
-- source 在比新实例浅的 node 上：等式是"view 等于 source"，在 selector Simpset 里，也在用户的 simpset 里（simp 把实例的 view 化成它的 source）；
-  不起名，由 selector simproc 给出，配 Sledgehammer 的 fact trigger。它从常量定义出来的那一刻起就在 selector Simpset 里。
+- source 在比新实例浅的 node 上：等式是"view 等于 source"，在 selector Simpset 里，也在用户的 simpset 里（simp 把实例的 view 化成它的 source），
+  给它的子句透明不透明都一样（跟着别名的子句走的 field 的 view 的 source 除外，3.5）；不起名，由 selector simproc 给出，配 Sledgehammer 的 fact trigger。
+  它从常量定义出来的那一刻起就在 selector Simpset 里。
 - source 与新实例同一个类型（带条件的 refinement 成员；refinement 的 concept 上与它共用类型的 `P = t`；给出整个结构的 `= t`、`others = t`、`名字: "t"`）：
   等式是 `X = s`。它不登记成改写规则，simp 不用它，`concept_fact` 的搜索也不沿它走：给一个实例起别名是有意的，两者视作不同。
   命令只在新实例自己的 proof obligation 里用它（8.4）；用户要它时写 `[[concept_selector "X"]]`（6.4）。
-  不改写的只是 X 本身：X 在 major chain 上的 view 照旧各有"view 等于 source 的 view"的等式，在 selector Simpset 里，也在用户的 simpset 里
-  （`group.monoid zadd = group.monoid int_add.group`）。
+  X 在 major chain 上的 view 各有"view 等于 source 的 view"的等式（`group.monoid zadd = group.monoid int_add.group`）。
+  family 的成员的这些等式总在 selector Simpset 与用户的 simpset 里；别名的跟给出 s 的那条子句走：透明时在，不透明时都不在，别名整个不动（3.5），
+  只有申请读值的运行（第 5 节的比较、8.4）照透明读。
 - 等式带的条件：两边各带一个 `concept _`；某一边的 hidden field 字面上是 `True` 时那一边没有条件。
   major chain 的 view 不动 hidden field（`concept (C.P x) = concept x`，类型层文件），所以 view 那一边的条件写在 view 下面的项上；
   field 的 view 那一边字面是 `True`（下面"source 是 field 的 view 的项"那一条）。
@@ -305,7 +371,8 @@ concept_instance (in ordered_group) subog: ordered_group
   类型层存着"实例成立则 t 成立"的蕴含时，由实例的条件经这条蕴含带出；其余带条件 `concept t`，由 selector Simpset 的 solver `concept_condition` 查表消掉。
   所以 field 取自一个没人知道性质的 structure term 时（`where ord = some_order`），等式只在 `concept some_order` 查得到时生效；
   查不到时 view 的项不变，stage one 照构造拆。以后新加的"把新实例的一部分换成别的 structure term"的等式或步骤都带这个条件。
-- 这些"view 等于 source"的等式还喂给 intro table 的补全（B 区文件 33.1；门槛与量到的在 B 区文件 38.3）。同类型的 `X = s` 不喂。
+- 这些"view 等于 source"的等式还喂给 intro table 的补全（B 区文件 33.1；门槛与量到的在 B 区文件 38.3）。
+  同类型的 `X = s` 不喂；不透明的别名的 view 等式也不喂，补全与搜索一样把别名与它的 source 当两个结构。
   用它们给规则的变量代值补出来的规则，stage one 不算可用的规则（8.4）。
 
 ### 6.3 整个 view 由一个项给出
@@ -329,22 +396,36 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 6.4 selector 等式
 
 - 常量定义不做 simp。"selector 作用在实例上等于什么"的等式
-  （`monoid.carrier (group.monoid int.group) = UNIV`、`monoid.carrier (group.monoid (group.sub G H)) = H`）不预生成、不挂 `[simp]`、不起名；
-  每个 selector（view 的常量在内）一个 selector simproc，现场合成（机制在类型层文件）。
+  （`monoid.carrier (group.monoid int.group) = UNIV`、`monoid.carrier (group.monoid (group.sub G H)) = H`）不预生成成 simp 规则、不进任何 simpset；
+  用户的 simp 里每个 selector（view 的常量在内）一个 selector simproc，照 3.5 的开关现场合成（机制在类型层文件）：不展开的 leaf 上它不给存下的值。
 - 谓词 `concept` 不在其列：`concept t` 的等式不进任何 simpset；要 `concept t` 时用 `concept_fact`。
 - 用模式写的 field 值：原形不给，只在参数写成显式元组时给分解后的形式（`mul (prod \<S> H) (x1, x2) (y1, y2) = (x1 * y1, x2 *⇘H⇙ y2)`）。
   哪些值算"以模式开头"由类型层判。导入做的副本用同一个 simproc，导入不另做 case 分解（E 区文件）。
 - 带条件的 selector 等式的条件都形如 `concept _`：整个 view 由依赖参数的项给出（6.3）；view 等于 source 而两边的 hidden field 不都是 `True`；hom 层级下的 node。
   selector simproc 返回带条件的改写，只消掉类型层由声明推出的定理消得掉的前提（hidden field 是 `True`；由等式的另一条前提经存着的蕴含推出），不调 `concept_fact` 的搜索；
   其余前提交给 simplifier 的 prover（用户的 simp 里是 solver `concept_fact`，selector Simpset 里是 solver `concept_condition`）。条件消不掉时这一处不改写。
-- 用户不能给这些等式起名字；在证明里用 `simp`，按项拿用 attribute `concept_selector`。
+- 实例自己的每个 leaf 的等式有名字 `x.f`（f 是这个 leaf 在 `where` 里最短的路径，类型层导出）：`zint.carrier`、`zint.mult`、`zint.one`，
+  nested concept instance 是 `group.sub.carrier`。
+  - 名字给 x 自己的 leaf：它不是 family 里沿用来的；从 x 到这个 leaf 的路径上，没有哪一段非空的前缀上站着一部分的 source（3.5 第 2 条）。
+    别名的 source（空路径上的那个，以及跟着别名的子句走的 field 的 view 的 source）不算；不看开关、不看前提证没证出。
+  - 所以别名的 leaf 透明不透明都有名字；沿用来的 leaf 没有，用户写所接成员的名字；一部分以下的 leaf 没有，用户写 source 的名字
+    （`zr2: ring where monoid = zm …` 没有 `zr2.mult`，写 `zm.mult`）。
+  - header 映射掉的 leaf 只有一个名字：`zr: ring where … add.inv = "uminus"`（view `add` 逐个 leaf 给）有 `zr.add.inv`；`add.carrier` 映射到 `carrier`，只有 `zr.carrier`。
+  - 等式由类型层从记录造：`读这个 leaf (x ?xs) = 存下的值`，照写的样子，值以模式开头的也一样；参数是 schematic 的，不带前提，
+    带条件的实例与 nested concept instance 也一样（实例常量的定义没有条件）。别名的 leaf 右边是在 source 上的读法（`group.inv zadd = group.inv int_add.group`）。
+    所以 `simp add: x.f`、`unfolding x.f`、`[unfolded x.f]` 都用得上。
+  - 名字是动态 fact：等式在声明时造一次、存下，读到时搬进读它的 theory；它不在任何 simpset 里。
+    名字从常量定义出来那一刻起就有，proof obligation 的证明里也可以写 `simp add: zint.mult`。
+  - 用户不能给这些等式另起名字，也不能改名字；要别的名字时写 `lemmas`。
+  - "view 等于 source"、node 的等式、`X = s` 照旧不起名（6.2）。
+- 在证明里用 `simp`、`simp add: x.f`，按项拿用 attribute `concept_selector`。
 - `[[concept_selector "t"]]` 给出 selector simproc 在 t 上的那条等式，右边再由 selector Simpset 化简下去，`concept _` 前提照留；
-  simproc 什么都不给、t 又不是与 source 同类型的实例（下面那一条）时报错（A 区文件）。
+  simproc 什么都不给（不展开的 leaf 在内）、t 又不是与 source 同类型的实例（下面那一条）时报错（A 区文件）。
   `h[concept_selector f]` 就是 `[[concept_selector "f t"]]`，t 从 fact h 里读。
-- Sledgehammer 由一个 fact trigger 拿到它们，名字一律写项的形式 `[[concept_selector "<项>"]]`：
-  `[[concept_selector "group.inv int.group"]]` 读回 `group.inv int.group = uminus`。view 的常量作用在任何 structure term 上（块里的 `\<S>` 在内）也触发。
+- Sledgehammer 由一个 fact trigger 拿到它们：leaf 有名字、而 `concept_selector` 在那里什么都不给或给出同一条定理时写名字，
+  `int.group.inv` 读回 `group.inv int.group = uminus`，不展开的 leaf 也这样给；其余写项的形式 `[[concept_selector "<项>"]]`。view 的常量作用在任何 structure term 上（块里的 `\<S>` 在内）也触发。
 - 把一个与 source 同类型的实例写成项（`[[concept_selector "sub.comm_monoid G H"]]`）得到它与 source 之间的等式；命令不为它绑 fact 名。
-- selector 在实例上的值也喂给 intro table 的补全（B 区文件 33.1）：每个 leaf 一条 `leaf (c ?xs) = value`，由类型层给出；值以模式开头的、实例没有定下的 leaf 不给。
+- selector 在实例上的值也喂给 intro table 的补全（B 区文件 33.1）：每个展开的 leaf 一条 `leaf (c ?xs) = value`，由类型层给出；值以模式开头的、实例没有定下的 leaf 不给。
   带条件的实例上每条前面放 `concept (c ?xs)`，与它的 `rewrites` 等式一样；补出来的规则不拆。用它们给规则的变量代值补出来的规则，stage one 同样不算（8.4）。
 
 ## 7. 实例的常量、名字与 fact
@@ -358,6 +439,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 | instance context | `context C.x` | `context x` | `context x.D` |
 | 继承（一致性检查、view 等于 source、沿用 field） | 无 | 无；同一个 theory 里再写一次 `x: D'` 是常量的重复声明，Isabelle 报错；别的 theory 里写同名的实例，定义的是那个 theory 名下的另一个常量，不继承前一个 | 有（第 10 节） |
 | 有名字的导入副本 | `C.x.E.fact` | `x.E.fact` | `x.D.E.fact` |
+| leaf 的等式的名字（6.4） | `C.x.f` | `x.f` | `x.D.f` |
 
 - global concept instance 没有 `ambient`。
 - 一条命令只定义一个常量，不建祖先的常量：`int: group` 只定义 `int.group`，不顺手建 `int.monoid`；`monoid (group.monoid int.group)` 由 `concept_fact` 经 parent rule 推出。
@@ -468,7 +550,12 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - family 里不定义常量的成员没有 `of_concept` 与 destruction lemma（它的 fact 自己就是那个形状）。
 - `ambient`、`of_concept`、`rewrites` 对每个实例都保留，不论这个实例绑不绑它们（global concept instance 没有 `ambient`，不定义常量的成员没有 `of_concept`）。
   `if` 子句与 `名字: "t"` 的名字三个都不能用，`rewrites` 的等式不能叫 `rewrites`。
-- 命令不定义别的常量，不绑定别的 fact。
+- D 里路径只有一个词的 leaf 的名字（`carrier`、`inv`，沿用来的在内）也对每个实例都保留，不论这个实例给不给它名字（6.4）：
+  `if` 子句、`名字: "t"`、`rewrites` 的等式都不能用，报 16.7 保留名的两句。
+  理由：A 区文件 5.3 的总规则"系统替用户造的名字被再用一次时报错"；保留的名字只由 D 定，不随 family 与 source 变。
+- 反过来，`ambient`、`of_concept` 是保留的 component 名，concept 的 header 里不能用（类型层的检查）：否则 leaf 的等式的名字 `x.ambient`、`x.of_concept`
+  会撞上 destruction lemma 与 `of_concept`。`rewrites` 是关键字，本来就不能作 component 名。
+- 命令不定义别的常量；除 leaf 的等式的名字（6.4）之外不绑定别的 fact。
 
 ## 8. proof obligation
 
@@ -502,7 +589,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - "头上"包括头上那个常量连同它的前几个参数（函数值的 field：`monoid.mult X x y` 里的 `monoid.mult X`），与类型层判"可能在头上改写"的读法相同。
   - 合取那一条（下文）先于这里的判断。
   - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
-    selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面。
+    selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面（不透明的别名的 view 等式不在，3.5）。
   - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
     一条等式多余与否只看 theory 与这条等式自己。
   - 冲突报错的理由：类型层给出值的项（一个有 source 的 view、`where` 给了值的 component）只有一种 form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
@@ -514,8 +601,16 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - 例：`concept_instance zc: "int comm_group" where monoid = zint  inv = "uminus"` 里 `group.monoid zc` 化成 `zint`：
     `rewrites "group.monoid zc = zint"` 多余；`rewrites "group.monoid zc = zadd"` 冲突（`zadd` 是另一个 monoid）；
     `rewrites "group.monoid (f int.x) = foo"` 的左边没有东西改写，照收。
-  - 例：`zint2: "int monoid" where carrier = "UNIV"  mult = "(+)"  one = "0"` 上 `rewrites "monoid.carrier zint2 = {x. True}"` 冲突；`= UNIV` 多余。
+  - 例：`zint2: "int monoid" where carrier = "UNIV" (transparent)  mult = "(+)" (transparent)  one = "0" (transparent)` 上
+    `rewrites "monoid.carrier zint2 = {x. True}"` 冲突；`= UNIV` 多余。
     用户的出路与第 5 节相同：改 `where` 的值，或删掉这条等式；改写别的实例的 component、或带前提时，写成 `rewrites` 外面的 simp lemma。
+  - 判多余、冲突用不带申请的 selector Simpset，照开关读（3.5）。所以不展开的 leaf 上：
+    - 重述值的等式（子句都不透明的 zint2 上 `rewrites "monoid.carrier zint2 = UNIV"`）不多余：留下，有 obligation，登记 simp，进 `x.rewrites`；
+    - 给另一个值的等式（`= {x. True}`）不冲突：照收，有 obligation；之后用户的 simp 把这个 leaf 写成用户选的样子。
+    - 不透明的别名上 major chain 的 view（`rewrites "group.monoid X = M"`）同此：照收，不判多余、不判冲突。
+    - 理由：不展开的 leaf 在用户的 simp 里没有别的写法，`rewrites` 给的就是唯一的一种。收下的等式是规则，规则在 selector simproc 之前试
+      （`Pure/raw_simplifier.ML` 4010-4011），所以读值的那些运行（第 5 节的比较、stage one）读到的也是用户的写法。
+    - 后果：上面那条 `= {x. True}` 之后再写 `zg: group where monoid = zint2  carrier = "UNIV"`，报"值不一致"（16.3）；出路是删掉多余的子句。
 - 左边是一个变量的 major chain 的 view（变量是实例的参数、块的结构 `\<S>`、等式自己的变量），或是一个头上是变量的项的这种 view 时，在声明时报错（16.7），两种模式相同。
   - 例：`concept_instance e: … rewrites "group.monoid K = base K" if K: "'a group"`。
   - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那一部分，不只是这个实例的；
@@ -545,13 +640,14 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   flex mode 报 warning、等式照写的存下；strict mode 报错。量词与蕴含底下的不查。这条规则与 concept 的 header 里的假设那一处是同一条。
   这样的等式在 selector Simpset 里不触发；写成两条前提就触发。
 - 左边是实例自己的 structure term 外面套着 major chain 的 view 的等式（`rewrites "group.monoid int.group = int.monoid"`），照本节按整个左边判的那一条判，不另设限制：
-  - 这个 view 有 source（6.1）时：右边与 source 化出来的相同的多余，不同的冲突；
+  - 这个 view 有 source（6.1）时：右边与 source 化出来的相同的多余，不同的冲突（不透明的别名除外，见上）；
   - 没有 source 时（逐个 field 给出的在内）照收，带前提的也收（`rewrites "c ⟹ group.monoid X = M"`，这是 `where` 子句写不出的）。
   - 这样收下的等式不丢 `concept X`：带条件的实例的等式前面有 `concept (c ?xs)`，只在已知 `concept X` 处生效；不带条件的实例，`D X` 是表里的 fact（9.5）。
 
 ### 8.3 陈述的命题
 
 - 通常是 `D X` 加每条留下的 `rewrites` 等式的 obligation，形状是"实例的 concept fact ⟹ 等式"，照用户写的样子陈述；obligation 列表按 aconv 去重。
+  `rewrites` 的 obligation 不经 stage one，用户的 simp 照开关读：不展开的 leaf 要用名字展开（`simp add: x.mult`，6.4）。
 - family 的成员定义自己的常量、而所接的 `a.P` 的 hidden field 不是 `True` 时，多陈述一条 A
   （祖先实例成立，即 P 说在 source 上的那句话，如 `monoid (sub.monoid (group.monoid G) H)`）：依次陈述 `A ⟹ D X`、`A`、各条 `rewrites` 的 obligation。
   自动的部分先把它们拆成各自的子目标，先后不变。A 始终是第一条陈述的 `⟹` 前提，不用 focus 移进上下文。
@@ -574,6 +670,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   拆不拆因此随上限与 simplifier 而定（第 17 节第 15 项）。
 - 构造：对目标 `D X` 作用 D 的 construction rule，再用 selector Simpset 改写一次，得到 D 自己的公理（写在给出的 field 值上）与若干条 concept 子目标 `P obj`。
   陈述了 A 时，stage one 做在第一条陈述的结论上，第二条陈述 A 直接交 stage two。
+- stage one 里 selector Simpset 的运行（构造之后的改写、用 `X = s` 的改写）申请读正在声明的实例与它的 family 的各个成员的值，不论开关（3.5）：
+  公理写在给出的值上。别的实例照它们自己的开关，与用户的 simp 停在同一处。
+  - 例：`zg: group where monoid = zm  inv = "uminus"`（zm 的子句都不透明）：`group.monoid zg` 化成 `zm`（一部分，3.5 第 2 条），就此停下，
+    左逆元写成 `x ∈ monoid.carrier zm ⟹ monoid.mult zm (- x) x = monoid.one zm`；用户用 `zm.mult`、`zm.one` 或关于 zm 的引理。
+  - family 是同一个结构一步步建起来的，所以连 family 的各个成员一起读值：`int: cring` 接在 `int.ring` 上时，交换律写在 `int.ring` 的值上，
+    不论 `int.ring` 的子句透明与否。
+  - stage one 里的搜索不继承这个申请：它的形式照开关读，与 intro table 一致。
 - 对每条 concept 子目标 `P obj` 看 obj：
   - obj 是 X 外面套着一串 view（major chain 的 view 在内）：改写之后仍是这个形式就再对它作用 P 的 construction rule；变成别的 structure term 就照下一条。
   - 其余 obj：有可用的规则就留给 stage two；没有就先用一次不留条件的搜索试，必须一次证完，证不出才构造。
@@ -694,6 +797,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 9.4 存下 `rewrites` 等式
 
 - 留下的等式一律登记为 simp，绑成 fact `rewrites`，存下之前只把左边 head 常量的各参数用 selector Simpset 化一遍；名字、形状与理由在 E 区文件讲 `rewrites` 子句的一节。
+  这一遍不带申请，照开关读（3.5），与用户的 simp 一致。
   化的是用户写的改写定理的 attribute 留下的那条等式（8.2），所以掉转了左右的 `[symmetric]` 存下的左边也化过。
   - 不这样化，左边里的 view 先被"view 等于 source"化掉，等式永远不触发。
   - 后果：`int.ring.rewrites` 印出来左边是 `monoid.pow int.monoid x n`，不是用户写的；同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
@@ -863,6 +967,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 两边对参数说的 concept 不比较；`a.P` 对参数的条件照样到用户面前
   （"祖先实例成立"那条 obligation 里的条件，或不定义常量的成员的前提 `concept (a.P 参数)`），新成员的条件推不出它时，用户在证明里看到一条证不出的目标。
 - field：L 及以下各 node 的 field 与 `a.P` 的一致（第 5 节），没给的沿用；hidden field 不比较。
+  沿用的 leaf 在用户的 simp 里读到 `a.P` 上，再照 `a.P` 的开关；本条命令里重述它的子句写不写 `(transparent)` 都一样（3.5 第 1 条）。
   例：已有 `int.monoid`（`mult = "(+)"`）与 `int.group`，再写 `int: ring where … mult = "(*)" …` 报"field 值不一致"；
   不写那几个 field 就沿用 `int.monoid` 的，monoid 的 obligation 由 `monoid int.monoid` 关掉。
 - 新成员的 view 等于 source：`group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`，由 selector simproc 现场合成，
@@ -1047,7 +1152,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   （`context group.quotient` 里 `sub K`：`K :: 'a set set` 读成商群的，`K :: 'a set` 读成 ambient structure 的）；只有 ambient structure 有的读它的。
 - 例：`context group.sub` 里 `x * y` 是实例的运算，ambient structure 的写 `x *⇘\<S>⇙ y`；裸写的 `carrier` 是 H，ambient structure 的写 `carrier⇘\<S>⇙`
   （HOL-Algebra 的 `(in subgroup) subset: "H ⊆ carrier G"` 搬过来右边写 `carrier⇘\<S>⇙`）；裸写的 `sub K` 是 H 的子群。
-  `context ring.units` 里 `carrier` 是单位群的，`+` 读成环的加法。`context int.group` 里 `x * y` 是 `int.group` 的乘法，simp 后是 `x + y`。
+  `context ring.units` 里 `carrier` 是单位群的，`+` 读成环的加法。`context int.group` 里 `x * y` 是 `int.group` 的乘法，simp 后是 `x + y`（`int.monoid` 里给 mult 的子句透明时；不透明时停在 `monoid.mult int.monoid x y`，写 `simp add: int.monoid.mult`）。
 - global 的 parameterized concept instance 的参数不是 implicit structure：`context sub.group` 里 G 不是 ambient structure，
   要 G 的运算写下标 `x *⇘G⇙ y`，或在语句里写 mark。`if K: "group K"` 的 K 也不给 notation。
 - 声明里的 mark 不让 instance context 多出 implicit structure（mark 的规则在 D 区文件）。
@@ -1107,9 +1212,12 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   view 的 qualifier 必写：`ring.add.monoid.assoc` 写作 `add.assoc`，不能写 `ring.assoc`（会撞上乘法的 `assoc`）。
   两条有名字的副本重名时，短名归声明该 fact 的 concept 在查名字的顺序里排得最前的那条，与副本到达的先后无关。
 - 实例自己的 fact 永远占有它的短名：实例 X 有一条自己的 fact 叫 `X.n` 时
-  （destruction lemma，含 `ambient`、`if K: "类型"` 与 `名字: "t"` 得到的名字；`of_concept`；`rewrites` 与各条等式的名字；在 `context X` 里得到的一切），
+  （destruction lemma，含 `ambient`、`if K: "类型"` 与 `名字: "t"` 得到的名字；`of_concept`；`rewrites` 与各条等式的名字；leaf 的等式的名字 `X.f`（6.4）；
+  在 `context X` 里得到的一切），
   `X.n` 指它，不论谁先登记；会占这个名字的副本的 E 设成必写，只叫 `X.E.n`；不给提示。
   - 反过来先有副本、后在 `context X` 里证出同名 lemma 时，短名归这条 lemma，副本仍可写 `X.E.n`。
+  - `context X` 里证出与 leaf 的等式同名的 lemma（`X.carrier`）：与实例自己别的 fact 一样，同一个 theory 里是 Isabelle 的重复声明，
+    后来的 theory 里照 flex mode、strict mode 的规则（7.2）。
   - 两个互不导入的 theory 一个绑副本、一个在 instance context 里证同名 lemma，被第三个 theory 合并时短名归谁随 imports 的先后；
     两条都还叫得出（副本带 E，lemma 带 theory 名）。
 - activation 存下的 concept intro rule 不起名，不参与名字的这些规则。
@@ -1119,6 +1227,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 给 TAT 的使用说明与 TAT 的 node 在公共文件讲 TAT 的一节；C 区要它写进去的只有两点：
   - 用例子提醒：只写 `where group = "sub H"` 不会带上 `sub H` 的条件，要另写 `if subgroup: "sub H"`；
     两种写法连同 `where subgroup: "sub N"`（设置 field 并加条件）都举出来。
+  - 用例子提醒：子句不写 `(transparent)` 时它给的值在用户的 simp 里不展开，要展开时写 `simp add: x.f`；
+    想让 simp 处处把实例读成值时每条子句都写（`where carrier = "UNIV" (transparent)  mult = "(+)" (transparent)  one = "0" (transparent)`）。
   - family 的成员从浅到深声明；family 的实例尽量定义在 family 所在的 theory 里，concept 晚于 family 时定义在 concept 的 theory 里。
 - `concept_instance` 的条件是闭命题时 TAT 给 notice（公共文件 7.4）；包这一层照旧接受（3.4）。
 
@@ -1133,11 +1243,12 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 嵌在句子里的名字（concept 名、field 名与路径、实例名、family 名、theory 名、参数名、保留字 `others`）与值、项加双引号；
   `⌂`（位置标记）写在后引号后面；一段文案里只用一种引号。
 - "the monoid part" 这种说法里的 concept 名不加引号；已经在引号里的不再加（类型；照抄用户写的子句，如 `"monoid = int_mult.monoid"`、`submonoid: "sub.monoid G H"`）。
+- 照抄用户写的子句时不带它后面的 `(transparent)`。
 - 单独成行的"名字 :: 类型"与"路径 = 值"：左边不加；右边的类型在引号里，值不加。单独成行而本身是一句话的照句子处理。
 - 单数与复数照个数算。
 - 下面引号里的名字、项、类型都是例子，用时填实际的。
 - 与别区共用、写在别区的：`concept_instance` 的 Bad syntax、`where` 右边类型不符、view 路径找不到、未定义常量与需要类型标注、假设重名、
-  保留名 `ambient` 与 `item_rules`、常量重名、`The assumption "a"⌂ is not a formula of HOL: "…"`、`Not a concept fact: …`、
+  保留名 `ambient` 与 `item_rules`、保留的 component 名 `ambient` 与 `of_concept`、常量重名、`The assumption "a"⌂ is not a formula of HOL: "…"`、`Not a concept fact: …`、
   实例与 family 的名字撞上 concept 的名字的两句、nested concept instance 的 fact 名的检查与 flex mode 下"遮住已有 fact"的 warning（A 区文件）；
   保留名 `rewrites` 的两句（E 区文件）；`concept_fact` 搜索上限与 `concept_extraction_limit` 的 warning（B 区文件）；名字的声明处的检查（D 区文件）。
 
@@ -1547,10 +1658,16 @@ You must define each common base, and each name only once, in a theory that both
 
 ### 16.7 条件、类型与 `rewrites`
 
-- `if` 子句起名 `of_concept`：
+- `if` 子句或 `名字: "t"` 起了 `of_concept` 或 D 里路径只有一个词的 leaf 的名字（7.5；`ambient`、`rewrites` 的同一句在 A 区、E 区文件）：
 
 ```
 The name "of_concept" is reserved and cannot be used as the name of an assumption
+```
+
+- `rewrites` 的等式起了 D 里路径只有一个词的 leaf 的名字（`rewrites` 的同一句在 E 区文件）：
+
+```
+The name "carrier" is reserved and cannot be used as the name of a rewrite equation
 ```
 
 - `if x: "类型"` 的类型不是 concept 的类型：
@@ -1708,6 +1825,9 @@ instance group.sub
       - 这是 lookup chain 逐个试前缀的规则本身，Isabelle 的上下文里 fact 遮蔽同名的全局 fact 也是这样；
       - 只看名字分不开这种情形与该指副本的情形（ring 的块里的 `add.assoc`）；
       - `[concept_export]` 从不自动加上，碰到的少；`thm`、`find_theorems`、Sledgehammer 在那里印出的名字都读得回来。
+18. selector simproc 没有名字，`[[simproc del: …]]` 关不掉它；展开的 leaf 在用户的 simp 里收不回，`[simp del]` 不起作用（3.5）。
+    只能用 `simp only:`（从清空的 simpset 起步、不带 simproc，`Pure/raw_simplifier.ML` 的 `clear_simpset`），或对写出的项用 `unfolding`、`subst`、`rule`；
+    一个证明里也可以 `subst x.f[symmetric]` 折回。
 
 ## 18. 还没有实现的部分
 
