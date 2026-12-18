@@ -2162,7 +2162,7 @@ assumption destruction：
   理由：组合出的条数是 (c+1)^k（c 是同一个 view 上一个声明的等式的条数，对实例而言是那个 view 上有 source 的实例数；
   k 是规则里互不相干、可以各自代值的出现数），都落在这条规则的键下，而目标在这个键下每多一条对不上的规则就多付一点时间，是证明里每次都付的。
 - 更深的组合只在用户要时做：`use_concept`、`r[of_concept …]`、规则上的 `[concept_export]`
-  （标了它的规则，导入在是 import site 的 nested concept instance 处做副本，补全再把副本带到宿主的 view 与一个全局实例上，33.3、33.4）。
+  （标了它的规则，导入在每个 import site 做副本；在是 import site 的 nested concept instance 处做的，补全再带到宿主的 view 与一个全局实例上，33.3、33.4）。
   说在 `group.monoid ?S` 上的规则，补全把它带到 `monoid.sub (group.monoid ?S) ?H` 上（一个 nested concept instance 的一步），
   不带到 `monoid.sub int.monoid H` 上（再一步，一个全局实例）。
   【补出来的规则不一视同仁、本节的深度规矩不变：三个 Fable agent 一致，一个 Fable agent 裁决，2026-12-18 受作者委托；
@@ -2490,7 +2490,7 @@ assumption destruction：
   - 补出来的不拆开，与 source 的等式相同；以导入那边重跑对照检查为准。
   - 补全不存的一种（不只是 selector 的值，补全的每一种产物都这样判）：有一条 concept 前提带着结论与条件里都没有的变量（项变量或类型变量）的条目。
     例：带参数的实例上，leaf 的值没有提到全部参数，`concept (hg.N ?G ?H) ⟹ b0 (wrapc ?H)`。
-    - 判断与 3.6 给 `rewrites` 等式登记规则时用的是同一个，同一个函数；E 区的 handler 在 nested import site 处给 `[concept_export]` 的规则做副本时也用它。
+    - 判断与 3.6 给 `rewrites` 等式登记规则时用的是同一个，同一个函数；E 区的 handler 给 `[concept_export]` 的规则做副本时也用它。
     - 理由：搜索不给这种变量取值（8.1）。它在那条前提的目标里是固定的，手上关于某一个值的 fact 关不掉那个目标，所以这种条目多半只花时间。
       条件里提到的变量不在此列：那条条件从 fact 给它值（8.1），`concept (cz ?n) ⟹ Pc (group.monoid (cz ?n)) ⟹ comm_monoid zm` 照存。
     - 量到的（concept B1 2026-12-18，`concept_B1_forward_half_2026-12-10/depth_t3_2026-12-18/results.md`；
@@ -2552,8 +2552,9 @@ assumption destruction：
 ### 33.3 导入退下的部分
 
 - 导入不再给 concept intro rule 做副本，view 处与实例处都由补全做（E 区文件讲导入那边）。
-- 导入保留的：`use_concept`，与是 import site 的 nested concept instance 处标了 `[concept_export]` 的规则，仍由导入做 concept intro rule 的副本
-  （没有 `import_concept` 命令，instance context 里也不再有 import site，INDEX 2.3）。别的 `[concept_intro]` 规则在任何 import site 都不做副本。
+- 导入保留的：`use_concept`（按结论的 form 判，副本放在证明的上下文里），与标了 `[concept_export]` 的规则（每个 import site 都做），
+  仍由导入做 concept intro rule 的副本（没有 `import_concept` 命令，instance context 里也不再有 import site，INDEX 2.3）。
+  别的 `[concept_intro]` 规则在任何 import site 都不做副本。
   这些副本是登记的规则，照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
   【nested import site 处给每条规则做副本，量过之后不做（32.3 的裁决与 T2）；那里 concept 前提带着结论与条件里都没有的变量的副本也不做（33.1，T3）】
 - 导入退下之后，补出来的规则的第一条前提是 view 上的 fact（`group (GA ?h)`），不是 view 所在的那个结构上的 fact（`group_hom ?h`）：搜索多一步。
