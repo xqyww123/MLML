@@ -393,8 +393,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   ambient structure 的 concept 自己的 component（field 的 accessor、field 的 view）不在此列，照下面的名字检查报常量重名。
   例：group 的块在 theory T1 里定义了 `foo`，后来的 theory 里 `definition (in group) foo` 也接受，此后 `foo` 与 `group.foo` 指新的常量。
   互不相干的两个 theory 各取代一次时，合并之后两个都留着，用到这个名字时报歧义。
-- 不是这条命令自己写下的冲突（经 major parent、header 的假设、view、导入带进来的两个意思；theory 合并之后才出现的两个意思），
-  声明处与导入时都不拒绝，读到这个名字的地方才报歧义。
+- 不是这条命令自己写下的冲突（经 major parent、header 的假设、view、nested concept instance 带进来的两个意思；theory 合并之后才出现的两个意思），
+  声明处不拒绝，读到这个名字的地方才报歧义。导入不碰 notation。
 - 被盖住的常量写长名（`monoid.pow \<S> x n`）。
 - 常量的覆盖只管 `definition` 与 nested concept instance，不管 field：header 的 field 照旧不许与继承来的 field、带名字的项同名；
   field 与祖先里的 `definition`、实例同名时不查、不报错，后代的 field 盖住它。
@@ -736,7 +736,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   前提里的变量在化简后的结论里不出现的照样进（`P ?a ⟹ lattice int.order`）。
 - 实例的 intro rule 写进 intro table 的 static part（系统给的安全，不算用户登记的），与 activation 一起做；规则本身不做 activation。
 - 用 `[concept_extraction]` 登记的规则声明时的检查不看实例；`concept_instance` 不因这种规则的回环报错。
-- 名字在证明之前已过 D 区的声明处的检查（7.2），这里不再查；这里只把它作为名字类 key 写进 static notation table；
+- 名字在证明之前已过 D 区的声明处的检查（7.2），这里不再查；这里只把它作为名字类 key 写进 static notation table。
+  除 ambient structure 外不带参数的 nested concept instance 跟着名字的这条 entry 成为 ambient structure 的 concept 的表的第 5 类来源：
+  它的 concept 在每一层都不算第 5 类时的表复合上实例的 structure term，只补还没有的符号；不看它带不带条件、是不是 import site，命令不为此另做什么（D 区文件 3.2 第 5 类）。
   printing table 不由命令写，由表算出（D 区文件）。
 - 后来的声明不重做早先 fact 的 activation；intro table 由补全保持完整（B 区文件）。
 
