@@ -89,14 +89,24 @@
   - 它出自哪里：某条规则被登记，或交给包的 fact。出自交给包的 fact 的，`[concept_intro del]` 删不掉；
   - 是补全补出来的、或拆一条实例的声明补出来的规则得到的时：它走过的声明与深度记录（第二部分）；
   - `through_body` 标记（E 区文件；第二部分）。
-- 表里的规则记下登记时那个 fact 的名字（它的 name hint），没有就空着；用的时候不按命题找名字。
-  包补出来的规则（补全、补强、拆 fact、activation 存下的、导入的副本）没有名字。名字给 TAT 列规则时印（作者 2026-12-13）。
+- 表里的规则记下登记时那个 fact 的名字，没有就空着；用的时候不按命题找名字。名字给 TAT 列规则时印（作者 2026-12-13「同意，记名字」）。
+  - 用户的规则与实例的规则记它的 name hint。
+  - 声明 concept `C` 时登记的规则，记 `C` 的声明存下的、陈述它的那条 fact 的名字（命题相同，schematic 变量的名字不计），在声明时定下：
+    parent rule 是 `C.<parent>`，field 的规则是 `C.q`，跨 major chain 的 view 的 header 假设的规则是 `C.a`，
+    `concept (C.q ?S)` 是 `C.q.concept`，item rule 是 `C.a` 或 `C.item_rules(i)`（第 26 节）。
+    没有 fact 陈述它的没有名字：header 假设的 attribute 改了它的 fact 时。登记与向前列规则（12.1）从同一处取名字。
+  - 记名字的只是规则自己的那一条（化成 form 之后的）。
+    包补出来的规则（补全、补强、化简后的样子、拆 fact、activation 存下的、导入的副本、`rewrites` 等式证出的关于 `concept` 的规则）没有名字，
+    也不记它出自的那条规则的名字（作者 2026-12-09「不必要」）。
+  【声明时登记的规则记名字：Fable agent 2026-12-18 受作者委托定（`concept_entry_names_2026-12-18/decision.md`；问题由会话 TAT query 经 concept B1 提出），
+  读作 2026-12-13 的决定取代了 2026-11-26 的"条目不存名字"；向作者报告，作者可推翻】
 - 位置：用户规则记 `[concept_intro]` 关键字的位置，补强另添的规则用同一个位置；
   系统生成的规则记声明它的地方（concept 声明的名字处，或 `concept_instance` 命令里名字的位置；补全出来的记被补的那条规则的位置）；证明里放进表的 fact 没有位置。
 - 命题相同的两条规则只留一条：
   - 取较强的安全标记：系统给的安全 > 用户给的安全 > 不安全。theory 合并时同样。
   - 两条都带 mask 时两条都留；contextual part 里更强的一条放在 static part 里较弱的一条旁边。
   - 一条是表里自己的规则、一条是补全补出来的：留自己的那条。两条都是补出来的：深度记录取更开的。`through_body` 标记取不带的（第二部分）。
+  - 名字：留下的那条有名字就用它的，没有就用另一条的。
 - mask：simp 收进来的规则的 mask 问的是 simplifier 此刻还许不许用它出自的那条前提；theory 里的规则与 Isar 的 fact 没有 mask。
 
 ### 3.3 表里有哪些规则
@@ -884,6 +894,7 @@
 - 由 `C` 自己的规则给出的条（只带前提 `C ?S`、由 `C` 的 parent rule、field 的规则、header 假设的规则或 item rule 标记的）在声明时带上那条规则的名字
   （`C.<parent>`、`C.q`、`C.a`、`C.item_rules(i)`）；别的条没有名字。
   带别的前提的条有自己的 item rule，照第 26 节的规矩同样起名（第 27 节）。
+  这条规则在 intro table 里自己的那一条记的是同一个名字（3.2）：同一条规则向前列与倒着列，名字相同。
 - 列表留下声明时的遍历找到的每一条，包括 view 上的 fact（major parent 的在内）与跨 major chain 的 view 的 header 假设；
   那次遍历里每一条都化成 form 并存下，不看标记。
 - 算列表时，声明处看得见的普通的 extraction rule 照常作用。
@@ -1504,15 +1515,16 @@ assumption destruction：
     parent rule、field 的规则、跨 major chain 的 view 的 header 假设的规则、`C.q.concept` 也是这样。
   - 位置：concept 的声明处。
   - 安全：照声明时的判断：`u S` 沿它的 view 所 presuppose 的 fact 沿 parent 边给出 `C S` 时是系统给的安全，否则不安全。
-  - 名字：声明 concept 时系统生成的规则都有 name binding（`concept_entailment` 里通往谓词 `concept` 的那一行不起名，A 区文件 4.2）；item rule 的名字绑在 activation list 里的条本身（`C ?S ⟹ D v`）上，
-    存进 intro table 的补强过的那一条与它旁边的 `concept u` 不起名字。
+  - 名字：声明 concept 时系统生成的规则都有 name binding（`concept_entailment` 里通往谓词 `concept` 的那一行不起名，A 区文件 4.2）；item rule 的名字绑在 activation list 里的条本身（`C ?S ⟹ D v`）上。
+    表里 item rule 自己的那一条记这个名字（3.2）。
+    补强让实例上的 `D u` 顶替了它时（3.6），顶替它的那一条没有名字；它旁边的 `concept u` 也没有名字。
     - 陈述与 header 假设的 fact `C.a` 相同的 item rule 用那个名字；
     - 其余按列表次序合成一条 fact `C.item_rules`：空时不绑，不带 attribute，导入不复制，`context C` 里读作 `item_rules`；
     - `item_rules` 在每个 concept 里是保留名，三句报错：
       - `The name "item_rules" is reserved and cannot be used as the name of an assumption`
       - `You cannot name a component as "item_rules"⌂ as it is reserved for a fact of the concept "twin"`
       - `The name "item_rules" is reserved and cannot be used as the name of a theorem`
-  - 补强与补全得到的规则不起名字（表里的规则记不记名字见 3.2：记登记时那个 fact 的 name hint）。
+  - 补强与补全得到的规则不起名字（3.2）。
     第 31 节只给 activation 读的那几条，它们的定理带着登记的规则的名字的 hint（Isabelle 自己带名字的办法），只有循环报告读它；比较、去重都不读它【concept B2 2026-12-13 定】。
   - item rule 与表里别的规则一样参加补全（第 32 节）；这不代替在实例上存被改写的条。
 - 搜索那边：
