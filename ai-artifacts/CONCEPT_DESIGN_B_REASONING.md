@@ -2469,6 +2469,13 @@ assumption destruction：
     等式本身不要这个前提；放上它，补出来的规则照 32.4 取声明时的判断，实例的条件不会在距离 0 上被提出
     【concept B2 2026-12-13 定，理由同 item rule 计划第 14 节第 8 项被否的那一条】。
   - 补出来的不拆开，与 source 的等式相同；以导入那边重跑对照检查为准。
+  - 例外，不存的：补出来的条目的 concept 前提里有结论没有的 schematic 变量时
+    （带参数的实例上，leaf 的值没有提到全部参数：`concept (hg.N ?G ?H) ⟹ b0 (wrapc ?H)`）。
+    搜索固定目标的变量，这种条目留下的 `?G` 不从手上的 fact 取值（8.1 只让提到它的条件给它值），所以它证不出它的目标，只花时间。
+    量到的（concept B1 2026-12-18，`concept_B1_forward_half_2026-12-10/depth_t3_2026-12-18/results.md`；cslh19，95753fc，每个目标不含 GC 的 CPU 毫秒，中位数）：
+    键下每多一条，一个证不出的目标多 0.083 毫秒（手上没有 fact）到 0.105 毫秒（手上十条 fact）；10 条时多 0.83 与 1.05 毫秒，过了事先定的 0.5 毫秒的线；
+    手上正有它的前提要的那条 fact 时，目标仍证不出。这种目标用 `use_concept`。E 区的 handler 在 nested import site 处也不声明这种副本。
+    【E 起的 Fable 讨论的裁决（`concept_E_import/intro_depth_2026-12-18/ruling.md` 第 3 节 T3），线是裁决定的，作者可推翻；还没有实现（38.1）】
 
 ### 33.2 一步
 
@@ -2799,6 +2806,7 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
+- 补全不存 concept 前提里有结论没有的变量的条目（33.1 的例外）：concept B1 做。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
