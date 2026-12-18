@@ -2289,8 +2289,6 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   - 符号列表在 mark 生效处的自动打印（8.7）：Pure 的只观察的钩子（9.1）、D 区的应答、列表接在 target 印的那几行之后（A 区）、
     `concept_instance` 试读用的上下文设成不可见（C 区）、读 `(is …)` pattern 的两处改用只存 mark 的函数（9.1）；读不回的候选行改用读得回来的打印（12.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
   - 2026-12-16 定待定各条与未签代价时定下的：
-    - 每个 theory 开头的那一步（2.7）：文法里 template key 已登记的 stock 产生式都 displace，不再因各 parent 的 registry 相同而提前返回；
-      新进来的 original constant 登记打印的翻译（8.4）；12.5 不带 `\<index>` 的那种 warning。现在的代码只撤 registry 不同的 key 上的；
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
@@ -2324,10 +2322,13 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 块的层上删除规则时的收回（11.4，B 区文件 32.7）：已实现（contrib/concept c619521，B1）。
 - 2026-12-16 定下的三件已实现：mark 的 structure term 在写出来的那一处与候选里是同一个类型、同一个 structure term 上的几个 mark 共用推断参数（5.5、10.6；
   候选定下之前那段带约束的文本是 placeholder 的参数，stage −1 的检查与 Isabelle 的 coercion 都带着它；contrib/concept a1a932b）；
-  original constant 留成常量、由 D 区登记的打印的翻译印（8.4、8.5；contrib/concept a1a932b；theory 开头那一步登记的还没有，见上）；
+  original constant 留成常量、由 D 区登记的打印的翻译印（8.4、8.5；contrib/concept a1a932b）；
   语句的 `(is …)` pattern 看得见这条语句的 mark（4.8；concept 的 Isabelle 树 76de651）。
 - 读 header 时认出的类别与 X 建好的表认的比较、不同时拒绝（第 6 节、12.3）：A 区的钩子 `Header_Checked`（contrib/concept 4ee463b），
   D 区的比较与报错（contrib/concept 4a2c910）。
+- 每个 theory 开头的那一步（2.7）：文法里 template key 已登记的 stock 产生式都 displace，不再因各 parent 的 registry 相同而提前返回；
+  新进来的 original constant 登记打印的翻译（8.4）；12.5 不带 `\<index>` 的那种 warning；打印在项里没有要折的、要藏的、placeholder 时提前返回
+  （第 14 节"读入与打印的时间"）：已实现（contrib/concept 0749574）。
 - dot syntax 不启用（9.4）。
 
 ## 14. 已接受的代价
@@ -2667,12 +2668,15 @@ view 的插入（续）：
 原先的第 5、6、8、11、13、14、15 条已由 Fable agent 2026-12-16 受作者委托定下（8.7、5.5 与 9.2、9.5、12.10、12.2 与 12.8、10.2 与 12.8、10.7）。
 7. dot syntax 启用时再定的三件（9.4）：dot_syntax 怎样问到 D 区按类型读的函数；写成 dot 写法的 structure term 在类型推断之前要认出的四处；名字要不要印成 dot 写法（作者定）。
    启用 dot syntax、把 dot_syntax 放进 feature 的链里由作者下令。块里的 `record` 在自己的类型上的登记见 A 区文件待定。
-10. 读入与打印的时间：指引与量法已定（第 14 节"读入与打印的时间"）；还开着的是数：现在的代码上读入的一次量；打印补了提前返回之后再量；
+10. 读入与打印的时间：指引与量法已定（第 14 节"读入与打印的时间"）；还开着的是数：现在的代码上读入的一次量；
     经 node 接口的（等 node kind）；第一个移植过来的库。
     符号列表的自动打印的时间（8.7）与类型的短名的打印的时间（10.7，`fable/stock_type_short_print.md` 第 7 节的 M1 至 M5）也在其内。
     打印已量一次（2026-12-16，负载 4.5 至 5.8，`concept_D_open_items_2026-12-15/review/rereview/RESULTS.md`）：
     借用了符号的普通文本 1.13 至 1.15 倍，在指引之内；没有用到 concept 的文本 1.06 至 1.11 倍，改之前的代码也一样，超出指引。
-    后者先补提前返回（单独一件改动），再照 `fable/pending_P5.md` 5.1 的量法量，仍超出的连同绝对时间报作者。
+    补了提前返回之后（contrib/concept 0749574）再量（2026-12-17，负载 < 2，`concept_D_open_items_2026-12-15/review/batch2/RESULTS.md`，
+    同一套量法，含 GC 的经过时间，带对照）：没有用到 concept 的文本 string_of_term 1.04 倍（约 29 µs，基准约 28 µs），在指引之内；
+    借用了符号的普通文本 1.17 倍（约 43 至 45 µs，基准约 37 至 39 µs），在指引之内，103 个 key 时算上对照的波动贴着上限；
+    比 1.13 至 1.15 高，是因为基准（folding off）自己也走了提前返回、变快了。
 ## 已知、暂未签收的代价
 
 原先的 27 条都已由 Fable agent 2026-12-16 受作者委托定下：接受的在第 14 节第 43 至 74 条、第 79 条与第 80 条；
