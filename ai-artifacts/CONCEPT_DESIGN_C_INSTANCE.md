@@ -1030,7 +1030,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - `context int_mod`（带参数、副本不带前提）：这个实例已由 `import_concept` 成为 import site 时，交回存着的带 `?n` 的那一条；
   - 假设了 `concept t` 的上下文（`context group.sub`；只带条件而没有参数的 `context f`）：现做，得到固定的项上、不带前提的形式；
     要指声明过的那条副本时写 `r[xOF group.sub.of_concept]`（`f` 的是 `r[xOF f.of_concept]`）。
-- r 指的已经是这个实例的有名字的副本时（11.5）直接写 `r`：副本没有 concept 前提，`r[of_concept _]` 报 `The rule "…" has no concept premise at all`。
+- r 是没有 concept 前提的规则时，或在副本不带前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），`r[of_concept _]` 原样交回 r（E 区文件 10.5）。
+  所以这里 `foo[of_concept _]` 不论短名 `foo` 指规则还是指副本，得到的相同。写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 r 上照旧报错。
 - 要指别的 structure term 时写那条 concept fact：`group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF：`group.sub.closed[xOF s]`。
 
 ### 11.7 notation
