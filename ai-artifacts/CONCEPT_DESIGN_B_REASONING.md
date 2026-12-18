@@ -727,7 +727,8 @@
 
 - 规则留下的变量：规则的前提在匹配之后还有、目标里没有的项变量与类型变量。只出现在 concept 前提里的变量留着 schematic。
   搜索不给它取值：它在那条前提的目标里是固定的，只有对每个值都成立的规则关得掉那个目标，手上关于某一个值的 fact 关不掉
-  （8.2 讲的只是交给 `concept_fact` 的那个目标自己的变量）。所以系统不造这种规则（3.6、33.1）；用户登记的照他写的存。
+  （8.2 讲的只是交给 `concept_fact` 的那个目标自己的变量）。所以补全与 3.6 不造这种规则（33.1）；
+  拆开得到的与用户登记的照存（33.1 末条），如嵌套实例的声明拆出的 `group (group.sub ?x ?x1) ⟹ monoid (group.monoid ?x)`。
 - 它们照 Isabelle 自己的做法取值：提到这些变量的条件先在写出来的合取处拆开，按"同在一条前提里"连成组，
   每个合取支作为同一个证明状态的一个子目标，按规则里的次序交给这次调用的 condition solver，像 simp 解一条条件改写规则的条件；
   变量不固定，由合一取值，解不下去就回溯，取第一个解。
@@ -2486,6 +2487,9 @@ assumption destruction：
       323 份输出里不同的只有加了检查的三个 theory（`S4_Selector_Values`、`S4_Rewrites_And_Source`、`Import_Test`）。
     - 不在这一条里的：拆一条留着的条目或登记的规则时得到的这种形状的（`cg ?X ⟹ comm_group (group.sub zG (f ?X))` 拆出 `cg ?X ⟹ group zG`）照旧存；
       那里一条规则只拆出几条，不随实例的个数增多。
+      真实的一例：嵌套实例 `group.sub`（`monoid = "monoid.sub (group.monoid 𝒮) H"`）的声明拆出 `group (group.sub ?x ?x1) ⟹ monoid (group.monoid ?x)`，照存；
+      它的补全（`group (group.sub (group.sub ?x ?x1) ?x2) ⟹ monoid (monoid.sub (group.monoid ?x) ?x1)`，与在全局实例上的 `group (group.sub zg ?x) ⟹ monoid zm`）不存
+      （concept B1 2026-12-18 在 concept E 的 T1a 世界里查的，`concept_B1_forward_half_2026-12-10/t1a_probe_2026-12-18/`：theory 的条目 18 → 15）。
     - 化简后的样子（5.10）照它所出自的那一行判：补全存下的一行，它的化简后的样子也要过这个判断（同一个来源，同样随实例增多）；
       用户登记的规则与拆出来的行，它们的化简后的样子同那一行一样照存，各只一条。
       例：theory 的 simpset 里一条不在 selector Simpset 里的 `[simp]` 规则把值位置上的变量化掉（`svk x A = A`），
