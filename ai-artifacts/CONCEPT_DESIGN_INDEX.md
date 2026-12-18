@@ -15,7 +15,7 @@
 | B 区 | `CONCEPT_DESIGN_B_REASONING.md` | `concept_fact` 的搜索、intro table、条件的关闭、assumption destruction 与 activation、item rule、各种规则怎样进表、补全、缓存 |
 | C 区 | `CONCEPT_DESIGN_C_INSTANCE.md` | `concept_instance`、instance context、family |
 | D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、view 的自动插入、类型的短名、局部上下文里的 warning |
-| E 区 | `CONCEPT_DESIGN_E_IMPORT.md` | 导入：`import_concept`、`use_concept`、`of_concept`、`[concept_export]` |
+| E 区 | `CONCEPT_DESIGN_E_IMPORT.md` | 导入：import site 与自动导入、`use_concept`、`of_concept`、`[concept_export]` |
 | 关系的 entailment | `CONCEPT_DESIGN_R_RELATION_ENTAILMENT.md` | feature `extended_cong` 里关系之间的 entailment 的引擎（不属于 concept 包，concept 建在它上面） |
 
 ## 1. concept 是什么
@@ -133,10 +133,13 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 2.3 导入
 
 - 导入把一个 concept 的规则在一个 import site 上做成副本，并用 selector Simpset（含各实例的 `rewrites` 等式）改写成用户在那里写的样子。
-- import site：类型是 concept 的 field 的 view（major parent 的 view 不是）；参数表为空的 global concept instance，声明时自动导入
-  （只带条件、常量是多态的那一种不自动导入，要用户写 `import_concept`）；
-  不定义常量的 family 成员随它所接的成员；parameterized concept instance 由用户写 `import_concept`；
-  块里用 `import_concept` 打开的 nested concept instance 处；在 instance context 里打开的。证明里用 `use_concept K: "D t"`，它不留 import site。
+- import site：类型是 concept 的 field 的 view（major parent 的 view 不是）；用户的 simp 在它上面改写得了东西的实例，声明时自动导入。
+  改写得了东西指：有标了记的组，或有取自另一个结构的部分，或带 `rewrites`；带不带参数、带不带条件、是不是多态、是不是 nested 都一样。
+  不定义常量的 family 成员随它所接的成员。
+- 用户的 simp 什么都不改写的实例不是 import site：要用它上面的规则时写 `foo[xOF …]`，或在证明里用 `use_concept K: "D t"`（它不留 import site）。
+  nested 实例作用在 nested 实例的项上（子群的子群）也没有 import site。
+- 没有 `import_concept` 命令：theory 层、块里、instance context 里的三种写法都去掉，不换成别的命令。
+  【作者 2026-12-18 在会话 concept E 里定，由 concept E 转告；E 区文件随后照此改，代码里这条命令还在】
 - 一次导入只读这个 concept 与它 lookup chain 上的 concept 的表；导入进来的东西不再递归地触发别的导入。
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走：
   一个只经这两种规则才是 `D` 的结构上，没有 `D` 的规则的副本；要用时写 `use_concept "D t"` 或 `r[of_concept "D t"]`。
@@ -366,7 +369,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 5.2 HOL 一侧
 
 - session `Concept`，入口 theory `Concept`。
-- `concept`、`concept_instance`、`import_concept`、notation 的检查阶段、`concept_fact` 的搜索都在 HOL。
+- `concept`、`concept_instance`、notation 的检查阶段、`concept_fact` 的搜索都在 HOL。
 - 文件少、structure 大；文件名与结构名可以随实现调整。xOF 在结构 `Rule_Attributes` 里，以后同类的 attribute 也放那里。
 - "类型没定下来"的检查是一个可复用的接口，不依赖类型层（A 区文件）。
 - concept 给 HOL 的 `rewrite` 方法打一个补丁，使 trigger payload 的 binder 的名字不破坏它（D 区文件 9.1）；
