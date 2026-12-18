@@ -140,7 +140,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     这个名字照上面读成自由变量，与它在那个范围之外的别处相同。
   - 读成自由变量的出现处，D 区报 Isabelle 给自由变量的 markup。PIDE 里与 Isabelle 自己读时有两处不同（第 14 节第 46 条）。
 - 例外：在一个 mark 生效之后、在它的范围之内才出现的常量（例：mark 之下 `definition inv`，之后裸写 `inv`），排在这个 mark 之前。
-  只对名字，只在类型分不开候选时起作用。判定：每个 mark 生效时记下那时常量的名字空间，比较那时与现在的读法。
+  只对名字；只在这个常量与 mark 的 entry 都对得上出现处的类型时起作用（5.6），类型没有定下来时照旧报错（5.8）。
+  判定：每个 mark 生效时记下那时常量的名字空间，比较那时与现在的读法。
 - 之后同名的 definition 或导入不改变 implicit structure 的候选（上一条的例外除外），不要任何特殊的处理：
   implicit structure 所指的常量都在必须写的 qualifier 之下，stock 的读法碰不到它们。
 - 实例名是名字类 key：`sub ↦ group.sub \<S>` 在实例定义时就进它所在的 concept 的 static notation table，不论是否导入。
@@ -222,11 +223,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 经 Pure 的一个通用的钩子：concept 的块与 instance context 里的 `notation t (mx)` 把 `t` 按块里的项读、进表
   （与块里 definition 的 mixfix 共用一个函数：登记 template、3.7 的检查、warning、进表）；别处照 stock。
+- `t` 的读法与块里别的项完全相同，名字也不例外：`t` 是一个裸写的名字、Isabelle 在此处也把它读成一个常量时，它的类型定不下来，报 12.2 类型未定的那一段
+  （import 了 `HOL-Library.Multiset` 的 theory 里，`sg` 的块中 `notation mult (infixl "⊗" 70)`；locale 里固定的变量遮住常量，同样的命令读得出）。
+  写结构 `notation "mult⇘\<S>⇙" (…)`，或标类型、写长名。field 的 mixfix 与块里 definition 的 mixfix 不读项，没有这件事（第 14 节第 81 条）。
 - 只在 concept 的块与 instance context 里报错：`no_notation`；带 print mode 的 `notation`；项里有块的结构之外的自由变量。
 
 ### 2.10 别名
 
-- 指向一个短名此处本来就读成的那个常量的别名（`alias inv = Hilbert_Choice.inv`）不改变读法：类型挑不开时裸写的 `inv` 仍读 implicit structure 的。
+- 指向一个短名此处本来就读成的那个常量的别名（`alias inv = Hilbert_Choice.inv`）不改变读法：
+  它不算 2.4 的例外里"之后才出现的常量"；implicit structure 的 entry 与这个常量都对得上出现处的类型时，裸写的 `inv` 仍读 implicit structure 的（5.6）。
+  类型没有定下来时照旧报 12.2 类型未定的那一段。
   在有 mark、而不是 concept 的块或 instance context 的上下文里，对 concept 的机制接管的短名写这样的别名：`alias` 照常执行，印 warning。
 - concept 的块与 instance context 里，对 concept 的机制接管的短名写别名是报错，在别名登记之前报；兜底：别名将登记的全名已是一个现有的常量时也报错。
   例外：给一个名字起指向它自己的常量的别名（typedef 的 Rep、Abs）。
@@ -249,8 +255,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - "块里"照第 1 节，指有块的结构的地方。块里 import 进来的 indexed 记号写下标照常用；
   不写下标时是 Isabelle 自己的 "Illegal reference to implicit structure"。
 - 只属于 concept 的写法（structure 子句、命题后面的 `(structure)`、`concept_instance` 的 `if` 子句）仍要 concept 的类型。
-- 用户在 concept 的 template 里不能写 `\<index>` 或 `(structure)`：登记 template 时拒绝。
-  field 的类型不是函数类型时，Pure 自己的 "Missing structure argument for indexed syntax" 先报。
+- 用户在 concept 的 template 里不能写 `\<index>` 或 `(structure)`：登记 template 时拒绝，在 Pure 检查这条标注之前。
 - 这些检查经 Pure 的一个通用的钩子（在第一次收到 mixfix 声明的五处调）；变量上 `(structure)` 的归属在读命题之前定，
   经一个"这个写出的类型是不是 concept 的类型"的钩子；locale 表达式里 import 进来的 locale 的参数只做认证、不重读，重读的只有 `for` 子句
   （`locale my_group = group + fixes c` 什么都不报）。ML 的调用方与 locale 的 datatype 构造子不经这个钩子。
@@ -2292,8 +2297,6 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
-    - obsolete usage 的 warning 与报错（2.11）：设计里有，代码里还没有；做时只对带位置的标注报，
-      并数各命令印几次（`fable/unsigned_G1.md` 的 M4），仍印两次的命令照那里的 7.3 记进第 14 节；
     - 块里照 stock 声明的类型印成短名（10.7）：Pure 的钩子与 D 区的应答；
     - 9.5 的判断函数（TAT 的 notice 用），随 TAT 的 notice 做；
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
@@ -2328,6 +2331,9 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   （第 14 节"读入与打印的时间"）：已实现（contrib/concept 0749574）。
 - 三支或更多 theory 的歧义首行从候选行的 entry 取（12.2、12.8）；带隐藏的参数的类型的"结构的类型还不知道"，登记时记下来历（12.8、10.2）；
   藏 view 的那一步遇到 trigger shape 直接答"定不出 concept"（8.5）：已实现（contrib/concept 66a56ee）。
+- obsolete usage 的 warning 与报错（2.11、12.4）：只对带位置的标注报，已实现（contrib/concept 58fc250）；各命令印几次已量（第 14 节第 82 条）。
+  不接受 mark 的地方 concept 的类型上的 `(structure)` 还没有报错（4.6）：`locale … fixes`、locale 表达式的 `for`、`obtains`、`consider` 与各命令的 `for`，
+  现在悄悄成了 Isabelle 的结构；由 D 区对 `Syntax.New_Mixfix` 的应答报（`fable/refused_marks.md`），没有关键字可引处的那一句等作者批。
   记来历靠下游的包登记时以 binding 在此处的全名为类型名；`Typedecl.Local_Type_Names` 的文档里那一句随下一次 Pure 的改动加。
 - dot syntax 不启用（9.4）。
 
@@ -2349,7 +2355,7 @@ mark 与读入：
 8. 文本有几棵 parse tree 时，语句头上的 mark 对每棵树不可见，语句可能读不出（4.7）。
 9. 借用 stock 的符号的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型（5.8；含语句的 `(is …)` pattern，4.8）。
    名字也一样：Isabelle 在此处也把它读成一个常量时（theory 层的 `record tq = x :: bool`，块里的 `record p = x :: nat …` 也有字段 `x`，块里写 `x r`），
-   类型没定下就报 12.2 类型未定的那一段，要标类型（`x (r :: p)`）或写长名；record 语法里的字段名不在此列（2.4）。
+   类型没定下就报 12.2 类型未定的那一段，要标类型（`x (r :: p)`）或写长名；record 语法里的字段名不在此列（2.4）。块里的 `notation` 见第 81 条。
 10. 按类型读的三处后果（5.4 末）。
 11. 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙` 每处照 5.4 对类型还不知道的结构的规则读（有几个候选时是一个 node，5.8）；那里操作数的类型与 placeholder 的类型相合、却没有候选对得上时，
     报"没有候选对得上"那一段或它的变体，不是 Isabelle 的合一错误；文本已定下 `G` 的类型、而没有候选的结构的类型与它相合时，那个变体仍请用户标 `G` 的类型（5.8）。
@@ -2638,8 +2644,16 @@ view 的插入（续）：
     这条报错在各子句都读得出之后才报：别的假设因少了它带来的符号而先报错时，先看到的是那一句。
     报错里的项不折回缩写（折回会给回用户写的那个缩写）：库的缩写与 composite name 展开印（`N ∩ elems` 印成 `inf N elems`，`{}` 印成 `bot`），
     照写读得回同一个项。
+81. 块里的 `notation` 的项照块里的项读（2.9）：项是一个裸写的名字、Isabelle 在此处也把它读成一个常量时，这条命令报 12.2 类型未定的那一段，
+    要写结构（`notation "mult⇘\<S>⇙" (…)`）、标类型或写长名；locale 里同样的命令读成固定的变量。
+    上游后来有了一个同名的常量时，原来读得出的 `notation k (…)` 与类型没定下的裸写的 `k` 报这个错，从不悄悄改读成别的。
 - 第 75 至 80 条：Fable agent 2026-12-16 受作者委托定待定第 6、5、15 条与未签代价第 5、26 条时接受，不再由作者签收
   （`concept_D_open_items_2026-12-15/fable/pending_P3.md`、`pending_P2.md`、`stock_type_short_print.md`、`unsigned_G1.md`、`unsigned_G4.md`）。
+- 第 81 条：Fable agent 2026-12-18 受作者委托接受（`concept_D_open_items_2026-12-15/fable/block_name_shadow.md`）。
+82. 新写带 `\<index>` 的 mixfix 的 obsolete usage 的 warning，在把带位置的标注交到两处的命令上（`class`：`Class_Declaration.add_consts`
+    照写的标注再声明一次常量）印两次（2.11）；别的命令各一次（`definition`、`fun`、`inductive`、`axiomatization`、`consts`、`record`、
+    `datatype`、`locale`、`lemma … fixes`、`notation`、`syntax`，2026-12-18 量）。
+- 第 82 条：Fable agent 2026-12-16 受作者委托定未签代价第 7 条第三部分时接受（`concept_D_open_items_2026-12-15/fable/unsigned_G1.md` 7.3）。
 
 读入与打印的时间（【待定】：数还没有量全，待定第 10 条）：
 - 不设死门槛（作者 2026-12-05 11:12:05 UTC）。下面是指引，不是死线：超出的先照"超了怎么办"做、再量，仍超出的连同绝对时间报作者。
