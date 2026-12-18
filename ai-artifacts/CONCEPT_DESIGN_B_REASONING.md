@@ -1517,7 +1517,9 @@ assumption destruction：
   - 安全：照声明时的判断：`u S` 沿它的 view 所 presuppose 的 fact 沿 parent 边给出 `C S` 时是系统给的安全，否则不安全。
   - 名字：声明 concept 时系统生成的规则都有 name binding（`concept_entailment` 里通往谓词 `concept` 的那一行不起名，A 区文件 4.2）；item rule 的名字绑在 activation list 里的条本身（`C ?S ⟹ D v`）上。
     表里 item rule 自己的那一条记这个名字（3.2）。
-    补强让实例上的 `D u` 顶替了它时（3.6），顶替它的那一条没有名字；它旁边的 `concept u` 也没有名字。
+    补强让实例上的 `D u` 顶替了它时（3.6），补强做出的那一条没有名字；它旁边的 `concept u` 也没有名字。
+    补强做出的那一条本身又是列表里有自己 item rule 的一条时（带别的前提的，第 27 节；声明时的遍历两条都留），
+    两条命题相同，并成一条，带那条 item rule 的名字（3.2）。
     - 陈述与 header 假设的 fact `C.a` 相同的 item rule 用那个名字；
     - 其余按列表次序合成一条 fact `C.item_rules`：空时不绑，不带 attribute，导入不复制，`context C` 里读作 `item_rules`；
     - `item_rules` 在每个 concept 里是保留名，三句报错：
