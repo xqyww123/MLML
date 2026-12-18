@@ -99,7 +99,7 @@
     包补出来的规则（补全、补强、化简后的样子、拆 fact、activation 存下的、导入的副本、`rewrites` 等式证出的关于 `concept` 的规则）没有名字，
     也不记它出自的那条规则的名字（作者 2026-12-09「不必要」）。
   【声明时登记的规则记名字：Fable agent 2026-12-18 受作者委托定（`concept_entry_names_2026-12-18/decision.md`；问题由会话 TAT query 经 concept B1 提出），
-  读作 2026-12-13 的决定取代了 2026-11-26 的"条目不存名字"；向作者报告，作者可推翻】
+  读作 2026-12-13 的决定取代了 2026-11-26 的"条目不存名字"；向作者报告，作者可推翻。已实现：`contrib/concept` 4be24ce（concept B1，作者下令）】
 - 位置：用户规则记 `[concept_intro]` 关键字的位置，补强另添的规则用同一个位置；
   系统生成的规则记声明它的地方（concept 声明的名字处，或 `concept_instance` 命令里名字的位置；补全出来的记被补的那条规则的位置）；证明里放进表的 fact 没有位置。
 - 命题相同的两条规则只留一条：
@@ -2515,7 +2515,8 @@ assumption destruction：
       【concept B1 的评审 2026-12-18 问（`concept_stays_schematic_review_2026-12-18/ruling.md`）；concept B2 同日定，理由同上一条；向作者报告，作者可推翻】
     【不存与 0.5 毫秒的线：E 起的 Fable 讨论的裁决（`concept_E_import/intro_depth_2026-12-18/ruling.md` 第 3 节 T3），作者可推翻。
     裁决写的是"concept 前提里有结论没有的变量"，并以为手上的 fact 会给这种变量值；concept B1 读代码指出两点之后，
-    concept B2 2026-12-18 定：照 3.6 已有的判断（条件里提到的不算），丢的那一种记为代价；向作者报告，作者可推翻。还没有实现（38.1）】
+    concept B2 2026-12-18 定：照 3.6 已有的判断（条件里提到的不算），丢的那一种记为代价；向作者报告，作者可推翻。
+    已实现：`contrib/concept` d3e33c4（concept B1，作者下令），函数 `leaves_variable_without_value`】
 
 ### 33.2 一步
 
@@ -2847,7 +2848,6 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
-- 补全不存"有一条 concept 前提带着结论与条件里都没有的变量"的条目（33.1）：concept B1 做。
 - proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
@@ -3420,7 +3420,7 @@ fact 怎样进来、item rule：
       两边都含变量、要求解的每个候选约 0.34 毫秒；留着一个目标的搜索多约 0.12 毫秒；搜索之外，300 个实例的世界里声明实例与 theory 的开头多 2% 到 4%。
       证得出的目标与移植的 HOL-Algebra 的重放不变或更快（5.10 末尾的各行）。【向作者报过，2026-12-18 他下令提交】
     - trace 里 "its structure does not match that of the goal" 一句对只是值不同的规则不再准确，这次照原样【待作者定文案】。
-42. 补全不存"有一条 concept 前提带着结论与条件里都没有的变量"的条目（33.1；还没有实现）：
+42. 补全不存"有一条 concept 前提带着结论与条件里都没有的变量"的条目（33.1；`contrib/concept` d3e33c4）：
     那条前提对每个值都成立时原来证得出的目标证不出，如经 `sq4 (zq4 ?n) ⟹ tq (wrapq UNIV)` 证 `tq (wrapq (UNIV::int set))`（`zq4 n` 是不带条件的全局实例）。
     补救：`use_concept`，或把规则在一个值上陈述出来。换来的：这种条目的键下每个证不出的目标每条省约 0.08 到 0.1 毫秒。
     没有取的做法：存的时候把这样的前提用表里对每个值都成立的 fact 关掉、存下不带它的条目；少见的情形，不为它加机制，真实的库里要用时再议。
