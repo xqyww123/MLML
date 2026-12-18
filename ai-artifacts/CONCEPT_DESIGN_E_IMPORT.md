@@ -124,7 +124,8 @@
   只换了 structure term 写法的不算：取在 `group.monoid int.group` 上、化成 `int.monoid` 的副本仍是一般形式的实例。
 - fact 的名字：它的 binding；header 假设取 header 里写的名字。binding 为空时（事后的 `declare foo [simp]`）取定理名字的最后一节，只在这个名字指的正是这个 fact 时：
   它就在 theory 或这个 concept 之下，并且它的全部定理都在这条命令里声明。所以下面几种不起名：包替 header 假设加的规则、`of_concept` 与 xOF 做出来的规则；
-  只声明一部分的 `declare foo(2) [simp]`；对 view 处副本的 `declare add.foo [simp]`（它在 view 处已有名字 `add.foo`）。【后两种待作者确认】
+  只声明一部分的 `declare foo(2) [simp]`；对 view 处副本的 `declare (in ring) add.foo [simp]`（它在 view 处已有名字 `add.foo`，取最后一节会指到别的 fact）。
+  这里的 `[simp]` 是普通的 attribute，与实例 `where` 组上的 transparent 开关无关。
 - 起名为的是让按名字引用的证明与 MaSh 用得上副本。名字绑在副本那一条定理上，绑名字时不再挂一遍 attribute。
 - 只有名字、没有声明的副本不存在 import site 里：`of_concept` 照所问的结构现做（10.1）。import site 记着它绑过哪些名字、各是哪些副本的。
 - 平凡的与空的副本不绑名字：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）。命题不拿来比：两条 lemma 的副本命题相同时各有各的名字。
@@ -910,7 +911,7 @@
 - 两者等价，只在 concept 的块里与 instance context 里能写，意思是 `r[of_concept "D t"]`，`D t` 是所在的块或 instance context 自己的那条 concept fact，连同查存着的副本。
   在别处写报错（文案在第 13 节）。
 - `r` 已经是这里的形式时原样交回：没有 concept 前提的规则，与这个实例（副本不带前提 q 时）有名字的副本。
-  在 instance context 里短名 `foo` 可能指有名字的副本（7.4 末条），所以 `foo[of_concept _]` 不论 `foo` 指规则还是指副本，得到的相同。写了命题的 `r[of_concept "P"]` 照旧报错。【待作者确认】
+  在 instance context 里短名 `foo` 可能指有名字的副本（7.4 末条），所以 `foo[of_concept _]` 不论 `foo` 指规则还是指副本，得到的相同。写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 `r` 上照旧报错；有名字的副本还带着另一个结构的 concept 前提时，对得上的 `P` 照常填它。
 - 块里按短名取到的是 global form，不自动变换；要本地的形式就写它。
 - 块里：`_` 指块的 structure term `\<S>`，concept fact 是块的假设；结果用块的假设消掉规则开头的 concept 前提，只带这一个 hyp。
   它与写出项时一样从 theory 建上下文，所以同一条规则在块里各处写 `[of_concept _]` 得到同一条定理，块里嵌套的证明中临时假设出来的东西够不到它。
