@@ -2295,10 +2295,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     - obsolete usage 的 warning 与报错（2.11）：设计里有，代码里还没有；做时只对带位置的标注报，
       并数各命令印几次（`fable/unsigned_G1.md` 的 M4），仍印两次的命令照那里的 7.3 记进第 14 节；
     - 块里照 stock 声明的类型印成短名（10.7）：Pure 的钩子与 D 区的应答；
-    - 三支或更多 theory 的歧义首行（12.2、12.8）；现在的代码从表里取头两支，不从候选行取，可能点错；
-    - 带隐藏的参数的类型的"结构的类型还不知道"（12.8）：登记时记下来历；
     - 9.5 的判断函数（TAT 的 notice 用），随 TAT 的 notice 做；
-    - 藏 view 的那一步遇到 trigger shape 直接答"定不出 concept"（8.5）；
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
 - 打印：下标里省 view 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
   "no concept with the type" 那一段的第二行（12.2）已经实现。
@@ -2329,6 +2326,9 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 每个 theory 开头的那一步（2.7）：文法里 template key 已登记的 stock 产生式都 displace，不再因各 parent 的 registry 相同而提前返回；
   新进来的 original constant 登记打印的翻译（8.4）；12.5 不带 `\<index>` 的那种 warning；打印在项里没有要折的、要藏的、placeholder 时提前返回
   （第 14 节"读入与打印的时间"）：已实现（contrib/concept 0749574）。
+- 三支或更多 theory 的歧义首行从候选行的 entry 取（12.2、12.8）；带隐藏的参数的类型的"结构的类型还不知道"，登记时记下来历（12.8、10.2）；
+  藏 view 的那一步遇到 trigger shape 直接答"定不出 concept"（8.5）：已实现（contrib/concept 66a56ee）。
+  记来历靠下游的包登记时以 binding 在此处的全名为类型名；`Typedecl.Local_Type_Names` 的文档里那一句随下一次 Pure 的改动加。
 - dot syntax 不启用（9.4）。
 
 ## 14. 已接受的代价
