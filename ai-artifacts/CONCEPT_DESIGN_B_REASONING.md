@@ -2090,9 +2090,11 @@ assumption destruction：
 - 不自动把两个不同声明的等式组合在同一条规则的两个互不相干的变量上；也不自动把一个实例套在另一个实例的参数上。
   理由：组合出的条数是 (c+1)^k（c 是同一个 view 上一个声明的等式的条数，对实例而言是那个 view 上有 source 的实例数；
   k 是规则里互不相干、可以各自代值的出现数），都落在这条规则的键下，而目标在这个键下每多一条对不上的规则就多付一点时间，是证明里每次都付的。
-- 更深的组合只在用户要时做：`use_concept`、`r[of_concept …]`。
-  【`import_concept` 去掉了（作者 2026-12-18，INDEX 2.3）。nested 实例上更深的一层在 theory 层怎样得到、本节的深度规矩改不改，
-  在 concept E 起的 Fable 讨论里，裁决之前本节其余不动】
+- 再深一层只有一种是自动的：是 import site 的 nested concept instance 处，导入给 `[concept_intro]` 规则做的副本（33.3、33.4，E 区文件 4.3）。
+  副本是表里自己的规则，补全把它带到宿主的 view 与一个全局实例上；这些规则的条数至多是（1 + nested import site 的个数）倍。
+  别的更深的组合只在用户要时做：`use_concept`、`r[of_concept …]`、规则上的 `[concept_export]`。
+  【补出来的规则不一视同仁、本节的深度规矩不变：三个 Fable agent 一致，一个 Fable agent 裁决，2026-12-18 受作者委托；
+  全文 `concept_E_import/intro_depth_2026-12-18/ruling.md`；作者可推翻。理由是条数，不是终止："每个声明只走一遍"管的是一串的长度，不是串的个数】
 - 已经补出来的规则，后来的等式只要能照它现在的样子改写它（不给它的变量代值），仍照改。
 - 写法：
   - 深度记录：每条补出来的规则带一份，记两样：是否已经用过实例的等式（"关上"）；最近一次代值的那一步带进来的项变量与类型变量在命题的标准次序里的位置。
@@ -2116,7 +2118,7 @@ assumption destruction：
     `P2 (gh1.GA ?h1) (gh1.GB ?h2) ⟹ cmon (pr (monoid_hom.MA (gh1.monoid_hom ?h1)) (monoid_hom.MB (gh1.monoid_hom ?h2)))`。
   - 两个声明 `K`（`gh1.monoid_hom (k1 ?x) = m1 ?x`）与 `L`（`gh1.monoid_hom (l1 ?y) = n1 ?y`）各在任一处补；`K` 在两处同时也补。
   - 第一处用 `K`、第二处用 `L` 的 `P2 (gh1.GA (k1 ?x)) (gh1.GB (l1 ?y)) ⟹ …` 不存。
-  说在 `group.monoid ?S` 上的规则，不会自己到 `group.sub int.group H` 或 `group.sub (GA h) H` 上；只在块里写了 `import_concept sub` 或用了 `use_concept` 时才到。
+  说在 `group.monoid ?S` 上的规则，不会自己到 `group.sub int.group H` 或 `group.sub (GA h) H` 上；只在 `sub` 是 import site 或用了 `use_concept` 时才到。
 
 ### 32.4 补出来的规则
 
@@ -2446,8 +2448,11 @@ assumption destruction：
 ### 33.3 导入退下的部分
 
 - 导入不再给 concept intro rule 做副本，view 处与实例处都由补全做（E 区文件讲导入那边）。
-- 导入保留的：块里用 `import_concept` 打开的 nested concept instance 处、在 instance context 里打开的、`use_concept`，仍由导入做 concept intro rule 的副本。
+- 导入保留的：是 import site 的 nested concept instance 处与 `use_concept`，仍由导入做 concept intro rule 的副本
+  （没有 `import_concept` 命令，instance context 里也不再有 import site，INDEX 2.3）。
   这些副本是登记的规则，照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
+  nested import site 处的副本留不留，由两项测量把关（同一份裁决第 3 节的 T2、T3，concept B1 量；撤回是 E 区的一行）：
+  代价；以及 concept 前提里有结论没有的变量的那种条目（`b0 (wrapc ?H)`）存不存。后一项超线时补全不存那种条目，33.1 讲 selector 的值的那一条加这个例外。
 - 导入退下之后，补出来的规则的第一条前提是 view 上的 fact（`group (GA ?h)`），不是 view 所在的那个结构上的 fact（`group_hom ?h`）：搜索多一步。
 - theory 层用户写的 `[concept_intro]` 规则照旧进 intro table（locale 的 interpretation 也照旧登记它）；
   其中只有一条 concept 前提、形状合适的，另成为 concept 的表里的 note，只在导入保留的地方做副本（E 区文件）。
@@ -2455,7 +2460,9 @@ assumption destruction：
 ### 33.4 `through_body` 标记
 
 - 意思：这条规则经过了一个 nested concept instance。
-  nested concept instance 处的副本是表里自己的规则，补全把它带到这个实例所在的 concept 的 view 与实例上；它不再多走一步进别的 nested concept instance。
+  是 import site 的 nested concept instance 处，导入做的副本是表里自己的规则，补全把它带到这个实例所在的 concept 的 view 与实例上；
+  它不再多走一步进别的 nested concept instance。所以 concept intro rule 走到的深度与工具的规则在导入里走到的相同：
+  concept 的等式，至多一个 nested concept instance，concept 的等式，至多一个全局实例。
 - 标记就是导入的 note 上已有的那一个；导入给 nested concept instance 处的副本加上，随规则存下；补出来的规则与向前的产物继承它。
   它的值按做副本的那一处定：在 nested concept instance 处做的副本带标记，即使它所出自的那条 note 不带。
 - 带 `through_body` 标记的规则不与 nested concept instance 的声明一起补，代值的一步与照现在的样子改写的一步都不走；concept 的等式、全局实例的等式、向前作用的规则照走。
