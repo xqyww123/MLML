@@ -2481,7 +2481,9 @@ assumption destruction：
       10 条时多 0.83 与 1.05 毫秒，过了事先定的 0.5 毫秒的线；手上正有它的前提要的那条 fact（`concept (hg.N1 Ga X)`）时，目标仍证不出。
     - 丢的（文末第 42 项）：那条前提对每个值都成立时，这种条目原来证得出它的目标。
       不带条件、参数是变量的全局实例就是这样：`sq4 (zq4 ?n) ⟹ tq (wrapq UNIV)` 证 `tq (wrapq (UNIV::int set))`。
-      补救：`use_concept`，或把规则在一个值上陈述出来。今天的测试里没有一项问这种目标（concept B1 读代码所见，随实现跑一遍核对）。
+      补救：`use_concept`，或把规则在一个值上陈述出来（`use_concept "sq4 (zq4 0)"` 之后又证得出，`Import_Test` 里有这项检查）。
+      今天的测试里没有一项问这种目标：concept B1 2026-12-18 在 cslh19 上跑了，十三个 session 改前改后都过，
+      323 份输出里不同的只有加了检查的三个 theory（`S4_Selector_Values`、`S4_Rewrites_And_Source`、`Import_Test`）。
     - 不在这一条里的：拆一条留着的条目或登记的规则时得到的这种形状的（`cg ?X ⟹ comm_group (group.sub zG (f ?X))` 拆出 `cg ?X ⟹ group zG`）照旧存；
       那里一条规则只拆出几条，不随实例的个数增多。
     【不存与 0.5 毫秒的线：E 起的 Fable 讨论的裁决（`concept_E_import/intro_depth_2026-12-18/ruling.md` 第 3 节 T3），作者可推翻。
