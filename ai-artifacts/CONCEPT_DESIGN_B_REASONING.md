@@ -999,8 +999,10 @@
   用上 activation list 里一条的一步都进一段；沿定义给出的 entailment 的一步不被问、不被剪；剪不掉的循环由上限结束。
 - 已实现（`contrib/concept` ef62e7a）：用上 introduction rule about an arbitrary structure 的一步与用上 activation list 里一条的一步进探测、可以被剪，
   沿定义给出的 entailment 的一步不被问、不被剪。用上 user-registered entailment 的一步也进探测、可以被剪
-  （6af53be：它与那两种规则的行走同一段代码）；`hd` 登记得进来，它那一圈还没有自己的测试。
-- 循环报告里经 activation list 的一步与 entailment 的一步印成 `by the definition of "‹C›": ‹fact›`（第 15 节）。
+  （6af53be：它与那两种规则的行走同一段代码）；`hd` 登记得进来，它那一圈停在一圈，在证明里与 theory 层相同：
+  那一圈什么也不存，`has_derived (derived G)` 与再往下三圈的目标都由 `group G` 证出（测试 `Forward_Half_Items_Test`）。
+- 循环报告里（15.3）：经 activation list 的一步与沿 `concept_entailment` 的一步印成 `by the definition of "‹C›": ‹fact›`；
+  用上 user-registered entailment 的一步是规则的一步，印成 `by ‹rule›: ‹fact›`（上例是 `by hd_all: has_derived G`，下一步 `by the definition of "has_derived": …`）。
 
 ## 14. 配置选项
 
