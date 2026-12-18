@@ -2486,6 +2486,11 @@ assumption destruction：
       323 份输出里不同的只有加了检查的三个 theory（`S4_Selector_Values`、`S4_Rewrites_And_Source`、`Import_Test`）。
     - 不在这一条里的：拆一条留着的条目或登记的规则时得到的这种形状的（`cg ?X ⟹ comm_group (group.sub zG (f ?X))` 拆出 `cg ?X ⟹ group zG`）照旧存；
       那里一条规则只拆出几条，不随实例的个数增多。
+    - 化简后的样子（5.10）照它所出自的那一行判：补全存下的一行，它的化简后的样子也要过这个判断（同一个来源，同样随实例增多）；
+      用户登记的规则与拆出来的行，它们的化简后的样子同那一行一样照存，各只一条。
+      例：theory 的 simpset 里一条不在 selector Simpset 里的 `[simp]` 规则把值位置上的变量化掉（`svk x A = A`），
+      补全存下的一行过了判断，它的化简后的样子却正是这一种，不存。
+      【concept B1 的评审 2026-12-18 问（`concept_stays_schematic_review_2026-12-18/ruling.md`）；concept B2 同日定，理由同上一条；向作者报告，作者可推翻】
     【不存与 0.5 毫秒的线：E 起的 Fable 讨论的裁决（`concept_E_import/intro_depth_2026-12-18/ruling.md` 第 3 节 T3），作者可推翻。
     裁决写的是"concept 前提里有结论没有的变量"，并以为手上的 fact 会给这种变量值；concept B1 读代码指出两点之后，
     concept B2 2026-12-18 定：照 3.6 已有的判断（条件里提到的不算），丢的那一种记为代价；向作者报告，作者可推翻。还没有实现（38.1）】
