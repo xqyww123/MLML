@@ -382,7 +382,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 5.2 保留名
 
-- field 名：`others`、`\<S>`（12.12）。
+- field 名（包括类型是 concept 的 field）：见 12.12。带引号也照查。
+  `x.ambient`、`x.of_concept`、`x.rewrites` 留给实例命令，不能再作为字段等式的名字（C 区 7.5）。
 - 拥有类型的 concept 里，类型是 concept 的 field 不能叫 `equality`（12.16）；普通的 field 叫 `equality` 不拦。
 - `item_rules`：header 假设、类型是 concept 的 field（不论 concept 有没有自己的类型）、块里的 lemma、在 concept 里声明的实例都不能用（12.17）；
   普通的 field 叫 `item_rules` 照收（常量与 fact 是两个名字空间）。
@@ -979,7 +980,6 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `header_assumes: theory -> string -> Attrib.fact list`：声明时存下的、还带着声明性的 attribute 的 header 假设。
 - `header_rules: theory -> string -> thm list`：包替 header 假设加的 `C ?S ⟹ A ≡ True`，各带它那条假设的名字的提示；
   变量的编号不归零，所以 `simp del: C.a` 删得掉它（假设是关系时；各种形状都可写 `simp del: C.a[THEN Eq_TrueI]`）。
-- `left_shows_instance: thm -> bool`：判 header 那一条 note 的副本"左边看不看得出是哪个实例"。
 - `note_fact`（在一个已声明的 concept 名下存一个 fact，不挂 attribute）、`item_rules`（保留名）、`view_facts`（各个 `q.concept` 与定理 `concept (C.q ?S)`）。
 - 名字的检查：`check_constant`、`check_fact_name`、`check_instance_name`、`check_family_name`、`check_reserved_name`；strict mode 的开关 `strict_mode`。
 - `printed_const`：报错里引一个常量时用的写法，照 `extern_const`；后来的常量占去了它的全部短名时印它的全名。D 区的报错也经它印（`contrib/concept` 02ee787）。
@@ -1020,11 +1020,16 @@ The parent has no name; every component and every assumption has one
 Bad syntax⌂. The correct syntax of concept_instance is:
   concept_instance int: group where carrier = "UNIV"  mult = "(+)"  one = "0"  inv = "uminus"
   concept_instance (in group) sub: group
-    where carrier = H  mult = mult  one = one  inv = inv
+    where carrier = H (transparent)
+          mult = mult (transparent)
+          one = one (transparent)
+          inv = inv (transparent)
     if closed: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H" and one_in: "𝟭 ∈ H"
     for H :: "'a set"
 Every if clause has a name
 ```
+
+- 作者 2026-12-18 批准这一版（`(transparent)`，每条等式一行），代码在 C 区的 5e18241。
 
 ### 12.3 major parent 的类型不是 concept 的类型
 
@@ -1123,7 +1128,7 @@ The assignment of the component "ord.carrier"⌂ uses "ord" itself, which is a c
 Illegal component name "others" in concept "foo": this name is reserved
 ```
 
-（保留的是 `others` 与 `\<S>`。）
+（保留的是 `others`、`\<S>`、`ambient`、`of_concept` 与 `rewrites`。）
 
 ### 12.13 常量名已被占用
 

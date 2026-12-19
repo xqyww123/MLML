@@ -155,7 +155,7 @@ concept_instance (in ordered_group) subog: ordered_group
   `⌂` 指向 `others` 那条子句，短写时指向 `=` 后面的项。
 - 至多一个 `others`。`others` 可以与 `P = t` 同用：`P = t` 给到的 field 算已经写了，`others` 只补别的子句都没给到的。
 - `others` 现在不许写在路径里（`add.others = t`），也不许出现在 concept 的 header 里。
-- `others` 是保留的 field 名，不是关键字。保留的 field 名是 `others` 与 `\<S>`。concept 也不能叫 `others`。
+- `others` 是保留的 field 名，不是关键字。保留的 field 名还有 `\<S>`、`ambient`、`of_concept` 与 `rewrites`（A 区文件 12.12）。concept 也不能叫 `others`。
 - `concept_instance x: D = t` 是 `others = t` 的短写：
   - t 是一个 structure term（上面）；family 的 qualifier 不是项：`int: comm_group = int.group` 可以，`int: comm_group = int` 不行。
     family 的名字是常量时照那个常量读：`= int` 读作 HOL 的函数 `int :: nat ⇒ int`，它的类型不是 concept 的类型，报"t 不被收下"那一句（16.4），在 family `int` 里也是；
@@ -553,8 +553,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - D 里路径只有一个词的 leaf 的名字（`carrier`、`inv`，沿用来的在内）也对每个实例都保留，不论这个实例给不给它名字（6.4）：
   `if` 子句、`名字: "t"`、`rewrites` 的等式都不能用，报 16.7 保留名的两句。
   理由：A 区文件 5.3 的总规则"系统替用户造的名字被再用一次时报错"；保留的名字只由 D 定，不随 family 与 source 变。
-- 反过来，`ambient`、`of_concept` 是保留的 component 名，concept 的 header 里不能用（类型层的检查）：否则 leaf 的等式的名字 `x.ambient`、`x.of_concept`
-  会撞上 destruction lemma 与 `of_concept`。`rewrites` 是关键字，本来就不能作 component 名。
+- 反过来，`ambient`、`of_concept`、`rewrites` 也是保留的 component 名（A 区文件 12.12）。concept 的 header 里，普通 field 和类型是 concept 的 field 都不能用，加引号也一样。
+  否则 leaf 的等式可能与实例自己的 fact 重名：`x.ambient` 是 destruction lemma，`x.of_concept` 给出实例的 concept fact，`x.rewrites` 是留下的那组 `rewrites` 等式。
 - 命令不定义别的常量；除 leaf 的等式的名字（6.4）之外不绑定别的 fact。
 
 ## 8. proof obligation
@@ -1248,7 +1248,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 单数与复数照个数算。
 - 下面引号里的名字、项、类型都是例子，用时填实际的。
 - 与别区共用、写在别区的：`concept_instance` 的 Bad syntax、`where` 右边类型不符、view 路径找不到、未定义常量与需要类型标注、假设重名、
-  保留名 `ambient` 与 `item_rules`、保留的 component 名 `ambient` 与 `of_concept`、常量重名、`The assumption "a"⌂ is not a formula of HOL: "…"`、`Not a concept fact: …`、
+  保留名 `ambient` 与 `item_rules`、保留的 component 名（A 区文件 12.12）、常量重名、`The assumption "a"⌂ is not a formula of HOL: "…"`、`Not a concept fact: …`、
   实例与 family 的名字撞上 concept 的名字的两句、nested concept instance 的 fact 名的检查与 flex mode 下"遮住已有 fact"的 warning（A 区文件）；
   保留名 `rewrites` 的两句（E 区文件）；`concept_fact` 搜索上限与 `concept_extraction_limit` 的 warning（B 区文件）；名字的声明处的检查（D 区文件）。
 
