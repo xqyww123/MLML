@@ -15,7 +15,7 @@
 - 子句后面写了 `(transparent)` 的，它给的值在用户的 simp 里展开；没写的不展开，实例在那里是抽象的（3.5）。实例自己的每个 leaf 的等式有名字 `x.f`，用来手动展开（6.4）。
 - 命令是 VCG：它只生成 proof obligation；自动的部分全部跑完之后，把剩下的子目标作为一个目标交给用户。
 - 证明结束后，命令绑定实例的 fact、destruction lemma 与 `of_concept`，存下 `rewrites` 等式，登记实例的 intro rule 并对实例的 fact 做 activation；
-  不带参数的 global concept instance 自动导入（只带条件、常量是多态的那一种除外，9.6）。
+  是否自动导入，看这条声明让用户的 simp 改写什么，不按参数、条件或声明的位置分（9.6）。
 - 每个实例有一个 instance context：与 concept 的块同一种 named target，不是 locale，证明结束后用 `context x begin … end` 打开。
 - structure term 写在命题位置时读作它的 concept 谓词（第 12 节）。
 
@@ -769,7 +769,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   3. 绑定裸名上的 fact 或 iff，声明 classical attribute；
   4. 存下 `rewrites` 等式；
   5. 登记实例的 intro rule 并做 activation；
-  6. 自动导入；
+  6. 按 9.6 判是否自动导入；
   7. 打印结束时的提示。
 - 原因：activation 存下的 concept intro rule 与导入的副本都用 selector Simpset 化简之后存下，
   所以实例自己的 `rewrites` 等式与只带一个条件的 view 等式必须先在里面；晚了，存下的东西的 selector-normalized form 以后再也查不到，而且没有任何报错。
@@ -848,17 +848,21 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ### 9.6 自动导入
 
-- 只对不带参数的 global concept instance 做，只带条件而不带参数的也做。
-  只带条件而常量是多态的不做（如 `concept_instance fin: "'a set monoid" … if f: "finite (UNIV :: 'a set)"`），由用户写 `import_concept` 打开：
-  它的副本都带前提 `concept (fin :: ?'a set monoid)`，左边对得上任何类型，而这条前提又回到同样的目标上。
-  参数表不空的实例与 nested concept instance 只由 `import_concept` 打开为 import site。规则在 E 区文件。
+- 证明结束时，命令存下 `rewrites` 等式、登记实例的 fact 并做 activation，然后调用 `Concept_Instance.Declared`。导入在这里判这个实例是不是 import site（E 区文件 2.2–2.4）。
+  带不带参数、带不带条件、是不是多态、是不是 nested concept instance，判法一样。
+- 定义常量的实例满足下面任意一条就自动导入：
+  - 有 leaf 展开，或用户的 simp 把实例的某一部分改写到它的 source 上（3.5、6.2）。这两种由 `Concept_Type.rewritten_by_simp` 判。
+    例：`zg: group where monoid = zm  inv = "uminus"` 没写 `(transparent)`，但 `group.monoid zg` 化成 `zm`，所以导入；
+    `zg2: group = zg` 只给整个结构起了别名，`zg2 = zg` 不是 simp 规则，别名的子句不透明，所以不导入。
+  - 至少留下一条 `rewrites` 等式。匿名的也算；写了但全因多余而被忽略的不算（8.2）。命令把这一项作为 `has_rewrites` 交给 hook，不查有没有名为 `x.rewrites` 的 fact。
+- 不定义常量的 family 成员：所接的成员是 import site，或本条声明自己留有 `rewrites` 等式，就自动导入。
+- 成为 import site 时，参数都是 schematic 变量，nested concept instance 的第一个参数是 ambient structure（如 `group.sub ?G ?H`）。
+  副本是否加前提 `concept t` 与 instance context 是否假设它是同一个判断，看 structure term t 的 hidden field 是不是字面的 `True`（11.4，E 区文件 6.2）。
 - 导入只读 lookup chain 上的表；user-registered entailment 与 introduction rule about an arbitrary structure 不引起导入
   （user-registered entailment 影响 activation、搜索与 xOF、`of_concept` 的填法，B 区文件第 30 节；
   introduction rule about an arbitrary structure 影响 activation 与搜索，B 区文件第 29 节；E 区文件）。
-- 在存下这个实例的 `rewrites` 等式、登记它自己的 fact 之后做，否则副本用不上这些等式、concept 前提也消不掉。
-- 标了 `[concept_export]` 的 lemma 的副本照字面挂上原件的声明，所以这一步可能让 `concept_instance` 报错或让之后的 simp 不停机。
-  例：group 里一条 `[concept_export, dest]` 的 lemma 在某个实例上的副本没有前提，classical reasoner 拒绝这种 `dest` 规则，声明那个实例的命令报错。
-- 不定义常量的成员声明完也走这一处；它不带参数时自动导入与否随它所接的成员。
+- `[concept_export]` 不使实例成为 import site。已经是 import site 时，随标记写下的声明按 E 区文件 3.2 挂到副本上，可能让 `concept_instance` 报错或让之后的 simp 不停机。
+- 不是 import site 的实例没有自动导入的副本。要一条规则用 xOF 或 `of_concept`，证明里也可以用 `use_concept`（第 14 节）。
 
 ### 9.7 结束时的提示
 
@@ -868,7 +872,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 9.8 family 里不定义常量的成员
 
 - 只做：绑定它的 fact（`[intro!]`）；登记这条规则并做 activation（同一处，用的临时上下文就是它的 instance context）；
-  可以存 `rewrites` 等式（在 activation 之前）；导入那一处；打印第三种提示。
+  可以存 `rewrites` 等式（在 activation 之前）；按 9.6 判是否导入；打印第三种提示。
 - 不建类型层的记录，不交蕴含，没有 `of_concept`，没有 destruction lemma，所接 `a.P` 的记录不动。
 - 它的 fact 已经在 theory 里时（更早的实例放进去的）不再做 activation，它自己的 `rewrites` 碰不到那时已存下的东西；
   intro table 一侧由补全补上，E 区导入的 simp、intro、elim、dest、iff 副本照旧不重做。
@@ -996,7 +1000,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 不定义常量的成员的名字 `a.D` 是一个实例的名字，指 structure term `a.P 参数`，从来不是项：
   要 structure term 的地方写 `int.comm_monoid` 是未定义的常量（Isabelle 的报错），用户写 `int.monoid`。
   - 它可以用 `context a.D` 打开（第 11 节）。
-  - 它是一个 import site：导入的是 D 那条链，副本做在 `a.P 参数` 上，有名字的副本叫 `a.D.E.fact`；带参数时由用户写 `import_concept a.D`。
+  - 它按 9.6 成为 import site 时，导入的是 D 那条 lookup chain，副本做在 `a.P 参数` 上，有名字的副本叫 `a.D.E.fact`。
   - 它可以带 `rewrites`：obligation 是"`a.D` 的 fact ⟹ 等式"，绑成 `a.D.rewrites`。
     导入时用 selector Simpset 里左边对得上的全部 `rewrites` 等式，所以同一个 structure term 上两个实例各自的等式不必分开挑。
 - 带条件的 refinement 成员定义自己的常量：field 沿用 `a.P` 的，条件存在它自己的 hidden field 里，所以从 `comm_monoid (sub.comm_monoid G H)` 反推得出每条条件。
@@ -1070,7 +1074,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - nested concept instance 声明时存下的 fact 在 ambient structure 的 concept 名下，ambient structure 的块里（后来的 theory 也算）用短名 `sub`、`sub.closed` 找得到；
   - instance context 里后来存下的东西只在实例自己的 lookup chain 上。`context group.sub` 里存的 lemma `l`，在 group 的块里用短名 `sub.l`：
     在存下它的那个 theory T 里找得到；在后来的 theory 里，只有 T 的前缀记在 group 的 lookup chain 上时才找得到，否则写全名 `group.sub.l`。
-    T 的前缀记上的有两种：T 自己打开过 group 的块；导入在 T 里给 group 绑了有名字的副本（A 区文件 7.4，E 区文件 7.4）。
+    T 自己打开过 group 的块，或导入在 T 里给 group 的 view 或 nested concept instance 绑了有名字的副本时，都会记下这个前缀。
+    在 `group.sub` 处绑副本时，group 与 `group.sub` 各记自己的前缀（A 区文件 7.4，E 区文件 7.4）。
 
 ### 11.3 fixes
 
@@ -1119,11 +1124,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   要 `p.monoid` 名下的写全名 `p.monoid.foo`。
 - 短名照 lookup chain 落到 global form 上：`context group.sub` 里的 `closed` 是 destruction lemma `group.sub.closed : concept (group.sub ?G ?H) ⟹ …`，
   它的前提与块里 lemma 导出后的前提一致。
-- ambient structure 的 concept 自己有同名的 fact 时写 `group.closed`：lookup chain 上 `group.sub` 排在 `group` 前面，这是 fact 名字空间的遮蔽，不复制任何 fact。
+- lookup chain 上 `group.sub` 排在 `group` 前面，实例自己的 `closed` 盖住 group 的同名 fact。这是 fact 名字空间的遮蔽，打开上下文不复制任何 fact。
 - `context X` 里写 `E.fact`（E 是一个 concept）：
   - X 有这条 fact 的有名字的副本时，指那条副本；没有时，指 E 自己的那条。带 theory 名的名字（`Group.group.closed`）总是指 E 自己的那条。
-  - 例：group 的 `closed` 标了 `[concept_export]`、又在 group 的块里写过 `import_concept sub`（theory 层写 `import_concept (in group) sub`）时，
-    `context group.sub` 里的 `group.closed` 是副本 `group.sub.group.closed`。自动导入的实例上也一样：`context int.group` 里的 `group.inv_inv` 是 `int.group.group.inv_inv`。
+  - 例：`group.sub` 是 import site，group 的 `closed` 在这里有名为 `group.sub.group.closed` 的副本时，
+    `context group.sub` 里的 `group.closed` 指这条副本，`closed` 仍指实例自己的 destruction lemma `group.sub.closed`。
   - 这是 lookup chain 的规则本身：X 的前缀排在最前，逐个去试（A 区文件 7.4）；不为副本另设规则（第 17 节第 17 项）。
 - `if K: "group K"` 这类别的 concept 参数不导入任何东西：它是一条假设，`concept_fact` 能关 `group K`，通用 lemma 以 `?S := K` 直接作用于它。
 
@@ -1131,14 +1136,16 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 要不带前提的本地形式写 `closed[of_concept _]`，`_` 指这个实例的 structure term t；不写参数的 `closed[of_concept]` 与它等价。
 - 规则要的前提是 `concept t` 时（destruction lemma）用上下文假设的那一条；要的是 `D t` 时（`inv_inv[of_concept _]`）用绑在 `_axiom` 上的那条。
-  实例没有条件时上下文什么都不假设：`D t` 是实例自己的 fact，`concept t` 由类型层的判断给出。
-- `r[of_concept _]` 就是省去写项的 `r[of_concept "D t"]`，它先查 import site 存着的副本（E 区文件）：
-  - 副本不带前提的 import site（`context int.group`）：存着 r 在 t 上的副本时交回存着的那一条，所以 `simp del: r[of_concept _]` 删得掉声明过的副本；没有才现做；
-  - `context int_mod`（带参数、副本不带前提）：这个实例已由 `import_concept` 成为 import site 时，交回存着的带 `?n` 的那一条；
+  t 的 hidden field 是字面的 `True` 时，上下文不假设 `concept t`（11.4）。
+- 给规则填第一条 concept 前提时，`r[of_concept _]` 与 `r[of_concept "D t"]` 一样先查存着的副本。实例不是 import site 或没有存下相应副本时就现做（E 区文件 10.3、10.5）。
+  - `context int.group`（是 import site，副本不加 `concept t` 前提）：存着 r 在 t 上的副本时交回存着的那一条，所以 `simp del: r[of_concept _]` 删得掉声明过的副本；
+  - `context int_mod`（带参数，副本不加 `concept t` 前提）：固定的 `int_mod n` 对得上存着的 `int_mod ?n`，有存着的副本时交回带 `?n` 的那一条；
   - 假设了 `concept t` 的上下文（`context group.sub`；只带条件而没有参数的 `context f`）：现做，得到固定的项上、不带前提的形式；
     要指声明过的那条副本时写 `r[xOF group.sub.of_concept]`（`f` 的是 `r[xOF f.of_concept]`）。
-- r 是没有 concept 前提的规则时，或在副本不带前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），`r[of_concept _]` 原样交回 r（E 区文件 10.5）。
-  所以这里 `foo[of_concept _]` 不论短名 `foo` 指规则还是指副本，得到的相同。写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 r 上照旧报错。
+- r 是没有 concept 前提的规则时，或在副本不加 `concept t` 前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），`r[of_concept _]` 原样交回 r（E 区文件 10.5）。
+  对原规则用 `of_concept _` 查回的正是这条有名字的副本时，短名 `foo` 指原规则还是指副本，`foo[of_concept _]` 得到的相同。
+  有名字不等于存下了副本（E 区文件 3.2）：只绑了名字、没有存下时，对原规则用 `of_concept _` 是现做，不保证与按名字取到的相同。
+  写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 r 上照旧报错。
 - 要指别的 structure term 时写那条 concept fact：`group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF：`group.sub.closed[xOF s]`。
 
 ### 11.7 notation
@@ -1163,7 +1170,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - `global_interpretation` 与 `sublocale`：报错（第 16 节），出现在 interpretation 的证明结束、登记的时候；`interpretation` 可以用。
   - 带假设的 instance context 里，证明不用这条假设的 `interpretation` 不被支持，与块里相同（A 区文件 7.10，用户文档的文字见 A 区文件 12.27）：
     它的定理再经 `lemmas`、`declare` 或 bundle 登记时，存成带不带前提 `concept (实例的 structure term)`，取决于那条证明怎样跑；代码里不检查、不报错。
-- `import_concept x` 写在 instance context 里：x 是这个实例所声明的 concept 的 nested concept instance，作用在实例的 structure term 上（E 区文件）。
+- 打开 instance context 不另设 import site。证明里要在某个 structure term 上导入时用 `use_concept`，只在当前证明块里有效（E 区文件第 9 节）。
 - `print_context` 的头一行是 `instance` 加实例名，后面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（第 16 节）。
 - 打开 instance context 时什么都不印，与 concept 的块、`context L begin` 一样；固定的变量与假设由 `print_context` 看。
 
@@ -1200,17 +1207,20 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ## 14. 与导入的关系
 
 - 哪些实例自动导入、何时导入：9.6；导入的内容与规则在 E 区文件。
-- `import_concept` 是纯导入命令：目标是不自动导入的实例（参数表不空的 global 实例、nested concept instance，
-  以及参数表为空、只带条件而常量是多态的 global 实例），
-  必须先由 `concept_instance` 定义；接受 `(in C)`；对已经是 import site 的实例再写一次什么都不做。concept 后来新增的规则由系统自动补到每个 import site。
-  它不能写在证明里，证明里用 `use_concept`。field 的 view 在 concept 声明时自动导入；major parent 的 view 不是 import site。
-- 导入为哪些规则做副本、intro table 里的 concept intro rule 怎样由补全保持完整，在 E 区文件与 B 区文件。
-- 有名字的副本：只有标了 `[concept_export]` 的 lemma 的副本有名字，其余副本不起名。binding 是 `X.E.fact`（7.1 的表），X 必写；
-  E 是这条规则登记在哪个 concept 名下（照它的第一条前提），是可省略的一节：`context int.group` 里经 lookup chain 写 `assoc` 即得 `int.group.assoc`。
+- 类型是 concept 的 field 的 view 在 concept 声明时自动导入；major parent 的 view 不是 import site。实例只在声明时判一次（9.6）。
+  以后添的 note 自动补到该读它的每个 import site，已经判过的副本不重做（E 区文件第 8 节）。
+- nested concept instance `C.x` 是 import site 时，它的一部分副本成为 C 的 notes，随 C 导入到别处；经过一个 nested concept instance 的 note 不再导入到另一个 nested concept instance 上。
+  例如 `group.sub` 的副本可以随 group 到 `int.group`，但 `group.sub int.group ?H` 和子群的子群都不另设 import site（E 区文件 3.5）。
+- 证明里用 `use_concept`，它不改变 field 展不展开。要把一条规则里的某个 leaf 写成值，用 `r[of_concept "…", unfolded x.f]`（E 区文件第 9 节）。
+- 导入为哪些规则做副本、哪些 note 不必再导入、intro table 里的 concept intro rule 怎样由补全保持完整，见 E 区文件第 3 节、4.3、6.9 与 B 区文件第 33 节。
+- 有名字的副本：标了 `[concept_export]` 的、以及没标但按 E 区文件 3.2 该起名的副本都在内。名字按 fact 给；平凡的与空的副本不起名。
+  binding 是 `X.E.fact`（7.1 的表），X 必写；E 是这条规则的 note 所属的 concept，通常可以省略（E 区文件 7.4）。
+  例：`int.group` 有名为 `int.group.monoid.assoc` 的副本、`monoid` 可省时，`context int.group` 里经 lookup chain 写 `assoc` 就指它。
   - 例：group 的块里给 monoid 的定理起别名 `lemmas bar [concept_export] = monoid.assoc`，它登记在 monoid 名下，副本叫 `int.group.monoid.bar`，短名 `int.group.bar`。
-- 同一个 import site 两个 concept 有同名的 fact（group 与 monoid 都有 `foo`）时，短名归最具体的那个，祖先的写全 `int.group.monoid.foo`。
-  view 的 qualifier 必写：`ring.add.monoid.assoc` 写作 `add.assoc`，不能写 `ring.assoc`（会撞上乘法的 `assoc`）。
-  两条有名字的副本重名时，短名归声明该 fact 的 concept 在查名字的顺序里排得最前的那条，与副本到达的先后无关。
+- 同一个 import site 两条有名字的副本重名时，短名通常归查名字的顺序里排在前面的 concept，与副本到达的先后无关。
+  例：group 与 monoid 的 `foo` 在 `int.group` 上都有名字时，短名归 group，monoid 的写全 `int.group.monoid.foo`；只有后者有名字时，短名就归它。
+  例外：两个互不导入的 theory 各绑一条副本，被第三个 theory 合并时，短名归谁随 imports 的先后；两条都能用全名引用（E 区文件 7.4）。
+  经 view 或 nested concept instance 来的，那个 qualifier 必写：`ring.add.monoid.assoc` 可写 `add.assoc`，不能写 `ring.assoc`；`int.group.sub.foo` 里的 `sub` 也不能省。
 - 实例自己的 fact 永远占有它的短名：实例 X 有一条自己的 fact 叫 `X.n` 时
   （destruction lemma，含 `ambient`、`if K: "类型"` 与 `名字: "t"` 得到的名字；`of_concept`；`rewrites` 与各条等式的名字；leaf 的等式的名字 `X.f`（6.4）；
   在 `context X` 里得到的一切），
@@ -1773,7 +1783,7 @@ instance group.sub
 ## 17. 已接受的代价
 
 1. 判断 `C \<S>` 推不推得出的结果随声明处 theory 的内容而定（7.4）：同一段声明在内容不同的 theory 里可以得到不同的 iff、intro rule 与 xOF 位置，两种都正确，定下之后不变。
-2. 只带条件而常量是多态的 global concept instance 不自动导入，要用户写 `import_concept`（9.6）。
+2. 下游 theory 不能替整个实例改开关；事后把 `x.f` 加进用户的 simpset 不会让实例成为 import site，也不重做已有的副本（3.5、9.6，E 区文件第 15 节第 3 项）。
 3. 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走：
    D 的规则改写过的副本不会出现在只经这种规则才是 D 的实例上，要用时写 `of_concept` 或 `use_concept`（9.6；E 区文件）。
 4. `rewrites` 等式存下时左边 head 常量的参数被化过：印出来的左边不是用户写的；同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法（9.4）。
@@ -1796,7 +1806,7 @@ instance group.sub
       （stage one 不算这种规则可用，那次搜索不留条件），虽然 stage two 留下那条条件本来也证得掉这条子目标。
       拆开不会让证得出的东西证不出：拆出的每一条都由原来的子目标推得出。
       出路：先把这条 fact 登记成 concept intro rule（`lemma [concept_intro]: …`，那条条件在 lemma 的证明里证）。
-      - 导入在 view 与 global concept instance 处只给标了 `[concept_export]` 的 note 做 concept intro rule 的副本（E 区文件第 14 节第 4 项的第二步），
+      - 自动导入在各类 import site 上都不因 `[concept_intro]` 本身登记副本，只有标了 `[concept_export]` 的 note 才可能带这条声明（E 区文件 4.3）。
         所以块里用 `[concept_intro]` 登记、没标 `[concept_export]` 的规则在实例上的那一份只由补全给出，同此。
     - 拆不拆看那次搜索在上限之内证不证得完，也看 simplifier 在 obligation 的上下文里关掉了什么：
       同一段声明在规则多少不同的 theory 里、或上限设得不同时，结果可以不同。
@@ -1820,11 +1830,11 @@ instance group.sub
       - attribute 若在存下的定理上算，就会碰到前提 `concept (c ?xs)` 与化过的左边，参数里也读不到实例的参数与块的 `\<S>`；
       - 第二条只换了写的地方（`x.e[where n = 1]`）。
 17. `context X` 里，带 concept 名的 `E.fact` 在 X 有这条 fact 的有名字的副本时指副本（11.5）：要 E 自己的那条，得写带 theory 名的名字。
-    以后给 E 的一条 lemma 加上 `[concept_export]`，会改变这种上下文里已写好的证明中 `E.fact` 的意思。
+    以后给 E 的一条 lemma 加上 `[concept_export]` 或别的声明，使它在 X 上的副本有了名字，可能改变已写好的证明中 `E.fact` 的意思（E 区文件第 15 节第 34 项）。
     - 接受的理由：
       - 这是 lookup chain 逐个试前缀的规则本身，Isabelle 的上下文里 fact 遮蔽同名的全局 fact 也是这样；
       - 只看名字分不开这种情形与该指副本的情形（ring 的块里的 `add.assoc`）；
-      - `[concept_export]` 从不自动加上，碰到的少；`thm`、`find_theorems`、Sledgehammer 在那里印出的名字都读得回来。
+      - `thm`、`find_theorems`、Sledgehammer 在那里印出的名字都读得回来。
 18. selector simproc 没有名字，`[[simproc del: …]]` 关不掉它；展开的 leaf 在用户的 simp 里收不回，`[simp del]` 不起作用（3.5）。
     只能用 `simp only:`（从清空的 simpset 起步、不带 simproc，`Pure/raw_simplifier.ML` 的 `clear_simpset`），或对写出的项用 `unfolding`、`subst`、`rule`；
     一个证明里也可以 `subst x.f[symmetric]` 折回。

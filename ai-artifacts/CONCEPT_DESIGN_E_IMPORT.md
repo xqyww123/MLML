@@ -621,7 +621,7 @@
   与 `P` 类型相同的 refinement（如 comm_monoid 对 monoid）照导入。
   - 理由：`t` 是 import site 时，它自己的副本不带前提 q，且保持最新；不是时，用户的 simp 在 `t` 上什么也不改，一般形式就管用。node 的等式在有新实例的 concept fact 的地方就用得上。
   - 别的 `t`（带参数、带 `if` 子句、任意 structure term）照常导入，不因此给 `t` 另设 import site。
-  - `t` 就是这个 node 自己的 family 常量、作用在这个成员自己的参数上时，命令丢掉这条子句，等于没写；这时它是 family 的一个成员，照常导入整条 lookup chain。
+  - `t` 就是这个 node 自己的 family 常量、作用在这个成员自己的参数上时，命令丢掉这条子句，等于没写。这个成员若是 import site，照常导入整条 lookup chain。
 - header 的 `where` 整个给出一个 node、因此有 node 的等式的 view 处
   （如 `group_hom.GA`，等式 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）：
   只在那个 node 及其以下各层上（连同这些层经 view 得到的 note）不导入，右边那个 view 处的副本已管得到；
@@ -875,10 +875,12 @@
 - 拆出实例的条件：同一条假设 `s` 之后写 `group.sub.closed[of_concept "group (group.sub G K)"]` 或 `group.sub.closed[xOF s]`。
 
 ### 10.5 `r[of_concept _]` 与 `r[of_concept]`
-- 两者等价，只在 concept 的块里与 instance context 里能写，意思是 `r[of_concept "D t"]`，`D t` 是所在的块或 instance context 自己的那条 concept fact，连同查存着的副本。
-  在别处写报错（文案在第 13 节）。
-- `r` 已经是这里的形式时原样交回：没有 concept 前提的规则，与这个实例（副本不带前提 q 时）有名字的副本。
-  在 instance context 里短名 `foo` 可能指有名字的副本（7.4 末条），所以 `foo[of_concept _]` 不论 `foo` 指规则还是指副本，得到的相同。写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 `r` 上照旧报错；有名字的副本还带着另一个结构的 concept 前提时，对得上的 `P` 照常填它。
+- 两者等价，只在 concept 的块里与 instance context 里能写。在别处写报错（文案在第 13 节）。
+- `r` 没有 concept 前提，或 `r` 是这个实例有名字的副本且该处的副本不带前提 q 时，去掉导入的标记，定理原样交回。
+  其余情形用所在的块或 instance context 自己的 concept fact，照 10.3 查存着的副本，查不到就现做。
+- 在 instance context 里，短名 `foo` 可能指原规则，也可能指有名字的副本（7.4）。只有对原规则按 10.3 查到的正是这条原样交回的副本，才保证两种读法的 `foo[of_concept _]` 得到同一条定理。
+  只有名字而没有存下的副本（3.2）不在此列：对原规则是在当前结构上现做。
+- 写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 `r` 上照旧报错；有名字的副本还带着另一个结构的 concept 前提时，对得上的 `P` 照常填它。
 - 块里按短名取到的是 global form，不自动变换；要本地的形式就写它。
 - 块里：`_` 指块的 structure term `\<S>`，concept fact 是块的假设；结果用块的假设消掉规则开头的 concept 前提，只带这一个 hyp。
   它与写出项时一样从 theory 建上下文，所以同一条规则在块里各处写 `[of_concept _]` 得到同一条定理，块里嵌套的证明中临时假设出来的东西够不到它。
@@ -899,13 +901,13 @@
 - 这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。
 
 ## 11. 同一个 family 里两个成员的副本
-- family 的每个成员，定义不定义自己的常量，都导入它的整条 lookup chain。
-- 两个成员上祖先的 note 取在化成同一个 source 的项上（`int.group` 上 monoid 的 note 取在 `group.monoid int.group` 上，化成 `int.monoid`），
+- family 里成为 import site 的成员，不论是否定义自己的常量，都导入它的整条 lookup chain。哪些成员是 import site，见 2.2、2.4。
+- 两个成员都是 import site 时，祖先的 note 取在化成同一个 source 的项上（`int.group` 上 monoid 的 note 取在 `group.monoid int.group` 上，化成 `int.monoid`），
   所以两条副本是同一个命题，后声明的那条被工具自己丢掉。
 - 两条只在两种情形不同：
   - 后声明的成员带着自己的 `rewrites` 等式，它那一处的副本用上了这些等式；先声明的成员处的副本不变（8.5）。
   - 后声明的成员的类型变量的 sort 比先声明的窄（family 的成员写在一串 class 上，如先声明的在 `'a::sgm` 上、后声明的在 `'a::monm` 上）：
-    后声明那一处的副本是先声明那一处的副本在更窄的 sort 上的特例，命题不同，工具不丢，两条都在；一条规则在它那一层之上的每个成员处各多一份【未签】。
+    后声明那一处的副本是先声明那一处的副本在更窄的 sort 上的特例，命题不同，工具不丢，两条都在；一条规则在它那一层之上每个成为 import site 的成员处各多一份【未签】。
     不在 family 里、用 `where P = t` 接上一层的实例不重做这些副本（6.9），sort 不同时也是这样。
 
 ## 12. `rewrites` 子句
