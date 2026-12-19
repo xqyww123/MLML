@@ -140,7 +140,6 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   或在证明里用 `use_concept K: "D t"`（它不留 import site）。
   nested 实例作用在 nested 实例的项上（子群的子群）也没有 import site。
 - 没有 `import_concept` 命令：theory 层、块里、instance context 里的三种写法都去掉，不换成别的命令。
-  【作者 2026-12-18 在会话 concept E 里定，由 concept E 转告；E 区文件随后照此改，代码里这条命令还在】
 - 一次导入只读这个 concept 与它 lookup chain 上的 concept 的表；导入进来的东西不再递归地触发别的导入。
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走：
   一个只经这两种规则才是 `D` 的结构上，没有 `D` 的规则的副本；要用时写 `use_concept "D t"` 或 `r[of_concept "D t"]`。
@@ -149,7 +148,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本只在不导入就用不上时才挂声明；
   concept 前提里有变量的副本，还要匹配时定得下这些变量、并看得见一个结构，才挂。
 - 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
-  标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的全部声明重挂到副本上。
+  标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的声明重挂到副本上。
+  其中 `[concept_intro]` 只在副本通过 B 区文件 33.1 的变量检查时才重挂；证明里显式写 `use_concept` 不做这项检查。
 - 导入不做 case 分解：用模式写的 field 的值在副本里原样留着。
 - 细节在 E 区文件。
 

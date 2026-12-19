@@ -2557,9 +2557,10 @@ assumption destruction：
 - 导入不再给 concept intro rule 做副本，view 处与实例处都由补全做（E 区文件讲导入那边）。
 - 导入保留的：`use_concept`（按结论的 form 判，副本放在证明的上下文里），与标了 `[concept_export]` 的规则（每个 import site 都做），
   仍由导入做 concept intro rule 的副本（没有 `import_concept` 命令，instance context 里也不再有 import site，INDEX 2.3）。
-  别的 `[concept_intro]` 规则在任何 import site 都不做副本。
-  这些副本是登记的规则，照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
-  【nested import site 处给每条规则做副本，量过之后不做（32.3 的裁决与 T2）；那里 concept 前提带着结论与条件里都没有的变量的副本也不做（33.1，T3）】
+  没标 `[concept_export]` 的规则在任何 import site 都不因 `[concept_intro]` 做副本（32.3，T2）。
+- 自动导入时，若副本的 concept 前提带着结论与条件里都没有的变量（33.1，T3），`[concept_export]` 仍给出有名字的副本，但不把它登记为 concept intro rule。
+  显式写 `use_concept` 不做这项检查（`contrib/concept` 40503d1）。
+  登记了的副本照登记的规矩拆；与补全补出的同一个命题时两条合并，副本是表里自己的规则，胜。
 - 导入退下之后，补出来的规则的第一条前提是 view 上的 fact（`group (GA ?h)`），不是 view 所在的那个结构上的 fact（`group_hom ?h`）：搜索多一步。
 - theory 层用户写的 `[concept_intro]` 规则照旧进 intro table（locale 的 interpretation 也照旧登记它）；
   其中只有一条 concept 前提、形状合适的，另成为 concept 的表里的 note，只在导入保留的地方做副本（E 区文件）。
