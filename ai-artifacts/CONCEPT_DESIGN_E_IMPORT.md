@@ -15,8 +15,8 @@
 - 组：一个 concept 加一个 structure term。出自同一个 concept、落在同一个 structure term 上的 note 属于一组。
 - 一般形式：notes 里存的那条 note 本身，它第一条 concept 前提里的 structure term 是变量。concept 自己的规则的一般形式是它记成 note 时的样子：
   块里的就是它的 global form，theory 层写的是把 concept 前提挪到最前的那一条（3.7），块里照 theory 层办的 fact（3.3）也是；
-  theory 层给已经是 note 的规则再记的 note，就是那条规则本身（3.7）；view 处或块里 `import_concept` 做出的 note，一般形式是那条 note，不是最初的那条规则（那条叫原规则）。
-- 一次调用：导入的一次工作，即一次 `import_concept`、一次自动导入、一次处理块里存下的 fact（含 theory 层记 note 的一条命令）、合并 theory 开头的一次补齐、
+  theory 层给已经是 note 的规则再记的 note，就是那条规则本身（3.7）；view 或 nested concept instance 处做出的 note，一般形式是那条 note，不是最初的那条规则（那条叫原规则）。
+- 一次调用：导入的一次工作，即一次自动导入、一次处理块里存下的 fact（含 theory 层记 note 的一条命令）、合并 theory 开头的一次补齐、
   一次 `use_concept`、一次 `of_concept` 或 xOF。
 - header note：包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 在 C 的 notes 里的那条 note。
 - handler：一个 attribute 在导入时怎样处理的一组 ML 函数（第 4 节）。
@@ -41,13 +41,13 @@
     concept 自己的 notes（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
     在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
     这一步不是 import site（3.9）。
-  - intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整（B 区文件）；导入只在三种地方还为 `[concept_intro]` 规则做副本（4.3）。
+  - theory 层的 concept intro rule 由 B 区补全（B 32.3、33.3）。导入只在 `use_concept` 里为 `[concept_intro]` 本身做副本；在 import site 上，只有标了 `[concept_export]` 的 note 才带这条声明（4.3）。
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走。
   - 例一：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 cyc 的实例。comm_group 的 `inv_mult [simp]` 在 `Z7` 上没有副本。
   - 例二：`fdu: domain ?R ⟹ finite (carrier (ring.monoid ?R)) ⟹ ufield ?R`，`Zr` 是 domain 的实例。ufield 的规则在 `Zr` 上没有副本。
   - 要这些规则时，theory 层写 `declare comm_group.inv_mult[of_concept "comm_group Z7"] [simp]`，证明里写 `use_concept "comm_group Z7"`。
   - 这是已接受的代价（第 15 节第 1 项）。
-- 不在 assumption destruction 里导入：一条 concept fact 进入上下文时不做任何副本。
+- 不在 assumption destruction 里导入：一条 concept fact 进入上下文，不会因此建立 import site 或重放 notes。
 
 ## 2. import site 与触发
 
@@ -56,50 +56,25 @@
 - 这样做出的副本是 C 的一部分（记进 C 的 notes，3.4），C 被导入到别处时一并带上。
 - major parent 的 view 不是 import site：它没有被映射的 leaf，改写什么也不改。
 
-### 2.2 global concept instance
-- 不带参数的 global concept instance（如 `int.group`）：`concept_instance` 的证明结束时自动导入，用户不写命令。
-  导入排在存下这个实例的 `rewrites` 等式、登记它自己的 fact 之后。
-- 只带 `if` 子句、没有参数的 global concept instance（如 `concept_instance f: field … if p: "prime (37::nat)"`）算不带参数，声明时自动导入，它的副本带前提 `concept f`。
-- 这种实例的常量是多态的时（类型里有类型变量，如 `concept_instance fin: "'a set monoid" … if f: "finite (UNIV :: 'a set)"`）照带参数的实例办，不自动导入；用户要写 `import_concept`。
-  intro table 在这种实例上照样由补全保持完整（B 区文件），少的只是导入的副本。
-- 不带 `if` 子句的多态 global concept instance 照旧自动导入：它的副本没有前提。
+### 2.2 实例声明时自动导入
+- `concept_instance` 的证明结束时，存下 `rewrites` 等式、登记实例的 fact 之后，凡是这条声明让用户的 simp 能改写实例上的项的，就在这里导入并保持最新（第 8 节）。
+  带不带参数、带不带 `if`、是不是多态、是不是 nested，判法一样。副本带不带前提另看 6.2。
+- 定义常量的实例有下面任意一项就是 import site：
+  - 有 leaf 按给出它的子句的 `(transparent)` 标记展开；
+  - simp 把实例的某一部分改写为它取自的结构。例如 `ring.monoid zr` 改写为 `zm`，即使没有子句标 `(transparent)` 也一样。
+    同类型的别名不因有 source 就算在内：整个实例等于该 source 的等式不是 simp 规则；
+  - 有至少一条保留下来的 `rewrites` 等式，匿名也算（第 12 节）。
+- 前两项由 `Concept_Type.rewritten_by_simp` 判；最后一项由 `Concept_Instance.Declared` 交来的 `has_rewrites` 给出，不查 fact 名字。
+- `[concept_export]` 不使实例成为 import site。不是 import site 的实例没有自动导入的副本；要一条规则用 xOF 或 `of_concept`，证明里也可用 `use_concept`。
 
-### 2.3 parameterized concept instance
-- parameterized concept instance 不自动导入。用户写一次 `import_concept`，它才成为 import site；此后它与自动的 import site 一样保持最新（第 8 节）。
-- global concept instance 的参数表里，`for` 的变量与 `if x: "类型"` 引入的参数都算参数。
-- nested concept instance 一律照带参数的实例办（如 `group.sub`、`group.opp`），因为它的 structure term 带着 ambient structure 的变量。
-- 理由：改写之后，规则用来匹配的那一部分会失去把它与这个实例连在一起的常量。
-  例：`sub` 的 carrier 是参数 `H`，"乘积在 carrier 里"改写成 `x ⊗⇘G⇙ y ∈ H`，左边匹配任何"乘积属于某集合"的目标。
-- 证明里要这种 structure term 上的规则时用 `use_concept`（第 9 节）。
+### 2.3 带参数的实例与 nested concept instance
+- 参数在 import site 的 structure term 里是 schematic 变量。nested concept instance 的第一项参数是 ambient structure 的变量，如 `group.sub ?G ?H`。
+- 它在所在 concept 的 notes 里留下哪些副本见 3.5。`group.sub int.group ?H` 与子群的子群本身没有另一个 import site；instance context 也不另设 import site。
+- 规则改写后，工具用来匹配的那一部分可能不再提到结构。这样的声明受第 5 节的限制，证明里要时用 `use_concept`（第 9 节）。
 
 ### 2.4 不定义常量的 family 成员
-- 不定义常量的 family 成员也是一个 import site：`int.comm_monoid` 的 structure term 是 `int.monoid`，导入的是 comm_monoid 的整条 lookup chain，有名字的副本叫 `int.comm_monoid.E.fact`（`E` 那一节见 7.4）。
-- 它自动与否随它所接的成员（它借用常量的那个 family 成员，C 区文件）。
-
-### 2.5 命令 `import_concept`
-- 它只做一件事：打开一个 import site。对已经是 import site 的实例再写一次，什么都不做，不报错。view 写不出来。
-- theory 层：参数是 parameterized 的 global concept instance 的名字，如 `import_concept x.D`。
-- concept C 的块里：参数是从 `\<S>` 出发的一条路径，最后一段必须是 nested concept instance。
-  每一段 `z` 在前一段所到的那个 concept（第一段是 C）的 lookup chain 上找：在链上的 concept `A` 里找到时，这一段是 view 或 nested concept instance `A.z`
-  （`A` 就是第 0 节说的它所在的 concept），作用在 `A` 在这条 lookup chain 上所在的项上，即前一段所到的 structure term 外面套着零个或几个 major chain 的 view（6.8）。
-  例：ring 的块里 `import_concept add.sub`：`add` 在 ring 里找到，到 `ring.add \<S>`，它是 comm_group；`sub` 沿 comm_group 的 lookup chain 在 group 里找到，
-  打开 `group.sub (ring.add ?S) ?H`。
-  在 `A` 里找 `A.z` 时，依次试为 `A` 记下的各个前缀，与 fact 的短名相同（A 区文件 7.4）：声明在 `Sign.mandatory_path` 的路径下的也找得到；实例的别名不算。
-  这样打开的 import site 按路径指到的实例认：后来的 theory 再声明同名的实例、或 lookup chain 上更近的、有自己类型的 concept 声明了同名的实例时，
-  再写一次打开新的那个，旧的照旧保持最新；两个互不导入的 theory 各打开一个时，合并之后两个都保持最新。
-- 都接受 `(in C)`；可以连写 `import_concept a b c`，依次做。
-- 能写的地方与 `concept_instance` 相同（theory 层与 concept 的块），另加 instance context。不能写在证明里，证明里用 `use_concept`。
-- 块里紧跟在同一块声明的 nested concept instance 之后写也行；做出的副本与在块外声明、再导入的相同。
-
-### 2.6 instance context 里的 `import_concept`
-- 在一个实例的 instance context 里写 `import_concept x`，`x` 是这个实例所声明的 concept 的 nested concept instance，作用在实例的 structure term 上。
-- 例：`context group.sub` 里写 `import_concept opp`，打开 `group.opp (group.sub ?G ?H)`；`context int.group` 里写 `import_concept sub`，打开 `group.sub int.group ?H`。
-- 这一处与这个实例自己的 import site 共用"取了哪些组"的记录（8.6）：同一组只取一次，先到的为准。
-  group 的块里写过 `import_concept sub` 时，`context int.group` 里的 `import_concept sub` 什么都不取；先后反过来时同样只有一份副本、一个名字。
-- 它与别的 parameterized 的 import site 一样被打开，此后保持最新。
-- 它的副本声明在 theory 层，不进任何 concept 的 notes，所以不随所在的 concept 带到别处。
-- 它与 nested concept instance 处一样，不取经过一次 nested concept instance 的导入做出来的 note（3.5）。
-- 有名字的副本绑在"实例的名字加路径"下：`int.group.sub.group.foo`、`group.sub.opp.group.foo`。
+- 它所接的成员是 import site，或它自己有保留下来的 `rewrites` 等式，它就是 import site。
+- 例：`int.comm_monoid` 的 structure term 是 `int.monoid`，导入的是 comm_monoid 的整条 lookup chain，有名字的副本叫 `int.comm_monoid.E.fact`（`E` 那一节见 7.4）。
 
 ## 3. 导入带来什么
 
@@ -115,7 +90,7 @@
   没有声明、也没标记的 lemma 不做副本，也就没有名字：写 `foo[xOF K]`、`foo[of_concept "P"]`，或由动态导入给 Sledgehammer。
 - 名字按 fact 给，不按单条定理。一个没标记的 fact 有名字，并且它在那里的副本里至少有一条下面三件都满足时，它在那里做出来的副本按 note 的先后一起绑：
   1. 有 handler 在那里判它的一条声明，所以副本本来就要做；
-  2. 变了样；
+  2. 变了样；经 view 或 nested concept instance 来的，还要不是原规则的重述（第 5 节）；
   3. 这些声明里至少有一条过得了第 5 节"看得出结构"的两条。判据要不要这条声明不论。
   - 例：`unitsI [intro]` 在 `int.group` 上结论没变、只少了前提 `x ∈ UNIV`，不挂，但有名字 `int.group.unitsI`。
   - 例：整数的子群上的 `0 ∈ ?H` 不挂，也不起名；抽象的群上 `group.sub.one_in: concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H` 挂，也有名字。
@@ -125,15 +100,16 @@
 - fact 的名字：它的 binding；header 假设取 header 里写的名字。binding 为空时（事后的 `declare foo [simp]`）取定理名字的最后一节，只在这个名字指的正是这个 fact 时：
   它就在 theory 或这个 concept 之下，并且它的全部定理都在这条命令里声明。所以下面几种不起名：包替 header 假设加的规则、`of_concept` 与 xOF 做出来的规则；
   只声明一部分的 `declare foo(2) [simp]`；对 view 处副本的 `declare (in ring) add.foo [simp]`（它在 view 处已有名字 `add.foo`，取最后一节会指到别的 fact）。
-  这里的 `[simp]` 是普通的 attribute，与实例 `where` 组上的 transparent 开关无关。
+  这里的 `[simp]` 是普通的 attribute，与实例 `where` 子句后的 `(transparent)` 无关。
 - 起名为的是让按名字引用的证明与 MaSh 用得上副本。名字绑在副本那一条定理上，绑名字时不再挂一遍 attribute。
 - 只有名字、没有声明的副本不存在 import site 里：`of_concept` 照所问的结构现做（10.1）。import site 记着它绑过哪些名字、各是哪些副本的。
 - 平凡的与空的副本不绑名字：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）。命题不拿来比：两条 lemma 的副本命题相同时各有各的名字。
 - 标了 `[concept_export]` 的 lemma 在每个 import site 都绑一个名字，不看判据，副本没有变样也绑（平凡的与空的照样不绑）；与标记一起写的声明照旧挂到副本上，也不看判据。
   别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
 - 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上，参数里的项换成 import site 的写法。
-- 所以这种 lemma 上的 `[concept_intro]` 在每个 import site 都照挂，作为系统登记的 concept intro rule 进 intro table；extended cong 的 `cong` 被拒收时静默；别的照字面挂，报错照旧。
-- 声明照字面全挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
+- 标记带来的名字和登记是两件事。自动导入时，`[concept_intro]` 副本若有 concept 前提带着结论与条件都没有的变量，不进 intro table，名字仍绑（4.3）。
+  显式 `use_concept K:` 不作这项检查。extended cong 的 `cong` 被拒收时静默。
+- 其余声明照字面挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
   - 例：带 `[dest]` 的 lemma `monoid \<S>` 在 `int.group` 上的副本没有前提，classical reasoner 报错，声明实例的命令失败。
   - 两种例外（第 5 节）：平凡的与空的副本什么都不挂；被匹配的前提全被删掉的 `elim`、`dest`（与结论是裸 schematic 变量的 `intro`）不挂这种声明，副本照样存下、照样起名。
 - 这类错误下面接一行，说明当时在把哪条规则导入到哪一处（文案在第 13 节）。
@@ -159,7 +135,7 @@
     - header note（3.6）；
     - theory 层写的、形状合适或已经是 note 的规则（3.7）；块里照原样存下、第一条前提给不出 note 的 fact 照它办（见下）。
   - view 处做出的副本（3.4）。
-  - concept 的块里 `import_concept` 做出的副本（3.5）。
+  - 是 import site 的 nested concept instance 处做出的副本（3.5）。
 - note 按一般形式第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
 - 块里照原样存下的 fact（`declare (in C) foo […]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact），第一条前提给不出 note 时（不是 concept 前提、是 `concept ?x`、或不在变量上），照 theory 层写的规则办（3.7）：
   添加、删除、`[concept_export]` 记的 note 都与同一条声明写在 theory 层时相同。
@@ -173,37 +149,34 @@
   - 声明照旧在 theory 里生效，只是各 import site 没有它的副本，与这条规则写在 theory 层时一样。
   - 后面跟着别的 concept 前提的（`concept ?x ⟹ group ?y ⟹ …`）不改记到后面那个 concept 名下：它有两条 concept 前提，照 theory 层写的规则办也不是 note（3.7）。要它在 group 的实例上有副本，把它写在 group 的块里。
 - 每条 note 的第一条 concept 前提都是它所属的 concept 的谓词。
-- 不进任何 concept 的 notes：`concept_instance` 绑的 fact、instance context 里的 lemma、global concept instance 处做出的副本、instance context 里的 `import_concept` 做出的副本、块在自己的结构变量上做出的副本（3.9）。
+- 不进任何 concept 的 notes：`concept_instance` 绑的 fact、instance context 里的 lemma、global concept instance 处做出的副本、块在自己的结构变量上做出的副本（3.9）。
 - item rule 是声明 concept 时系统登记的 concept intro rule，不是 note，导入不复制它。
 
 ### 3.4 view 处的副本进 notes
 - view `C.q` 处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
-  平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。块里 `import_concept` 处（3.5）同样。
+  平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。nested concept instance 处（3.5）同样。
   被匹配的前提全被删掉、因而在这一处不挂的 `elim`、`dest`、`intro` 声明（第 5 节），也不随这条 note 带走：前提已经删掉，到了哪个实例上都一样不该挂。
 - 例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的 view `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，view 处不声明，但记进 ordered_group 的 notes。
   实例 `N`（`ord.le = myle`）导入 ordered_group 时读到这条 note，做出 `myle x x`，在 `N` 处通过判据并声明。
 - 例：ring 的加法 view `add` 是交换群，monoid 的 `r_one [simp]` 在 view 上的副本是 `ring ?S ⟹ x ∈ carrier ?S ⟹ plus ?S x (zero ?S) = x`；
   自己类型上的 ring 实例 `M`（`plus = myadd`、`zero = myzero`）导入 ring 时由它得到 `myadd x myzero = x`。
 
-### 3.5 块里 `import_concept` 的副本进 notes
-- concept C 的块里写的 `import_concept x` 做出的副本随 C 带走：它们是 C 的 notes，与别的 note 一视同仁。
-- 进 notes 的是 nested concept instance 处声明了的副本（note 上只带它在那里通过判据的那几种声明），与有名字的副本（3.2）；
-  判据一种都没通过的规则在 nested concept instance 处没有副本，也就没有 note（第 15 节第 18 项）。
+### 3.5 nested concept instance 处的副本进 notes
+- `C.x` 是 import site 时，它的副本可以随 C 带走，成为 C 的 notes。不是 import site 就没有这一步。
+- 进 notes 的是挂了声明的副本、只因看不出结构而没挂的副本（第 5 节）和标了 `[concept_export]` 的副本。
+  只因 3.2 的判法得了名字不够。没有通过判据的声明不带走；未标记的 `[concept_intro]` 在这里也不带走（4.3）。
   - 这与 view 处不同。实例可以给 view 的 field 新的值（`ord.le = myle`），view 处没变的规则到了实例上会变，不记就丢。
   - nested concept instance 的 field 是照 ambient structure 的 field 与参数定的：在它那里没变的规则到了所在 concept 的实例上，
     被匹配的部分要么落在 ambient structure 的 field 上（`inv ?G x`），这个实例上直接做的那一条就管它；要么仍写着 nested concept instance 的项，原规则照样对得上。
   - 都记的话，每个实例上会多出带着 `concept (…)` 前提的重复规则，`blast` 会去试它。
 - 进 notes 的形式在开头加上 C 的谓词前提。规则上非负的 `consumes` 加一。
-  例：group 的块里写 `import_concept sub`，nested concept instance 处声明的是 `concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`，
+  例：`group.sub` 的 carrier、乘法等按声明展开时，nested concept instance 处声明的是 `concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`，
   进 group 的 notes 的是 `group ?G ⟹ concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`。
 - 这种 note 带一个标记 `through_body`，意思是"这条规则经过了一个 nested concept instance"；由它经 view 再做出的 note 继承这个标记。
 - 带这个标记的 note 不再导入到任何 nested concept instance 上。这保证保持最新停得下来。"子群的子群"上的规则要用时写 `use_concept`。
 - 例：`int.group` 导入 group 时读到上面那条 note，用 `group int.group` 填掉开头的前提，得到 `concept (group.sub int.group ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x + y ∈ ?H`。
-  这不使 `group.sub int.group ?H` 成为 import site。
-- 代价由在块里写这条命令的人决定付不付：
-  - 每个 import site 上的 note 数至多乘以（1 + 打开了的 nested concept instance 个数）；
-  - 结论里没有常量把它与实例连在一起的规则（如上面的 `x + y ∈ ?H`）对得上别的目标，每对上一次要搜一次前提。
-  - 不想让每个实例都带，就不在块里写，用的人在证明里写 `use_concept`。
+  这不使 `group.sub int.group ?H` 成为 import site。即使做出了这份副本，第 5 节的判据仍会挡住在 `x + y ∈ ?H` 上看不出结构的声明。
+  证明里要在具体的 `H` 上用它，写 `use_concept`。
 
 ### 3.6 header note
 - 包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 是 C 的一条 note，note 上的声明是 `simp`。包已在一般形式上声明过它，导入不再声明一般形式。
@@ -232,7 +205,7 @@
   - 这条前提在哪个位置都行：记 note 时把它挪到最前，规则上非负的 `consumes` 加一。
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
-    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论。
+    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 form（4.3）。
 - 已经是 note 的规则不问形状的前两条：规则的第一条前提是 `C ?x`（`C` 不是 base concept）、命题与 C 自己的一条 note 相同时，theory 层给它的添加与 `[concept_export]` 照原样记成 C 的一条 note，前提不挪。
   第三条与"重复"照常。
   - 这种规则是块里带声明或标了 `[concept_export]` 存下的、多带一条 concept 前提的 lemma，与块里照原样存下、记成 note 的 fact（3.3）；恰有一条 concept 前提的本来就合形状。
@@ -280,18 +253,15 @@
   - 不经过它的：interpretation、locale 里的 fact、包自己往 theory 存 target 的 fact、导入自己声明的副本。
   - 钩子交来的是 global form 的 fact 连同各自的 attribute，以及 Isabelle 为它们存下的结果；钩子上什么都没登记时不调用它。
   - 块里照原样存下、第一条前提给不出 note 的 fact 不经过这个钩子：块把它交给同一段处理（3.3），一条 fact 只在一处记 note。
-  - 每条记 note 的命令把打开的 import site 与它们 lookup chain 上的 notes 扫一遍，时间随打开的 import site 增长（第 15 节第 21 项）。
+  - 每条记 note 的命令把各 import site 与它们 lookup chain 上的 notes 扫一遍，时间随 import site 的数目增长（第 15 节第 21 项）。
 - theory 层的 `[concept_intro]` 规则：
   - 它照旧登记进 intro table，intro table 的补全照管它（B 区文件）；
-  - 形状合适或已经是 note 的另记成 note，这些 note 只在导入仍为 `[concept_intro]` 做副本的三种地方（4.3）做副本；
-    所以 `use_concept` 与块里的 `import_concept` 对这种规则也有用，不论它写在哪里；
-  - 导入不再做 `[concept_intro]` 副本的 import site 在准备之前先把这种 note 筛掉；标了 `[concept_export]` 的 note 不筛（3.2）。
+  - 形状合适或已经是 note 的另记成 note，因此 `use_concept` 对这种规则也有用，不论它写在哪里；
+  - 在 import site 上，只有标了 `[concept_export]` 的 note 才带着 `[concept_intro]` 登记（3.2、4.3）。view 仍把规则传给所在的 concept（3.4）。
 - theory 层写的 `[concept_export]` 照 3.2 记在 note 上。
 
 ### 3.8 notation
-- notation 只来自用户写的 mark（D 区文件）。导入只在一处碰它：
-  concept 的块里对不带参数的 nested concept instance 写 `import_concept`（如 `opp`）时，把它的符号并进这个 concept 的 notation table；
-  带参数的 nested concept instance 与 global concept instance 不加。【以 D 区文件为准】
+- 不带参数的 nested concept instance（如 `opp`）在声明结束时就把它的符号并进所在 concept 的 notation table，不论它是不是 import site。导入不管这一步。【以 D 区文件为准】
 
 ### 3.9 块在 concept 自己的结构变量上导入
 - 是什么：concept 自己的 notes（块里存下的、header 假设、theory 层写的形状合适的规则，3.7）里的规则，在 concept 自己的结构变量上再声明一份用 concept 的等式
@@ -331,10 +301,10 @@
   - 工具凭哪些命题认一条规则：删除凭它找 note（3.7 的"删除"），规则按记成 note 时的样子（concept 前提在最前）。`simp` 是 simplifier 由它做出的 rewrite rule；`iff` 是这些加规则本身；`[concept_intro]` 是规则本身、变量名不计；别的是规则本身。
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
   - 可以注明"攒一批"：它的添加不逐条做，在下一条删除之前与调用结束时一次交给 `declare`。
-  - 可以注明它在 view 处与全局实例处不声明：那里只有标了 `[concept_export]` 的 note 带着它的声明，全局实例处也不为它做副本（4.3）；内置的只有 `[concept_intro]` 注明。
+  - 可以注明它在 import site 上不声明（`at_sites = false`）：那里只有标了 `[concept_export]` 的 note 带着它的声明（4.3）；内置的只有 `[concept_intro]` 注明。
   - 可以注明它的删除只交给这一处挂过它的添加的键（4.6）；内置的只有 `[concept_intro]` 注明。
 - 只关心"工具拿规则的哪一部分去匹配"的包，用现成的 `needed` 与默认的 `declare` 即可。
-- 每对"note 与 import site"至多做一次副本，几个 handler 共用；只有某个 `needed` 要它时才做。
+- 每对"note 与 import site"至多做一次副本，几个 handler 共用。先做副本，才对它判 `needed`；标记、起名和记 note 的规则见第 3 节。
 
 ### 4.2 声明的先后
 - 一次调用里：
@@ -346,17 +316,14 @@
 - 几次调用之间是到达的先后：旧 import site 照规则到来的先后声明，以后才建的 import site 在一次调用里从根到叶声明。
   所以同一组规则在两处被试的先后可以不同；一处最后有哪些声明不受影响。副本被试的先后不作保证。
 
-### 4.3 `[concept_intro]` 的 handler：只在三种地方做副本
-- intro table 里的 concept intro rule 由 B 区的补全在 theory 层保持完整，补全做的正是这个 handler 在 view 处与全局实例处做的事。所以它登记时注明在这两种地方不声明（4.1）。
-- 仍做 `[concept_intro]` 副本的三种地方：
-  - concept 的块里 `import_concept` 打开的 nested concept instance 处；
-  - instance context 里打开的 import site；
-  - `use_concept`。
-- 这三种地方的组合比补全自动做的更深（实例套在实例的参数上、nested concept instance 的 nested concept instance），是用户要了才做的。
-- 只是在这两种地方不声明，handler 还在：
-  - 标了 `[concept_export]` 的 lemma 上的 `[concept_intro]` 在每个 import site 照旧经它的 `declare` 挂上；
-  - 有名字的副本、`of_concept`、xOF 不受影响。
-- 比的是结论。它攒一批。
+### 4.3 `[concept_intro]` 的 handler
+- 在 import site 上不因 `[concept_intro]` 本身登记副本。theory 层的补全由 B 区做：concept 的等式可接任意多步，至多经过一个实例（B 32.3）。
+  更深的组合只在用户要时做：证明里用 `use_concept`，单条规则用 `declare r[of_concept "…"] [concept_intro]`，或在规则上标 `[concept_export]`。
+- 自动导入带标记的 note 时，先用 B 33.1 的 `Concept_Reasoner.leaves_variable_without_value` 检查副本：
+  若某条 concept 前提有结论与条件都没有的项变量或类型变量，不登记这条 `[concept_intro]`，仍按标记起名。其余的经 `declare` 登记。
+- `use_concept` 在证明上下文里登记，不作这项变量检查。未标记的规则按第 5 节判，比较的是结论的 form；没有 form 时比原结论。
+  例如一般形式的结论 `tq (wrap ?S)` 化为 `tq (norm ?S)`，就已能匹配 `tq (norm (tpp 5))`，无须再登记一条。
+- 这个 handler 攒一批。
 - 它的 `declare`：
   - 在 theory 上把这一批合成一次登记，作为系统登记的 concept intro rule 进 intro table，每条带着 `through_body` 标记的值：
     与这一处由这条副本做出的 note 相同，即在 nested concept instance 处做的为真，由带标记的 note 做的也为真；
@@ -411,8 +378,8 @@
 - 删除：一条声明是删除（第一个参数是 `del`）时不做副本、不跑判断，在每个 import site 把这条规则存着的副本交给它的 `declare`；这一处没有存着的副本时不挂。
   存着的副本按删除那条 note 自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。
   `[concept_intro del]` 只在这一处、这个键下给这条规则挂过 `[concept_intro]` 时才交给 `declare`；存着的副本只是为别的声明（如 `simp`）留的时不挂。
-  所以在 view 处与全局实例处它只到标了 `[concept_export]`、与标记一起写了 `[concept_intro]` 的 lemma 的副本；那里补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
-- 删除要跟到所在 concept 的 notes：在副本会进 notes 的 import site（view 处，块里打开的 nested concept instance 处），这一处在删除那条 note 自己的键下做出过 note 时，
+  所以在 import site 上它只到标了 `[concept_export]` 且实际登记过 `[concept_intro]` 的副本；补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
+- 删除要跟到所在 concept 的 notes：在副本会进 notes 的 import site（view 处、nested concept instance 处），这一处在删除那条 note 自己的键下做出过 note 时，
   删除也记一条 note（定理就是那条 note 的定理，不做副本；原规则、落在的项、标记与那条 note 相同），照保持最新一层层传下去。
   - 例：group 里写 `declare foo [rule del]` 之后，ring 经 `ring.add` 做出的那条 note 也带上这条删除，`int.ring` 上已有的副本被删掉，以后的 import site 也不再挂它。
 
@@ -422,14 +389,21 @@
 
 ## 5. 判据：什么叫"不导入就无法生效"
 
-- 逐个声明判：一条 lemma 带 `[simp, intro]` 时两种声明各判各的，副本只拿到通过的那几种；一种都不通过就不做副本。
-  每种声明的判法就是它的 handler 的 `needed`；下面是 concept 自己登记的那几种的判法（extended cong 的在 4.4）。
+- 逐个声明判：一条 lemma 带 `[simp, intro]` 时两种声明各判各的，副本只拿到通过的那几种。一种都不通过也可能起名（3.2）或记成 note（3.4、3.5）。
+  每种声明的判法是它的 handler 的 `needed`；下面是 concept 自己登记的那几种的判法（extended cong 的在 4.4）。
+- 经 view 或 nested concept instance 做出的 note，未标记时还要排除原规则的重述。这个检查既管挂声明，也管这条副本能否让整个 fact 得到名字（3.2）。
+  把副本所在处的变量固定，拿原规则去掉第一条 concept 前提后留下的整条陈述作单向匹配，前提与结论用同一个代换。
+  若匹配给原规则的结构变量定了值，还要它的 concept 在这个值上成立。只有这些都满足，才算重述。
+  - 原规则没有别的 concept 前提时，副本去掉所有 concept 前提再比。有别的时，只去掉导入处加在开头的 concept fact 和经 nested concept instance 带来的那条实例前提（若有）。
+    位置按做副本时加的前提与 note 的来路认，不从化简后剩余的条数倒推。普通条件不能这样去掉。
+  - 例：环的加法与乘法取自两个结构，共用的 carrier 在用户的 simp 里仍有两种写法。即使结论一样，额外的 concept 前提只要在两边分别要求这两种写法，就不是重述。
+    这条检查不改 3.2 里与一般形式比的那一步。
 - 拿这条 note 的一般形式（structure term 是变量的那一条；view 处做出的 note 就是存着的那条 note）去对做完的副本，只对下面说的那一部分：
   副本的那一部分不是一般形式那一部分的实例（单向匹配，连类型）时，原规则在这一处用不了，需要副本。
 - 不用"不相等"来判：只代入了 import site 的 structure term 的左边（如 `Units int.group`）与一般形式不相等，却仍是它的实例，不该导入。
 - 比哪一部分，看这种声明的工具自己不会去改写哪一部分：
   - `simp`：simplifier 从这条定理做出的每条 rewrite rule 的左边。这些规则有两种：等式，与登记过的关系的陈述 `l R r`（左边是 `l`，照 simplifier 自己的读法读出）。
-  - `[concept_intro]`：结论。
+  - `[concept_intro]`：结论的 form（4.3）。
   - `intro`、`elim`、`dest`、`iff`：只看匹配位置。`intro` 看结论；结论是裸的 schematic 变量时看被消耗的前提（`consumes n` 的前 n 条，没有标时第一条），
     所以 `elim` 看主前提；`dest` 看第一条前提；`iff` 看左边。
   - 数前提时 concept 前提不占位置，note 与副本都这样数。
@@ -477,14 +451,13 @@
     副本与一般形式不同，有名字 `int.group.unitsI: x ∈ Units int.group`（3.2）。
 - 判据读做完的副本，不另外维护"哪些 field、常量会被改写"的清单，判之前也不做预检。
 - 已知不导入的两种：左边不含结构变量的 simp 规则（块里的 lemma `x ∈ carrier \<S> ⟹ f x = g x`，`f`、`g` 与结构无关；极少见，不另设规则）；
-  结论没有变的 `[concept_intro]` 规则。
+  结论的 form 没有变的 `[concept_intro]` 规则。
 - 同一组不重复做：一组 note 经几条路径（读这一组的那一处与它从哪个 concept 的 notes 读，8.6）到达同一处时，在这次导入里处理过的、在副本要进的那个 concept 的 notes 里已有的、在 lookup chain 各 concept 的 notes 里已有的跳过；
   不比 theory 里别的 import site（后声明的 family 成员要照自己的 `rewrites` 等式重做祖先的 note）。
   - 比较之前把 structure term 用 selector Simpset 改写一次，写法不同而 structure term 相同的路径也认得出；这只用来判跳不跳，存着的副本的键不变。
   - 被跳过的路径不给 `[concept_export]` 的副本起它自己的名字，只有先到的那条路径的名字。
   - lookup chain 各 concept 的 notes 里已有的组排在这次新走的 view 路径之前，所以哪条路径先到不随写法的顺序变。
-  - 例：group 的块里写过 `import_concept sub`，ring 的 view `add` 就把这些 note 带到 `group.sub (ring.add ?S) ?H` 上、记成 ring 的 note；
-    ring 的块里再写 `import_concept add.sub`，要取的正是这一组，这条命令什么都不做；先后反过来时同样只取一次。
+  - 例：`group.sub` 是 import site 时，ring 的 view `add` 把经它来的 note 带到 `group.sub (ring.add ?S) ?H` 上，记成 ring 的 note。这个项本身不另设 import site。
 
 ## 6. 做副本
 
@@ -494,6 +467,8 @@
   两者都给出三项：它的 concept `D`；structure term `t`（import site 的参数是 schematic 变量）；
   给出 concept fact 的那条定理：import site 的是 `[q ⟹] D t`，至多一条前提 `q`；交来的 concept fact 可以带几条前提（6.2 末）。
 - 它交回副本，一条定理；声明与名字都挂在它上面。
+- `selector_simplify` 不请求额外展开字段。实例的字段按声明时的 `(transparent)` 读；不展开的字段在副本里仍保留 selector，部分与 source 的关系见 2.2。
+  事后 `declare x.f [simp]` 改的是用户的 simpset，不是导入用的 selector Simpset。
 - 结果只由规则、import site、调用开始时的 theory 决定：它读 theory 里的 selector Simpset（连同 6.6 的固定规则、到那时为止声明的 `rewrites` 等式与 `[concept_import_simp]` 的增删）、
   intro table 的 static part、Config 值与步数上限；不依赖调用处的上下文，也不依赖一次调用里各条规则的先后。
 - 副本做出之后不再变；同一条规则在同一处晚些时候再做可能不同，所以每个 import site 存下它声明过的副本（第 7 节）。
@@ -517,9 +492,7 @@
   - view 处是所在 concept 的前提 `C ?S`。
   - 唯一的 `if` 子句就是字面 `True` 的实例（`if c: "True"`）算没有。
 - 这与 instance context 假设不假设 `concept t` 是同一个判断，两处共用一个函数。
-- import site 只有上表这几种（`concept_instance` 不能写在 instance context 之内）。
-  nested concept instance 那一行里，ambient structure 的位置上不一定是变量：块里写路径打开的是最后一段在 lookup chain 上所在的项上的那个实例（2.5），如 `group.sub (ring.add ?S) ?H`，
-  instance context 里打开的是 `group.opp (group.sub ?G ?H)`、`group.sub int.group ?H`；它们的 q 是这个 structure term 的 `concept (…)`。
+- 上表只说明第 2 节判为 import site 的各处怎样做副本。nested concept instance 那一行的 ambient structure 是变量；`group.sub (ring.add ?S) ?H` 这样的项经 notes 带到，不是独立的 import site。
 - `of_concept` 与 xOF 交给函数的不是 import site，而是一条 concept fact（`of_concept` 的是证出来的，xOF 的是用户给的）：
   - `D` 与 `t` 从这条 fact 读出，"给出 concept fact 的定理"就是它自己。
   - 它可以带 hyps，hyps 留在副本上。
@@ -641,13 +614,13 @@
   - simp 的副本碰不到，因为 simp 先把目标里的 view 化成 source。
 
 ### 6.9 两处排除
-两种情形下一部分 note 不导入：同样的副本已在别处声明着，并且一直保持最新。
+两种情形下一部分 note 不导入：原规则或别处保持最新的副本已经管得到。
 - `where P = t` 被命令留下（不是下面第三小条那种被丢掉的子句；`P` 是新实例 major chain 上一个 concept 的名字，如 `int.ring` 写的 `monoid = int_mult.monoid`），
-  并且 `t` 化去 major parent 的 view 之后是不带参数、hidden field 是字面 `True` 的 global concept instance 时：
+  用户的 simp 把这一部分改写到 `t`，且 `t` 化去 major parent 的 view 之后是不带参数、hidden field 是字面 `True` 的 global concept instance 时：
   从 `P` 在 `t` 上的 lookup chain 上各 concept 的 notes 读来的 note 不导入，连同这些 concept 从它们自己的 view 处与 nested concept instance 处得到的 note；
   与 `P` 类型相同的 refinement（如 comm_monoid 对 monoid）照导入。
-  - 理由：排除的 note 在 `t` 处已声明着，现在与以后都是（那一处声明时就打开、一直保持最新、副本不带前提 q），node 的等式在有新实例的 concept fact 的地方就用得上。
-  - 别的 `t`（带参数、带 `if` 子句、任意 structure term）照常导入，`t` 那一处也不因此被打开。
+  - 理由：`t` 是 import site 时，它自己的副本不带前提 q，且保持最新；不是时，用户的 simp 在 `t` 上什么也不改，一般形式就管用。node 的等式在有新实例的 concept fact 的地方就用得上。
+  - 别的 `t`（带参数、带 `if` 子句、任意 structure term）照常导入，不因此给 `t` 另设 import site。
   - `t` 就是这个 node 自己的 family 常量、作用在这个成员自己的参数上时，命令丢掉这条子句，等于没写；这时它是 family 的一个成员，照常导入整条 lookup chain。
 - header 的 `where` 整个给出一个 node、因此有 node 的等式的 view 处
   （如 `group_hom.GA`，等式 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）：
@@ -671,12 +644,12 @@
 - 写在块里的命令做出的副本，除了在 theory 层声明，在块的上下文里也声明一次，块里接下来的 `simp` 才看得到。
 
 ### 7.2 进 intro table 的副本
-- 进 intro table 的副本只来自两处：4.3 的三种地方做的 `[concept_intro]` 副本；标了 `[concept_export]` 的 lemma 上照字面挂的 `[concept_intro]`。
-- `[concept_intro]` 的副本不起名，也不记名字表达式；在 theory 上经系统登记规则的入口进 intro table，不经用户的 attribute；
+- 进 intro table 的副本只来自两处：`use_concept`；自动导入时带 `[concept_export]` 且过了变量检查的 `[concept_intro]` 副本（4.3）。
+- 副本作为 fact 可以有名字（3.2），但 intro table 的条目不记这个名字。在 theory 上经系统登记规则的入口进 intro table，不经用户的 attribute；
   在证明上下文里（`use_concept`）挂 attribute `[concept_intro]`（4.3）。
   两处都先去掉副本上原规则的 name hint：intro table 记下规则登记时的名字，而副本与原规则说的不是同一件事（B 区文件：导入的副本没有名字）。
   用到这种规则的推导写成证明文本时用 `[[concept_fact "P"]]`。
-- 安全标记照原规则：原规则写了 `!` 的是用户给的安全，否则是不安全的；`[concept_export]` 的副本照字面全挂。
+- 安全标记照原规则：原规则写了 `!` 的是用户给的安全，否则是不安全的。标了 `[concept_export]` 的副本是否登记见 4.3。
 - 位置记做出这条副本的那条命令的；合并 theory 时做出的没有位置。
 - 一次导入调用通常登记一次；要处理的 notes 里有删除 note 时，在每条删除之前各登记一次。
 - 每条副本登记时带着 `through_body` 标记的值，与这一处由它做出的 note 相同（4.3）。
@@ -688,7 +661,7 @@
 - 每个 import site 存下它声明过的每条副本，键是：
   - import site；
   - 用来填规则第一条 concept 前提的那条 fact 的 structure term。祖先的 note 与 view 处做出的 note 是 `V t`；
-    块里 `import_concept` 做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
+    nested concept instance 处做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
   - 原规则的命题。
 - 有名字的副本另按 fact 记全名。
 
@@ -704,8 +677,8 @@
   副本叫 `group.sub.group.inv_closed`，`group.sub.inv_closed` 仍是 `sub` 自己的 destruction lemma。
   - 判断时按读这些名字的块记下的每个前缀去查（A 区文件 7.4），所以实例声明在 `Sign.mandatory_path` 的路径下时也一样。
 - 一个 theory 在一处 import site 上绑了有名字的副本，就把它在这个 theory 里的前缀记进读这些名字的块的 lookup chain（A 区文件 7.4），后来的 theory 里短名才找得到。读它们的是：
-  - view 处，所在的 concept；nested concept instance 处，所在的 concept 与路径开头的那个实例；
-  - global concept instance 处，实例自己；在一个实例的 instance context 里打开的，那个实例。
+  - view 处，所在的 concept；nested concept instance 处，所在的 concept 与实例自己；
+  - global concept instance 处，实例自己。
 - 两条有名字的副本重名时，短名归 `E` 在 `context D` 查名字的顺序里排得最前（最具体）的那一条，祖先的那条要写全名。`D` 是 import site 的 concept。
   例：group 与 monoid 各有一条有名字的 `foo`，两条的副本都变了样，`int.group.foo` 指 group 的那条，monoid 的写 `int.group.monoid.foo`。与副本到达的先后无关。
 - 更具体的 concept 后来才有同名的有名字的 lemma 时，短名改指它的副本，原先占着短名的那条从此要写全名（印出来是长名）；
@@ -716,10 +689,10 @@
 - 两个互不导入的 theory 各绑一条、被第三个 theory 合并后，短名归谁随导入的先后；两条都还叫得出全名。
 - 一条命令里几处 import site 要绑同一个名字时（写下的名字相同的两个实例都导入这条 lemma，或两处 import site 的前缀相同），最新的那一处绑，别处的副本不起名，声明照旧挂。
   - 例：一个 theory 里有 `int: group`，后来的 theory 里有不在 family 里的 `int: ring`；monoid 的一条有名字的 lemma 两处都导入，名字归 ring 的那个；group 的只有前一个导入，名字照旧归它。
-  - 后一处打开之前已经绑好的名字仍归前一处。
+  - 后一处声明之前已经绑好的名字仍归前一处。
 - 经 view 到达的副本：`E` 那一节取有这个 view 的 concept，以下照它在 view 处的名字，连同哪几节必写
   （`M` 上经 `ring.add` 来的 monoid 的 `assoc` 叫 `M.ring.add.monoid.assoc`）。
-  块里 `import_concept` 做出的 note 在所在 concept 的 import site 上的副本同理：`int.group` 上经 `sub` 来的 group 的 `foo` 叫 `int.group.group.sub.group.foo`，
+  nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本同理：`int.group` 上经 `sub` 来的 group 的 `foo` 叫 `int.group.group.sub.group.foo`，
   短名是 `int.group.sub.group.foo` 与 `int.group.sub.foo`（`sub` 那一节必写，两个 `group` 可省）。
 - `E` 以下各节照原 fact 的 binding 保留，连同哪几节必写，不从全名重新拼。
   事后的 `declare foo [concept_export]`（note 的 binding 是空的）取定理 name hint 的名字那一部分（不带序号）的最后一节：
@@ -730,20 +703,18 @@
 ## 8. 保持最新
 
 ### 8.1 规矩
-- 一个 import site 一旦打开，它所属 concept 的规则在它上面始终是全的：view、不带参数的 global concept instance、用 `import_concept` 打开的实例都一样。
-- 唯一的例外：带 `through_body` 标记的 note 不到 nested concept instance 上（3.5）。
-- 这一条切断所有的环：规则只经 view 传时总是从先声明的 concept 到后声明的，走不回来；能往回带的只有块里的 `import_concept`，而一条规则至多经过它一次。
+- 每个 import site 从声明时起就读到它该取的全部 notes；后来添的也一样。带 `through_body` 标记的 note 不到 nested concept instance 上（3.5）。
+- 这一条切断所有的环：规则只经 view 传时总是从先声明的 concept 到后声明的，走不回来；能往回带的只有 nested concept instance，而一条规则至多经过一个。
   这依赖"note 只有三条来路"（3.3）；以后若加第四条要重新核。
   - theory 层写的规则进的是它那条 concept 前提的 concept 自己的 notes，与 `lemma (in C)` 一样，不是新的一条来路。
-  - 块在 concept 自己的结构变量上导入不记 note；instance context 里的 `import_concept` 做出的副本不进任何 concept 的 notes。两者都不是来路。
-- `import_concept` 只管打开：对已经是 import site 的实例再写一次，什么都不做。
+  - 块在 concept 自己的结构变量上导入不记 note。
 
 ### 8.2 当场
 - concept 多了一条 note 时，在同一条命令里处理到读这个 concept 的 notes 的每个 import site。多一条 note 的情形：
   新 lemma；块里或 `(in C)` 的 `declare`；事后的 `[concept_export]`；theory 层写的、形状合适或已经是 note 的规则（3.7）。
-- view 处、块里打开的 nested concept instance 处做出的副本又是所在 concept 的新 note，接着处理到它的每个 import site，一层层传下去。
+- view 与 nested concept instance 处的副本按 3.4、3.5 成为所在 concept 的新 note，接着处理到它的每个 import site，一层层传下去。
 - 删除同样跟到：有 handler 的声明的删除（3.7 列的那几种，extended cong 的删除在内），写在块里的与写在 theory 层的都算（3.7）。
-  它在 view 处与块里打开的 nested concept instance 处也记成所在 concept 的一条 note（4.6），一层层传下去，以后的 import site 与合并时补齐也读得到它。
+  它在 view 与 nested concept instance 处也按 4.6 记成所在 concept 的一条 note，一层层传下去，以后的 import site 与合并时补齐也读得到它。
 
 ### 8.3 哪些声明算
 - 块里做的声明都算（`concept … begin … end`、`context C`、`(in C)`）。
@@ -778,21 +749,18 @@
 ### 8.6 记什么
 - 块里存下的 fact 每一次记成 note，按一般形式第一条前提的 concept 归档；记下时得到一个序号作身份。
   header note、header `assumes`、theory 层写的规则与它们的删除 note 也在记下时各得一个序号。
-- view 处或块里 `import_concept` 做出的 note，身份是"做出它的那个 import site，加上它来自的那条 note 的身份"；
+- view 或 nested concept instance 处做出的 note，身份是"做出它的那个 import site，加上它来自的那条 note 的身份"；
   import site 按名字认，所以同一条 note 在互不导入的两个 theory 里各做一遍时身份相同。
   合并 theory 时各 concept 的 notes 按身份取并集；同一身份下两边的定理不同时，留合并时排在前面的那个 theory 的。
 - 不是 concept 自己的规则的 note 另记：它的原规则；它落在的那个项，照所在 concept 的变量写（`ring.add ?S`，或 `group.sub ?G ?H`）；`through_body` 标记。
 - 每个 import site 取了哪些组、各经哪条路径（读这一组的那一处与它从哪个 concept 的 notes 读）。
-  每个打开的 import site 一打开就记下它 lookup chain 上的各组，连同链上各 concept 已经记下的组（nested concept instance 处不记带 `through_body` 的组）；
-  所以两条命令到达同一组时，不论当时有没有规则，都是先到的那条取着。
-- 副本去向相同的几处共用一份"取了哪些组"的记录：
-  - 一个 concept 的各 view 处与它的块里打开的各 nested concept instance 处共用一份；
-  - 在一个实例的 instance context 里打开的各处与这个实例自己的 import site 共用一份
-    （nested concept instance 的 instance context 用记在这个实例名下的一份，不用所在 concept 的那份）。
+  每个 import site 在声明时记下它 lookup chain 上的各组，连同链上各 concept 已经记下的组（nested concept instance 处不记带 `through_body` 的组）；
+  所以两条路径到达同一组时，不论当时有没有规则，都是先到的那条取着。
+- 一个 concept 的各 view 与其中是 import site 的各 nested concept instance 共用一份"取了哪些组"的记录。global concept instance 各自记。
 - 一条 note 有效，要它的身份里每一步都合记录：它进它所属的 concept 的 notes 走的路径就是这个 concept 为它的组记下的那一条，
   并且它由之做出的那条 note 也有效，一直追到 concept 自己的规则。每一处只读有效的 note。
 - 每个 import site 处理过的 note 的集合，与因记录而放过的 note 的集合；合并时处理过的取并集，放过的取交集（只一边放过的在合并后的记录下重判一次）。
-  一边没有这个 import site 或没有打开，算它在那一边什么都没放过。
+  一边没有这个 import site，算它在那一边什么都没放过。
 - 合并时同一组在两边经不同的路径取到：留排在前面的 theory 的路径，以后的 note 走它；另一边已经声明、已经起名的副本照旧留着。
   "只有一份副本、一个名字"说的是一条 theory 链上的先后。
 - 当场与合并时补齐只沿记下的路径处理新 note；以后才第一次到达一个 import site 的路径照"同一组不重复做"（第 5 节）与这一处已有的组比，再记下。
@@ -801,7 +769,8 @@
 
 - `use_concept K: "P" 证明` 等于 `have K [extract_concepts]: "P" 证明`，再在 `P` 说的 structure term 上导入，效果到当前证明块结束。
   `P` 是一条 concept fact，如 `"group (G.sub H)"`。像 `interpret` 一样，`P` 是交给用户证的目标，证完才导入。
-- 例：`use_concept "group (G.sub H)" by concept_fact` 之后，`a ∈ H ⟹ b ∈ H ⟹ a ⊗ b ∈ H` 这类目标 `simp` 证得出。
+- 例：`sub` 的 carrier 与乘法按声明展开时，`use_concept "group (G.sub H)" by concept_fact` 之后，`a ∈ H ⟹ b ∈ H ⟹ a ⊗ b ∈ H` 这类目标 `simp` 证得出。
+  `use_concept` 不改变字段的开关。不展开的字段在副本里仍写成 selector；证明里手动展开了目标，单条规则也要展开时写 `foo[of_concept "…", unfolded x.f]`。
 - 带 `[extract_concepts]` 是因为判据把没有变样的规则留给原规则：原规则的 concept 前提要在这个证明块里证得出。
 - 可以写几条命题，就是几个目标。一个前缀只管一条命题：几条都要起名时写 `use_concept K1: "P1" and K2: "P2"`；
   一个前缀后面跟几条命题时报错（文案在第 13 节）。不写前缀时可以连写几条，那时什么都不起名。
@@ -810,8 +779,7 @@
   通过判据的照原声明放进证明上下文（由 handler 的 `declare` 在证明上下文上做），不出"重复声明"的 warning。
   `[concept_intro]` 的副本挂 attribute `[concept_intro]`，进这个证明上下文的 intro table。
 - 一次 `use_concept` 是一次调用：添加与删除照 note 的先后生效；删除作用在这次调用里已经声明的副本上，按 structure term 与原规则的命题找。证明上下文里不另存副本。
-- 例：monoid 里先有 `r_one [simp]`、后来写了 `declare r_one [simp del]`；`int_mod` 没有在 theory 层打开过时，
-  `use_concept "ring (int_mod 5)"` 先声明 `r_one` 的副本、再把它删掉，与 `interpret` 重放这两条 note 的结果一样。
+- 例：monoid 里先有 `r_one [simp]`、后来写了 `declare r_one [simp del]`。若 `use_concept` 在这里需要并声明了 `r_one` 的副本，随后就把它删掉，与 `interpret` 重放这两条 note 的结果一样。
 - `[concept_intro del]` 在证明里不起作用：concept 里已经删掉的 `[concept_intro]` 规则，它的副本在这个证明块里留到块结束。
 - 名字：证出的 fact 像 `have` 的结果一样留在上下文里；写了前缀 `K` 时它叫 `K`，有名字的副本照 3.2 绑在 `K` 下，与 theory 层的 import site 相同：
   哪些 fact 起名照 3.2（标了 `[concept_export]` 的不看判据，与标记一起写的声明全挂），叫 `K.foo`。在同一个证明里再写一次 `K` 时，后一次的盖住前一次的，与 `have` 一样。
@@ -823,18 +791,18 @@
 - 哪些组不搬（都不报错，目标仍要证）：
   - structure term 是变量（`use_concept "group G"`）：原规则在变量上本来就对得上。
   - 这一组在 theory 层的某个 import site 处理过，structure term 与写出的相同（如 `int.group`；副本带前提 q 的 import site 如 `f` 同样）。
-  - 写出的 structure term 只是那一处 structure term 的实例、那一处的副本又不带前提 q 时（打开过 `int_mod` 后写 `use_concept "ring (int_mod 5)"`），按 note 判：
+  - 写出的 structure term 只是那一处 structure term 的实例、那一处的副本又不带前提 q 时（如 `int_mod` 是 import site，写 `use_concept "ring (int_mod 5)"`），按 note 判：
     那一处存着副本、并且这条 note 里 handler 管的声明它都声明了的 note 不搬，其余照常搬；带删除的 note 与带前缀的调用里有名字的 note 照常搬。
     不能整组跳过：那一处是照带 `?n` 的形式判的，有的副本在那里不声明、在 `int_mod 5` 上却该声明。
   - 这一组在这个证明块或包着它的证明块里被更早的 `use_concept` 处理过；处理过的组记在证明上下文里，lookup chain 上各 concept 的组一并记下：
     `"group (G.sub H)"` 之后再写 `"comm_group (G.sub H)"`，group 与 monoid 的规则不重搬。
 - 除此之外 lookup chain 各 concept 的 notes 全部搬，带 `through_body` 的 note 也搬，structure term 是 nested concept instance 的项时同样。
-  例：group 的块里写过 `import_concept sub` 时，`use_concept "group (G.sub H)"` 除了 group 的规则在 `G.sub H` 上的形式，
+  例：`group.sub` 是 import site 时，`use_concept "group (G.sub H)"` 除了 group 的规则在 `G.sub H` 上的形式，
   还搬来讲 `G.sub H` 的子群的那些规则（前提是 `concept (group.sub (G.sub H) ?K)`），与一个 global 的 group 实例得到的一样。
 - 声明都挂完之后做一次 assumption destruction，让证明里 `[concept_intro]` 拆出的东西进查找表；不为此把副本记成 fact。
 - 一次 `use_concept` 里拆 fact 的几处：做副本的上下文里（6.3 第 4 步；只在需要时才拆，本节末）；
   判据在证明的上下文里问时（第 5 节，上限是 `concept_extraction_limit_in_nested`）；`[extract_concepts]` 与挂完声明之后的那一次（上限归 B 区文件）。
-- 它与 `import_concept` 是两条命令：那一条的参数是实例的名字，效果是全局的、以后保持最新；这一条的参数是 concept fact，效果只到证明块结束。
+- `use_concept` 不建立 import site，不随以后新加的 note 补齐。
 - notation：`use_concept` 自己不为 notation 做任何事；带下标的写法（`x *⇘G.sub H⇙ y`）照旧可用；
   要在证明块余下的部分用不带下标的符号，用户在命题里写 mark `⟦structure⟧`（D 区文件）。
 - 副本在调用时现做；不预先存带变量的副本再代入，也不重用早先调用做过的副本。时间上的代价在第 15 节第 9 项。
@@ -876,11 +844,10 @@
   - 副本不带前提 q 的（hidden field 是字面 `True` 的 global concept instance，如 `int.group`、`int_mod ?n`）：
     写出的 structure term 是存着的 structure term 的实例时也算对得上（`int_mod 5` 对存着的 `int_mod ?n`），交回存着的那条副本本身，带着它的 schematic 变量，不代入。
     所以 `simp del: r[of_concept "ring (int_mod 5)"]` 删得掉声明过的那一条。按位置的 `[of …]` 会多出 `?n` 一个位置，要给值时写 `[where n = 5]`。
-    同一行字得到存着的副本还是现做的一条，随这个实例有没有被 `import_concept` 打开过而变。
+    实例不是 import site，或这一处没有存下这条副本时，按交来的 fact 现做。
   - 副本带前提 q 的（nested concept instance、带 `if` 子句的实例、view 处）：只在交来的 fact 就是那一处自己的定理时交回
     （6.2 的表第三列，至多差 schematic 变量的名字：`group.sub.of_concept`、`ring.add`、`f.of_concept`）；其余照交来的 fact 现做。
-    所以在副本带前提 q 的 import site 上得到哪一条只由交来的 fact 定，不随上游有没有写 `import_concept` 而变。
-  - 块里 `import_concept` 做出的 note 在所在 concept 的 import site 上的副本同样带前提；那一处自己的定理是 nested concept instance 的 `of_concept` 代入那个 structure term 的那一条。
+  - nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本同样带前提；那一处自己的定理是 nested concept instance 的 `of_concept` 代入那个 structure term 的那一条。
     那个 import site 自己也带前提 q 时，这种副本带两条前提，算作那一处自己的定理的是两条前提都带着的 `q ⟹ concept (C.x t ?a) ⟹ E (C.x t ?a)`，要用户自己搭。
 - 几条都对得上时：
   - 同一个 structure term、同一条规则，两个 import site 各存一条（`int.comm_monoid` 与 `int.monoid` 各存一条 `monoid.r_one`）：
@@ -898,7 +865,7 @@
   simplifier 与 classical reasoner 按命题删，取回的正是声明的那一条。
 - 副本带前提 q 的 import site 上，`simp del: r[of_concept "…"]` 一般删不掉声明过的那条（得到 stock 的 warning）；要删它写 `r[xOF 那一处自己的定理]`：
   `monoid.r_one[xOF ring.add]`、`group.one_closed[xOF group.sub.of_concept]`、`field.foo[xOF f.of_concept]`；
-  块里 `import_concept` 做出的 note 在 `int.group` 上的副本写 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]`。
+  nested concept instance 处做出的 note 在 `int.group` 上的副本写 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]`。
 - 经 view 到达的副本，直接写出那个 structure term：ring 实例 `M` 上 group 的 `inv_inv` 写 `group.inv_inv[of_concept "group (ring.add M)"]`；
   monoid 的 `r_one` 在 `M` 上的两条是 `monoid.r_one[of_concept "ring M"]`（乘法那条）与 `monoid.r_one[of_concept "comm_group (ring.add M)"]`（经加法 view 来的）。
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
@@ -921,8 +888,8 @@
   例：`closed[of_concept _]` 是 destruction lemma `group.sub.closed` 的本地形式。
 - 四种 instance context：
   - `context int.group`（本身是 import site、副本不带前提 q）：取回声明过的那一条，`simp del: foo[of_concept _]` 删得掉它。
-  - `context int_mod`（带参数、副本不带前提 q）：structure term `int_mod n` 对得上存着的 `int_mod ?n`，这个实例被打开过时交回带 `?n` 的那条存着的副本。
-  - `context group.sub`（副本带前提 q）：现做，得到固定的项上、不带前提的形式；要指到打开时声明的那一条写 `r[xOF group.sub.of_concept]`。
+  - `context int_mod`（带参数、副本不带前提 q）：structure term `int_mod n` 对得上存着的 `int_mod ?n`，有存着的副本时交回带 `?n` 的那条。
+  - `context group.sub`（副本带前提 q）：现做，得到固定的项上、不带前提的形式；要指到实例声明时的那一条写 `r[xOF group.sub.of_concept]`。
   - `context f`（只带 `if` 子句、没有参数的 global concept instance）：同样现做，得到不带前提的形式；要指到声明过的那一条写 `r[xOF f.of_concept]`。
 
 ### 10.6 填不上
@@ -952,7 +919,8 @@
   留下的等式按书写顺序排成一个列表（多余的不占位置），没起名的单条用 `int.group.rewrites(2)` 引用；单条的名字照旧，两个名字并存。
   用途：`simp del: int.group.rewrites`；Sledgehammer 交证明文本时每条 fact 都有写得出的名字。
 - `rewrites` 是外层语法的关键字，但能作 fact 名：写全名不用引号（`thm int.group.rewrites`）；在 `context int.group` 里只写短名时要加引号（`thm "rewrites"`）。
-- `rewrites` 是实例名字空间里的保留名：用户给等式或 `if` 子句起这个名字时在声明处报错（文案在第 13 节）；没写 `rewrites` 子句的实例不绑这个名字。
+- 用户给 `rewrites` 等式或 `if` 子句起名为 `rewrites` 时，在声明处报错（文案在第 13 节）。
+  没写 `rewrites` 子句或等式全被忽略时，不绑这组等式的 fact。不能反过来凭 `x.rewrites` 这个名字判断有没有留下的等式：同名的 fact 可能另有来源。
 - 每条等式作成一个子目标"实例的 concept fact ⟹ 等式"，如 `group int.group ⟹ m_inv int.group = uminus`；
   带参数的实例在已固定 `for` 变量、已假设 ambient structure 的 fact 与各条 `if` 子句的上下文里，如 `group (group.sub \<S> H) ⟹ 等式`。
 - 这些子目标排在公理与祖先实例的 `if` 子句之后交给用户；用户证它时实例的 fact 就是子目标的前提
@@ -989,19 +957,6 @@ The name "rewrites" is reserved and cannot be used as the name of an assumption
 The name "rewrites" is reserved and cannot be used as the name of a rewrite equation
 ```
 
-`import_concept` 的参数不是一个实例的名字（theory 层写的不是 global concept instance；块里的路径走不通，或最后一段不是 nested concept instance，view 也在内）。
-引号里是用户写的整条路径，`⌂` 指向它的最后一段：
-
-```
-Unknown instance "foo"⌂
-```
-
-`import_concept` 写在不该写的地方（locale、class、不带名字的上下文）。句子是 `concept_instance` 的那几句换了命令名，判断共用；instance context 里不报：
-
-```
-import_concept⌂ cannot be used inside the locale "foo"
-```
-
 `use_concept` 的语法错误；一个前缀后面跟了几条命题时也报这一句，`⌂` 指向前缀后面的第二条命题；别的语法错指向解析失败的那个词：
 
 ```
@@ -1031,7 +986,7 @@ The rule "?t = ?t" has no concept premise at all
 ```
 
 导入往副本上挂声明时出了错，在 Isabelle 原有的错误下面接一行（仿 stock 的 locale 重放 fact 出错时接的那一行）。
-凡是导入往副本上挂声明时出的错都接：声明实例、`concept`（view）、块里的 note、theory 层写的规则（3.7）、`import_concept`、带名字的 `use_concept`、合并 theory 开头的补齐
+凡是导入往副本上挂声明时出的错都接：声明实例、`concept`（view）、块里的 note、theory 层写的规则（3.7）、带名字的 `use_concept`、合并 theory 开头的补齐
 （合并时也是这一句，不另说在哪个 theory）。
 规则印原规则的全名，view 上做出的 note 也印原规则的名字；没有名字的规则印它的陈述。
 `⌂`：规则名后面的指那条 lemma 的名字，实例后面的指它的 `concept_instance`，component 后面的指 `concept` 命令里的这个 component，fact 后面的指 `use_concept` 里写的命题。
@@ -1073,13 +1028,6 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 …, on the premises of the goal of concept_fact, and on a fact that use_concept proves, with its premises, when it decides which rules of the concept need a copy there.
 ```
 
-`import_concept` 的语法错误：
-
-```
-Bad syntax⌂. The correct syntax of import_concept is:
-  import_concept sub
-```
-
 写进用户文档的两句（合并 theory 时一个分支上的删除；副本被试的先后）。第一句讲写在块里的与写在 theory 层的删除：
 
 - "When one of two theories that do not import each other deletes a declaration of a rule of a concept, for example by `declare (in m) foo [simp del]` in the context of the concept or by `declare m.foo [simp del]` at the top level of the theory, the deletion is not reliable in a theory that imports both: as with any deletion in Isabelle, the declaration comes back from the other theory, here on the rule and on some of its copies and not on others. Write the deletion or the declaration again in the importing theory, whichever is wanted; it then holds for the rule and all its copies."
@@ -1095,7 +1043,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
    - 扫 notes 超过约 10 ms 时先给每个 import site 加一个游标，或加"concept 到读它的 notes 的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
-   - 做副本的时间：有三个打开的 parameterized 的 import site 时每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
+   - 做副本的时间：改为自动导入前，三个带参数的 import site 上每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
    - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。【待定：结果】
    - theory 层写的、形状合适或已经是 note 的规则上的 `[concept_export]` 也记在 note 上（3.2）。
    - 块里写的删除也照 3.7 的"找哪些 note"找 note，header note 不另设规矩（3.6）：用的是这一项的找法。
@@ -1103,10 +1051,9 @@ Bad syntax⌂. The correct syntax of import_concept is:
    挑出要改写的 note 用类型层随"simp 规则先化成下层的写法"一起给出的那道不改写的检查；改写经做副本的那一个函数（6.1），不另开一条路。
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
-4. `[concept_intro]` 的 handler 在 view 处与全局实例处不再做副本（4.3）：已经实现，分两步，每一步之前做了第 5 项的对照检查。
-   - 第一步，view 处；第二步，全局实例处，在 B 区把实例的 source 等式与 leaf 的值喂进补全之后。
-     handler 登记时注明在这两种地方不声明（4.1）：不问 `needed`，全局实例处也不为它做副本（view 处照做，副本是所在 concept 的 note）。
-     导入里没有 site 的调用（证明里的 `use_concept`、concept 自己的结构变量）另成一种，不算全局实例。
+4. `[concept_intro]` 的 handler 在所有 import site 上都不为未标记的规则登记副本（4.3）：已经实现。
+   - view 与全局实例的对照检查见第 5 项。nested concept instance 处也不登记，理由与代价见 B 32.3、33.3。
+     view 处照做 note；`use_concept` 仍按结论的 form 判。
    - theory 层的 `[concept_intro]` 规则与它们的删除照 3.7 由 theory target 的钩子记成 note，与别的声明一样；标了 `[concept_export]` 的规则上的 `[concept_intro]` 在标记的 note 上。
 5. 对照检查（concept E 做）。它比的是证得出的目标，不比 notes 里有哪些规则。
    - 第一步的结果：通过。handler 在 view 处关掉的那一遍，测试材料里 intro table 少的只有 handler 在 view 处做的副本，`concept_fact` 都证得出；
@@ -1124,10 +1071,10 @@ Bad syntax⌂. The correct syntax of import_concept is:
       - 丢的是"selector 在实例上的值"的情形：B 区把这种值也喂进补全，然后再做第二步；没丢就不喂，那种 leaf 列为例外（B 区文件）。
       - 丢了别的目标：那一种 import site 照旧由导入做副本（view 处丢的，导入继续在所在 concept 的各处、view 在内做这些副本）。
       - 都不行时的退路：node 的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
-6. 与 D 区相接的两处先空着，D 区的 notation 模块被加载之后接上：`use_concept` 命题上的 mark；3.8 的并符号。
+6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的并符号由 D 区在实例声明时做，与导入无关。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
 8. 取回存着的副本（10.3）：第一版已经实现，只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
-   块里 `import_concept` 做出的 note 在所在 concept 的 import site 上的副本也在"别的"之内：
+   nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本也在"别的"之内：
    这时 10.4 的 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
@@ -1135,8 +1082,7 @@ Bad syntax⌂. The correct syntax of import_concept is:
     extended cong 给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加了与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
     结论是等式、前提里先有已登记的关系、后有没登记的关系的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记）：
     `rule_kind` 给第一条前提的关系 ueqx；照它读时，没登记的那条前提按形状读，副本的存下、登记、删除与别的一样。
-11. concept 里的 import site 按路径指到的实例认（2.5）：已经实现。site 的名字是写下的路径（块里是 C 加路径，instance context 里是 x|路径），后接路径各段指到的常量；
-    import_notes 里同一条规则的两条 note 给的副本，后一条的取代前一条的。
+11. 实例按第 2 节在声明时自动导入，按实例自己的名字记 import site。已实现；`rewrites` 是否保留了等式由实例声明直接传给导入。
 12. 有名字的副本与固定规则，次序如下；第 1、2、3 小项已经实现：
     1. 类型层把 6.6 的固定规则放进 selector Simpset 的初值、改快速检查、给出 `meta_true_conv`；各区随之改的测试进同一个提交。【以类型层文件为准】
     2. E：`[concept_import_simp]` 改为直接增删 selector Simpset 的规则，它自己那张 simpset 与做副本时的合并去掉；6.4 第 3 步删 `True` 前提，`consumes`、case 名照位置改；第 5 节的两条不挂。
@@ -1151,8 +1097,9 @@ Bad syntax⌂. The correct syntax of import_concept is:
    补救是 `declare D.r[of_concept "D t"] [simp]` 与 `use_concept "D t"`。stock 的 `sublocale` 会带上这些规则，在这一点上 concept 比 locale 少。
 2. `intro`、`elim`、`dest`、`iff` 只看匹配位置（第 5 节）：只有其余前提被改写的规则不做副本；
    `blast`、`fast` 用原规则时得到的子目标是没改写的形式（如 `a ∈ carrier int.group`），`auto`、`simp` 不受影响。补救是 `use_concept`。
-3. 只带 `if` 子句、常量是多态的 global concept instance 不自动导入，用户要写 `import_concept`（2.2）。
-4. `[concept_intro]` 的副本在 view 处与全局实例处由补全给出（4.3）：
+3. 字段是否展开由实例声明定。下游 theory 不能替整个实例改开关，事后把 `x.f` 加入 simpset 也不重写副本。需要单条规则在这个字段上展开时，用 `r[of_concept "…", unfolded x.f]`。
+4. `[concept_intro]` 的自动补全至多经过一个实例（4.3）：
+   - 比如整数群的子群上，写成值的目标可能没有自动补到的规则。证明里用 `use_concept`，或显式声明单条副本。子群的子群本身没有 import site。
    - 补出的规则第一条前提是 view 上的 fact（`group (GA ?h)`），不是所在 concept 的 fact（`group_hom ?h`），搜索多走一步。
 5. theory 层写的规则记成 note 的范围（3.7）：两条以上 concept 前提、还不是 note 的、唯一的 concept 前提是 base concept 的、locale 的 fact、ML 里加的都不进。
    块里照原样存下、第一条前提是 `concept ?x` 的 fact 也不进（3.3）。
@@ -1164,22 +1111,22 @@ Bad syntax⌂. The correct syntax of import_concept is:
 10. theory 层写的规则记成 note 的时间：六个人写的库上，导入的时间多 0.03% 至 0.13%（这些库每个只有 2 至 4 条这种规则）。
 11. 块在 concept 自己的结构变量上导入的时间：块里每条要改写的 fact 约多 0.4 ms，不要改写的每条多约 3 至 20 µs。
 12. 普通的 `[cong]` 规则、`[cong entailment]` 规则与自反定理不导入（4.5）。
-13. `[concept_export]` 的声明照字面全挂（3.2）：副本会让工具报错或让 `simp` 不停机时照挂，由标这个标记的人负责。
-14. 块里写 `import_concept`（3.5）：每个 import site 上的 note 数至多乘以（1 + 打开了的 nested concept instance 个数）；
-    结论里没有常量与实例相连的规则对得上别的目标，每对上一次搜一次前提。
+13. 除 3.2、4.3 列出的例外，`[concept_export]` 带的声明照字面挂：副本会让工具报错或让 `simp` 不停机时照挂，由标这个标记的人负责。
+14. 每个是 import site 的 nested concept instance 都可能给所在 concept 增加 notes（3.5）。带 `through_body` 的 note 不再到另一个 nested concept instance。
+    规则在具体实例上改写后看不出结构的，按第 5 节不挂声明，不在声明处另给 warning。
 15. `intro`、`elim`、`dest` 的副本只有改写后的一种形式（6.6）：`blast`、`rule` 这类不化简目标的工具，对手写成原样的目标用不上这条副本。
 16. 有名字的副本重名时短名归更具体的 concept（7.4）：后来有了更具体的同名 lemma 时短名改指它的副本，原先那条要写全名，旧证明文本里的短名意思随之改变；
     同一个 concept 里被盖住的那条 lemma 的副本不起名。
 17. 不重判（8.5）：等式或 `[concept_import_simp]` 的规则出现之后才变得需要的副本没有（补救：`r[of_concept "P"]` 在没有存着的副本的地方现做一条）；
     已经存着的副本停在早先的形式，`of_concept` 取回的也是它（10.3）。
-18. 块里的 `import_concept` 只让在 nested concept instance 处通过判据的副本进 notes（3.5）：
+18. nested concept instance 处不是每条规则都进所在 concept 的 notes（3.5）：
     某个实例的 `rewrites` 等式左边写着 nested concept instance 的项时，在那里没变样的规则到了这个实例上本该变样，却没有副本。补救是 `use_concept`、`of_concept`。
 19. theory 层写的规则记成 note（3.7）：没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不进；先声明后删除的留成一对 note，每个 import site 都重放这一对；
     theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的 note `C ?x ⟹ A ⟹ B` 也被取回。
 20. 块在 concept 自己的结构变量上导入（3.9）：别的 import site 可能多做出重复的 classical 副本，
     因为那里的判据只拿一般形式比、不拿这份副本比，一处的副本只是这份副本的实例时仍声明。
-21. theory 层写的规则记成 note 的时间：有三个打开的 parameterized 的 import site 时，每条合适的声明多 1.6 至 3.7 ms；
-    每条记 note 的命令把打开的 import site 与它们 lookup chain 上的 notes 扫一遍。
+21. 每条记 note 的命令把各 import site 与它们 lookup chain 上的 notes 扫一遍。改为自动导入前，三个带参数的 import site 上每条合适的声明多 1.6 至 3.7 ms；
+    这是原来那份材料的数字，不是自动导入后整库的开销。
 22. 删除找 note（3.7）：一条 note 做出的 rewrite rule 只有一部分与被删的规则相同时，这条 note 也被取回，它在各处的副本整条删掉，theory 里它其余的 rewrite rule 还在；
     每条删除让它的工具把 concept 自己的每条 note 认一遍，一条删除的时间随 concept 自己的 note 数增长：
     simp 的删除每条 note 约多 4 µs，自己的 note 有 600 条时块里的一条删除约 3.8 ms（不认别的 note 时约 1.4 ms），与 theory 层的一条删除相当。
@@ -1200,14 +1147,14 @@ Bad syntax⌂. The correct syntax of import_concept is:
     - 要补上，添加就得像删除那样按工具认规则（simp 做一遍 rewrite rule）去找 note，theory 层每条不合形状的 `[simp]` 都要多扫一遍 concept 自己的 notes。
 30. 块里的 `[concept_intro]` 规则 q 多带一条 concept 前提、是 g 的 note，theory 层用别的变量名写出同一条规则 p 时（3.7"已经是 note 的规则"）：
     - 例：q 是 g 的块里的 `qi [concept_intro]: "d D ⟹ d (hh 𝒮 D)"`，p 是 theory 层的 `g G ⟹ d E ⟹ d (hh G E)`。
-    - `declare p [concept_intro del]` 不计变量名，删到 q 的 note，q 在导入做 `[concept_intro]` 副本的三种地方（4.3）的副本删掉；
-      之后 `declare p [concept_intro]` 与 q 的命题差着变量名，不记成 note。intro table 里这条规则回来了，那三种地方的副本一直删着，也不出声。
+    - `declare p [concept_intro del]` 不计变量名，删到 q 的 note；若 q 与 `[concept_export]` 一起登记，自动导入处登记过的副本也删掉。
+      之后 `declare p [concept_intro]` 与 q 的命题差着变量名，不记成 note。intro table 里这条规则回来了，那些副本的登记却没有回来。证明里的删除另见第 9 节。
     - 补救：对 q 再声明一次（`declare g.qi [concept_intro]`），或把 p 的声明写在块里。
     - 要补上，"已经是 note 的规则"与"重复"都得照工具认规则的办法去比（`[concept_intro]` 不计变量名）。
 31. 写下的名字相同的两个实例都导入一条有名字的 lemma 时，名字归最新的那一处，别处的副本不起名（7.4）：
     - 两个实例的有名字的副本可以并存在同一个写下的名字之下（与以前相同）：`int: group` 之后又有不在 family 里的 `int: ring` 时，
       `int.monoid.foo` 是 ring 的，`int.group.bar` 是 group 的；在后一个实例的 instance context 里，`group.bar` 可能读到前一个实例的副本。
-    - 后一个实例打开之前已经绑好的名字仍归前一个。
+    - 后一个实例声明之前已经绑好的名字仍归前一个。
     - 两个互不导入的 theory 合并之后，名字归哪一个随导入的先后。
       两个 theory 各自再声明了这个实例时，合并之后才读副本的地方（如之后声明的实例），每条规则的名字归没有陈述这条规则的那个 theory 的实例；两处再声明之前就有的规则随导入的先后。
     - 补救：用 `concept_family`（成员的名字不同），或写带 theory 名的名字；不起名的副本用 `r[of_concept "…"]` 取。
@@ -1215,7 +1162,8 @@ Bad syntax⌂. The correct syntax of import_concept is:
     用户的 simp 先把目标化开时（`f a b ∈ Pow A` 成 `f a b ⊆ A`），simp 规则的副本对不上。premise selection 不受影响，它看的是目标原来的写法。
 33. 只给本来就做出来、又变了样的副本起名（3.2）：一处有没有某个名字，不能只照 7.4 推出来。
 34. 带声明的 lemma 的副本也有名字之后（3.2）：第 16、31 项比只有 `[concept_export]` 时常见；在 `context X` 里写 `E.fact` 改指 X 上的副本（7.4 末条）的情形也更多。
-    在一份量过的材料上，一个 ring 实例至多约 61 条有名字的副本；Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms。
+    在一份量过的材料上，一个 ring 实例至多约 61 条有名字的副本；Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms。这次测量没有计入不展开的字段有两种写法时需要的副本。
+    实例不是 import site 时，连标了 `[concept_export]` 的 lemma 也没有该实例上的自动命名；用 xOF、`of_concept` 或证明里的 `use_concept K:`。
 35. `[concept_import_simp del]` 的删除，intro table 不跟（6.6；B 区文件 33.6）。用户会碰到这几种情形：
     - 删除之前登记的条目照当时的形式存着，照被删规则的左边写的目标对不上它。
       例：`declare Pow_iff [concept_import_simp]` 之后登记 `sfm (sfp {x. x ∈ Pow A})`，删掉 `Pow_iff` 之后，同样写的目标 `by concept_fact` 证不出，写成 `{x. x ⊆ a}` 的证得出。
