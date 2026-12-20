@@ -522,7 +522,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   挪动一条带 mark 的 `assume` 可以改变读法。
   同一个证明块里先写的 mark 在前，所以后写的同类型的 mark 对两者都提供的符号不起作用，要写下标；
   正在读的语句自己的管整条语句的 mark 也排在它们之后（第 14 节第 56 条）。
-  标准的写法是 `assume "group G" (structure)`，与 `assume "group G ⟦structure⟧"` 同义；`fix M assume "group M ⟦structure⟧"` 可写。
+  标准的写法是 `assume "group G" (structure)`，与 `assume "group G ⟦structure⟧"` 同义；`fix M assume "group M ⟦structure⟧"` 可写：
+  这条 `assume` 里 `M` 还没有声明类型（5.5），做完之后有了。
 - `fix`、`obtain`、`define` 的变量上可以写 `x :: T (structure)`（必须带类型），在命令做完时生效：不管 `obtain` 自己的 `where` 子句，不管 `define` 自己的等式；
   要管 `where` 子句写 `obtain G where "group G" (structure) and …`。
 - `have`、`show` 的 mark 管这条语句与它自己的证明；`obtain`、`define` 的 mark 管它后面的证明文本；
@@ -544,6 +545,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - `concept_instance`：
   - 括号照 4.4；`for G :: T (structure)` 与 `fixes` 上的同义；`if g: "C K" (structure)` 与 `if g: "C K ⟦structure⟧"` 同义；
     类型写法 `if G: "'a group" (structure)` 等于 `for G :: "'a group" (structure)` 加 `if G: "group G"`。
+  - 没写类型的 `for` 变量在这些 mark 里按没有声明类型的变量读（5.5），它的类型由声明的推断定。
   - 命令的括号与参数上、条件上管整条语句的 mark 管整个声明、类型层逐个再读的 `where` 的值、`rewrites` 等式与命令开的证明；命令结束后没有。
   - 写在 `where` 的值、`名字: "t"`、`rewrites` 等式里的注解只管那一段，不报错。
   - `where` 的每个值（`= t` 的 `t` 与 `others = t` 也算）对写在它里面的 mark 是一条单独的语句，与 header 的 `where` 的右边一样（4.3）：
@@ -669,7 +671,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 只有 `r` 自己的类型上的 concept 是候选；上面的类型上的要写出来（`order_of⇘fin_monoid G⇙`）。
   符号按 key 名：O 有某个 pattern 的 `k` 时，refinement 在另一个 pattern 上新增的 `k` 按类型读不到（用 mark 或 `k⇘C r⇙`）。
 - `r` 的类型不是 concept 的类型：候选是被 displace 的 indexed 常量里 key 为 `k`、结构的类型对得上的作用到 `r`；没有时报 "no concept with the type" 那一句。
-- `r` 的类型在 stage −200 还不知道（没有声明类型的变量都在此列，不论别的位置要它是什么）：候选是每个在 `k` 上有意思的 owner concept 的 entry，
+- `r` 的类型在 stage −200 还不知道（没有声明类型的变量都在此列，固定过而没写类型的也是，不论别的位置要它是什么；
+  类型只写了一部分、而 type constructor 已写出的（`_ magma`）按它的 concept 读）：候选是每个在 `k` 上有意思的 owner concept 的 entry，
   连同 `k` 的被 displace 的 indexed 常量，写成结构的抽象，不排先后；全部候选都是 concept 的类型时，结构那一位带 sort `concept`；
   类型推断定下 type constructor 后别的 owner concept 退出；仍定不下报 "the type of "G" is not determined" 那一句。丢掉结构的 entry 不另报。
 - 例：`x ⊑⇘M⇙ y`，`M :: 'a monoid`，`'a monoid` 上的 refinement div_monoid 与 suffix_monoid 各经一个全由 `where` 给出的、类型是 concept 的 field 带来 `⊑`
@@ -684,6 +687,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   新的只是没有声明的变量、类型槽空着的 bound 变量与 λ 的部分。结果只用来挑 owner concept 的 static notation table、记候选的 pattern，不写进语句。
   没有声明类型的变量在 D 区读 mark、下标与记号时没有 concept，不论这一批别处要它是什么；
   之后插入 view 的那一步照 7.2 给它 concept、插 view，D 区的读入不用那一步算出的任何东西。
+- 声明的变量指上下文里有它的类型、而且每一部分都写出来的变量。
+  类型没写的（`fix S`、`for K`）与只写了一部分的（`_ magma`、`(_::type) magma`）不算声明过：写出的部分照用，其余是新的，与没有固定过的变量一样读；
+  固定变量的各个命令都是这样。所以 `fix S` 之后 `magma S ⟦structure⟧ ⟹ (m::nat) * n = k` 报歧义，与 `S` 没有固定时相同（后果见第 14 节第 94 条）。
+  （Fable agent 2026-12-20 受作者委托定；作者 2026-12-20 13:16:16 UTC 准许写入：「准许，两项都写进设计 D 并提交」。）
 - 只有不写在出现处的结构（mark 的结构、块的 `\<S>`、实例的 entry 里的部分）照用户的文本写进候选；写了下标的结构是 placeholder 的参数。
   语句的类型推断给一切定类型（含 coercion）。读 mark、下标与记号时，D 区只给自己放进去的 structure term 插 view；
   插 view 那一步走 placeholder 的候选，从不在候选之间挑。
@@ -776,7 +783,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   要选 original constant 也可写 `x +⇩∅ y`，要选块的结构或 mark 的结构的写 `x +⇘\<S>⇙ y`、`x +⇘G⇙ y`。用自己的符号（`⊗`）的不受影响。
 - 引擎的报错里，D 区把 placeholder 印成用户写的样子（带结构；`k⇩∅` 印回 `k⇩∅`）。
 - 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙`，每处照 5.4 对类型还不知道的结构的规则读，即使语句别处说了 `G` 是什么：
-  有这个 key 的 owner concept 不止一个（或有被 displace 的 indexed 常量）时是一个 node，只有一个候选时当场代入（5.3 (d)）；
+  有这个 key 的 owner concept 不止一个（或有被 displace 的 indexed 常量）时是一个 node；只有一个候选时，也要它把 `G` 和写出的各操作数恰好各用一次才当场代入（5.3 (d)）；
   候选是表里有这个 key 的 owner concept（继承来的也算），所以时间随 concept 的层级涨。
   那里操作数的类型与 placeholder 的类型（全部候选的类型的 anti-unifier）相抵时，推断在那里失败，报 Isabelle 的合一错误，placeholder 照用户写的样子印；
   与它相合、却没有候选对得上时，报"没有候选对得上"那一段或它的变体（12.2），不是 Isabelle 的合一错误。
@@ -1490,6 +1497,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   名字没有 `k⇩∅` 的各段（`inv⇩∅` 读作 `CONST inv`），也没有"几条都对得上、没有一条更具体"的那一段；也没有"没有写结构、没有任何候选"那一段（2.4）。
 - 叫用户照抄的候选行（mark 的结构里那部分类型未定的那一段）按上面"靠类型区分时"的形式印（关掉 D 区的折回），
   再在用户读的上下文里读回去；读不回的那一行才改用读得回来的打印。
+  哪一行怎样写都读不回时（如 mark 的结构里的变量被内层同名的 binder 遮住），那一段的末行换成 `Please annotate "S"⌂ with its type`（12.2）。
 
 ### 12.2 读入
 
@@ -1674,6 +1682,17 @@ Please write one of the above terms
 ```
 
 - 对不上 τ 的候选行末加 `if K :: T`，留下的类型变量写成 `_`；写了结构的出现处首行引写出来的形式。
+
+同一段，有一个候选怎样写都读不回时（12.1），末行换一句；`⌂` 在 mark 里的那个结构处，符号与名字都用这一句
+（作者 2026-12-20 11:39:24 UTC 批：「同意，第三种情形用这一句」）。例：`∀S. magma S ⟦structure⟧ ⟶ (∀S. (m::nat) * n = S)`：
+
+```
+Ambiguous notation "*"⌂
+Candidates:
+  magma.mult S  : nat ⇒ nat ⇒ nat    (from "magma S"⌂, if S :: nat magma)
+  times         : nat ⇒ nat ⇒ nat    (without a structure)
+Please annotate "S"⌂ with its type
+```
 
 没有写结构、同一个结构的几个 concept 把这个 key 绑到不同的项（或一张表里一个 key 留着几个 concept 带来的几个项）：
 
@@ -2324,18 +2343,21 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
-  - 只有一个候选（或几个相同的）、它却不用写出的某个操作数或写出的结构时，现在的代码当场代入，没有照 5.3 (d) 作 placeholder；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - 符号列表在 mark 生效处的自动打印（8.7）：Pure 的只观察的钩子（9.1）、D 区的应答、列表接在 target 印的那几行之后（A 区）、
-    `concept_instance` 试读用的上下文设成不可见（C 区）、读 `(is …)` pattern 的两处改用只存 mark 的函数（9.1）；读不回的候选行改用读得回来的打印（12.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
+    `concept_instance` 试读用的上下文设成不可见（C 区）、读 `(is …)` pattern 的两处改用只存 mark 的函数（9.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
   - 2026-12-16 定待定各条与未签代价时定下的：
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
     - 9.5 的判断函数（TAT 的 notice 用），随 TAT 的 notice 做；
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
+- 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
+  下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
+- 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
 - 打印：下标里省 view 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
   "no concept with the type" 那一段的第二行（12.2）已经实现。
+  叫用户照抄的候选行逐行读回去，读不回的改用读得回来的打印（12.1），已经实现（`contrib/concept` e7a5808）。
 - 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
   换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子、同一个 concept 在两支 theory 里各绑一次同一个短名时的那一段（12.8），都已经实现。
   mark 已转成"提供者"的记录：块的、外层的、语句头上的与括号里的 mark 提供类型短名；三个钩子由 D 区按此处的全部 implicit structure（块的结构与 mark）登记，
@@ -2736,6 +2758,10 @@ view 的插入（续）：
     下标与已有的 mark 相符且其 concept 提供 `k` 时，不为这个下标单独推断 `K`；要按类型查时仍对结构单独做推断（5.3 (c)、5.5）。
     展开后放进整批项的部分仍参加整批的类型推断。与写全 `K` 的耗时没有比较。
 - 第 91 至 93 条：作者 2026-12-20 接受。
+94. 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），所以它的 mark 提供的符号另有候选（别的 mark 的，或 original constant）、
+    推断又定不下取哪一个时报歧义，用户要给变量写类型（`concept_instance … for K L :: "'a group"`）；只给操作数写类型不一定够。
+    contrib/concept 8ad6b19 之前，`fix` 过或 `for` 里没写类型的变量在那里悄悄取写在前面的 mark 的。
+- 第 94 条：Fable agent 2026-12-20 受作者委托定；作者 2026-12-20 准许写入。
 
 读入与打印的时间（【待定】：数还没有量全，待定第 10 条）：
 - 不设死门槛（作者 2026-12-05 11:12:05 UTC）。下面是指引，不是死线：超出的先照"超了怎么办"做、再量，仍超出的连同绝对时间报作者。
