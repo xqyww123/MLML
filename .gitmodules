@@ -98,3 +98,6 @@
 [submodule "tasks/FLT"]
 	path = tasks/FLT
 	url = git@github.com:xqyww123/FLT.git
+[submodule "contrib/dynamic_dispatcher"]
+	path = contrib/dynamic_dispatcher
+	url = git@github.com:xqyww123/dynamic_dispatcher.git
