@@ -498,7 +498,7 @@
   其中的 concept fact 在入口拆进这次调用的 intro table。
 - simplifier 已经假设下来的前提从不丢，它们是子目标的前提，算术读得到。
 - solver 假设下来的前提（起作用的假设、条件自己的前提、条件里蕴含式的前件）固定进 solver 的上下文，在下面起任何搜索之前拆开，与方法入口、用户的 simp 里一样。
-  现成的 solver `simplifier` 里，起作用的假设与条件自己的前提在一次搜索里对每一批只这样处理一次，不是每次关条件各一次（6.3 第 2 项）；
+  现成的 solver `simplifier` 里，起作用的假设与条件自己的前提在一次搜索里按批重用，关条件有自己的步数上限与没有的分开（6.3 第 2 项、37.2）；
   条件里蕴含式的前件仍在改写那个条件时假设。
 - 例外：包自己算 form 或一条 fact 的样子时（selector Simpset 算 form；钩子化简一条 fact），假设下来的前提只告诉搜索，不拆。
 - 搜索对条件本身什么都不做，只看它给用户看的写法是不是 `True`（给用户看的写法已去掉空的部分，第 5 节末条）。一个目标由它的 form 连同起作用的假设认出。
@@ -546,12 +546,13 @@
      这一步一定停：拆条件的步子有预算，等于条件到达时结论的大小（作一条规则的前提到达时重给），每拆一步减一；
      取到的值带进的连接词多于剩下的预算时拆不完。
   2. 化简，做的是 `asm_full_simp_tac` 做的事，分成三段（`contrib/concept` 7cc0422）：
-     - 子目标的前提（起作用的假设加条件自己的前提）在一次搜索里对每一批只化简一次，照 `asm_full_simp_tac` 化简前提的办法
-       （extended_cong 的入口 `Simplifier.asm_full_simp_premises`），留下化简之后的上下文；
-     - 条件单独在那个上下文里改写，结果放回化简过的前提之下；
+     - 子目标的前提（起作用的假设加条件自己的前提）在一次搜索里按批重用，按关条件有没有自己的步数上限分开记（6.6、37.2）。
+       没有适用的结果时，由 `Simplifier.asm_full_simp_premises` 照 `asm_full_simp_tac` 的办法化简前提。已有的上下文容不下这次固定的变量时也要重做；
+     - 有留下的上下文时，条件单独在里面改写，结果放回化简过的前提之下。前提的化简已经去掉结论时直接用所得等式；
      - 收尾照 `asm_full_simp_tac` 的收尾，在这次关条件自己的上下文里做：收尾的 solver（查 fact 是剩下的东西上第一个试的）、looper。
      simplifier 证条件改写规则的条件时，查 fact 不在。化简改动了条件、而收尾处查 fact 有结果时，simplifier 不再试 looper。
-     用户声明的、左边是 meta 蕴含式的改写规则与 simproc，以及作用在参数的 `⋀` 上的，因此不再作用在"前提 ⟹ 条件"上；
+     没有前提，或化简前提的结果不能用来改写这个子目标时，直接跑 `asm_full_simp_tac`（例如改写把代表结论的变量移到了前提里）。
+     走上面三段时，用户声明的、左边是 meta 蕴含式的改写规则与 simproc，以及作用在参数的 `⋀` 上的，不再对每个条件各在"前提 ⟹ 条件"上试一次；
      Isabelle 自己的照旧起作用（化成 `True` 的条件关掉，化成 `True` 的假设去掉，化成 `False` 的假设关掉它之下的条件；文末第 31 项）。
 - 没有一条 fact 是改写规则。查找表里的 fact 只作合一的对象，在证一个子目标的那一刻，在两处：包的查找；HOL 的 unsafe solver，
   它在每次关条件时把查找表里的 fact 作为额外的 simplifier 前提，排在原有的前提后面。所以条件改写规则的条件证得出，规则留下的变量也取得到值。
@@ -578,7 +579,7 @@
 - 一批 fact 整批拆完才进表。再来一条各部分都已在表里的 fact 什么都不做（对合取与 `∀`，"在"指原来的各部分都在）。
   代价：一个新的合取式，各部分都在时，整体不化简。
 - 哪些 fact 到得了表取决于 `auto_concept_extraction`（默认关）：开着时是钩子处的每条 fact；
-  关着时只有交给包的（`[extract_concepts]`、`[concept_intro]`、代码里调的 `extract_concepts`，如 Minilang）。拆与进表一起做。
+  关着时只有交给包的（`[extract_concepts]`、`[concept_intro]`、代码里调的 `extract_concepts`）。Minilang 计划用第一种，一次 note 交一批（第 22 节）。
   选项关着时，没有交给包的 fact 关不掉条件；用户写 `using` 或那个 attribute。
   块的假设与 instance context 的 `_axiom` 总要拆（不随这个选项），它们里面不是 concept fact 的部分因此到得了表。
 - 不经钩子、不在表里的：simplifier 假设下来的前提、目标的前提与实例条件（它们都是子目标的前提）、theory 的定理、普通 locale 的假设与 lemma。不为 locale 改 Pure。
@@ -718,18 +719,20 @@
 
 ### 7.5 Sledgehammer 的 trigger
 
-- trigger 本身还没有实现（文末"还没有实现的部分"）；印文字与起名字的函数已经有（第 9 节）。
+- `concept_fact` 的 trigger 本身尚未合入（38.1）；印文字与起名字的函数已经有（第 9 节）。
 - 名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
 - 它只交一个结果，就是 `concept_fact` 自己会取的那个，可以带"或"。
 - 它先照常搜，只为证得出的命题造候选。候选的命题是"用到的目标前提与剩下的条件 ⟹ `C t`"；目标的 `⋀` 参数写成 schematic 变量。
-- 它只用闭的目标前提与结论作前提。假设任何东西之前，把它们的全部 schematic 变量固定，并在每个候选里还原，所以从不印固定的名字。它从不抛异常。
+- 它只假设目标前提 `hyp_ts` 中闭的那些，不假设目标结论 `concl_t`。闭指不含 loose `Bound`。
+  从前提与结论中都取闭的 structure term，即使包含它的前提或结论本身不闭。
+  假设之前，把前提与结论里的 schematic 项变量与类型变量一起固定，在每个候选里还原，所以从不印固定的名字。它从不抛异常。
 - 它没有自己的表。它试输入里闭的 structure term，与新变得相关的、不带参数的 `concept_instance` 定义出的常量与固定的变量，用搜索自己的取法；
   对表里每条规则的 concept `N`，只在谓词或头这一轮变得相关时试 `N` 与 `N` 在 entailment 里的祖先；经 view 另试 `D (C.q t)`。
   它从不由带 schematic 参数的常量造项。【待定：取哪些规则与祖先，写 trigger 时定】
 - 接口是惰性的：名字、定理都到用时才算。被接受的候选直接交出定理，它的文字从不求值。每个 trigger 自己对它文字的正确负责。
 - 名字在 MePo 交回结果时印，每个交回的候选都印。
-- auto_sledgehammer 要改成照 Sledgehammer 自己的办法取目标的前提与结论（前提是探针表明不带 trigger 时 MePo 选的 fact 相同）；
-  在那之前，trigger 不用带 `⋀` 参数的开着的前提（文末"还没有实现的部分"）【未签：改之前接受，文末未签清单第 3 条】。
+- auto_sledgehammer 照 Sledgehammer 的办法用 `ATP_Util.strip_subgoal` 取目标的前提与结论（`contrib/auto_sledgehammer` a1c2afd）。
+  目标的 `⋀` 参数换成自由变量，提到这些参数的前提不再因此含 loose `Bound`。
 
 ## 8. 实例化
 
@@ -867,7 +870,7 @@
 
 ### 11.3 何时拆证明里的 fact
 
-- `auto_concept_extraction` 默认关，TAT 上不启用；Minilang 在选项关着时经自己的钩子调 `extract_concepts`（第 22 节）。
+- `auto_concept_extraction` 默认关，TAT 上不启用；Minilang 计划在选项关着时对每批新 fact 做一次带 `[extract_concepts]` 的无名 note（第 22 节）。
   关着时证明里的 fact 只经 `[extract_concepts]`、`[concept_intro]` 与 `extract_concepts` 交给包（细则在第二部分）。
 - 拆一条 concept fact `mon S` 不把祖先的、不带前提的 header 假设的结论变成查找表里的 fact。
   包为每条只带前提 `mon ?S`、不是 concept fact、陈述里出现 `?S` 的 header 假设加一条 simp 规则 `mon ?S ⟹ A ≡ True`（A 区文件）。
@@ -1149,7 +1152,14 @@
   - 目标数的上限同样：`the simplification of a condition stopped: it reached its bound of N goals`（`1 goal`），下面每个条件一行 `  simplifying: C`。
 - selector Simpset 的任何一次有步数上限的运行到了上限、而 `concept_fact_trace` 开着时（不只是最外层的搜索）：
   `the selector Simpset stopped: it reached its bound of N simplifier steps` 下一行 `  simplifying: t`。
-- 每条用到的规则（系统的或用户的）印一行：目标、规则（命题，知道位置时连同位置）与剩下的条件；失败的原因也印【待定：这一行的文字没有拟，也没有批】。
+- 最外层带条件的搜索交回的推导里，每用一次 concept intro rule 印一行，包括没有前提的 fact。按保留下来的方案的次序，每个方案从目标往下按前提次序印。
+  经 form 或值位置的内部步骤不印，仍往下走。每行只列这一步自己没关掉的条件，不重列子推导的。规则的位置已知时才印。
+  proof method 先由实例化证出目标时，不印没有取的方案；回溯取到它时才印。目标与条件里的 schematic 变量照原来的名字印。
+  - `concept_fact: applied the rule "grp ?G ⟹ cgrp (center ?G)"⌂ to "cgrp (center G)"; this step leaves no conditions`
+  - `concept_fact: applied the rule "cyclic ?H ⟹ cgrp (dir ?G ?H)"⌂ to "cgrp (dir G H)"; this step leaves one condition: "cyclic H"`
+  - `concept_fact: applied the rule "cyclic ?H ⟹ lf 0 = 1 ⟹ grp (tb ?G ?H)"⌂ to "grp (tb G H)"; this step leaves 2 conditions: "cyclic H", "lf 0 = 1"`
+- proof method 的目标不是 concept fact 时印 `concept_fact: the goal "x ∈ carrier G" is not a concept fact`。attribute 仍照它自己的报错。
+  【作者在 concept B1 会话 2026-12-20 07:54:44 UTC「前三句批准」，第四句改后 07:56:18 UTC「可以，就这样改」】
 
 ### 15.3 assumption destruction 的 warning
 
@@ -1284,7 +1294,7 @@ concept_extraction_limit_in_nested (default 50)
 关条件与查找表：
 13. 条件改写规则触发后把条件改离了 fact 存下的样子时，查找表里的 fact 关不掉它（6.3）。
 14. `asm_full_simp_tac` 在前提多时慢：160 条无关前提约 2.4 秒；160 条等式前提约 30 秒。
-    这两个数是每次关条件各付一次时量的。关条件时一批前提只化简一次（6.3 第 2 项）之后，是每次搜索、每一批前提付一次，
+    这两个数是每次关条件各付一次时量的。改成重用前提（6.3 第 2 项）后，这个例子里每次搜索、每一批前提付一次，
     而且化简前提走的是 extended_cong 的入口，不再是 `asm_full_simp_tac` 自己那一遍。
     提交的代码上重量了（2026-12-17，量法与基准见文末第 32 项；两个关得掉的条件在 160 条前提之下，每次关条件的中位数）：
     - 160 条无关前提：没有这项改动时每次 2.07 秒；有了之后造那一份的那次 52.8 毫秒，用它的那次 0.92 毫秒。
@@ -1385,7 +1395,9 @@ assumption destruction：
 - 陈述的假设上写了 `[concept_intro]` 时当场拆，不论选项。后果：TAT 每次求值都付这份工夫。
 - 撞 `concept_extraction_limit` 的 warning 让用户用 attribute `extract_concepts` 证出要的那几条（15.3）。
 - TAT 不开这个选项。
-- Minilang：选项关着时，在每个得到 fact 的命令（含 `Intro`）之后经自己的钩子调 `extract_concepts`；证明开始时把陈述的假设交给它。
+- Minilang（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节，尚未实施）：选项关着时，每条得到新 fact 的命令（含 `Intro`）把留给后面用的全部新 fact 合成一批，再做一次不带名字、带 `[extract_concepts]` 的 note。
+  不只交 concept fact。attribute 逐条拆，等这次 note 建索引时再一起进查找表，不按 binding 分开交（6.4）。
+  证明开头也交一批：陈述的假设和外层证明已有的局部 fact，取证明上下文与 target 的 `Facts.props` 之差。`use_concept` 已经交过，Minilang 不另交。
 - Define（TAT 的 node）自己跑的 `lexicographic_order` 与 `pat_completeness auto` 不另交 fact：它们照 `fun` 跑它们的样子跑，成品文件里写的也是裸的 `by …`。
   等式的条件是这两个 method 的子目标的前提；method 里每次 simp、auto 假设这些前提时由 mksimps handler 拆（11.2），不随 `auto_concept_extraction`。
   method 证不出时目标照 Define 的设计交给 AoA，走 Minilang 的那一路。
@@ -2730,7 +2742,7 @@ assumption destruction：
   退出时把槽恢复原样；嵌套时里面那次总是新的一份，退出后外面那份回来。
 - `with_concept_cache`、`without_concept_cache`、`tactic_entry`、`simp_entry` 经钩子 `Concept.Cache_Slot` 操作缓存的槽，都在 concept 给 Pure 的补丁里；
   没有 theory Concept 时钩子是空的，它们不改上下文；调用方对没有这个补丁的 Isabelle 用试编译的办法兼容。
-- 范围：一份缓存至多活一次 tactic 调用，出口处丢掉；两次包起来的调用不共用；一次 auto_sledgehammer 调用（连同它的分支与重放）算一次。
+- 范围：一份缓存至多活一次 tactic 调用，出口处丢掉；两次包起来的调用不共用。auto_sledgehammer 的分支、检查与重放见下面的“调用方”。
 - 前提条件：缓存活着时上下文一层的东西不变：上下文的假设、intro table 的 contextual part、条目与它的化简后的样子的对应（5.10）、查找表、theory 的数据（含 user-registered entailment、activation list、item rule）、
   消条件里 simp 与 solver 读的、concept 之外的选项，以及 simpset 之外的四样登记（登记的关系、`[sym]` 规则、`[trans]` 规则、`[cong entailment]` 规则；simp 在用到关系的对称、传递规则处才从上下文取）。它们不进键，违反的风险由用户承担。
 - simplifier 运行中假设的前提留在键里。
@@ -2815,9 +2827,11 @@ assumption destruction：
   - Minilang 自己不包（`FactInTime` 见下一条）：它的上下文里从不带表，`SIMP'`、`SIMPLIFY_GOAL_AND_PREMISES'` 的 clarsimp、high_auto_mode 的整体改写、`COMPUTE` 的化简、
     经 raw_apply 用的 Isar 方法、function 的 pattern completeness 与 termination、agent 的预处理，都靠 simp 的入口与 clasimp 的六个 tactic 入口各开一份。
     Minilang 的 `extract_concepts` 在 fact 进来时、tactic 调用之间跑。
-  - auto_sledgehammer 在入口与 Minilang agent 的 `FactInTime` 处每次调用开一份；并行的分支、成功检查与存下的证明的重放共用它；
-    重放也用缓存，耗时与首次运行相近；文本带 `simp:` 修饰时首次运行与重放通常互相取不到记录。
-  - 量到的时间存作重放时限（CPU 1.5 倍加 1 或 3 秒；墙钟 2 倍加 3 秒）；时间在缓存开着时量。
+  - auto_sledgehammer 在入口与 Minilang agent 的 `FactInTime` 处每次调用开一份，并行的搜索分支共用它。
+  - 检查合成证明时另用 `with_concept_cache` 开一张新表（`contrib/auto_sledgehammer` 2dcd26a3）。
+    这样，检查计时不会因命中搜索时留下的记录而偏短。检查和 proof store 在下次调用里的重放都从空表开始，不保证耗时相同。
+    `hasty` 不检查、不记时间。AoA 经 `Minilang.APPLY` 重放时没有外面的共用表，各入口各开一份。
+  - 时间在缓存开着时量。重放的线程 CPU 时限为所记时间的 1.5 倍，proof store 再加 1 秒，AoA 的内嵌证明再加 3 秒；墙钟时限为所记墙钟时间的 2 倍加 3 秒。
 - 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享（Poly/ML 并行的垃圾回收偶尔把同一个值复制成两份，这时也不共享，只多一次真搜）；不记的那几种搜索总是真做；
   两次包起来的调用不共享；没有人包的 Isar 方法每次 simp 调用（或每个 tactic 入口）一份。
   一份表还留在 Isar 为 `back` 存着的那一步的其余结果里，同任何回溯的 tactic 的搜索状态一样，与那一步的状态同存亡；别的调用用不到它。
@@ -2831,8 +2845,12 @@ assumption destruction：
     给规则变量取值的运行不记进 memo。
 - 一个条件第一次被发现关不掉（只用一次的 simproc 已用完、solver 超时）就在这次搜索剩下的部分里都算关不掉。
 - 现成的 solver `simplifier` 还在一次搜索里重用一批前提化简之后的结果（6.3 第 2 项）。键是起作用的假设个数与子目标的前提，不含结论；要用留下的上下文时，还要看它容不容得下这次关条件的变量。
-  造它时没有起搜索的，整次搜索里都可用；起了搜索的，只在同样的处境用，用它的关条件记一次搜索，像缓存命中那样。
+  普通条件没有自己的步数上限时，实参等式另用一张前提表，给规则变量取值时也一样。否则重用普通条件留下的上下文会把实参等式的步数又记到外层。
+  普通条件也有自己的步数上限时，两者仍共用一张表（`contrib/concept` 1350fbc）。
+  同一张表里，造出可用的结果时没有起搜索的，整次搜索里都可用；起了搜索的，只在同样的处境用，用它的关条件记一次搜索，像缓存命中那样。
   它花的步数与目标数，每次用它的关条件各付一次；被上限拦下的也有记录（6.6）。它不进 37.1 的缓存。
+  两张表都遇到同一批前提时，可能各化简一次。若化简后没有可用的结果，表里只记下不用它、照常跑 `asm_full_simp_tac`；查到这条记录不再付那次尝试的步数与目标数。
+  因此分表后多做的一次尝试可能多计步数与目标数，在上限附近可能影响结果。只用一次的规则也可能在两次化简中给出不同的结果（37.1）。
 - 值位置上的实参（5.10）：一次搜索里，条目一侧的实参的 form 与目标一侧的实参化简后的写法分开记，以实参为键，先统一 schematic 变量的编号，取用时换回去。
   算它时起了搜索的，只在同样的处境用。这两样也不进 37.1 的缓存。
 
@@ -2862,9 +2880,8 @@ assumption destruction：
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
-- auto_sledgehammer 照 Sledgehammer 自己的办法取目标的前提与结论（7.5）；在那之前 trigger 不用带 `⋀` 参数的开着的前提。
-- Sledgehammer 的 trigger（7.5）：还没有实现；印文字的函数与起名字的函数已经有。
-- 搜索每用一条规则印一行的 trace（15.2）。
+- Sledgehammer 的 `concept_fact` trigger（7.5）：B1 的副本在评审，尚未合入。auto_sledgehammer 取目标的改动已提交（a1c2afd）。
+- 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
 
 第二部分：
 - user-registered entailment（第 30 节）已提交（`contrib/concept` 6af53be）：恰好是 `C ?S ⟹ D ?S`、对所有类型成立的引理，两个 attribute 都收成 entailment；
@@ -2883,9 +2900,9 @@ assumption destruction：
   theory 开头与合并（32.6）、删除（32.8：记录去掉，它做出的留着；`[concept_intro del]` 不动向前用的规则）；块的层不为它补（32.7）。
   第 28 节与 32.2–32.8 说到向前用的规则的各句现在都成立。只经一条早先的关系 fact 才到得了的不补（32.9）。
   这一遍的消息合起来报一次（13.4、15.3、32.5；da50cc3）。时间量过了（第 39 节第 34 项）。
-- 关条件时前提只处理一次（改 6.1、6.3、6.6、37.2；Fable agent 2026-12-15 受作者委托定：收，带六处改动）：
-  - 每个 solver 拿到的子目标不变（6.1 不动）。只改现成的 solver `simplifier` 的里面：一次搜索里，同一批前提（起作用的假设加条件自己的前提）
-    只让 simplifier 处理一次，留下那个上下文；每个条件在里面单独改写，改写的结果放回前提之下，收尾（收尾的 solver、查 fact、looper）照今天、在这次关条件自己的上下文里做。
+- 关条件时重用前提的化简结果（改 6.1、6.3、6.6、37.2；Fable agent 2026-12-15 受作者委托定：收，带六处改动）：
+  - 每个 solver 拿到的子目标不变。只改现成的 solver `simplifier` 的里面：一次搜索里，同一批前提能用同一个上下文时，每个条件在里面单独改写，改写的结果放回前提之下。
+    收尾在这次关条件自己的上下文里做。什么时候重做、什么时候直接跑 `asm_full_simp_tac`，见 6.3 第 2 项。
   - 留下的这一份按起作用的假设的条数与子目标的前提查，不看结论（37.2）。造它时没有起搜索的整次搜索里都可用，否则只在同样的处境里；不进 37.1 的缓存。
     造它花的步数与目标数记下来，每次用它的关条件各付一次。造它超出这次关条件的余量时，这次关条件算到了相应的上限（6.6）。
   - simplifier 那边的入口在 extended_cong 里（作者 2026-12-15 05:09:45 与 06:12:51 UTC 准许）。
@@ -2910,7 +2927,7 @@ assumption destruction：
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
 - 带别的前提的 item rule（第 27 节）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
-- Minilang 经自己的钩子调 `extract_concepts`（第 22 节）。
+- Minilang 在证明开头及得到新 fact 时，每批做一次不带名字、带 `[extract_concepts]` 的 note（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
 
 ### 38.2 补全的施工次序
@@ -3147,8 +3164,7 @@ fact 怎样进来、item rule：
 5. trigger 取哪些规则与祖先（7.5）。
 6. `[[concept_fact "P" key]]` 的 key 的格式（第 9 节）。
 7. activation list 那一阶段被上限拦下的工作怎样接到 theory 层（13.3、第 34 节）：没有设计。
-9. 文字：每用一条规则那一行 trace 的文字（15.2）；
-   选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
+9. 文字：选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
 10. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
     外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
 11. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
@@ -3172,8 +3188,7 @@ fact 怎样进来、item rule：
 
 1. （已改，不再是代价：嵌套搜索入口的检查原先比内核早一格，`contrib/concept` b90ea06 起与内核同一条规则，5.7。）
 2. （已定，不再开着：`rewrites` 等式的左边是 major chain 的 view 时，等式登记一条关于 `concept` 的规则，3.6 末条；剩下的代价都已签，下一节第 33 项。）
-3. auto_sledgehammer 改之前，trigger 不用带 `⋀` 参数的开着的前提（原第 5 项，7.5）：改法早已定（照 Sledgehammer 那样取目标），做 trigger 时一起做，
-   动 auto_sledgehammer 要作者下令；改之前接受。只在 auto_sledgehammer 的 fast_mepo 调它时有这个限制，Sledgehammer 自己的运行不受影响。
+3. （已改，不再是代价：auto_sledgehammer 的 fast_mepo 照 Sledgehammer 那样取目标，提到 `⋀` 参数的前提也能用，a1c2afd，7.5。）
 4. （已定、已做，不再开着：`simp only:` 之下 handler `concept` 留着，`contrib/concept` 36facbe，7.2。下面是定之前的探针与量到的数。）
    原先 `simp only:` 之下 handler `concept` 不在（7.2 那一句的前一半，原清单漏列），欠一个探针
    （`using h: grp G` 之后 `simp only: r` 证不证得出；把 handler 留在清掉的 simpset 里之后测试与时间变不变）。
@@ -3228,7 +3243,7 @@ fact 怎样进来、item rule：
    （与每条蕴含式的 fact 一样，第 16 节第 16 项）；规则的前提写成以 concept fact 结尾的 HOL 蕴含式或量词时是关条件证不掉的条件，写成 `⟹` 与 `⋀` 就由搜索证
    （作者 2026-12-03 07:03:52 UTC 说过不考虑这类形状）。"solver 也假设带 schematic 变量的前提"不是代价：证出的只多不少。
 4. `rewrites` 等式的左边是一个项的 major parent 的 view：见第 33 项。
-5. auto_sledgehammer 改之前：见上一节第 3 条（要改）。
+5. auto_sledgehammer 原先取目标的限制已消除，见上一节第 3 条。
 6. concept 给 Pure 的补丁多碰一个文件（`subgoal.ML`），每次升级 Isabelle 都要重查（7.1）。
 7. 同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次（11.1）。
 8. 靠近目标数上限时证得出的可以丢：条件注定开着的一步不在匹配时丢掉，它下面的目标一直被提出，直到一次关条件或最外层的搜索的目标数计数器到了上限（5.6）。

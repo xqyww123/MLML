@@ -249,7 +249,7 @@
 - 整个 field 的 view 由项 `K` 给出时：`concept K ⟹ C.q X = K`；`K` 的 hidden field 字面上是 `True` 时不带条件。
 - source 与实例同一个类型时（hidden field 不是 `True` 的 refinement 成员、走到同一类型的只沿 major chain 走的子句、`名字: "t"`、给出整个结构的 `= t` 与 `others = t`），
   等式是 `X = s`：它不进 selector Simpset，simp 不用它，`concept_fact` 的搜索也不沿它走；同类型而名字不同的实例是不同的结构。
-  `X` 的各个 view 上的等式照上面照常在。
+  `X` 的 view 何时改写到 `s` 的 view 上，见 6.6、8.2。
 - 这些等式在常量定义出来的那一刻证出，所以在实例自己的 proof obligation 里就能用。
   - 两边的条件都由字面上是 `True` 的 hidden field 消掉时（上面"两边都是时不带条件"），定义时就消掉，存不带条件的等式，用时只代入。
     这只看项的头常量，在哪里用都一样；有条件的实例停在带 qualifier 的 view 上时也是这样。
@@ -274,7 +274,7 @@
 - 一个实例的 source 对"换名"与"派生"封闭：一个 source 所在的 node 经 node 的等式另有一个名字时，照那个名字再记一条【未签】。
 - 做出来的 source 存不存：
   - 路径还能再换名的不存。
-  - 路上（它的路径的一段不空的真前缀上）有一条 source，而那条 source 的等式在这个实例上不带前提时，不存。
+  - 路上（它的路径的一段不空的真前缀上）有一条用户的 simp 用的 source（6.6），而那条 source 的等式在这个实例上不带前提时，不存。
     "不带前提"指：那条 source 的项，以及它的路径作用在实例上的项，hidden field 都字面上是 `True`。
   - 路上的 source 带前提时照存：那个前提证不出时，由这一条接上。
   - 子句给出的 source 都存。
@@ -283,6 +283,26 @@
   理由：simp 自底向上，在这个 node 的另一个名字上先把里面那一段用路径较短的那条子句的 source 化掉，得到的就是这一条
   （未签的代价第 7 项的例：`ee.v (gw.c X)` 里的 `gw.c X` 先由不带前提的 `c = ee.lf G H` 化成 `ee.lf G H`，得到 `ee.v (ee.lf G H)`）；改存另一条，这个 node 就有两种化简的结果。
 - header 的 node 的等式停在一个自己另有 node 的等式的 view 上的情形，由 7.1 的"view 的 node 的等式在声明时也对派生封闭"一条管。
+
+### 6.6 实例的值默认不展开
+
+- 作者 2026-12-18 重开此事，并答了 Q1。全文是 `concept_A_simp_clauses_2026-12-17/revision.md`，评审与两遍核对在同一目录。
+  - contrib/concept：e86dbb7 加开关，5e18241 由子句决定开关并给字段等式起名，40503d1 在声明时按展开情况导入。
+  - 与 revision.md 不同的两处：实例记录另存每个 leaf 有没有名字；family 沿用来的 leaf 在读的那一步改写成成员上的读法，不在声明时存。
+- 每个 leaf 有一个开关，"这个 leaf 展开"；simp 只把开了的 leaf 改写成存下的值。
+  开关由 `where` 子句后面写的 `(transparent)` 给出（C 区；作者把原先的 `[simp]:` 组改成了这个写法，每条子句各自标）。
+- 实例的部分（别名以外由别的结构给出的 node）不论标没标都按 6.4 改写成它的 source（Q1 选 (a)）。作者认的代价：
+  - 有这种部分的实例，什么都没标也要导入；
+  - 给出部分的子句上的 `(transparent)` 不控制这一步改写；
+  - header 共享的 field 可能有两种写法，没有 simp 规则说它们相同。
+- 别名的 source 和从同一条 `others = t` 或 `= t` 认出的 view 的 source，只有这条子句透明时用户的 simp 才用。派生的 source 跟着原来的 source。
+- 每个 leaf 依次按下面三条定（C 区 3.5）：
+  1. family 沿用来的 leaf 在所接的成员上读，照那个成员的开关。
+  2. 存下的值是这个 leaf 在子句给出的 source 上的读法时，用户的 simp 用这条 source 才把 leaf 读到 source 上，再照 source 自己的开关。
+  3. 其余的 leaf，给它值的子句里有一条透明就展开。给出部分的子句的标记在这里有用：
+     `carrier = "UNIV"  ord = int.order (transparent)` 里，两条子句都给共享的 `carrier`，第二条透明，`carrier` 就展开成第一条给的 `UNIV`。
+- 比较两个值时读全部的值。声明实例时，第一步化简证明义务只对本实例及其 family 的成员读全部的值，别的实例照开关读（C 区 8.4）。
+- 有名字的字段等式 `x.f` 直接取存下的值，不看开关。其余改写照开关读。
 
 ## 7. header 的 `where` 与 concept 的等式
 
@@ -390,10 +410,10 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   加 HOL 的一组固定规则：去掉值带来的 `UNIV`，与由此留下的 `True`、`False`（51 条，清单与取舍的标准在 E 区文件 6.6）。
   - 固定规则是 HOL 的 lemma 或它们的实例，不另起名字；`[concept_import_simp del]` 删得掉它们。
   - 不收 Pure 层的 `True_implies_equals` 一类：simplifier 在 `⟹` 上也改写，会删掉顶层的前提、挪动 consumes 的位置。
-- 它里面有：
-  1. selector 作用在实例上，等于给的值：`group.inv int.group = uminus`；经 view 读实例的 leaf，给实例里存的值。
+- 它里面有（实例的值和 source 照 6.6 取）：
+  1. selector 读实例上展开的 leaf，给存下的值：`group.inv int.group = uminus`；经 view 读也一样。
   2. 被 header 的 `where` 映射的 leaf 朝声明这个 field 的 concept 的写法改写；node 的等式（第 7 节）。
-  3. 实例的 view，node 有 source 时，等于 source（6.4、6.5）。
+  3. 实例的 view，有这次能用的 source 时，等于 source（6.4、6.5、8.2）。
   4. 每个 major parent 的 view 一条 `concept (C.P t) = concept t`，朝右改写，声明 concept 时加进去。
   5. 各实例的 `rewrites` 等式（8.4）。
   6. concept 的 mksimps handler（把 simp 的局部假设交给 assumption destruction），手工装进来。
@@ -402,7 +422,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   用户的 simpset 里那个把 concept fact 当条件去证的 solver `concept_fact`（selector Simpset 里只有 `concept_condition`，只证 `concept _`）。
 - 类型层自己放进去的等式只带 `concept _` 条件；`rewrites` 等式带着实例的 concept fact 与用户写的前提。
 - ML 层的用户可以往里加规则，带不带条件由他负责。
-- 第 1 至 3 项的 selector simproc 与第 4 项的规则也在用户的 simpset 里：用户的 `simp` 把实例的 view 化成它的 source
+- 第 1 至 3 项的 selector simproc 与第 4 项的规则也在用户的 simpset 里：用户的 `simp` 照 6.6 把实例的 view 化成它的 source
   （导入的副本因此与用户 simp 出来的形式一致），把 `concept (group.monoid G)` 化成 `concept G`。
 - 所以 simp 过的 fact 说的是 source：`monoid (group.monoid (group.sub G H))` 化成 `monoid (sub.monoid (group.monoid G) H)`，带的是 source 的 hidden field，
   不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败【未签】。
@@ -431,10 +451,11 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 
 - 每个 selector 与每个 view 常量注册一个 simproc，模式是 `c ?x`（`c` 是那个 selector 或 view 常量）；field 的类型是函数类型的另注册带全部参数的模式。数量与 field 数成线性。
 - 触发后看参数的头，现场合成对应的等式（8.1 第 1 至 3 项）；任何一步对不上就立刻返回"不处理"，不做内核操作。
-- view 常量作用的地方，那个 node 有 source 时只给"view 等于 source"的等式，没有 source 时才给 node 的等式；
-  所以 source 带条件、条件证不掉时，这一处不改写，也不退到 node 的等式（未签的代价第 8 项）。
-- 没有预先生成的 field 等式，field 等式不挂 `[simp]`，也不为 field 生成同余定理。
-- 它同时装在用户的 simpset 与 selector Simpset 里；每个 `simp` 里每个 selector 应用都会先查一次。
+- view 常量作用的地方，先按 6.6 取"view 等于 source"的等式；取不到才查 node 的等式。
+  - 没有 source，或这次不读这条 source（如通常改写时别名的子句不透明），都算取不到。
+  - 取到了带条件的等式，条件证不掉时，这一处不改写，也不退到 node 的等式（未签的代价第 8 项）。
+- 有名字的 field 等式在声明实例时生成一次，按 `x.f` 读时移到当前 theory（C 区 6.4）。它不挂 `[simp]`，也不为 field 生成同余定理。
+- selector simproc 同时装在用户的 simpset 与 selector Simpset 里；每个 `simp` 里每个 selector 应用都会先查一次。
 - 谓词 `concept` 不在其列。
 - 合成出带 `concept _` 前提的等式时，原样交给 simplifier 作带条件的改写；条件由 simplifier 的 solver 去证
   （selector Simpset 里是 `concept_condition`，用户的 simpset 里是 `concept_fact`）；证不掉时这一处不改写。这是尽力而为，没有完备性保证。
@@ -443,13 +464,13 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     单构造子的 case 碰上显式的构造子应用时化开，`let` 里的也算；这样的 case 或 let 的模式落在某个参数的一部分上时"卡住"。走到卡住为止的值算以模式开头。
   - 所以这些写法都算：模式 λ、把参数拆开的嵌套的 `case`、`let (a, b) = x`。
     只是把几个参数并成元组再原样拆开的（`λx y. case (x, y) of (a, b) ⇒ …`）不算：它不拆任何一个参数。
-    对值以模式开头的 field，simp 不单独改写 `monoid.mult s`，`[[concept_selector "monoid.mult s"]]` 不给等式，trigger 也不交。
+    对值以模式开头的 field，simp 不单独改写 `monoid.mult s`，`[[concept_selector "monoid.mult s"]]` 不给等式；有名字的等式仍可由 trigger 交出（8.3）。
   - 对不是参数的一部分的项做的 case 不拦等式；夹在两个模式之间时，化开的结果里可能有嵌套的 `case`。
   - 元素的类型是函数类型时，落在声明的参数个数之外的参数上的模式照写的给出：`[[concept_selector "monoid.mult s f g (a, b)"]]` 报 `No selector equation for …`；
     trigger 交给 Sledgehammer 的是没有作用在 `(a, b)` 上的那条等式（`[[concept_selector "monoid.mult s"]]`）。
-  - 这种 field 按名字拿等式，只在它声明的参数个数上有。
+  - 这种 field 用 `concept_selector` 拿化开后的等式，只在它声明的参数个数上有。
   - 不认的（照旧原样给出）：几个构造子的模式；对算出来的项做的 case；普通的 `let`；不在值的 head 上的 case；别的算子下面的模式 λ。
-- 用户不能给合成的等式起名字，在证明里只能用 `simp`；按名字拿用 attribute `concept_selector`（8.3）。
+- 用 `concept_selector` 拿 simproc 合成的等式（8.3），与用 `x.f` 拿字段存下的等式（6.6）不同。
 - 凡是由 simproc 交出的等式（selector、view、node 的等式、view 等于 source），都有对应的 Sledgehammer fact trigger。
 
 ### 8.3 attribute `concept_selector` 与 Sledgehammer 的 trigger
@@ -459,15 +480,17 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
      `int.group[concept_selector group.monoid]` 给出 `group.monoid int.group = int.monoid`。
   2. 把项写进去：`[[concept_selector "monoid.carrier (group.monoid (ring.add R))"]]`，写法与 `[[concept_fact "P"]]` 同一种；
      structure term 上没有现成的 concept fact 可挂时（`R` 是变量）用它。
-     例：`m.of G H` 整个取自 `group.sub G H` 时，`[[concept_selector "monoid.carrier (m.of G H)"]]` 给出 `monoid.carrier (m.of ?G ?H) = ?H`。
-  3. 把一个实例自己写进去：simproc 什么都不给、而这个项是一个实例、它与它的 source 同一个类型时，给它与 source 之间的等式，实例在左：
+     例：`m.of G H` 由具名子句整个取自 `group.sub G H`。这条子句透明时，`[[concept_selector "monoid.carrier (m.of G H)"]]` 先读到 `monoid.carrier (group.monoid (group.sub G H))`；
+     `group.sub` 的 `carrier = H` 也透明时，右边再化成 `H`，给出 `monoid.carrier (m.of ?G ?H) = ?H`。
+  3. 把一个实例自己写进去：simproc 什么都不给、而这个项是一个实例、它与它的 source 同一个类型时，给它与 source 之间的等式，实例在左。别名的子句不透明也给：
      `[[concept_selector "sub.comm_monoid G H"]]` 给出 `concept (sub.comm_monoid ?G ?H) ⟹ sub.comm_monoid ?G ?H = sub.monoid ?G ?H`；simp 仍不用这条等式。
-- simproc 在所给的项上什么都不给时，报 `No selector equation for "…"`（第 12 节）；到达步数上限拿不到等式时也报这一句。
+- simproc 在所给的项上什么都不给、也没有第 3 种等式时，报 `No selector equation for "…"`（第 12 节）。
 - 挂在 fact 上的写法从那条 fact 读不出 structure term 时，报第 12 节的两行。
 - selector 与 fact 的 structure term 类型对不上时，报 Isabelle 自己的类型错误。
 - Sledgehammer 经一个 fact trigger 得到合成的等式：目标里有 selector 或 view 常量作用在任何 structure term 上（含块里的 `\<S>`），
   或有 `concept_instance` 定义出的常量时，产出候选。
-- trigger 交给 Sledgehammer 的名字一律用第 2 种写法 `[[concept_selector "项"]]`；项用读得回来的方式印，没有读得回来的文字时不交这条候选。
+- 有字段等式 `x.f` 且 `concept_selector` 不给等式或给的是同一条定理时，trigger 用 `x.f`。
+  否则用第 2 种写法 `[[concept_selector "项"]]`；项用读得回来的方式印，没有读得回来的文字时不交这条候选。
 
 ### 8.4 `rewrites` 等式
 
@@ -588,7 +611,7 @@ header 的 `where`（路径从新 concept 算起，接上用户在这条命令�
 
 `concept_selector`：
 
-- simproc 在所给的项上什么都不给（引号里是用户写的那个项）：
+- simproc 在所给的项上什么都不给，也没有 8.3 第 3 种等式（引号里是用户写的那个项）：
   `No selector equation for "monoid.mult G"`
 - 挂在读不出 structure term 的 fact 上（`⌂` 指向用户写 `concept_selector` 的地方；引号里是那条定理的陈述）：
   ```
