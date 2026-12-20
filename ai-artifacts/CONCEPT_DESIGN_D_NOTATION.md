@@ -446,7 +446,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     K 检查后仍含 schematic variable 时，在 activate 时报 Isabelle 的 "Unbound schematic variable"。
   - 命令的括号不收 `(is …)`。
   （作者 2026-12-18 07:32 UTC 立项；Fable agent 2026-12-18 定做法，`concept_D_open_items_2026-12-15/fable/structure_is.md`。
-  代价【未签】，见文末"已知、暂未签收的代价"2026-12-18 那一组。）
+  代价已接受，见第 14 节第 86 至 93 条。）
 - `assumes "C K" (structure)`：标记加一条普通的假设；与 `assumes "C K ⟦structure⟧"` 同义，两种都留。
 - 这几处的命题后面能接 `(structure)`，与在那里写 `⟦structure⟧` 同义：语句头的命题（`assumes`、`shows "C K" (structure)`）、短格式的结论与 `if`、
   证明命令的命题、`concept_instance … if`；命题不是 `C K`、也不照 5.10 读成 `C e` 时报错。
@@ -558,10 +558,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     （要用就写下标、在语句里写 mark、套一层 `context structure "G" :: "'a group" begin … end`，或写成 nested concept instance）。
 - `locale`、`experiment`、`class` 的元素，与 `interpretation`、`global_interpretation`、`sublocale`、`interpret` 的 locale 表达式：
   管整条语句的 mark 报错，不支持（含 `locale L = fixes G :: "'a group" (structure)`）；被 binder 限住的 mark 与注解可用；非 concept 的类型上的 `(structure)` 照 2.11。
+  属性单独读的项算一条语句，里面的 mark 可用，只管这个项（作者 2026-12-19 批）。
+  例如 `locale`、`experiment` 的 `notes foo = refl[where t = "grp G ⟦structure⟧ ∧ x ⊗ x = x"]` 里 `⊗` 用 `G`，下一个属性不能借用这个 mark。
+  这不包括 `where … for G :: "'a grp" (structure)` 的变量上的标注，后者仍报错。
 - concept 的 header：第 6 节。
 - `obtains` 的变量、每条等式后面的 `for`、`interpretation … for` 上的 `(structure)`：concept 的类型上报错；非 concept 的类型上照 2.11；没写类型报错。
 - 不能写的地方一律报错，不会悄悄不起作用：从文本读进来、没有命令从它取 mark 的变量上，concept 的类型上的 `(structure)` 都拒绝
-  （如 `inductive … for`、`lemmas … for`、`where … for`、定义的头）。
+  （如 `inductive … for`、`lemmas … for`、`where … for`、定义的头、固定变量上的 `notation G (structure)`、`write G (structure)`）。
 
 ### 4.7 一个位置上的 implicit structure 列表
 
@@ -621,7 +624,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 这个 check 里的次序：展开整批项里的 composite name；把写出的结构（mark、括号、注解的结构，下标）里上下文绑定了项的变量
   （`let`、`(is …)`、structure 子句的 `?X`、`?thesis`）换成它绑定的项，文本读得与把那个项写出来相同：每一处都换，pattern 里不换，
   项里的 schematic 类型变量每处换成新的推断参数，β 化简、不 η 收缩（同 `Variable.expand_binds`），报错里印的是绑定的项
-  （Fable agent 2026-12-18 定，`concept_D_open_items_2026-12-15/fable/bound_structure.md`；代价【未签】，见文末）；把头是写明的实例或 view 的命题 `e` 换成 `C e`（5.10）；把 binder 上写的类型抄进 λ 的类型槽（类型里有短名的照 10.5：读 mark 要用的在读到它时抄，其余的在 mark 读完后抄）；
+  （Fable agent 2026-12-18 定，`concept_D_open_items_2026-12-15/fable/bound_structure.md`；代价见第 14 节第 86 至 93 条）；把头是写明的实例或 view 的命题 `e` 换成 `C e`（5.10）；把 binder 上写的类型抄进 λ 的类型槽（类型里有短名的照 10.5：读 mark 要用的在读到它时抄，其余的在 mark 读完后抄）；
   D 区读 mark、下标与记号（先按书写的先后读 mark：每个 mark 的 structure term 用排在它前面的 implicit structure 读，再按读出的 structure term 定它的范围；
   mark 读完后换项里其余的类型短名（10.5）；然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major parent 的 view（第 7 节）。
 - 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 template 的槽位，照接。
@@ -1925,7 +1928,8 @@ The structure "G"⌂ is marked in "locale", which is not allowed
 The structure "G"⌂ is marked in "axiomatization", which is not allowed
 ```
 
-别处变量上写在 concept 的类型上、没有命令把它当作 mark 的 `(structure)`（`obtains`、`consider` 的变量，header 之外的各处 `for`，定义的头；
+别处变量上写在 concept 的类型上、没有命令把它当作 mark 的 `(structure)`（`obtains`、`consider` 的变量，header 之外的各处 `for`，定义的头，
+固定变量上的 `notation`、`write`；
 不知道用户写的关键字；`⌂` 在 `(structure)` 处；作者 2026-12-18 批）：
 
 ```
@@ -2366,9 +2370,9 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 三支或更多 theory 的歧义首行从候选行的 entry 取（12.2、12.8）；带隐藏的参数的类型的"结构的类型还不知道"，登记时记下来历（12.8、10.2）；
   藏 view 的那一步遇到 trigger shape 直接答"定不出 concept"（8.5）：已实现（contrib/concept 66a56ee）。
 - obsolete usage 的 warning 与报错（2.11、12.4）：只对带位置的标注报，已实现（contrib/concept 58fc250）；各命令印几次已量（第 14 节第 82 条）。
-  不接受 mark 的地方 concept 的类型上的 `(structure)` 还没有报错（4.6）：`locale … fixes`、locale 表达式的 `for`、`obtains`、`consider` 与各命令的 `for`，
-  现在悄悄成了 Isabelle 的结构；由 D 区对 `Syntax.New_Mixfix` 的应答报（`fable/refused_marks.md`；12.4 两句，没有关键字可引处那一句作者 2026-12-18 批）。
-  记来历靠下游的包登记时以 binding 在此处的全名为类型名；`Typedecl.Local_Type_Names` 的文档里那一句随下一次 Pure 的改动加。
+  记来历靠下游的包登记时以 binding 在此处的全名为类型名；`Typedecl.Local_Type_Names` 的文档已补（concept 的 Isabelle 树 0caf667）。
+- 不接受 mark 的地方 concept 的类型上的 `(structure)` 由 D 区对 `Syntax.New_Mixfix` 的应答报错（4.6、12.4）；
+  属性的名字不作命令名，属性单独读的项里的 mark 只管这个项（4.6）：已实现（contrib/concept 2f3fe7c）。
 - dot syntax 不启用（9.4）。
 
 ## 14. 已接受的代价
@@ -2701,13 +2705,37 @@ view 的插入（续）：
     - `obtains`、`consider` 与 header 之外各处 `for` 上的报错不说用户写的关键字，只说 `here`，位置指出在哪里；header 的 `for` 说 "for"，其余的 `for` 说 `here`。
     - locale 表达式的 `for` 上引的是命令的名字（"interpretation"），不是 "for"。
     - ML 里造的、不带位置的 `(structure)` 不拒绝，是 Isabelle 的结构（与 2.11 别的报告相同）。
-    - 覆盖的是经 `Proof_Context.read_var` 读的变量；别的包另外从文本读声明的变量的，不在其内（Pure 里没有，AFP 没查）。
+    - 覆盖的是到达 Pure 的 `New_Mixfix` 钩子的（经 `Proof_Context.read_var` 读的变量、`notation`/`write`、`syntax`）；
+      别的包另外从文本读声明的变量的，不在其内（Pure 里没有，AFP 没查）。
 - 第 84 条：Fable agent 2026-12-18 受作者委托接受（`concept_D_open_items_2026-12-15/fable/refused_marks.md`）；那一句作者 2026-12-18 批。
 85. 块里照 stock 声明的类型印短名（10.7）在检查之外、带命令括号的 context 里打印时（`term`、`typ`、`value` 等带括号的诊断命令；证明里的目标不在这种状态），
     一次打印里每个由 key 命名的 type constructor 把括号的 mark 重读一遍（M7）：比关掉短名的钩子每次打印多 0.02 至 0.21 ms，
     一个结构 1.22 至 2.12 倍、三个结构 2.43 至 3.10 倍，超出指引。补救要把 Pure 的钩子改成每次打印先建一次，没有做。
     （2026-12-18 量，负载 1.9 至 6.6，`concept_D_open_items_2026-12-15/review/batch6_remedy/RESULTS.md`。）
 - 第 85 条：作者 2026-12-18 10:30 UTC 接受。
+86. 写出的结构里绑定了项的变量（5.1）：报错里印的是绑定的项，不是用户写的变量；`⌂` 在写的文本上（与第 63 条同类）。
+- 第 86 条：作者 2026-12-19 接受。
+87. 读入一批项时，stage −200 的 `expand_bound_variables` 在上下文有项绑定时先查这批项有没有 mark 或 concept notation，
+    有才查有没有绑定了项的变量，两项查找都找到即停。后一项也找到时才计算新下标并走重建项的那一遍，只在写出的结构里替换。没有量。
+88. `structure "K" :: "T" (is ?X)` 里不由 `T`、`K` 的变量、`K` 里写的类型变量定下的类型，每处 `?X`（与 mark）各取一个实例，同写出来的各处；
+    上下文绑定的项里的 schematic 类型变量也是这样。例：`T` 里的 `_`；`qfree :: 'b set ⇒ 'a grp` 时 `qfree {}` 里 `{}` 的类型。
+    在 `K` 里写出类型就连起来：`qfree ({} :: 'b set)`。
+- 第 87、88 条：作者 2026-12-19 接受。
+89. `?S` 绑定到 `G` 时，旧版（ce27b71 之前）读 `pw⇘?S⇙` 不认 `G` 上的 mark，可能按类型选了 `grp` 的 `pw`；
+    现在同 `pw⇘G⇙`，`structure "G" :: "_ mon"` 指定了 `mon` 就读 `mon` 的 `pw`。两者都能读，含义可能不同。
+90. `?S` 上的 mark 就是 `G` 上的 mark：同一条语句里的 `cg G` 与 `ng ?S` 两个 mark，`cg`、`ng` 的 owner 相同时合成一条（4.7）。
+    两者对 `⊙` 绑定不同时，`⊙⇘G⇙` 与省略下标的 `⊙` 都可能有歧义（5.2）；旧版在这个次序下只读 `cg` 的。
+    把 `ng ?S` 写成 `ng G` 在旧版也有歧义。指定 `⊙⇘cg G⇙` 或 `⊙⇘ng G⇙` 就不靠这两个 mark 选。
+- 第 89、90 条：作者 2026-12-19 接受。
+91. 语句头里一段文本有几棵 parse tree 时，parse 时的消歧检查在替换 `?X` 之前做，此时还没有这条 `structure` 子句给的绑定（同 4.7）。
+    例如 `TEST _` 有两种语法，分别收 `nat mg` 和 `nat`；即使 `structure "qf G" :: "nat mg" (is ?X)`，`shows "TEST ?X"` 也可能报歧义。
+    `shows "TEST (?X :: nat mg)"` 能选中前者。
+92. 语句头里每替换一处 `?X`，`K` 内各原子保留原文的位置，类型报告会再发到子句里相同的位置。`?X` 的使用处也有自己的类型报告。
+    报错若引用 `K` 内原子的位置，指向子句；并非每个类型错误都指出原子的位置。
+93. 证明里 `k⇘?S⇙` 展开时保留绑定项 `K` 上的类型，schematic 类型变量每处换成新的推断参数。
+    下标与已有的 mark 相符且其 concept 提供 `k` 时，不为这个下标单独推断 `K`；要按类型查时仍对结构单独做推断（5.3 (c)、5.5）。
+    展开后放进整批项的部分仍参加整批的类型推断。与写全 `K` 的耗时没有比较。
+- 第 91 至 93 条：作者 2026-12-20 接受。
 
 读入与打印的时间（【待定】：数还没有量全，待定第 10 条）：
 - 不设死门槛（作者 2026-12-05 11:12:05 UTC）。下面是指引，不是死线：超出的先照"超了怎么办"做、再量，仍超出的连同绝对时间报作者。
@@ -2754,16 +2782,5 @@ view 的插入（续）：
 2.11 只对带位置的标注报）；第 12 条里"印长名"那一件由 10.7 的决定去掉（已实现，contrib/concept 2368d68）。
 第 5 条与第 26 条要的两句文字作者 2026-12-16 批（12.5、12.3）。
 
-2026-12-18 由 `(is ?X)`（4.2）与写出的结构里绑定了项的变量（5.1）带来的，Fable agent 定（`fable/structure_is.md` 第 6 节、`fable/bound_structure.md` 第 4 节），
-作者还没有签：
-1. 【未签】报错里印的是绑定的项，不是用户写的变量；`⌂` 在写的文本上（与第 14 节第 63 条同类）。
-2. 【未签】`k⇘?S⇙` 的读入与 `k⇘K⇙` 一样贵：每处把 K 再推断一次（5.5）。没有量。
-3. 【未签】证明里（`?thesis`、`?this` 总是绑定着）每批有 mark 或任何 concept notation 的项多一次只读的遍历；重建项的那一遍只在确有绑定的变量出现时走。没有量。
-4. 【未签】绑定的项里、或 K 里不由 T、K 的变量、K 里写的类型变量定下的类型，每处 `?X`（与 mark）各取一个实例，同写出来的各处：
-   T 里的 `_`；`qfree :: 'b set ⇒ 'a grp` 时 `qfree {}` 里 `{}` 的类型。在 K 里写出类型就连起来：`qfree ({} :: 'b set)`。
-5. 【未签】HEAD 按 `?S` 的类型读、而 K 上的 mark 说的是另一个 concept 的文本，现在照 mark 读。HEAD 的那种读法没有写进任何文档。
-6. 【未签】`?S` 上的 mark 就是 K 上的 mark：与同一个 owner 的另一个 concept 在 K 上的 mark 合成一条（4.7）；两者对某个 key 绑定不同时 `k⇘K⇙` 与 implicit form 有歧义（5.2），
-   HEAD 只按 K 上的 mark 读。同样的文本写出来、或 `?S` 上的 mark 早一条命令写，在 HEAD 上也有歧义。
-7. 【未签】一段文本有几棵 parse tree 时，parse 时的消歧检查在 `?X` 换掉之前做，那里 `?X` 是没有绑定的变量（同 4.7 说的语句头的 mark 也看不见的那种情形）。
-8. 【未签】K 的文本的类型报告每处 `?X` 各发一次；某处的报错指向子句里 K 的位置。
-
+`(is ?X)`（4.2）与写出的结构里绑定了项的变量（5.1）带来的八项代价均已接受，见第 14 节第 86 至 93 条
+（`fable/structure_is.md` 第 6 节、`fable/bound_structure.md` 第 4 节）。
