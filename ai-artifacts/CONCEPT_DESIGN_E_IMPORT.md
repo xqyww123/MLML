@@ -811,6 +811,15 @@
   - 保证：用户得到的定理、声明、名字，以及 trace 选项之外的所有消息，与先拆时相同；
     trace 选项之下打印的是实际做了的工作（被跳过的步骤不打印，被多做一遍的打印两遍）。
   - 唯一的例外：拆 fact 以 interrupt 以外的异常结束（ML 代码的 bug）时，不需要搜索的调用照常成功。
+- ML 函数 `Concept_Import.import_facts`（`contrib/concept` 93e7ae4）只做导入，不管证明：fact 已在上下文里，也已经过 `extract_concepts`。
+  它照次序在各条 fact 上做本节的导入，全部做完之后做一次 assumption destruction。`use_concept` 证完之后也调它；AoA 的 `Have` 要用它（INDEX 7.4）。
+  - 类型：`(binding option * Position.T * thm) list -> Proof.context -> (string * thm list) list * Proof.context`。
+    每条给前缀（`NONE` 是不写前缀）、报错时指出的位置与 fact。
+  - 它不再对这些 fact 做 `extract_concepts`；做副本时只在需要时才拆，同上一条。
+  - 交回这次绑定的副本，照绑定的次序：全名（如 `local.K.group.foo`）与定理，就是 `Proof_Context.note_thms` 给的。
+    不写前缀的 fact、没有组可搬的 fact 都没有绑定。
+  - 不写前缀的一次也算处理过那些组：之后再带前缀在同一组上导入，什么都不绑。
+  - 两条 fact 用同一个前缀时，两次的绑定都交回，名字指后一次的定理。
 
 ## 10. `of_concept` 与 xOF
 

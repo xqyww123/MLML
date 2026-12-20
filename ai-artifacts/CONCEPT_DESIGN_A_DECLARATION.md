@@ -88,15 +88,17 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - header 可以有几个 `assumes` 子句，每个子句以 `+ assumes` 开头，末尾可以写自己的 `for`：`+ assumes a: "P x" and b: "Q x" for x :: 'a`，
   这个子句各条命题里的 `x` 是同一个变量、同一个类型。`for` 可写可不写（没声明的变量怎样读见 2.2）。
   - `for` 只写在一个 `assumes` 子句的末尾；`for` 之前的 `and` 连假设，之后的 `and` 连变量，照 Isar 的 `assume … for`。
-  - `for` 收 Isabelle 的 `for` 收的一切（几个名字共一个类型、类型、mixfix），`(structure)` 除外：
-    写了用 D 区 12.4 的文案报错（这道检查 D 区做一份，各处的 `for` 共用）。【未签】
+  - `for` 照 Isabelle 的写法收变量（几个名字共一个类型、类型、mixfix）。
+    header 的 `for` 变量上不能写 `(structure)`（文末代价 8），mixfix 里不能写 `\<index>`（D 区 2.11、12.4）。
+    固定变量之前，经 `For_Variables` 调 D 区的这两道检查；写了 `(structure)`、类型是 concept 时，报错里说的是 `for`。
+    别处的 `for` 能否写 `(structure)`、怎样报错，见 D 区 4.6、12.4。
   - `for` 变量在自己的子句里遮住同名的名字（field、类型是 concept 的 field、`\<S>`），与 `⋀` 相同；
     只遮住这个名字，不碰 structure 带来的符号。【未签】
-    header 假设上的 attribute 里 `[of t for z]` 的 `z` 不同：仍不能与 field、view 同名（文末代价 7）。
+    header 假设上的 attribute 里 `[of t for z]` 的 `z` 不同：仍不能与 field、view 同名（文末代价 5）。
   - 一个子句的各条命题一起做一次类型检查（2.2）。
 - `(is …)`：语法上照 locale 收，写了报 stock 的 `Illegal term bindings in context element`，与 locale、class 的声明相同。
   header 里不让它起作用：每条假设各自封闭之后存成 global form，读 header 的上下文随后丢掉，绑出来的项没有可以用的地方。【未签】
-- 可以把一个 structure term 直接写成命题：`assumes sub: "group.sub \<S> H"` 读作 `group (group.sub \<S> H)`（靠 D 区的读法，还没有实现）。
+- 可以把一个 structure term 直接写成命题：`assumes sub: "group.sub \<S> H"` 读作 `group (group.sub \<S> H)`（D 区的读法）。
 
 ### 1.5 选项 `(no_type_reuse)`
 
@@ -131,7 +133,6 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 继承来的名字不固定，经表读成它在表里的那个项：没有被盖住时就是继承来的 field 经 view 读出的项，与把它固定成变量再导出的结果相同；
     被盖住时读成盖住它的那个，要用原来的 field 就写长名（如 `monoid.carrier \<S>`）；
   - major parent 与一条说 `\<S>` 的 header 假设在同一个名字下带来不同的常量时，这个名字在表里是歧义的，用到时报（D 区文件）。
-  - 这是 D 区接上之后的做法；在那之前，每个带名字的 leaf 与 view 都固定成变量（文末"还没有实现的部分"）。
   - 例：`ordered_group` 的块里定义过常量 `carrier` 之后，`concept 'a og2 = "'a ordered_group" + assumes a: "𝟭 ∈ carrier"` 里的 `carrier` 经表读成那个常量，
     不是继承来的 field。
 - header 里不带下标的符号与名字怎样读、哪些 header 假设给 notation，在 D 区文件；只有整条就是 `C K` 的 header 假设给 notation。
@@ -727,7 +728,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   ```
 - `concept` 命令结束时、`context C begin` 时、`print_context` 时印；`lemma (in C)` 不印。
 - header 的假设不列在 `assumes` 下面，免得被读成块里的本地的假设。
-- D 区的符号列表在这里接，形状由 D 区定。
+- 交互模式下，这三行之后接 D 区的符号列表，没有标题，没有可列的时不接；`print_context` 也是。批构建不印列表（D 区文件 8.7）。
 - `print_concept C` 按名字印 concept `C` 由什么构成（作者 2026-12-14 批）：
   - 印的是由存下的数据重新合成的，不是声明的原文。
   - 收 concept 的名字，短名、长名都收；不是 concept 的名字时报 Isabelle 名字空间的 `Undefined concept: "foo"`，带位置。
@@ -953,7 +954,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 重新登记定理的标记 `Local_Theory.redeclaring`（7.5）：`lemmas`、`declare` 与 bundle 的两处设它；导出 stock 的存定理的函数。
   stock 的 theory、locale、class 的 target 行为不变。
 - xOF 经 Pure 的钩子调到 session `Concept`（钩子的形状在公共文件）。
-- theory 层存定理的函数末尾的一个钩子，与 `clasimp.ML` 导出的一个函数：导入用（E 区文件）；这两处还没有提交。
+- theory 层存定理的函数末尾的一个钩子 `Generic_Target.Theory_Noted`，与 `clasimp.ML` 导出的 `Clasimp.iff_classical`：导入用（E 区文件）。
 - 隐藏 locale 的改动见 10.9。
 - lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
 - 登记常量的钩子 A，`Local_Theory.Local_Const_Names`（照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
@@ -968,9 +969,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   定理存进 theory 之后调它，只对 concept 自己的 target（块、`(in C)`、`context C`），instance context 不调。
   导入在这里记 note、处理各个 import site，并做块在自己的结构变量上的那一次导入。
 - `Defined`：见 7.7。A 区对钩子 A 的应答也经它登记，所以 record 的字段在 D 区那边与块里的定义一样。
+- `Block_Printed`：一个钩子，参数是块的 `local_theory`，状态是接在 target 印的几行之后的 `Pretty.T` 的列表，从空的起；
+  concept 的块与 instance context 都调。每次打开块、每次 `print_context` 都调，批构建里也调，所以应答要先判断印不印。D 区在这里接符号列表（7.12）。
 - `Header_Symbols`：一个钩子，参数是 concept 的全名、它自己的 field（带类型与 mixfix）与它自己的 qualifier，照 header 的次序，状态是 theory；
   类型造出之前调。D 区在这里登记 field 的写法，使 header 的项照这个 concept 将来的表读（2.1、7.7）。
-- `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)`（1.4）。
+- `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)` 与 `\<index>`（1.4）。
 - `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
 - `Header_Reading`：一个钩子，参数是 concept 的全名，状态是读 header 的上下文与各子句里各条假设的名字和命题（parse 过、封闭、没检查）；
   全部子句 parse 完、检查任何一条之前调一次。D 区在这里建这个 concept 的表，交回的上下文用来检查各子句，交回的命题代替写出的（2.2）。
@@ -1352,13 +1355,6 @@ Locales are disabled and replaced by the concept command
 
 ## 13. 还没有实现的部分
 
-- D 区的 notation 与 mark 已经并进 session `Concept`。本文件里交给 D 区做的步骤，已经在的：
-  读入时补 view（2.2 的 `comm_monoid \<S>`、3.1 的 `monoid.carrier G`、第 9 节的例子）；打印时隐藏 major chain 的 view（3.1、4.4 的例子、12.14 的注）；
-  块里定义的常量的短名与它们的 mixfix（7.7）；块里的 `notation` 登记进 concept 的 notation table，与它的声明处检查（7.8）；
-  一般的语句里直接写成命题的 structure term；
-  header 的 notation 表：读 header 的次序与 D 区的钩子（2.2），header 的项经这个 concept 将来的表读（2.2），header 里普通的 field 的 mixfix（7.7），
-  继承来的名字不固定成变量、经表读（2.1），header 假设里写在合取里面的 concept fact 的 warning（2.2），`+` 项的 mixfix 位置上的 `(structure)` 报 Bad syntax（1.2）（`contrib/concept` 7c445c8）。
-  还没有的（D 区文件"还没有实现的部分"）：target 的三行之后的符号列表（7.12）。
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。

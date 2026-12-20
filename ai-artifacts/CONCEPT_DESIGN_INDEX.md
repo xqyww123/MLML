@@ -386,8 +386,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - feature 叫 `concept`：repository `contrib/concept`，conda 包 `isabelle-concept`，session `Concept`。它在依赖图里完全取代 light_locale。
 - 次序：`sledgehammer_fact_trigger` → `default_fact_qualifiers` → `global_form` → `generic_mksimps` → `extended_cong` → `search_visibility` → `concept`
   → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
-  concept 建在 `search_visibility` 上；`search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
-  D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 concept 的第二个 base。
+  concept 的 base 是 `search_visibility` 与 `conditional_pat_completeness`；`search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
+  D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 base。
 - concept 不在系统 simplifier 的 solver slot（extended_cong 给 simplifier 加的、证 condition 用的那张表，不是 simplifier 标准的 solver；关系的 entailment 的文件第 1 节）里登记项。
   块里声明、reflexivity 与 transitivity 的条件是 concept fact 的关系，有它自己的 congruence rule 就为 simp 所用：
   extended_cong 1c0b672 之后，没有一项接受的条件照 cong rule 的条件证（作者 2026-12-14 05:45:06 UTC 在会话 extended cong 里「批准，去掉这个例外」；关系的 entailment 的文件），
@@ -403,10 +403,10 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 5.4 xOF
 
 - attribute 名就叫 `xOF`。`rule_attributes.ML`（结构 `Rule_Attributes`）留在 `contrib/concept`，不复制到 Minilang。
-  现在 Minilang 用自己的 `Minilang_Aux.xOF`。按 `CONCEPT_A_MINILANG_PLAN.md` 第 4 节，有 `Concept` 的 theory 里，Minilang 的 attribute `xOF` 与 `SPECIALIZE` 都改用 5.5 的 `Rule_Attributes.xOF`。
+  现在 Minilang 用自己的 `Minilang_Aux.xOF`。按 `CONCEPT_A_MINILANG_PLAN.md` 第 4 节，取得到 5.5 的 record 的 theory 里，Minilang 的 attribute `xOF` 与 `SPECIALIZE` 都改用那里的 `Rule_Attributes.xOF`。
   fact 太多时由 Minilang 报错。填不上时，`SPECIALIZE` 先试证前提，attribute 不试证；最后仍填不上时由 Minilang 报错。
   例外：用不带前提的 concept fact 填 concept 前提，若它的 concept 到不了所需的那个，包的钩子直接报错，`SPECIALIZE` 不再试证。
-  没有 `Concept` 的 theory 里与 stock Isabelle 上，两处照旧。
+  取不到的 theory 里与 stock Isabelle 上，两处照旧。
 - 像 `OF` 一样按位置用给定的 fact 填规则的前提，`_` 跳过。另外：
   - iff 规则 `A ⟷ B ∧ C ∧ D` 当作 `B ⟹ C ⟹ D ⟹ A` 用；`≡` 的定义式同样（所以 `C_def[xOF …]` 顶替不绑的 `C.intro`）。
     加载了 session `Concept` 时位置的个数由 concept 给：实例的 iff 照它的 premise list，`C_def` 照 concept 的声明的条数；把每个合取都拆开只是没有 concept 时的做法。
@@ -434,16 +434,36 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     `Induct.cases_candidates: Proof.context -> thm list -> term option list list -> {rule_fact: thm option, facts: thm list, candidates: thm list}`；
     `Induct.induct_candidates: Proof.context -> Proof.context -> thm list -> term option list list -> thm list list`；两个方法改为调用它们，行为不变。
   - 最后这四个连同 B 区文件第 10 节的实现都在 concept 的 Isabelle 树里（083d286，concept A1 2026-12-17；B 区文件 38.1）。
-- `CONCEPT_A_MINILANG_PLAN.md` 2.2、第 6 节列的五项依赖：
-  - Pure 的 `Concept.concept_of_predicate: theory -> string -> string option`，从谓词常量的名字查 concept。
-  - attribute 名 `extract_concepts`。Minilang 按这个名字查，不按 theory 名判断有没有 `Concept`。
-  - `Concept_Fact.concept_fact_tac: {instantiate: bool, conditions: bool, max_distance: int option, warn_goal_limit: bool} -> Proof.context -> int -> tactic`。
-    `INTERPRET`、`CASE_SPLIT`、`INDUCT` 试证时依次取 `false`、`false`、`NONE`、`false`：不实例化、不留条件，证不完就留下原目标。
-  - `Rule_Attributes.xOF: Rule_Attributes.params -> Proof.context -> (thm * Position.T) option list -> thm -> thm`。
-    `params` 的四项是 `concept`、`prove_premise`、`too_many`、`unfilled`，各项的类型见 `rule_attributes.ML` 的 `RULE_ATTRIBUTES`。`concept` 用上面 xOF 的四个函数填。
-  - E 区收项的入口 `Concept_Import.use_concept: (binding option * term) list -> Proof.state -> Proof.state`（计划 3.4，`contrib/concept` 15c0486b 已导出）。
-- 计划由 Minilang 在 theory 开头查 `extract_concepts`，查到才取齐这五项，放在 Minilang 自己的 `Theory_Data` 里，后代继承。不用进程全局变量，不为此给 Pure 加钩子。
-  查到 attribute 而接口不合时报错，不退到没有 `Concept` 的做法。Minilang 接上之前仍用自己的 xOF。
+- 交给 Minilang 的一个 ML record，五个字段，还没有登记。登记的与 Minilang 请求的，字段名与类型要完全相同，否则报错：
+
+  ```
+  {extract_concepts: Proof.context -> Token.src option,
+   import_facts: (binding option * Position.T * thm) list -> Proof.context ->
+     (string * thm list) list * Proof.context,
+   is_concept_fact: theory -> term -> bool,
+   xOF:
+     {prove_premise: Proof.context -> thm -> term -> thm option,
+      too_many: Proof.context -> {rule: thm, premises: int, facts: int} -> string,
+      unfilled: Proof.context ->
+        {rule: thm, read: thm, facts: (thm * Position.T) option list, i: int, fact: thm,
+         pos: Position.T, current: thm, at: int} -> string} ->
+     Proof.context -> (thm * Position.T) option list -> thm -> thm,
+   concept_fact_tac: Proof.context -> int -> tactic}
+  ```
+
+  - `extract_concepts`：`auto_concept_extraction` 关着时给 attribute `extract_concepts`，开着时给 `NONE`（那时 fact 已自动交给包）。
+  - `import_facts`：`Concept_Import.import_facts`，在上下文里已有、并已经过 `extract_concepts` 的 concept fact 上做 `use_concept` 的导入，它不再对这些 fact 做 `extract_concepts`；
+    交回这次绑定的名字与定理（E 区，`contrib/concept` 93e7ae4）。
+  - `is_concept_fact`：整条命题是不是 concept fact，用 `Concept_Package.dest_fact` 判。
+  - `xOF`：`Rule_Attributes.xOF`，它的 `params` 里 `concept` 一项已用上面 xOF 的四个函数填好，其余三项 `prove_premise`、`too_many`、`unfilled` 由 Minilang 给。
+  - `concept_fact_tac`：`Concept_Fact.concept_fact_tac` 的四个参数 `instantiate`、`conditions`、`max_distance`、`warn_goal_limit`
+    依次取 `false`、`false`、`NONE`、`false`：不实例化、不留条件，证不完就留下原目标。AoA 的空的 `Have` 与 Minilang 的 `CASE_SPLIT`、`INDUCT` 用它试证。
+- 这个 record 由 feature `dynamic_dispatcher` 交出，Minilang 不依赖 session `Concept`：
+  - `Concept.thy` 在全部 ML 文件加载之后、最后的一个 ML 块里用 `provide_feature` 登记一次，登记的名字是 `Concept.minilang`。
+    这一块由 concept B2 管，各项由各函数所在的区保证；某一项的类型要改时换一个新名字登记，并先通知 Minilang。（concept B2 2026-12-20 定。）
+  - Minilang 用 `optional_feature` 声明要的名字与类型，在使用处按当前的 theory 查。查不到时不交 fact、不试证、不导入，xOF 用 Minilang 自己的；
+    认出 concept 前提的位置与挑候选规则的那几个函数（本节第一条）不在这个 record 里，不受影响。类型不合在 theory 相遇时报错。
+  - 要等 concept 的 Isabelle 树带上 `dynamic_dispatcher`。
 
 ### 5.6 与 locale 的关系
 
@@ -531,7 +551,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 - `auto_concept_extraction` 默认关，TAT 上不启用。
 - Minilang 计划在每条得到新 fact 的命令之后，把给后续证明用的全部新 fact 合成一批，再做一次不带名字、带 `[extract_concepts]` 的 note，不只交 concept fact。
-  证明开头交陈述的假设和外层证明已有的局部 fact。`use_concept` 已经交过，Minilang 不再交（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节、3.3）。
+  证明开头交陈述的假设和外层证明已有的局部 fact（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节）。
 - 不经这些调用、自己也不调 `extract_concepts` 的证明，陈述里的 concept fact 不拆。
 - `Define` 的 termination 与完备性的两个 method 不经 Minilang，也不另交 fact：等式的条件是它们的子目标的前提，由 simp 的 mksimps handler 拆；
   证不出时目标交给 AoA（B 区文件第 22 节）。
@@ -549,9 +569,20 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 - TAT（连同在 TAT 里跑的 AoA）在 strict mode 下工作；怎样打开归 TAT：由 TAT 自己的 `begin_theory` 钩子给每个 forest theory 打开，写出的文件里不加一行。
   【待定：AoA 不经 TAT 单独跑（建在 `Minilang_AoA` 上的 REPL 会话）时怎样打开 strict mode】
 - `TAT_Std` import `Concept`；这给不用 concept 的 forest 带来的开销没有量。【未签】
-- Minilang 保留 `INTERPRET`（作者 2026-12-17 07:47:34 UTC：「我建议别改名。要改名的话可能是 AoA 那边的工作」）。
-  按 `CONCEPT_A_MINILANG_PLAN.md` 第 3 节，locale 一路照旧；认出 concept `D` 时，单独解析 structure term `t`，用项组成 `D t`，整体作类型检查，交给 `use_concept`。不拼命令文字。
-  开块时试证 `D t`，证不完就留下整条 `D t`（5.5）。【待定：AoA 一侧的 schema、配置选项与默认值】
+- Minilang 的 `INTERPRET` 与 AoA 的 `Interpret_Locale` 保留，不改名
+  （作者 2026-12-17 07:47:34 UTC：「我建议别改名。要改名的话可能是 AoA 那边的工作」；2026-12-20 08:58:10 UTC：「赞同保留现有的 Interpret_Locale」）。
+  两者只管 locale，`INTERPRET` 不加 concept 的扩展
+  （作者 2026-12-20 08:59:53 UTC 对这一问与下面的两个配置选项一起答：「赞同，照这样写进计划走评审」；取代他 2026-12-17 要 `INTERPRET` 支持 `use_concept` 的话）。
+- AoA 的 agent 用 `Have` 得到并导入 concept fact
+  （作者 2026-12-20 08:58:10 UTC：「赞同保留现有 Have 的 schema 不动，自动试证、自动提取、自动导入，不新增 Use_Concept operation」；`CONCEPT_A_MINILANG_PLAN.md` 第 3 节）：
+  - 命题照写，如 `group (G.sub H)`。目标整条是 concept fact、没有 schematic 项变量、又没有给证明时，试证一次（5.5），证不完就留下原目标。
+  - 记下的结果只有一条定理、整条命题是 concept fact、没有前提与 schematic 项变量时，以 `Have` 的名字导入；除名字冲突外，效果同 `use_concept K: "…"`。
+  - 名字冲突：副本与已有的 fact 全名相同，使已有的名字改指别的 fact，或 `K` 已被 locale interpretation 用作前缀时，整条 `Have` 失败，`K` 与副本都不留下
+    （Fable agent 2026-12-20 定；`CONCEPT_A_MINILANG_PLAN.md` 3.4）。`use_concept` 在这时盖住原来的名字，不报错（E 区文件第 9 节）。
+- AoA 的两个配置选项（作者 2026-12-20 08:59:53 UTC：「赞同，照这样写进计划走评审」）：
+  - `AoA_enable_locale` 默认开；关掉时 agent 看到的操作里没有 `Interpret_Locale`。
+  - `AoA_auto_use_concept`：当前 theory 取得到 5.5 的 record 时默认开，可以关掉；取不到时设成开也不起作用。
+    只管 `Have` 的试证与导入，不管交 fact（7.3）、xOF、`CASE_SPLIT`、`INDUCT` 与 simp。
 - `concept_instance` 的一条条件是闭命题（不含实例的参数：`for` 的变量、nested 实例的 `\<S>`；也不含类型变量）时，TAT 给一条 notice，不拒绝：
   `名字: "项"` 的，提示改写成 `= 项`；`if` 子句的，提示把那个命题先证成一条 lemma、去掉这条 `if`。文案由 TAT 那边拟、作者批。
   合理的闭条件每次求值都得到这条 notice（TAT 的 notice 不能关掉）；带类型变量、不提参数的条件不给（如多态常量上的 `名字: "t"`）。【未签】
@@ -580,7 +611,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 1. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
 3. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
-4. AoA 的 `INTERPRET` 如何区分 locale 与 concept：schema、配置选项与默认值（7.4）。
+4. （已定，不再开着：AoA 的 `Interpret_Locale` 只管 locale，concept 走 `Have`；schema、配置选项与默认值在 7.4。作者 2026-12-20。）
 
 ## 已知、暂未签收的代价
 
