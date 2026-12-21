@@ -138,7 +138,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 例外：这个名字写在一个 mark 的 structure term 里、而写在它后面、范围盖住它的 mark 提供这个名字时，
     报 12.2 的 "cannot be resolved inside" 那一句（5.5）；那个 mark 的范围里的其余部分把这个名字读成那个结构的，
     悄悄读成自由变量会让同一个名字在同一个范围里有两个读法。
-    写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体）：
+    写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体；别的 clause 里的 mark 只管那条 clause，4.8）：
     这个名字照上面读成自由变量，与它在那个范围之外的别处相同。
   - 读成自由变量的出现处，D 区报 Isabelle 给自由变量的 markup。PIDE 里与 Isabelle 自己读时有两处不同（第 14 节第 46 条）。
 - 例外：在一个 mark 生效之后、在它的范围之内才出现的常量（例：mark 之下 `definition inv`，之后裸写 `inv`），排在这个 mark 之前。
@@ -449,8 +449,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   代价已接受，见第 14 节第 86 至 93 条。）
 - `assumes "C K" (structure)`：标记加一条普通的假设；与 `assumes "C K ⟦structure⟧"` 同义，两种都留。
 - 这几处的命题后面能接 `(structure)`，与在那里写 `⟦structure⟧` 同义：语句头的命题（`assumes`、`shows "C K" (structure)`）、短格式的结论与 `if`、
-  证明命令的命题、`concept_instance … if`；命题不是 `C K`、也不照 5.10 读成 `C e` 时报错。
-  `名字: "t"`、`where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
+  证明命令的命题、`concept_instance … if`、命令自己的 `if` 前提（多个 clause 的命令的每条 clause 的、`definition` 的、`axiomatization` 的）；
+  命题不是 `C K`、也不照 5.10 读成 `C e` 时报错。
+  - clause 的 `if` 前提上的只管那条 clause（4.8）；`definition` 与 `axiomatization` 的与写在引号里的一样管整条语句（4.4）。
+  - `if` 前提后面不收 `(is …)`，Isabelle 原来就不收。
+  - `名字: "t"`、`where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
+    clause 的结论与等式后面也不收，同样是语法错误；那里把 mark 写在引号里。
+  （clause 的 `if` 前提：作者 2026-12-20 14:04:17 UTC 就 `inductive` 定。别的多个 clause 的命令、`definition`、`axiomatization`：Fable agent 2026-12-20 受作者委托定，
+  `concept_D_open_items_2026-12-15/fable/clause_marks.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
 - 在 parse translation 里对项的一个片段单独做一次检查的工具（Simpl 造 guard、Clean 的 cartouche）看不见这条语句里写在片段之外的 mark；
   上下文带着的照常看得见。片段里只由这些 mark 提供的 concept 自己的符号报错，借用的 stock 符号与名字不出声（第 14 节第 51 条）。
 
@@ -463,11 +469,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 范围是 structure term 里的变量还有意义的最大的范围：没有被绑定的变量时是整条语句，`lemma` 一族与证明里的语句还包括它的证明的体；
     有被绑定的变量时是最靠里那个 binder 的体，不进证明的体。
   - 直接套在一起的 binder 算一个 binder（`⋀G H.`、`∀x. ∃y.`，写了类型的也是）：范围是这一串最里面的那个体。
-  - `fun` 与 `inductive` 给每条 clause 加的封闭（A 区给 header 的假设加的同样，第 6 节）只定范围，不定先后：
-    说到封闭所绑住的变量的 mark 的范围是整条 clause，不论封闭几个变量；
-    在这条 clause 里它不算被 binder 限住的 mark，与管整条语句的 mark 同一级、按书写的先后（4.7 第 3 级）。
-    `obtains` 与 `consider` 给每个分支的变量加的量词照封闭处理（这两种量词形状相同、都不带位置，读入时分不开）：
-    说到分支的变量的 mark 只管那个分支，先后同上。
+  - 多个 clause 的命令里，一条 clause（结论连同它的 `if` 前提）对写在它里面的 mark 是一条单独的语句，与 header 的一条命题、`concept_instance` 的一个值一样（4.6、4.8）：
+    没有被写出来的 binder 限住的 mark 的范围是这条 clause，不管别的 clause。
+    structure term 里的变量是这条 clause 封闭的、命令的 `for` 固定的、上下文固定的，或者 structure term 里没有变量（`int.group`），都一样。
+    多个 clause 的命令指经 `Specification.read_multi_specs` 或 `check_multi_specs` 读 clause 的命令，clause 之间用 `|` 隔开：
+    `inductive`、`coinductive`、`inductive_set`、`coinductive_set`、`fun`、`function`、`primrec`、`primcorec`、`nominal_primrec`、`fixrec`，与 AFP 里经它读的工具。
+    （作者 2026-12-20 14:04:17 UTC 就 `inductive` 与 `coinductive` 定；其余的命令：Fable agent 2026-12-20 受作者委托定。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
+  - `fun` 与 `inductive` 给每条 clause 加的封闭（A 区给 header 的假设加的同样，第 6 节）不定先后：
+    说到封闭所绑住的变量的 mark 在这条 clause 里不算被 binder 限住的 mark，与这条 clause 的其余 mark 同一级、按书写的先后（4.7 第 3 级）。
+    `obtains` 与 `consider` 给每个分支的变量加的量词照封闭处理（这两种量词形状相同、都不带位置，读入时分不开），范围由它定：
+    说到分支的变量的 mark 只管那个分支，先后同上；不说到分支的变量的仍管整条语句（分支不是单独的语句）。
     否则谁胜出要看 Isabelle 封闭变量的次序、哪些变量是在 clause 之外固定的（`for`、上下文）、命令是固定变量还是加量词（`obtain` 固定，`consider` 加量词）；
     这些用户看不见，或不写在 clause 里。
     例（`R :: 'a group ⇒ 'a group ⇒ 'a ⇒ bool`，下同）：
@@ -478,7 +489,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     `shows "⋀H :: 'a group. group H ⟦structure⟧ ⟹ (x::'a) * y = z"` 里是 `H` 的。
     （封闭与分支的量词只定范围、不定先后：Fable agent 2026-12-15 受作者委托定。）
     封闭不是用户写的，所以它不与 clause 里写出来的 binder 算在一起，写在 clause 最前面的也一样：
-    说到封闭所绑住的变量的 mark 的范围是整条 clause，写在 clause 里的 binder 上的类型也在内；clause 与写成 `lemma` 的同一段文本读得一样（4.8）。
+    clause 自己的 mark 的范围是整条 clause，写在 clause 里的 binder 上的类型也在内；clause 与写成 `lemma` 的同一段文本读得一样（4.8）。
     例：`inductive R where "⋀H. group G ⟦structure⟧ ⟹ group H ⟦structure⟧ ⟹ R G H (x * y)"` 里，`G` 的 mark 的范围是整条 clause，
     `H` 的 mark 的范围是写出来的 `⋀H.` 的体，是第 1 级（4.7），在前，`*` 是 `H` 的；写成 `lemma` 时 `G` 的 mark 管整条语句，`*` 也是 `H` 的。
     （封闭自成一串：Fable agent 2026-12-14 受作者委托定。）
@@ -497,9 +508,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 没有语句头的命令（`fun`、`definition`、`inductive`、`term` 等）用括号 `(structure "K" :: "T" and …)`：有 `where` 的写在第一个 `where` 之后；
   没有的写在命令名之后，带 `(in C)` 时在它之前。只标记。
   例：`fun f :: "…" where (structure "G" :: "'a group") "f G x = x * x"`；`term (structure "G" :: "'a group") "(x::'a) * y"`。
+- 括号是多个 clause 的命令里唯一管得到几条 clause 的写法（4.8）；保留（作者 2026-12-20 14:04:17 UTC：「先按你建议来」）。
 - 写错位置、写两处：由命令自己的 parser 拒绝，不另设文句；`lemma` 一族不接受括号。
 - 括号里的名字指括号所在处的变量，项里的 binder 不截走它。
-- 括号里的 mark 在命令自己读的项里都与管整条语句的 mark 同一级、排在最前，彼此按括号里写的先后；
+- 括号里的 mark 在命令自己读的项里都在第 3 级的最前（4.7），先于语句自己的与 clause 自己的 mark，彼此按括号里写的先后；
   读出的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住的，范围是那条 clause，先后不因此变（4.3）。
 - 括号里的 mark 自己的 structure term 也按括号里写的先后读，每条 clause 都一样：只用括号里写在它前面的 mark 与上下文给的（5.5）。
   读出的结果与报的错，都与在每条 clause 里把括号里的每个 mark 各读一次相同。
@@ -510,7 +522,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 命令开证明时，读出的 structure term 的变量在证明里都已固定的括号成为外层语句的 mark（排在别的外层的 mark 之前）；其余的不进证明；证明结束后什么都不留。
 - theory 层的 `notepad`：括号里的变量没有固定时报错（与 `context … begin` 同一句）。
 - 在全新的 theory 上下文里读项的三个命令不收括号（写了报错），各自能用的 mark 不同：
-  - `axiomatization`：写在项里的管整条语句的 mark 管每条前提与结论；
+  - `axiomatization`：写在项里的管整条语句的 mark 管每条前提与结论；`if` 前提后面的 `(structure)` 同样（4.2）；
   - HOL 的 `specification`：每个命题单独读，一个 mark 只管它自己的命题，够不到命令开的证明；
   - `sublocale A ⊆ …`：只能用被 binder 限住的 mark 与注解。
 - 抄了读语句代码的 AFP 工具（AOT 等）里，引号里的 mark 只管那条语句，structure 子句抛 `Match`；
@@ -541,7 +553,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - concept 的块与 instance context 里的语句：同上，mark 排在块的结构前面。
 - `notepad`：4.4 的括号。
 - Isar 证明：4.5。
-- `fun`、`definition`、`inductive`、`term` 等：4.4 的括号与 4.3 的。
+- `fun`、`definition`、`inductive`、`term` 等：4.4 的括号与 4.3 的；`if` 前提后面的 `(structure)`（4.2）。多个 clause 的命令里写在 clause 里的只管那条 clause（4.8）。
 - `concept_instance`：
   - 括号照 4.4；`for G :: T (structure)` 与 `fixes` 上的同义；`if g: "C K" (structure)` 与 `if g: "C K ⟦structure⟧"` 同义；
     类型写法 `if G: "'a group" (structure)` 等于 `for G :: "'a group" (structure)` 加 `if G: "group G"`。
@@ -578,14 +590,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
      clause 的封闭与 `obtains`、`consider` 的分支的量词不算（4.3）；
   2. 当前证明块里已写下的 mark，按书写的先后；
   3. 正在读的语句里管整条语句的 mark，按书写的先后（语句头的与引号里的同一层；命令的括号在命令自己读的项里排最前，括号里的按括号里写的先后）；
-     被 clause 的封闭或分支的量词限住的 mark 在它的 clause 或分支里也在这一级，照它写的位置排（4.3）；
+     多个 clause 的命令里"正在读的语句"是这条 clause（4.8），别的 clause 里的 mark 不在列表里；
+     被分支的量词限住的 mark 在它的分支里也在这一级，照它写的位置排（4.3）；
   4. 外层语句与 `context … begin` 的 mark，靠里的在前；
   5. 所在的块的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
      nested concept instance 的 instance context 里先是实例的 structure term、再是 ambient structure
      （`context group.sub` 里是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`），ambient structure 的 concept 取自实例声明的 `(in C)`，不看 fact。
 - 列表之后：块外是 Isabelle 的默认结构（2.11）；最后是类型自带的那一条（2.4 的例外除外）。
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
-- "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；`definition … where "C" if "A"` 例外，先读结论。
+- "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
+  `definition … where "C" if "A"` 例外，先读结论。
   `concept_instance` 照命令读的次序：括号在最前；然后参数上的 mark（`if K: "类型"` 引入的在前，然后 `for` 的变量）；
   然后条件（`名字: "t"` 在前，然后各条 `if`）；`= t` 与 `where` 的值各自是单独的语句（4.6），`rewrites` 不在这一批里。
 - 管整条语句的 mark 在源文本里的位置（文案里 `⌂` 指的地方）在 stage −200 记下，检查结束时与项里余下的 mark 按次序一一配对。
@@ -602,15 +616,31 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 4.8 多个 clause 的命令；语句与它的证明
 
-- 不另立规则：`where` 之后的括号管每个 clause；写在某个 clause 里的 mark，structure term 说到这个 clause 的封闭所绑住的变量时只管那个 clause，
-  否则管整条命令（含写在它前面的 clause）。只要管一个 clause，用注解。
-- 先后不因此变：一条 clause 里，管得到它的 mark 除了被写出来的 binder 限住的与注解（它们在前，4.7 第 1 级）都在同一级：
-  括号里的在最前，其余的（这条 clause 自己的、别的 clause 里管整条命令的）按书写的先后（4.3）。
-- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ x ∈ carrier ⟹ R G x" | "group (H :: 'a group) ⟦structure⟧ ⟹ R G (x * y)"`：
-  第二个 clause 里的 `*` 是 `G` 的（`G` 的 mark 写在前面）；两个 clause 对调之后是 `H` 的。
-- 例：`inductive R for G :: "'a group" where "group G ⟦structure⟧ ⟹ R G x" | "R G ((x::'a) * y)"`：第二个 clause 里的 `*` 是 `G` 的。
+- 不另立规则，照 header 的命题与 `concept_instance` 的值的那一条：每条 clause 是一条单独的语句（4.3）。
+  写在一条 clause 里的 mark（引号里的 `⟦structure⟧`、`if` 前提后面的 `(structure)`）只管这条 clause，不管别的 clause，不进命令开的证明，命令结束后没有；
+  structure term 的变量由谁固定不改变这一点。
+- `where` 之后的括号管每条 clause。几条 clause 共用一个结构时写括号，或在每条 clause 里各写一次；只管 clause 的一部分用注解或写出 binder。
+- 所以一条 clause 与单独写成 `lemma` 的同一段文本读得一样（另加括号）：别的 clause 写了什么、clause 的先后、
+  变量写在命令的 `for` 里、写在 clause 的 `for` 里、由上下文固定还是不写，都不改变它的读法。
+  标在同一个 structure term 上的 mark，不同 clause 里的各有各的推断参数，注解也一样；同一条 clause 里的、括号里的与上下文带着的共用（5.5）。
+- 写在 clause 自己的 `for` 上的类型有效：它约束这个变量在这条 clause 里的每一个出现处，与写在命令的 `for` 上、或由上下文固定在这个类型上一样（9.1）。
+  类型里的类型变量照命令的 `for` 上的读：没写 sort、命令的变量与上下文也没定它的 sort 时取默认的 sort。
+  例：`inductive rw :: "nat ⇒ bool" where "rw (x * y)" if "sring G" (structure) for G :: "nat sring"` 里 `*` 是 `G` 的，与 `G` 由上下文固定在 `nat sring` 上时相同。
+  （Fable agent 2026-12-20 受作者委托定，`concept_D_open_items_2026-12-15/fable/clause_for_types.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
+- 先后：被写出来的 binder 限住的 mark 与注解在前（4.7 第 1 级）；然后括号里的，按括号里写的先后；然后这条 clause 自己的，按书写的先后，`if` 的前提先于结论。
+- 以为一条 clause 里的 mark 管到别的 clause 时，那里与没有这个 mark 时一样读：concept 自己的符号报 12.2 的"没有写结构、没有任何候选"那一句，
+  借用的 stock 符号读成 Isabelle 的，名字照 2.4 读（第 14 节第 96 条；TAT 给 notice，9.5）。
+- 例（`R :: 'a group ⇒ 'a group ⇒ 'a ⇒ bool`）：
+  `inductive R for G H where r1: "R G H (x * y)" if "group G" (structure) | r2: "R G H (x * y)" if "group H" (structure)`：
+  `r1` 里的 `*` 是 `G` 的，`r2` 里的是 `H` 的；不写 `for G H`、把它写在每条 clause 的 `for` 里、或由上下文固定时都一样。
+- 例：`inductive R for G :: "nat group" where "group G ⟦structure⟧ ⟹ R G x" | "R G ((x::nat) * y)"`：第二条 clause 里没有 mark，`*` 是 Isabelle 的 `times`；
+  要 `G` 的，在这条 clause 里再写一次，或写 `where (structure "G" :: "nat group")`。
 - 例（monoid 的块里有 `type_synonym q = "'a list"`，命令在块外）：`inductive R :: "'a monoid ⇒ 'a list ⇒ bool" where "⋀y :: q. monoid G ⟦structure⟧ ⟹ R G y"` 里 `y :: 'a list`：
-  `G` 由这个 clause 的封闭绑住，它的 mark 管整条 clause，写在 clause 最前面的 binder 上的类型也在内（4.3）；同一段文本写成 `lemma` 读得一样。
+  `G` 的 mark 管整条 clause，写在 clause 最前面的 binder 上的类型也在内（4.3）；同一段文本写成 `lemma` 读得一样。
+- 做法：`Specification.prep_specs` 在把各条 clause 一起交去检查的上下文上设 `Proof_Context.separate_statements`（9.1），D 区照 header 的命题那样读。
+  不经 `read_multi_specs`、自己封闭 clause 的工具没有这个标志，它的一批项照一条语句读；要同样的读法就在检查的上下文上设它。
+  （作者 2026-12-20 14:04:17 UTC 就 `inductive` 定；其余：Fable agent 2026-12-20 受作者委托定，`concept_D_open_items_2026-12-15/fable/clause_marks.md`；
+  不同 clause 不共用推断参数：评审 2026-12-20 提出、照办。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
 - 语句与它的证明读得一样（例外：4.7 说的缩写或 `case` 换了两个 mark 的参数次序时，证明里两者的先后相反）。
 - 命题后面的 `(is …)` pattern 与它的命题读得一样：pattern 在加上这条语句的命题里管整条语句的 mark 的上下文里读（9.1），
   `lemma fixes G :: "'a grp" (structure) shows "x ⊗ y = x ⊗ y" (is "?a ⊗ ?b = _")` 里 pattern 的 `⊗` 也是 `G` 的。
@@ -706,7 +736,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 这几处都是"要这个类型的位置"（7.2）：不开 coercion 时是合一；开着时，type constructor 相同的两个 concept 的类型之间只有相等（9.2）。
     所以 structure term 自己的类型带着 concept 的 type constructor 时（头是 `concept_instance` 定义出的常量或 view 的常量时都是），
     各处的类型相等，与候选在哪一步定下、开不开 coercion 无关。
-  - 同一个 structure term 上的几个 mark 共用一套推断参数（10.6），上下文里的 mark 也算。
+  - 同一个 structure term 上的几个 mark 共用一套推断参数（10.6），上下文里的 mark 也算；
+    一批里各是单独的语句的项（clause、header 的命题、`concept_instance` 的值），各项里的 mark 只与本项的、管所有项的与上下文里的共用（4.8）。
   - 例：`free_grp :: 'a group` 是没有参数的实例。`group free_grp ⟦structure⟧ ⟹ (x::'a) * y = y * x` 读成
     `group (free_grp :: 'a group) ⟹ monoid.mult (group.monoid (free_grp :: 'a group)) x y = monoid.mult (group.monoid (free_grp :: 'a group)) y x`，整条语句只有一个类型变量。
     操作数都不写类型时照 5.8 报类型未定（`*` 是借用的）。
@@ -720,7 +751,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - mark 的 structure term 先读、再成为 implicit structure，只用排在它前面的；后写的 mark 不改先写的 mark 的 structure term；
   先写的 mark 的 structure term 里的 key 没有候选，而写在它后面、范围盖住它的 mark 提供这个 key 时，报错（12.2）；
   名字读成自由变量时也报这一句，不照 2.4 读成自由变量。
-  写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体）：
+  写在它后面而范围盖不住它的 mark 不算（注解只管它的 `t`；被 binder 限住的 mark 只管那个 binder 的体；别的 clause 里的 mark 只管那条 clause，4.8）：
   那时符号报 12.2 的"没有写结构、没有任何候选"那一句，名字照 2.4 读成自由变量。
   例：`group (sub H) ⟦structure⟧ ⟹ group G ⟦structure⟧ ⟹ P` 报这一句；
   `group (sub H) ⟦structure⟧ ⟹ (⋀G. group G ⟦structure⟧ ⟹ P G)` 不报，`G` 的 mark 只管 `⋀G.` 的体，`sub` 是自由变量。
@@ -730,6 +761,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   写在 clause 里、管得到那条 clause 的 mark（被写出来的 binder 限住的与注解除外）也算写在括号之后、范围盖住括号，因为括号在每条 clause 里都在：
   任何一条 clause 里有这样的 mark 提供这个 key、此外没有候选时，也报这一句；
   括号里的 mark 的变量固定与否、clause 的先后都不改变这一点。类型短名同样（10.6、12.8）。
+  clause 里那个 mark 的变量固定与否也不改变：它只管自己那条 clause，而括号在那条 clause 里。`concept_instance` 的一个值里的 mark 对命令的括号同样（4.6）。
   （这一条：Fable agent 2026-12-15 受作者委托定。）
   例（`⊗` 是 group 自己的符号，没有 original constant；`shift :: "'a ⇒ 'a group ⇒ 'a group"`）：
   `(structure "shift (a ⊗ a) H" :: "'a group" and "G" :: "'a group")` 报这一句，`G` 固定与否都一样；
@@ -884,7 +916,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     的第二条命题里，裸写的 `inv` 与 `carrier` 照 concept 自己的表读，与没有这个 mark 时相同；
     要 `H` 的，就在这条命题里写注解 `(inv x ∈ carrier) ⟦structure: group H⟧`、再写一次 mark，或写下标（第 14 节第 61 条）。
   - A 区一个 `assumes` 子句一起做一次类型检查、每个 `where` 的右边各查各的，不采用整条语句交回的 mark。
-    检查一个子句时 A 区在上下文里设一个标记（D 区的接口定义它）；D 区据此把子句里的每条命题当作单独检查时的语句来读，
+    检查一个子句时 A 区用 Pure 的 `Proof_Context.separate_statements` 在上下文里设一个标志；D 区据此把子句里的每条命题当作单独检查时的语句来读，
     子句里共用的只有类型推断与 placeholder（连同对它们的决定）。对没有声明的变量，这样推出的类型与逐条查相同。
   - 同一个子句里共用的 `for` 变量只有一个类型，由这个子句的各条命题一起推出；所以一条命题的读法（包括它的 mark 带来的读法）
     可以经这个类型改变同一子句里别的命题的读法，mark 本身不进别的命题的 implicit structure 列表（与 `lemma … for x`、4.8 的 `inductive` 相同）。
@@ -1076,8 +1108,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     mark 管它后面的证明文本的 `fix`、`assume`、`presume`、`define`；
     `obtain` 的 mark 到它的证明做完才生效，列表印在做完那个证明的命令处。
   - 带括号的命令（4.4），列的是带着括号的上下文的。
-- 只活在读它的那一次检查里的 mark 不引起打印：被 binder 限住的 mark、注解、只管一条 clause 或一个分支的 mark、`concept_instance` 的值里的 mark、header 里的 mark，
-  以及自己读项的命令（`definition`、`fun`、`inductive`、`term`、`axiomatization`、`specification` 等）的项里写的管整条语句的 mark；
+- 只活在读它的那一次检查里的 mark 不引起打印：被 binder 限住的 mark、注解、写在 clause 里的 mark、只管一个分支的 mark、`concept_instance` 的值里的 mark、header 里的 mark，
+  以及自己读项的命令（`definition`、`term`、`axiomatization`、`specification` 等）的项里写的管整条语句的 mark（`if` 前提后面的 `(structure)` 也算）；
   这样的命令另有括号时，括号印的列表里没有它。
   这样的 mark 不进任何上下文（8.2），检查之后印出的东西因此把它的结构写出来（`x *⇘G⇙ y`），读法从印出的文本看得出。要列表就把 mark 写进括号。
   （Fable agent 2026-12-16 受作者委托定。）
@@ -1120,6 +1152,15 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   语句的 mark 只在它的上下文得到它们的那一处生效一次。
 - 语句的 `(is …)` pattern 在加上这条语句的命题的管整条语句的 mark 的上下文里读（4.8）：`Proof_Context` 读命题之后读 pattern 的那一处与 `Expression` 读长语句的那一处，都改为在带着这些 mark 的上下文里读 pattern。
   2026-12-16 量过：改之前 pattern 看不见它自己的语句的 mark，报 12.2 的"no structure here provides it"。
+- 检查的上下文上的一个标志（`Proof_Context.separate_statements`，读它的是 `statements_separate`）：这一批的每个项是一条单独的语句，管整条语句的 mark 只管写着它的那个项。
+  `Specification.prep_specs`（`read_multi_specs` 与 `check_multi_specs`）在交去检查的上下文上设它，交回的上下文不带；A 区检查 header 的一个子句时也设它；D 区读它（4.8、第 6 节）。
+- `Parse_Spec.if_assumes` 的每条前提后面收 `(structure)`，照 `Parse.propp` 记在输入的标注上，不收 `(is …)`；`propp` 的前一半拆成单独的 parser `Parse.marked_prop`。
+  用它的命令都把前提的文本原样交给 Pure 读，不用改。
+- clause 自己的 `for` 上的类型（4.8）：`Specification.prep_specs` 封闭一条 clause 时用这条 clause 自己的上下文（它的 `for` 的变量带着类型固定在里面），不用命令的上下文；
+  `Logic.close_prop_constraint` 于是把写出的类型加在这个变量的每个出现处，它对上下文里已有类型的自由变量本来就这样做。
+  经 `read_multi_specs`、`check_multi_specs` 读 clause 的命令都如此（4.3 列的那些）；`definition`、`abbreviation`、`axiomatization` 与语句的 `for` 原来就有效。
+  与 concept、mark 无关。Isabelle 原来读了这个类型，parse 有歧义时也用它挑 parse tree，检查时却不用，写了不出声。
+  （Fable agent 2026-12-20 受作者委托定；写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
 - 块里的 `record` 用的两个钩子（2.4）：包在 local theory 里声明常量时问的钩子（有包接管常量的短名时交回登记的函数，A 区应答）；
   读一个裸名时问"有包把它读成哪些常量"的钩子（record 语法读字段名用，D 区应答）。
 - mark 是 Pure 的常量，只在一次检查里存在，Pure 在检查的出口去掉；存 mark 的槽在证明上下文里（当前证明块、外层语句、类型短名用的"正在读的语句"）；
@@ -1195,6 +1236,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   D 区提供选项、印符号列表的 ML 函数与这个条件。
 - TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
 - strict mode 下块外新写 Isabelle 的三种旧写法报错（2.11）。
+- TAT 的 Inductive：rule 自己的 `(structure)` 记在那条前提的输入上（`Syntax.add_structure_mark`，与 Theorem 的前提相同）；
+  `Specification.read_multi_specs`、TAT 自己的 parse 与 `Inductive.add_inductive_cmd` 读同一个 `multi_specs_cmd`，读法相同；
+  公共参数从 rule 的 `for` 挪到命令的 `for` 不改变读法（4.8）。
 
 ## 10. 块里声明的类型的短名
 
@@ -1281,7 +1325,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - mark 自己的 structure term 里写的类型：读到这个 mark 时换，只用排在它前面的 implicit structure（10.6 末条）。
   - 其余的类型（binder 的类型在内）：全部 mark 读完之后、读 trigger shape 之前换，各用范围盖住它的全部 mark（4.7 的第 1 到 5 级），写在它后面的也算。
     被一个 binder 限住的 mark 的范围只是那个 binder 的体（直接套在一起的 binder 算一个，写了类型的 binder 也在内，4.3），盖不住写在这个 binder 上的类型；
-    写在体里而管整条语句的 mark 盖得住；被 `fun`、`inductive` 给 clause 加的封闭限住的 mark 的范围是整条 clause（4.3），clause 里写的 binder 上的类型它都盖得住。
+    写在体里而管整条语句的 mark 盖得住；写在 clause 里、没有被写出来的 binder 限住的 mark 的范围是整条 clause（4.3、4.8），clause 里写的 binder 上的类型它都盖得住。
   - 读 mark 要用的 binder 的类型：binder 的体里有 mark（含注解）的 structure term 提到这个 binder 的变量时，读那些 mark 要用它的槽（5.5），这个 binder 的类型多一条要求。
     它里面每个有 mark 提供的短名，都要有排在这个 binder 前面的 implicit structure 提供：
     在这一处写一个 mark 时读它的 structure term 的那一批（4.7 的第 2、4、5 级，命令的括号，写在这个 binder 前面、范围盖住它的 mark）。
@@ -1327,7 +1371,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   例（monoid 的块里有 `type_synonym q = "'a list"`，没有全局的类型 `q`）：`lemma fixes G :: "nat group" assumes "sub⇘G⇙ K" (structure) fixes x :: q shows …` 里 `q` 读成 `nat list`，
   与写成 `assumes "group (group.sub G K)" (structure)` 时相同；`obtains x :: q`、`constrains`、写在这个 mark 后面的 `structure "M" :: "q monoid"` 同样。
 - 这一遍只为读这个类型，不是对 mark 的检查（4.1）：不报 mark 的错、不报 markup，读出的不留给语句；mark 仍在语句的那一次检查里读、在那里报错。
-  它用的是读到这个类型时已有的：写在这个类型后面的变量那时还没有声明。
+  它用的是读到这个类型时已有的：写在这个类型后面的变量那时还没有声明。一条语句头里几个这样的类型、几个 mark 时的数见第 14 节第 95 条。
   那时读它出错的 mark、照 5.10 定不出 `C` 的 mark，对这个类型不算提供者；结构的类型那时定不全的照下面"mark 的类型参数还不知道"那一条。
   （这两条：Fable agent 2026-12-16 受作者委托定。）
 - 命令单独读的类型看得见命令读它时生效的 mark。看不见的三处：
@@ -2344,8 +2388,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 view 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
-  - 符号列表在 mark 生效处的自动打印（8.7）：Pure 的只观察的钩子（9.1）、D 区的应答、列表接在 target 印的那几行之后（A 区）、
-    `concept_instance` 试读用的上下文设成不可见（C 区）、读 `(is …)` pattern 的两处改用只存 mark 的函数（9.1）；markup 在整次检查成功之后才报的那条通道（2.2）。
+  - markup 在整次检查成功之后才报的那条通道（2.2）。
   - 2026-12-16 定待定各条与未签代价时定下的：
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
@@ -2358,6 +2401,11 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 打印：下标里省 view 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
   "no concept with the type" 那一段的第二行（12.2）已经实现。
   叫用户照抄的候选行逐行读回去，读不回的改用读得回来的打印（12.1），已经实现（`contrib/concept` e7a5808）。
+  符号列表的自动打印（8.7、9.1），已经实现（`contrib/concept` 5e3168c，概念树 b1904b7）；它的时间已量（待定第 10 条），
+  列表只看 structure term 里出现的实例（07af910），不随 theory 里的实例数变慢。
+- 多个 clause 的命令里 clause 自己的 mark 只管那条 clause、`if` 前提后面的 `(structure)`、clause 自己的 `for` 上的类型（4.2、4.8、9.1），
+  已经实现（`contrib/concept` de8913e，概念树 e1f6faa、119e0b0）；A 区检查 header 的子句也改用同一个标志。
+  `use_concept` 语句里的 mark 管到它后面直到证明块结束的证明文本（3.6），已经实现（`contrib/concept` 58e04cf）。
 - 类型的短名：表与声明、声明处的检查与拒绝、按块的结构（concept 的块里的 `\<S>`；instance context 里实例的 structure term，含 ambient structure 的那条规则）
   换 stand-in（单独读的类型与项里的类型）、块里的别名的报错、类型的打印的钩子、同一个 concept 在两支 theory 里各绑一次同一个短名时的那一段（12.8），都已经实现。
   mark 已转成"提供者"的记录：块的、外层的、语句头上的与括号里的 mark 提供类型短名；三个钩子由 D 区按此处的全部 implicit structure（块的结构与 mark）登记，
@@ -2494,9 +2542,8 @@ mark 与读入（续）：
     - 要按实例的 concept 以外的 concept 读时不报错，要写 `C e ⟦structure⟧`；
     - 不是 concept fact 的候选在 mark 下选不到；由候选定 concept 的这种 mark 写在后面时不算类型短名的提供者（头是写明的常量的算）。
 36. clause 的封闭与 `obtains`、`consider` 的分支的量词不定先后（4.3、4.4、4.5、4.8）：说到 clause 或分支自己的变量的 mark 不因此排在前面。
-    - 写在它前面的同类型的 mark（括号里的；语句头上的；说到 `for` 或上下文固定的变量的，写在前面的 clause 里的也算；`consider` 之前证明块里的）
+    - 写在它前面的同类型的 mark（括号里的；语句头上的；同一条 clause 里写在前面的；`consider` 之前证明块里的）
       提供的 key 读成前一个的，不出声；要自己的结构的写下标或注解，clause 里还可以把 binder 写出来。
-    - 对调两个 clause 可以改变其中一个的读法。
     - 量词写出来与不写读法可以不同：4.3 的两个例子里 `*` 是 `G` 的，把 `⋀H.` 写出来之后是 `H` 的。
 37. 括号里的 mark 的 structure term 只按括号里写的先后读（4.4、5.5）：
     - 用到括号里写在它后面的 mark 才提供的 key、此外没有候选时报错（12.2），后面那个 mark 的变量是固定的也一样；要写下标，或把那个 mark 写到前面；
@@ -2686,7 +2733,7 @@ view 的插入（续）：
     写出来的那一处与每个候选里的那一份各取各的类型，读出的语句带着互不相干的几个类型变量，不报错；与把这个 structure term 在各处手写出来时相同（5.5）。
 76. 符号列表的自动打印（8.7）：
     - 只活在一次检查里的 mark 不印列表；写在 `definition`、`fun`、`inductive`、`term` 等命令的项里的管整条语句的 mark 也是，要列表就写进括号。
-    - 交互模式下每条让上下文带上新 mark 的命令都算一次列表、印一次，长证明里每条带 mark 的 `fix`、`assume`、`have` 都是；这个时间还没有量（待定第 10 条）。
+    - 交互模式下每条让上下文带上新 mark 的命令都算一次列表、印一次，长证明里每条带 mark 的 `fix`、`assume`、`have` 都是；时间见待定第 10 条。
     - `obtain` 的列表印在做完它的证明的命令处；存了 mark 之后才失败的命令（对不上目标的 `show`），列表留在它的输出里。
 77. 块里走 stock 的路声明的类型印成短名（10.7）之后，只认 type constructor 的名字的地方（10.2 列的那些）不收印出来的 `tr`；
     长名只在 hover、`names_long`、`show_concepts` 下或块外看得到。`print_concept` 在块里印，类型是祖先的块里的类型的 component 印成 `f :: "tr ⇒ 'a"`，
@@ -2763,6 +2810,50 @@ view 的插入（续）：
     contrib/concept 8ad6b19 之前，`fix` 过或 `for` 里没写类型的变量在那里悄悄取写在前面的 mark 的。
 - 第 94 条：Fable agent 2026-12-20 受作者委托定；作者 2026-12-20 准许写入。
 
+95. 语句头上写成短名的类型，每读一次把这条语句写在它前面的 mark 重读一遍（10.6），两个这样的类型之间什么也不留；
+    Isabelle 把语句头上每个变量的类型读两次，所以 m 个 mark 之后的 k 个这样的变量读 2·k·m 次 mark。
+    2026-12-20 量（`concept_D_open_items_2026-12-15/read_timing/results_run1.txt`、`results_run2.txt`，负载 3.7 至 6.0）：
+    整条 `lemma` 命令 parse 并运行到证明之前，单线程，不含 GC 的 CPU 时间，8 轮取最小；
+    `G :: nat monoid` 上 m 个 `assumes "monoid G" (structure)`，之后 k 个 `x :: q`；基准是同一条命令把类型写成 `"nat list"`。两次运行：
+
+    | mark 数 m | 变量数 k | 短名（µs） | 基准：类型写全（µs） | 差（µs） | 倍数 |
+    |---|---|---|---|---|---|
+    | 1 | 1 | 1183、1163 | 1056、1051 | 127、112 | 1.12、1.11 |
+    | 1 | 5 | 1701、1901 | 1359、1474 | 341、428 | 1.25、1.29 |
+    | 3 | 1 | 1706、1722 | 1495、1512 | 210、210 | 1.14、1.14 |
+    | 3 | 5 | 2609、2558 | 1781、1779 | 828、780 | 1.47、1.44 |
+    | 10 | 1 | 3616、4234 | 2970、3858 | 646、376 | 1.22、1.10 |
+    | 10 | 5 | 6235、7064 | 3321、3712 | 2914、3352 | 1.88、1.90 |
+
+    每个这样的变量：一个 mark 之后多 0.07 至 0.13 ms，三个之后 0.16 至 0.21 ms，十个之后 0.38 至 0.67 ms。
+    一个变量的各行在指引之内（十个 mark 的一次运行 1.22）；五个变量的各行超出。
+    "只在一次读入的调用里记"（8.5）在这里没有可记的：读一个类型的那一次调用里 mark 只读一次，重复出在两次调用之间。
+    补救是每个 mark 在它生效时读一次、存在语句头的上下文里：要 Pure 在 `add_statement_marks` 处让钩子交回改过的上下文，
+    读 mark 用的也从"读到这个类型时已有的"变成"这个 mark 生效时已有的"（10.6、第 39 条随之改）。
+    读法因此不同的是在 mark 之后、类型之前才给 mark 的结构里的变量定类型或给其中的类型变量定 sort 的语句，
+    现在都读得出（2026-12-20 实测，contrib/concept 07af910）：
+    - `assumes "monoid G" (structure) constrains G :: "nat monoid" fixes x :: q`：`x :: nat list`；
+    - `structure "G" :: "_ monoid" fixes G :: "nat monoid" and x :: q`：`x :: nat list`；
+    - `assumes "monoid (G :: 'a monoid)" (structure) fixes y :: "'a::order" and x :: q`：`x :: 'a list`。
+    前两种那时报 12.8 的"还不知道"，其中"before this place"那半句在那里不对；第三种那时怎样读没有查。
+    `assumes` 的 mark 之后再 `fixes` 它的变量本来就被 Isabelle 拒绝（`Duplicate fixed variable(s)`），不在其内。
+    没有做：省下的至多是上表里的差（一至三个 mark 时每个变量 0.07 至 0.21 ms），
+    换来的是上下文里留一份跨调用的读法（8.5 不设）和这三种写法被拒。
+96. 多个 clause 的命令里，写在一条 clause 里的 mark 只管这条 clause（4.8）：
+    - 别的 clause 要同一个结构时要再写一次或写括号；没写时那里与没有这个 mark 时一样读：concept 自己的符号报错，
+      借用的 stock 符号悄悄读成 Isabelle 的，名字照 2.4 读成 Isabelle 的常量或自由变量（与第 61 条同一种）。
+    - 2026-12-20 之前靠别的 clause 里的 mark（说到 `for` 或上下文固定的变量的、不含变量的）读的 clause 读法改变，上一行的后两种不出声。
+    - `obtains`、`consider` 的分支不照此：不说到分支的变量的 mark 仍管整条语句（4.3）。
+    - 不经 `Specification.read_multi_specs`、自己封闭 clause 的工具不照此，除非它设 `Proof_Context.separate_statements`（9.1）；AFP 2026-10-26 里没有这样的工具。
+    - 这样的 clause 里的报错，印的结构项带着类型（`G::nat smon`），类型是写在 `for` 上的也一样。
+97. clause 自己的 `for` 上的类型有效（4.8、9.1）带来的：
+    - 2026-12-20 之前写在那里、与推断出的类型不同的类型，现在或者让常量与 rule 的类型更具体，或者报 Isabelle 的类型错误；
+      类型变量没写 sort、别处给同名的类型变量写了别的 sort 时，报 Isabelle 的 "Inconsistent sort constraints for type variable"。
+    - 发行版里没有这样写的；AFP 2026-10-26 里只有 IsaGeoCoq 的一条命令（`FOF`，9 条 rule），写的类型与推断的相同（2026-12-20 抄 7 条实测，读出的 rule 相同）。
+    - 同一段文本在 stock Isabelle 里照旧读，不用这个类型。
+- 第 95 至 97 条：Fable agent 2026-12-20 受作者委托定时接受（第 95 条 `concept_D_open_items_2026-12-15/fable/mark_type_names_cost.md` 与它之后的两次答复；
+  第 96 条 `fable/clause_marks.md`；第 97 条 `fable/clause_for_types.md`）；写进设计：作者 2026-12-21 14:15:56 UTC「批准」。
+
 读入与打印的时间（【待定】：数还没有量全，待定第 10 条）：
 - 不设死门槛（作者 2026-12-05 11:12:05 UTC）。下面是指引，不是死线：超出的先照"超了怎么办"做、再量，仍超出的连同绝对时间报作者。
   （指引与量法：Fable agent 2026-12-16 受作者委托定待定第 10 条时定，`concept_D_open_items_2026-12-15/fable/pending_P5.md`；1.05 这个数是它定的。）
@@ -2792,7 +2883,11 @@ view 的插入（续）：
    启用 dot syntax、把 dot_syntax 放进 feature 的链里由作者下令。块里的 `record` 在自己的类型上的登记见 A 区文件待定。
 10. 读入与打印的时间：指引与量法已定（第 14 节"读入与打印的时间"）；还开着的是数：现在的代码上读入的一次量；
     经 node 接口的（等 node kind）；第一个移植过来的库。
-    符号列表的自动打印的时间（8.7）也在其内。类型的短名的打印的时间（10.7，`fable/stock_type_short_print.md` 第 7 节的 M1 至 M7）已量
+    符号列表的自动打印的时间（8.7）已量（2026-12-20，07af910，负载约 5，单线程，不含 GC 的 CPU 时间，8 轮取最小，
+    `concept_D_open_items_2026-12-15/read_timing/list.txt`）：算一次列表，2 个符号 48 µs，22 个符号 524 至 529 µs，
+    块里另有两个 mark、共 25 个符号 35 行 918 µs；theory 里多 50 个不相干的实例时 2 个符号 64 µs、22 个符号 569 µs；
+    同一个上下文里读一条短命题 378 至 464 µs。只在交互模式下、每条带来新的 implicit structure 的命令花一次。
+    类型的短名的打印的时间（10.7，`fable/stock_type_short_print.md` 第 7 节的 M1 至 M7）已量
     （2026-12-18，`concept_D_open_items_2026-12-15/review/batch6_remedy/RESULTS.md`）：M1 至 M5 在波动之内；
     检查里的 typing report 每处重读 mark（M6，1.19 至 1.34 倍）补救后 0.99 至 1.04 倍；M7 超出，见第 14 节第 85 条。
     打印已量一次（2026-12-16，负载 4.5 至 5.8，`concept_D_open_items_2026-12-15/review/rereview/RESULTS.md`）：
