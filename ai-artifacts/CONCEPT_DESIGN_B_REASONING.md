@@ -161,7 +161,12 @@
     只在 theory 里收；登记时不拆它的结论；`concept_instance` 的 stage one 只认写了 `!`、concept 距离是 0 的（7.4）。
   - structure term 的头是 schematic 变量（如 `P ?x ⟹ grp (?F ?x)`）的拒绝；头是固定变量的可以。
   - 在 major chain 的 view 下面是作用在项上的 schematic 变量的拒绝。
-  - 前提的形状不限、登记时不查；搜索的上限让它停下。
+  - 每条前提整条要能写成一个 HOL 公式，登记时查；写不成的拒绝，`[concept_extraction]` 同此：`PROP P`，里层有它的（`(⋀x. PROP P ⟹ group (f x)) ⟹ …`），
+    类型 `prop` 上的 `A ≡ B`。能写成 `x = y` 的 `x ≡ y` 照收。留给用户的条件要合成 HOL 公式（5.4），所以这样的前提关不掉时没有东西可以交回。
+    （作者 2026-12-20 14:25:12 UTC：「建议登记时就拒绝这种规则」；文案在第 28 节。已实现，`contrib/concept` b4221e1。）
+    证明里交给 assumption destruction 的 fact（`[extract_concepts]`、钩子、目标的前提）有这样的前提时不报错，也不当作规则；证明里写 `[concept_intro]` 登记它时照样拒绝。
+    代价：目标里有 `PROP P` 时也不能用这样的规则证。
+  - 此外前提的形状不限、登记时不查；搜索的上限让它停下。
   - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
     用户规则 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 给出 `comm_monoid (group.monoid G)`，不给出 `concept G`。
 - 进表时拆结论、做 activation 的路：实例声明时；`[concept_intro]` 登记时；导入的副本进表时；concept 声明时登记 parent rule 与 field 的规则时；
@@ -192,7 +197,8 @@
   - 走 3.5 的"实例声明时"那条路：结论拆一次，连同 activation，在它的前提之下，受 `concept_extraction_limit` 管。
   - 不登记的几种：`V` 是空的；`u` 是变量或头上是变量（C 区的检查已经拒绝这种等式，只有 ML 走得到）；`u` 的头是 field 的 view；
     `u` 的 hidden field 照字面是 `True`；有一条 concept 前提说的是 view 底下的 `u`；
-    有一条 concept 前提带着结论与条件里都没有的变量（8.1：只出现在 concept 前提里的变量留着 schematic）。
+    有一条 concept 前提带着结论与条件里都没有的变量（8.1：只出现在 concept 前提里的变量留着 schematic）；
+    有一条前提写不成 HOL 公式（3.5），不报错，等式照常放进 selector Simpset。
   - 【Fable agent 2026-12-15 受作者委托定（作者 04:23:33 UTC「这些问题全部交给 Fable agent；Fable agent 认为需要我介入时再交给我」），
     全文 `concept_C_core/conflict_strengthening_2026-12-15/DECISIONS.md` 第 1 问；已实现，`contrib/concept` 93cc4a0、bb3d3bc。代价见文末。】
 - 实例的 instance context 假设 `concept (\<S>.sub H)`，所以导出的 lemma 带 `concept (group.sub ?S ?H)`；destruction lemma 的前提是 `concept (实例的 structure term)`。
@@ -239,8 +245,10 @@
 - 取规则：目标的键下的规则，加上 introduction rule about an arbitrary structure 的那个键下的；按 mask 筛；
   concept 一侧按 `concept_entailment` 与 user-registered entailment 筛。一条前提与目标本身相同的规则不用。
 - 目标的键下的规则按定理的次序一条一条取、一条一条造步；造出一条能当场关掉目标的步就停，键里后面的规则不再读、不再造步，
-  交回的与整键造步后只留第一条这样的步时相同（索引见 38.2 第 4 步）。`concept_fact_trace` 打开时整键照读（15.2）。
+  交回的与整键造步后只留第一条这样的步时相同（索引见 38.2 第 4 步）。
   停下的那条规则自己的各步照造、照记目标数；它后面的规则不再匹配、不造步，也不记进目标数，所以原来撞到目标上限的调用现在可能走得更远（第 39 节第 33 项）。
+- 例外：被 trace 的搜索（15.2）里，照字面匹配的那一遍整键照读，每条规则都匹配，对不上的印原因；停下的那条规则后面的规则只到匹配为止，不造步、不记目标数。
+  经值位置的那一步（5.10）开不开 trace 读的都一样。所以结果与目标数同不开 trace 时一样。
 - 匹配在结构位置上只照字面：结论为 `N s` 的规则用在 `C t` 上，当且仅当 `s` 在结构位置上照字面对上 `t`（只实例化规则的变量），
   每个值位置上的实参相等（5.10 的几种比法之一成立），并且 `N` 是 `C` 或 `N` entail `C`。
   `s` 整个照字面对上 `t` 是其中最常见的一种，它先试，不经值位置的那一步。
@@ -384,6 +392,8 @@
 - 一次关条件的计数器到了：这次运行停下，这个条件留着，搜索接着走。
 - 整次调用的计数器到了：最外层的搜索停下；已有走完的方案时交回它（收集被打断），没有时以"被上限停下"失败。
   外面有计数器已到上限时，嵌套的搜索不交回值。"停没停"从计数器读。
+  算目标的 form 或改写值位置上的实参时到了上限，搜索同样停下：即使途中的 simproc 接住了那个异常，
+  也不再靠字面匹配或数字写法的比较完成这一步（`contrib/concept` 92de545）。
 - 两个目标数上限由最外层的搜索读一次，整次调用用同一组值。
 - 到目标数上限时，告知里列出可能循环的规则：搜索停下那一刻正在证的目标，从顶层到它的一路上出现不止一次的规则，按次数从多到少，至多三条；没有就不加。
   系统生成的规则也列、也带位置。
@@ -693,7 +703,8 @@
 - P 先化成 HHF 再证，证完结论换回 P 的样子；"结论不是 concept fact"按 HHF 最里面的结论判。剩下的条件以 HHF 的样子交回。
 - P 总在 schematic 模式下读，不论上下文的模式。P 里写的 `?thesis` 与 `let` 绑的变量指上下文里绑的项。
 - 系统的 reader 与包自己的 reader（第 9 节）都读不了 P 时，放出系统 reader 自己的报错，不另写文字。
-- 剩下的条件只在不需要实例化时由 P 的前提关掉：先化成 HHF，再与 P 的一条前提照字面比；proof method 不做这一步。
+- attribute 与 proof method 都把前提交给同一个 solver 消条件（6.7），搜索之后不另拿剩下的条件与前提照字面比。
+  照字面就是一条前提的条件由 solver 查 fact 的那一步关掉，不受一次关条件的步数上限与目标数上限影响。
   另外，规则留下的变量从 P 的前提取值（8.1）。
 - 仍报错的情形：P 完全证不出；在任何方案之前到了目标数上限；P 的结论不是 concept fact。
   找到了方案、但上限打断了收集别的方案时，交回定理并发 warning，只在看得见的位置。
@@ -719,18 +730,36 @@
 
 ### 7.5 Sledgehammer 的 trigger
 
-- `concept_fact` 的 trigger 本身尚未合入（38.1）；印文字与起名字的函数已经有（第 9 节）。
-- 名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
-- 它只交一个结果，就是 `concept_fact` 自己会取的那个，可以带"或"。
-- 它先照常搜，只为证得出的命题造候选。候选的命题是"用到的目标前提与剩下的条件 ⟹ `C t`"；目标的 `⋀` 参数写成 schematic 变量。
-- 它只假设目标前提 `hyp_ts` 中闭的那些，不假设目标结论 `concl_t`。闭指不含 loose `Bound`。
-  从前提与结论中都取闭的 structure term，即使包含它的前提或结论本身不闭。
-  假设之前，把前提与结论里的 schematic 项变量与类型变量一起固定，在每个候选里还原，所以从不印固定的名字。它从不抛异常。
-- 它没有自己的表。它试输入里闭的 structure term，与新变得相关的、不带参数的 `concept_instance` 定义出的常量与固定的变量，用搜索自己的取法；
-  对表里每条规则的 concept `N`，只在谓词或头这一轮变得相关时试 `N` 与 `N` 在 entailment 里的祖先；经 view 另试 `D (C.q t)`。
-  它从不由带 schematic 参数的常量造项。【待定：取哪些规则与祖先，写 trigger 时定】
-- 接口是惰性的：名字、定理都到用时才算。被接受的候选直接交出定理，它的文字从不求值。每个 trigger 自己对它文字的正确负责。
-- 名字在 MePo 交回结果时印，每个交回的候选都印。
+- `concept_fact` 的 trigger 已合入（`contrib/concept` f81cf15）。名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
+- 【本节以下规则：作者在会话 concept B1 两次令交 Fable agent 用不带倾向的提示讨论
+  （2026-12-20 14:01:50 UTC「这六条规则全部跟 a Fable agent with unbiased prompts 再讨论一下」；2026-12-21 09:05:06 UTC「交给 Fable 用不带倾向的提示重新讨论」），
+  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。除注明未实现的两条外已实现（`contrib/concept` ba5741a）。】
+- 候选：关于一个 structure term `t` 的 `C t`，是 `concept_fact` 对这个目标给出的那个结果，条件与"或"照带。搜索失败就不给。它没有自己的表。
+- structure term 从这些地方取，含 loose `Bound` 的项不取，也不造实参：
+  - 目标前提与结论中闭的 structure term（beta-eta 正规形），即使包含它的前提或结论本身不闭；闭指不含 loose `Bound`；
+  - 名字单独就确定的项，在名字相关时：不带参数的、`concept_instance` 定义出的常量（类型按 MePo 给的类型参数），类型已知的固定变量；
+  - 已接受的 fact 里的项，见下下条。
+- 用 `using` 带进来、不含 schematic 变量的 fact 算作目标前提，取项与搜索的假设都包括它们。【未实现：要 MePo hook 接口的较新版本，它给出 stature 为 `Chained` 的 fact】
+- MePo 每接受一条 fact，不论 stature，在接受它那一轮之后的下一次调用里，从中取闭的复合 structure term：不含 loose `Bound`、没有 schematic 项变量、自由变量都已固定。
+  - 这样的项只在那一次算新，之后与目标里的项同样对待。带 schematic 变量的项从不从 fact 里取。
+  - 已接受的 fact 另外只通过让名字变得相关起作用。
+  - 【未实现：要 hook 多一个字段 `new_accepted`，即这一轮新接受的 fact；在那之前不从 fact 取项】
+  - 日后用真实的库验证（作者 2026-12-21 13:32:26 UTC「先做」）：已接受的 fact 含目标里没有的闭复合 structure term 的调用少于 1%，
+    或引用由此得到的候选的证明少于成功证明的 1/100，就撤掉这一条。
+- view：每个项经 major parent 的 view 各层都取；其他 view 只在其常量相关时取，从声明它的 concept 出发沿声明的路径走，同类型的 refinement 也算。
+- 每个 `C t` 只试一次：
+  - `t` 的键下各条目的 concept、它们同类型的 major parent、谓词 `concept`：在 `t` 变得相关的那一轮试，不管谓词是否相关；
+  - 其他 concept（类型合适的 introduction rule about an arbitrary structure 的 concept，以及这些 concept 与上一条键下各条目的 concept 经 `rows_in_search` 给出的祖先）：
+    在谓词与 `t` 两者中较晚变得相关的那一轮试；
+  - 头 MePo 叫不出名字的项（头不是常量、自由变量，也不是由目标的 `⋀` 参数换来的 schematic 变量），从第一轮起就算相关。
+  - 键用 `structure_entry_seq` 查 `t` 与它的 form（两者不同时）的，只取类型合适的条目，证的是原来的写法。重复的目标合并。
+- 搜索假设目标前提中闭的那些（化成 HHF 范式，其余照写），从不假设结论。目标的 `⋀` 参数作 schematic 变量，不实例化。
+  假设之前，把前提与结论里的 schematic 项变量与类型变量一起固定，在每个候选里还原，所以从不印固定的名字。
+- 名字是 `[[concept_fact "H ⟹ C t"]]`，不写条件。`H` 是推导用到的目标前提；某次 closing 关掉了条件时取全部前提。
+  - 定理就是这个 attribute 对这段文字给出的定理，所以出自只在 `H` 下的那次搜索。那次搜索失败、或 `H` 里就有 `C t` 时，不交这个候选。
+- 候选的命题与定理的命题只差 schematic 变量的名字。定理在 MePo 接受候选时才做，名字在 MePo 交回结果时才印。
+  `H ⟹ C t` 印不成能读回的文字时，名字用 `[[]]`（第 9 节）。每个 trigger 自己对它文字的正确负责。
+- 搜索抛异常时丢掉这个候选；trigger 自己从不抛异常。
 - auto_sledgehammer 照 Sledgehammer 的办法用 `ATP_Util.strip_subgoal` 取目标的前提与结论（`contrib/auto_sledgehammer` a1c2afd）。
   目标的 `⋀` 参数换成自由变量，提到这些参数的前提不再因此含 loose `Bound`。
 
@@ -821,7 +850,7 @@
     theory 层照位置数、把 concept 前提也数进去写的 `[consumes 2]` 会被读成两条不是 concept 前提的前提
     （E 区的测试 `Theory_Notes_Test.thy` 里有一处，这一节的实现进树时由 E 区改）。
   - 这是 light_locale 的树里的做法，作者 2026-11-10 定"不自动消"时保留下来的
-    （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的计划 3.3 照它算位置。
+    （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的 `CASE_SPLIT`、`INDUCT` 照它算位置（`contrib/Isa-Mini/library/proof.ML` 的 `prepare_rule`）。
   - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
     链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
 - `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
@@ -1397,7 +1426,8 @@ assumption destruction：
 - TAT 不开这个选项。
 - Minilang（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节，尚未实施）：选项关着时，每条得到新 fact 的命令（含 `Intro`）把留给后面用的全部新 fact 合成一批，再做一次不带名字、带 `[extract_concepts]` 的 note。
   不只交 concept fact。attribute 逐条拆，等这次 note 建索引时再一起进查找表，不按 binding 分开交（6.4）。
-  证明开头也交一批：陈述的假设和外层证明已有的局部 fact，取证明上下文与 target 的 `Facts.props` 之差。`use_concept` 已经交过，Minilang 不另交。
+  证明开头也交一批：陈述的假设和外层证明已有的局部 fact，取证明上下文与 target 的 `Facts.props` 之差。
+  AoA 的 `Have` 的结果也只这样交一次，其后的导入（INDEX 7.4）不再对它做 `extract_concepts`。
 - Define（TAT 的 node）自己跑的 `lexicographic_order` 与 `pat_completeness auto` 不另交 fact：它们照 `fun` 跑它们的样子跑，成品文件里写的也是裸的 `by …`。
   等式的条件是这两个 method 的子目标的前提；method 里每次 simp、auto 假设这些前提时由 mksimps handler 拆（11.2），不随 `auto_concept_extraction`。
   method 证不出时目标照 Define 的设计交给 AoA，走 Minilang 的那一路。
@@ -1683,7 +1713,7 @@ assumption destruction：
 
 - `[concept_extraction]` 只在 theory 里收；证明里写它报 `Cannot declare a concept_extraction rule inside a proof context`。
 - 形状：至少一条前提；第一条前提经 net 匹配；结论里的变量都要出现在某一条前提里（不限于第一条），结论的头是变量时要出现在第一条前提里（拒绝的第 8、9 句）；
-  结论不是 HOL 命题的拒绝。"结论只说第一条前提里已有的东西"是下面跟着模式走的检查，不是形状。
+  结论不是 HOL 命题的、有前提写不成 HOL 公式的（3.5）拒绝。"结论只说第一条前提里已有的东西"是下面跟着模式走的检查，不是形状。
 - 检查只读文本，在结论里找第一条前提没有的东西：
   1. 打开结论：`⟶`、`∧`、`∨`、`¬`、`∀`、`∃`、`∀x∈A`、`∃x∈A` 一层层打开，剩下一个个原子命题；量词绑定的变量此后算被绑定的变量；`⟷` 不打开。
   2. `t ∈ c a₁ … aₙ`（`c` 不是 field 也不是 view，`t` 是函数类型）读作头是 `c`、参数是 `t, a₁, …, aₙ` 的原子命题（`?h ∈ hom ?G ?H`）。
@@ -1783,9 +1813,12 @@ assumption destruction：
   8. `A concept_extraction rule cannot have a conclusion containing a variable unconstrained in the premise: ?K`；
      多个变量时 `… containing variables unconstrained in the premise: ?K and ?L`
   9. 只在两条以上前提时：`A concept_extraction rule cannot have a conclusion starting with a variable unconstrained in the first premise: ?D`
-- `[concept_intro]` 的两句：
+  10. `A concept_extraction rule cannot have a meta premise falling out of HOL: "PROP P"`（引号里是第一条写不成 HOL 公式的前提，整条，3.5）
+- `[concept_intro]` 的三句：
   - `A concept_intro rule cannot have a conclusion that is not a concept fact. The conclusion of your rule must have the form "concept_predicate structure"`
   - `A concept_intro rule cannot have a conclusion about an arbitrary "grp" structure. The ?S in your "grp ?S" must not be a variable`
+  - `A concept_intro rule cannot have a meta premise falling out of HOL: "PROP P"`
+    （这一句与上面第 10 句：作者 2026-12-20 14:35:55 UTC 拟定，「就这么定了，请继续」）
 - 检查的文案：每条两句，规则只有一条前提时 `its first premise` 换成 `its premise`；印成一行，两句之间一个句号，行末没有句号；warning 写 `should not`，报错写 `cannot`。
   - 第一句：`A concept_extraction rule should not have a conclusion containing a term that its first premise does not contain`；
     查出不止一个时 `… containing terms that its first premise does not contain`。
@@ -2872,7 +2905,8 @@ assumption destruction：
 ### 38.1 已定而没有实现的
 
 第一部分：
-- proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），INDEX 5.5 末尾列的四个函数都在那里；
+- proof method 与 concept 前提（第 10 节）：已进 concept 的 Isabelle 树（083d286，concept A1 2026-12-17），
+  INDEX 5.5 列的 `concept_positions`、`concept_get`、`cases_candidates`、`induct_candidates` 都在那里；
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
   现在：`using _ h` 可用，规则按第一条不是 concept 前提的前提选，`C S` 成为最前面不带名字的子目标；`using C_axiom h` 照旧可用；
@@ -2880,7 +2914,8 @@ assumption destruction：
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
-- Sledgehammer 的 `concept_fact` trigger（7.5）：B1 的副本在评审，尚未合入。auto_sledgehammer 取目标的改动已提交（a1c2afd）。
+- Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
+  7.5 里两条还没有实现，都等 MePo hook 接口的改动：`using` 带进来的 fact 算作目标前提；从已接受的 fact 取项。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
 
 第二部分：
@@ -2925,7 +2960,7 @@ assumption destruction：
   施工前的探针已做（contrib/concept 811bda3 上量过）：`context assumes "Pz"` 里写的 `cring S ⟹ field S` 导出成 `Pz ⟹ cring ?S ⟹ field ?S`，
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
-- 带别的前提的 item rule（第 27 节）。
+- 带别的前提的 item rule（第 27 节）已提交（`contrib/concept` d47fcfb）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 在证明开头及得到新 fact 时，每批做一次不带名字、带 `[extract_concepts]` 的 note（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
@@ -3161,7 +3196,7 @@ fact 怎样进来、item rule：
 第一部分：
 2. concept 距离怎样数得更根本（5.3）。
 3. `concept_fact_goal_limit` 的默认值在第一个真正的库上重量后再定（第 14 节）。
-5. trigger 取哪些规则与祖先（7.5）。
+5. （已定，不再开着：trigger 的规则，7.5；作者 2026-12-21 13:32:26 UTC 批准。其中从已接受的 fact 取项一条日后用真实的库验证。）
 6. `[[concept_fact "P" key]]` 的 key 的格式（第 9 节）。
 7. activation list 那一阶段被上限拦下的工作怎样接到 theory 层（13.3、第 34 节）：没有设计。
 9. 文字：选项说明里讲循环的那一段（15.6）；warning 里不另印讲 assumption destruction 怎样工作的那一段（15.3）。
