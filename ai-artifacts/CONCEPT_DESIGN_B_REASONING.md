@@ -733,7 +733,7 @@
 - `concept_fact` 的 trigger 已合入（`contrib/concept` f81cf15）。名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
 - 【本节以下规则：作者在会话 concept B1 两次令交 Fable agent 用不带倾向的提示讨论
   （2026-12-20 14:01:50 UTC「这六条规则全部跟 a Fable agent with unbiased prompts 再讨论一下」；2026-12-21 09:05:06 UTC「交给 Fable 用不带倾向的提示重新讨论」），
-  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。除注明未实现的两条外已实现（`contrib/concept` ba5741a）。】
+  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。除注明未实现的两条外已实现（`contrib/concept` ba5741a、9f5b980）。】
 - 候选：关于一个 structure term `t` 的 `C t`，是 `concept_fact` 对这个目标给出的那个结果，条件与"或"照带。搜索失败就不给。它没有自己的表。
 - structure term 从这些地方取，含 loose `Bound` 的项不取，也不造实参：
   - 目标前提与结论中闭的 structure term（beta-eta 正规形），即使包含它的前提或结论本身不闭；闭指不含 loose `Bound`；

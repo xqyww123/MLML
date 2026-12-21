@@ -148,8 +148,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   写在一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件）。【未签：代价见 D 区文件】
 - 一个 `assumes` 子句的各条命题一起做一次类型检查，每个 `where` 的右边各查各的：
   子句的 `for` 变量在检查时固定，检查之后在每条命题里各自封闭；没有声明的变量在检查之前各自封闭，所以对它们推出的类型与逐条查相同。
-  - 检查一个子句时，上下文里有一个标记（D 区的接口定义它，经 A 区的一个钩子在检查子句时设上），D 区的检查据此把子句里的每条语句当作单独检查时的样子；
-    子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
+  - 检查一个子句用的上下文带着 Pure 的标志 `Proof_Context.separate_statements`（一起检查的各个项各是一条语句；`inductive`、`fun` 等命令的各个 clause 也用它，D 区文件 4.8），
+    D 区的检查据此把子句里的每条命题当作单独检查时的样子；子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
   - 同一个子句里共用的 `for` 变量只有一个类型，所以一条命题的读法（包括它的 mark 带来的读法）可以经这个类型改变同一子句里别的命题的读法；
     mark 本身不进别的命题（与 `lemma … for x` 相同；D 区文件第 6 节）。【未签】
 - 假设里写了正在声明的 concept 自己的名字时报错（12.21），否则它会被悄悄封闭成一个变量。
@@ -974,7 +974,6 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `Header_Symbols`：一个钩子，参数是 concept 的全名、它自己的 field（带类型与 mixfix）与它自己的 qualifier，照 header 的次序，状态是 theory；
   类型造出之前调。D 区在这里登记 field 的写法，使 header 的项照这个 concept 将来的表读（2.1、7.7）。
 - `For_Variables`：一个钩子，参数是上下文、照写的关键字与照写的 `for` 变量，状态是 `unit`；固定这些变量之前调。D 区在这里拒绝 `(structure)` 与 `\<index>`（1.4）。
-- `Clause_Reading`：一个钩子，状态是检查一个 `assumes` 子句时用的上下文；检查子句之前调。D 区在这里设子句的标记（2.2）。
 - `Header_Reading`：一个钩子，参数是 concept 的全名，状态是读 header 的上下文与各子句里各条假设的名字和命题（parse 过、封闭、没检查）；
   全部子句 parse 完、检查任何一条之前调一次。D 区在这里建这个 concept 的表，交回的上下文用来检查各子句，交回的命题代替写出的（2.2）。
 - `Header_Checked`：一个钩子，状态是 `unit`；全部子句检查完之后调，交给它 `Header_Reading` 交回的上下文、concept 的全名、结构 `S`，
