@@ -1174,8 +1174,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - 带假设的 instance context 里，证明不用这条假设的 `interpretation` 不被支持，与块里相同（A 区文件 7.10，用户文档的文字见 A 区文件 12.27）：
     它的定理再经 `lemmas`、`declare` 或 bundle 登记时，存成带不带前提 `concept (实例的 structure term)`，取决于那条证明怎样跑；代码里不检查、不报错。
 - 打开 instance context 不另设 import site。证明里要在某个 structure term 上导入时用 `use_concept`，只在当前证明块里有效（E 区文件第 9 节）。
-- `print_context` 的头一行是 `instance` 加实例名，后面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（第 16 节）。
-- 打开 instance context 时什么都不印，与 concept 的块、`context L begin` 一样；固定的变量与假设由 `print_context` 看。
+- 打开 instance context 时与 `context C begin` 一样印 target 的几行，`print_context` 也印：
+  头一行是 `instance` 加实例名，下面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（16.8）。
+  交互模式下其后接 D 区的符号列表（A 区文件 7.12，D 区文件 8.7）。
 
 ## 12. structure term 写在命题位置
 
@@ -1775,12 +1776,13 @@ sublocale cannot be used in the context of the instance "group.sub": an instance
 Please use interpretation instead, whose facts last until the end of this context
 ```
 
-- `print_context` 的头一行：
+- `print_context` 的头一行是 `instance group.sub`；下面的 fixes 与 assumes 照 Isabelle 的排法，不缩进，项照 D 区折回：
 
 ```
 instance group.sub
-  fixes \<S> :: "'a group" and H :: "'a set"
-  assumes "concept (group.sub \<S> H)"
+fixes \<S> :: "'a group"
+  and H :: "'a set"
+assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
 ```
 
 ## 17. 已接受的代价
