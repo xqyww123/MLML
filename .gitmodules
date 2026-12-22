@@ -101,3 +101,6 @@
 [submodule "contrib/dynamic_dispatcher"]
 	path = contrib/dynamic_dispatcher
 	url = git@github.com:xqyww123/dynamic_dispatcher.git
+[submodule "contrib/abbrevs_element"]
+	path = contrib/abbrevs_element
+	url = git@github.com:xqyww123/isabelle-abbrevs-element.git
