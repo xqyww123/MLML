@@ -22,18 +22,16 @@ concept_instance (in ordered_group) subog: ordered_group
   for H
 ```
 
-另有一种写法，一条子句同时做这两件事（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节第 4 项；作者 2026-11-22 05:24 UTC：「where subgroup: "sub N" 是同时让"N 是子群"成为新实例的一条条件」）：
-`where 名字: "项"` 把结果的全部字段取自那个项，并带上一条名为 `名字` 的条件，内容是那个项的 concept fact 成立。使用说明里两种写法都要给，并说明差别：
-那个项要给得出新实例的全部字段，所以它的类型要是新实例的类型或 major 链上更靠后代的类型；上面 `subog` 的 `sub H` 是群、没有序，只能用 `group = "sub H"` 的写法（取消 record extension 的设计，`CONCEPT_NO_EXTENSION_PLAN.md` 5.9）。
+没有一条子句同时给值又带条件的写法：`where 名字: "项"` 已删掉（作者 2026-12-22 08:39:27 UTC 在 TAT 会话里赞同；`contrib/concept` d9eaeb2；C 区文件 3.4、第 15 节）。
+全部字段取自一个项、又要它的 concept fact 作条件时，也是值与条件分开写：
 
 ```
-concept_instance (in group) normal: group
-  where subgroup: "sub N"
-  if conj: "…"
+concept_instance (in group) normal: group = "sub N"
+  if subgroup: "sub N" and conj: "…"
   for N
 ```
 
-这里不用再写 `if subgroup: "sub N"`。只写 `monoid = "sub N"` 的仍然不带条件，上面的提醒照旧。
+只写 `= "sub N"` 的不带条件，上面的提醒照旧。
 
 （`where` 右边不止一个词时要加引号，作者 2026-11-17。）`group = "sub H"` 只设置字段：结果在 group 那个节点上的字段取 `sub H` 的。`if subgroup: "sub H"` 才让 `subog` 继承 `sub H` 的条件（读作 `group (sub H)`）。少了它，`ordered_group (subog H)` 的证明义务里，群公理要由其余 `if` 子句推出。出处：主计划 3.6（"分开写"，作者 2026-11-16）。
 
@@ -226,15 +224,12 @@ TAT 要做的：`concept_instance` 节点定义的是带参数的 family 成员�
 
 ## 16. 条件里一个参数都没提到时，TAT 提示（concept C 的提议，2026-11-22）
 
-- 情形：`concept_instance` 的某条条件不依赖任何参数。两种写法会这样：
-  `where 名字: "项"` 的右边是不带参数的闭项，如 `concept_instance zadd: comm_group where g: "int_add.group"`；
-  `if` 子句说的是一个不含参数的命题，如 `if p: "prime (37::nat)"`。
-- concept 这一层接受它：全局实例可以只有条件、没有参数（C 区文件 `CONCEPT_C_INSTANCE_PLAN.md` 5.2"全局实例可以只有条件、没有参数"）；`名字: "项"` 的右边不另设限制（`CONCEPT_INSTANCE_WHERE_PLAN.md` 第 2 节第 11 项）。
+- 情形：`concept_instance` 的某条 `if` 条件不依赖任何参数，如 `if p: "prime (37::nat)"`，
+  或 `concept_instance zadd: comm_group = "int_add.group" if g: "comm_group int_add.group"` 的 `g`。
+- concept 这一层接受它：全局实例可以只有条件、没有参数（C 区文件 `CONCEPT_C_INSTANCE_PLAN.md` 5.2"全局实例可以只有条件、没有参数"）。
 - 后果：这个实例是带条件的实例。它的常量照样定义，但"它满足 concept"不是一条无条件的 fact：实例的裸名上绑的是 iff，要用它的结论得先证出那条条件。
-  用户多半只是想让字段取自那个项，并不想要这条条件。
-- TAT 该做的是提示，不是拒绝：
-  右边是闭项的 `名字: "项"`，建议改写成 `concept_instance x: D = 项`（字段取自那个项，不加条件）；
-  不含参数的 `if` 子句，建议把那个命题先证成一条 lemma、去掉这条 `if`。
+  在 `zadd` 那样的写法里，用户多半只是想让字段取自那个项，并不想要这条条件。
+- TAT 该做的是提示，不是拒绝：建议把那个命题先证成一条 lemma、去掉这条 `if`；字段照样由 `= 项` 给出。
 - 来由：讨论小组 `wf_c55b5899-cc4` 的 Q24 原来主张在 Isabelle 这一层拒绝闭项；照作者 2026-11-22 09:23 UTC 的尺度（只为早报错而加的检查不加）没有采用，改记在这里。
   这一条是 concept C 的提议，作者没有单独说过。
 

@@ -218,7 +218,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - 命题的位置上写的项，头是 `concept_instance` 定义出的常量或 view 的常量时，读作它的 concept fact：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`。
   只看头，变量不读（`assumes "K"` 要写 `group K`）。`if subgroup: "sub H"` 带上的条件因此是 `sub H` 的 concept fact。
 - 这一步是 D 区读入时的一步（D 区文件 5.10）：头是 trigger shape 的写法（`sub H`、`sub⇘G⇙ H`）与写出长名的（上面的 `group.sub G H`）都这样读
-  （`contrib/concept` f8c5da4、0a87675）。`where 名字: "t"` 的条件也由这一步读出：命令把 `t` 当作命题再检查一次（C 区文件第 12 节）。
+  （`contrib/concept` f8c5da4、0a87675；C 区文件第 12 节）。
 
 ## 4. 术语表
 
@@ -517,9 +517,8 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 - TAT 的 `concept_instance` 的 node 可以直接带子 node：TAT 把命令与证明拼好，再接这个实例的 instance context（`context 实例名 begin … end`），
   子 node 放在这个块里。
 - `concept_instance` 结束时的输出（定义了什么常量、证出了哪条 concept fact；文案在 C 区文件）交给 TAT；TAT 怎样把它化简，做 TAT 时定。
-- 使用说明里要有例子说明：只写 `where group = "sub H"` 只设置 component，新实例不带 `sub H` 的条件；
-  要带条件写 `if subgroup: "sub H"`；或写 `where subgroup: "sub N"`：新实例的全部 component 取自 `sub N`，并加上一条名为 `subgroup` 的条件；
-  这只在那个项的类型是新实例的类型、或 major chain 上更靠后代的类型时可用（C 区文件里有序群的例子不能这样写）。
+- 使用说明里要有例子说明：只写 `where group = "sub H"` 或 `= "sub H"` 只设置 component，新实例不带 `sub H` 的条件；
+  要带条件另写 `if subgroup: "sub H"`，如 `concept_instance (in group) normal: group = "sub N" if subgroup: "sub N" and conj: "…" for N`（C 区文件 3.4、第 15 节）。
 - 使用说明里要有例子说明"本结构还满足另一个 concept"用 `assumes cm: "comm_monoid \<S>"` 写：
   它是一条 parent 边，只多一条规则，不生成常量、没有新的 view，声明时不做副本；
   `comm_monoid` 由此进 `cring` 的 lookup chain，它的短名在 `cring` 的块里可用，它的规则随 `cring` 的每次导入一起导入。
@@ -584,9 +583,9 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
   - `AoA_enable_locale` 默认开；关掉时 agent 看到的操作里没有 `Interpret_Locale`。
   - `AoA_auto_use_concept`：当前 theory 取得到 5.5 的 record 时默认开，可以关掉；取不到时设成开也不起作用。
     只管 `Have` 的试证与导入，不管交 fact（7.3）、xOF、`CASE_SPLIT`、`INDUCT` 与 simp。
-- `concept_instance` 的一条条件是闭命题（不含实例的参数：`for` 的变量、nested 实例的 `\<S>`；也不含类型变量）时，TAT 给一条 notice，不拒绝：
-  `名字: "项"` 的，提示改写成 `= 项`；`if` 子句的，提示把那个命题先证成一条 lemma、去掉这条 `if`。文案由 TAT 那边拟、作者批。
-  合理的闭条件每次求值都得到这条 notice（TAT 的 notice 不能关掉）；带类型变量、不提参数的条件不给（如多态常量上的 `名字: "t"`）。【未签】
+- `concept_instance` 的一条 `if` 条件是闭命题（不含实例的参数：`for` 的变量、nested 实例的 `\<S>`；也不含类型变量）时，TAT 给一条 notice，不拒绝：
+  提示把那个命题先证成一条 lemma、去掉这条 `if`。文案由 TAT 那边拟、作者批。
+  合理的闭条件每次求值都得到这条 notice（TAT 的 notice 不能关掉）；带类型变量、不提参数的条件不给（如 `if f: "finite (UNIV :: 'a set)"`）。【未签】
 
 ### 7.5 在 TAT 里禁用已有的 locale
 
