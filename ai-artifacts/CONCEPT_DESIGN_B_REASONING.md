@@ -166,7 +166,13 @@
     （作者 2026-12-20 14:25:12 UTC：「建议登记时就拒绝这种规则」；文案在第 28 节。已实现，`contrib/concept` b4221e1。）
     代价：目标里有 `PROP P` 时也不能用这样的规则证。
     交给 assumption destruction 的 fact（`[extract_concepts]`、钩子、目标的前提）有这样的前提时不报错，也不当作规则，证明里与 theory 里都如此；
-    结论的 structure term 的头是 schematic 变量（`grp (?F ?x)` 那种）的 fact 同样如此。对同一条 fact 写 `[concept_intro]` 时照样拒绝，用户由此看到为什么没有效果。
+    结论的 structure term 是裸的 schematic 变量（`cyc ?G ⟹ comm_group ?G`）或头是作用在项上的 schematic 变量（`grp (?F ?x)`）的 fact 同样如此。
+    裸变量的那一种说的是任意结构：没有哪个结构可拆、可做 activation，它只能当规则用，而关于任意结构的规则只由 `[concept_intro]`、`[concept_extraction]`
+    在 theory 里登记（第 29、30 节）；交 fact 不代做这种登记，表也不收 schematic 变量的键（第 26 节）。
+    对同一条 fact 写 `[concept_intro]`，用户由此看到该怎么办：有这样的前提的、头是作用在项上的 schematic 变量的，照样拒绝；
+    结论是裸变量的，在证明里拒绝（第 29 节证明里的那一句），在 theory 里形状合第 29、30 节的收下、登记成规则，其余的照第 28 节的句子拒绝。
+    代价：证明里的局部 fact `⋀G. cyc G ⟹ comm_group G`（假设的、`have` 证出的、目标的前提）包不用；补救：在 theory 里证成引理并标 `[concept_intro]`，或按名字用。
+    【裸变量的那一种：Fable agent 2026-12-22 定（concept B1 起的校读提出：原句"照样拒绝"对它在 theory 里不成立）；作者 2026-12-22 15:45:06 UTC「1. 准」准许写入。】
     【theory 里的那一半：Fable agent 2026-12-22 定（对 b4221e1、9f5b980、006d886 的代码评审引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。测试 `contrib/concept` 6b26991。】
   - 此外前提的形状不限、登记时不查；搜索的上限让它停下。
   - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
@@ -1431,7 +1437,7 @@ assumption destruction：
 - attribute `[extract_concepts]`：不论选项，把 fact 交给包；同一条不处理两次；说明文字 `extracting the concept facts that follow from a theorem or lemma`。
   - 在 theory 层：把拆到的 concept fact 存进 theory；不记不是 concept fact 的部分；照声明处的上限，被拦下的工作存下（第 34 节）；
     locale 里的限制与 `[concept_intro]` 相同。
-    有前提写不成 HOL 公式、或结论的 structure term 的头是 schematic 变量的定理，与证明里一样不报错、不登记（3.5）。
+    有前提写不成 HOL 公式的定理，结论的 structure term 是裸的 schematic 变量或头是 schematic 变量的定理，与证明里一样不报错、不登记（3.5）。
 - ML 函数 `extract_concepts`：处理给它的 fact；重复调用无害。
 - 陈述的假设上写了 `[concept_intro]` 时当场拆，不论选项。后果：TAT 每次求值都付这份工夫。
 - 撞 `concept_extraction_limit` 的 warning 让用户用 attribute `extract_concepts` 证出要的那几条（15.3）。
@@ -2430,9 +2436,11 @@ assumption destruction：
   theory 已有的条目层上不写（好让 contextual part 小），所以这一层当初没有写它；规则删掉以后 theory 没有它了，这一层也从没有过，
   包在这个块里就不再用这条规则。
   - 不带前提的 fact 不受影响：层上放它时的标记比规则自己的条目的强，一直是写了的。拆这条规则得到的条删除之后照留（32.8），丢的只是规则本身。
-  - 例：theory 里 `lemma cyc_cg [concept_intro]: "cyc G ⟹ comm_group G"`；块 `context notes cyc_cg [extract_concepts] begin`，
-    块里 `declare cyc_cg [concept_intro del]`。之后在这个块里，已知 `cyc Z7` 时目标 `comm_group Z7` 包证不出；
-    删除之后新开的带同样 `notes` 的块证得出。`cyc_cg` 照旧可以按名字用。
+  - 例：theory 里 `lemma cgu_zk_cm [concept_intro]: "cgu zk ⟹ comm_monoid (un zkm)"`（`zk`、`zkm` 是常量，结论的 structure term 的头是常量 `un`）；
+    块 `context notes cgu_zk_cm [extract_concepts] begin`，块里 `declare cgu_zk_cm [concept_intro del]`。之后在这个块里包不再用这条规则；
+    删除之后新开的带同样 `notes` 的块照用。`cgu_zk_cm` 照旧可以按名字用。
+  - 结论是裸变量上的 concept fact 的引理（`cyc_cg: cyc ?G ⟹ comm_group ?G`）不在这一条里：它登记成的是这两种规则里的一种（第 30 节），
+    交来时这一层什么都不放（3.5），块里删掉它照上面"块里删掉规则时"那一条办。
   - 补救：删除之后把块重新开一次，或把规则再用 `[concept_intro]` 声明回来。
     在块里把那条 fact 再交一次没有用：这一层记着它已经收过，第二次在放条目之前就跳过。
   - 不补：要补就得让每一层把 theory 里不是交来的条目都当作没有，把 theory 做过的活在每一层重做，层上不写 theory 已有的条目正是为了免去这件事；
