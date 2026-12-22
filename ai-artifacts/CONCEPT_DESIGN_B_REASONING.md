@@ -164,7 +164,9 @@
   - 每条前提整条要能写成一个 HOL 公式，登记时查；写不成的拒绝，`[concept_extraction]` 同此：`PROP P`，里层有它的（`(⋀x. PROP P ⟹ group (f x)) ⟹ …`），
     类型 `prop` 上的 `A ≡ B`。能写成 `x = y` 的 `x ≡ y` 照收。留给用户的条件要合成 HOL 公式（5.4），所以这样的前提关不掉时没有东西可以交回。
     （作者 2026-12-20 14:25:12 UTC：「建议登记时就拒绝这种规则」；文案在第 28 节。已实现，`contrib/concept` b4221e1。）
-    证明里交给 assumption destruction 的 fact（`[extract_concepts]`、钩子、目标的前提）有这样的前提时不报错，也不当作规则；证明里写 `[concept_intro]` 登记它时照样拒绝。
+    交给 assumption destruction 的 fact（`[extract_concepts]`、钩子、目标的前提）有这样的前提时不报错，也不当作规则，证明里与 theory 里都如此；
+    结论的 structure term 的头是 schematic 变量的定理同样如此。对同一条定理写 `[concept_intro]` 时照样拒绝，用户由此看到为什么没有效果。
+    【theory 里一半：Fable agent 2026-12-22 定（对 b4221e1、9f5b980、006d886 的代码评审引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。】
     代价：目标里有 `PROP P` 时也不能用这样的规则证。
   - 此外前提的形状不限、登记时不查；搜索的上限让它停下。
   - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
@@ -741,8 +743,12 @@
   - 已接受的 fact 里的项，见下下条。
 - 用 `using` 带进来、不含 schematic 变量的 fact 算作目标前提，取项与搜索的假设都包括它们；MePo hook 的 `facts` 给出 stature 为 `Chained` 的 fact（concept 的 Isabelle 树 8085d04 起）。
 - MePo 每接受一条 fact，不论 stature，在接受它那一轮之后的下一次调用里，从中取闭的复合 structure term：不含 loose `Bound`、没有 schematic 项变量、自由变量都已固定。
-  - 这样的项只在那一次算新，之后与目标里的项同样对待。带 schematic 变量的项从不从 fact 里取。
-  - 更早的调用经 major parent 已走过的项（目标里的项与它们的 major parent 投影，更早的 fact 里取来的项与它们的投影）从 fact 里再取到时不算新，照下面"每个 `C t` 只试一次"。
+  - 这样的项只在那一次算新，之后与目标里的项同样对待：之后的调用只把这些项本身当作目标里的项，不走它们的原子子项；原子项只按上面"名字单独就确定的项"那条取。
+    带 schematic 变量的项从不从 fact 里取。
+  - 更早的调用经任何路线走过的项（目标里的项、名字单独就确定的项、更早的 fact 里取来的项，以及它们经 major parent 与沿声明的 view 的投影）从 fact 里再取到时不算新，
+    照下面"每个 `C t` 只试一次"。
+    做法：先查目标里的项与更早的 fact 里取来的项及其投影；新 fact 的项不在其中时，再按去掉本轮新常量后的相关常量重算一次首轮会走的项（只从落在未试的项里面的起点出发），在其中的也不算新。
+  - 【上面两处：Fable agent 2026-12-22 定（对 b4221e1、9f5b980、006d886 的代码评审引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。】
   - 已接受的 fact 另外只通过让名字变得相关起作用。
   - 这一轮新接受的 fact 由 hook 的字段 `new_accepted` 给出（同上）。
   - 日后用真实的库验证（作者 2026-12-21 13:32:26 UTC「先做」）：已接受的 fact 含目标里没有的闭复合 structure term 的调用少于 1%，
@@ -761,6 +767,9 @@
 - 候选的命题与定理的命题只差 schematic 变量的名字。定理在 MePo 接受候选时才做，名字在 MePo 交回结果时才印。
   `H ⟹ C t` 印不成能读回的文字时，名字用 `[[]]`（第 9 节）。每个 trigger 自己对它文字的正确负责。
 - 搜索抛异常时丢掉这个候选；trigger 自己从不抛异常。
+- Sledgehammer 的 `del:` 只让相关性筛选不选那些 fact，管不到 concept 的 intro table；trigger 的候选可能用到被 `del:` 掉的 `[concept_intro]` 规则，`concept_fact` 方法本身也一样。
+  要把一条规则排除出 concept 的推理，用 `[concept_intro del]`。
+  【Fable agent 2026-12-22 定（auto_sledgehammer 的测试 Test_Concept_Preprocessing 引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。】
 - auto_sledgehammer 照 Sledgehammer 的办法用 `ATP_Util.strip_subgoal` 取目标的前提与结论（`contrib/auto_sledgehammer` a1c2afd）。
   目标的 `⋀` 参数换成自由变量，提到这些参数的前提不再因此含 loose `Bound`。
 
@@ -1420,7 +1429,7 @@ assumption destruction：
   - instance context 的 `x_axiom`。
 - attribute `[extract_concepts]`：不论选项，把 fact 交给包；同一条不处理两次；说明文字 `extracting the concept facts that follow from a theorem or lemma`。
   - 在 theory 层：把拆到的 concept fact 存进 theory；不记不是 concept fact 的部分；照声明处的上限，被拦下的工作存下（第 34 节）；
-    locale 里的限制与 `[concept_intro]` 相同。
+    locale 里的限制与 `[concept_intro]` 相同。有前提写不成 HOL 公式、或结论的 structure term 的头是 schematic 变量的定理，与证明里一样不报错、不登记（3.5）。
 - ML 函数 `extract_concepts`：处理给它的 fact；重复调用无害。
 - 陈述的假设上写了 `[concept_intro]` 时当场拆，不论选项。后果：TAT 每次求值都付这份工夫。
 - 撞 `concept_extraction_limit` 的 warning 让用户用 attribute `extract_concepts` 证出要的那几条（15.3）。
