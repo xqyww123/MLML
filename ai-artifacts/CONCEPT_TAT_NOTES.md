@@ -379,6 +379,13 @@ Minilang 在 auto_concept_extraction 被关闭的时候，通过自己的钩子�
 
 ## 24. AoA 的 `INTERPRET` 改名为 `IMPORT`，并自动认出是 locale 还是 concept（作者 2026-12-02 备忘，concept E 记）
 
+【已被作者后来的决定取代；下面的原文只作来历。concept Minilang 2026-12-20 记】现行设计在 `CONCEPT_DESIGN_INDEX.md` 7.4 与 `CONCEPT_A_MINILANG_PLAN.md` 第 3 节：
+`INTERPRET` 不改名、只管 locale；concept 由 AoA 的 `Have` 自动试证、提取、导入。先后如下，都在会话 concept Minilang：
+- 改名：2026-12-17 07:47:34 UTC 起不做。作者：「我建议别改名。要改名的话可能是 AoA 那边的工作」「但 INTERPRET 的确是要能支持 use_concept. …」。所以到这时，`INTERPRET` 支持 concept 仍是要的。
+- concept 一路：2026-12-20 起不做。
+  - 08:58:10 UTC：「赞同保留现有的 Interpret_Locale」「赞同保留现有 Have 的 schema 不动，自动试证、自动提取、自动导入，不新增 Use_Concept operation」；
+  - 会话随即问他是否取消 `INTERPRET` 的 concept 扩展、让它只处理 locale，08:59:53 UTC 他答：「赞同，照这样写进计划走评审」。
+
 作者 2026-12-02 03:41:12 UTC（会话 concept E）：「备忘：AoA 那边需要把 INTERPRET 改名为 IMPORT，然后要能自动识别是 locale 还是 concept，并使用对应的操作」。
 
 - 要做的：AoA（Minilang）的命令 `INTERPRET` 改名为 `IMPORT`；参数指的是 locale 时做 locale 的操作（现在 `INTERPRET` 做的事），指的是 concept 时做 concept 的导入。
