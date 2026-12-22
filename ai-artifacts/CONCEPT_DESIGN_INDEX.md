@@ -438,7 +438,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - 交给 Minilang 的一个 ML record，五个字段，还没有登记。登记的与 Minilang 请求的，字段名与类型要完全相同，否则报错：
 
   ```
-  {extract_concepts: Proof.context -> Token.src option,
+  {extract_concepts: Proof.context -> attribute option,
    import_facts: (binding option * Position.T * thm) list -> Proof.context ->
      (string * thm list) list * Proof.context,
    is_concept_fact: theory -> term -> bool,
@@ -452,7 +452,10 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
    concept_fact_tac: Proof.context -> int -> tactic}
   ```
 
-  - `extract_concepts`：`auto_concept_extraction` 关着时给 attribute `extract_concepts`，开着时给 `NONE`（那时 fact 已自动交给包）。
+  - `extract_concepts`：`auto_concept_extraction` 关着时给 attribute `extract_concepts` 的值，标着"不是用户写的"，开着时给 `NONE`（那时 fact 已自动交给包）。
+    这样交的算自动交的：用户写的 `[extract_concepts]` 什么都没做时印的 warning（B 区文件 3.5）与局部上下文的那条都不印，碰到循环、碰到上限的 warning 照印。
+    给值而不给 `Token.src`：名字分不出这次 note 是用户写的还是 Minilang 加的；不新增名字或语法。
+    【Fable agent（会话 concept Minilang）2026-12-22 定；作者 2026-12-22 15:46:40 UTC 在会话 concept B2「让 the Fable agent 决策」。】
   - `import_facts`：`Concept_Import.import_facts`，在上下文里已有、并已经过 `extract_concepts` 的 concept fact 上做 `use_concept` 的导入，它不再对这些 fact 做 `extract_concepts`；
     交回这次绑定的名字与定理（E 区，`contrib/concept` 93e7ae4）。
   - `is_concept_fact`：整条命题是不是 concept fact，用 `Concept_Package.dest_fact` 判。
