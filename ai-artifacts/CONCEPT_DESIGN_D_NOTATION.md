@@ -538,6 +538,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   这条 `assume` 里 `M` 还没有声明类型（5.5），做完之后有了。
 - `fix`、`obtain`、`define` 的变量上可以写 `x :: T (structure)`（必须带类型），在命令做完时生效：不管 `obtain` 自己的 `where` 子句，不管 `define` 自己的等式；
   要管 `where` 子句写 `obtain G where "group G" (structure) and …`。
+  - 变量取它的 mark 检查出的类型，此后是声明的变量（5.5）。
+    `fix` 的 `T` 里没写的部分在这条命令里没有别的文本来定，照 Isabelle 的常规成为新的类型变量（4.1）：
+    `fix S :: "_ magma" (structure)` 与 `fix S :: "'a magma" (structure)`（`'a` 是新的）相同，
+    与不带 `(structure)` 的 `fix S :: "_ magma"` 不同（那里 `S` 到下一条声明它的语句才有整个类型）。
+    后面的文本要 `S` 是别的类型时报 Isabelle 的类型错误（"Type unification failed"）；`nat` 上的借用符号照 5.6 不是 `S` 的。要 `S` 在 `nat` 上，把类型写全。
+    `obtain`、`define` 的变量在命令自己的语句里已有整个类型，mark 的类型与它相同（第 14 节第 98 条）。
+    （Fable agent 2026-12-21 受作者委托定；实现：contrib/concept 5e3168c，概念树 b1904b7。写进设计：作者 2026-12-22 01:07:51 UTC「批准」。）
 - `have`、`show` 的 mark 管这条语句与它自己的证明；`obtain`、`define` 的 mark 管它后面的证明文本；
   `assume … for K`、`obtain … for K` 里说到 `for` 的变量的 mark 不往后带；`consider` 的各个分支不往后带。
 - `consider` 的分支里说到分支的变量的 mark 照 4.3：只管那个分支，排在当前证明块里已写下的 mark 之后（4.7 第 3 级），
@@ -720,6 +727,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 声明的变量指上下文里有它的类型、而且每一部分都写出来的变量。
   类型没写的（`fix S`、`for K`）与只写了一部分的（`_ magma`、`(_::type) magma`）不算声明过：写出的部分照用，其余是新的，与没有固定过的变量一样读；
   固定变量的各个命令都是这样。所以 `fix S` 之后 `magma S ⟦structure⟧ ⟹ (m::nat) * n = k` 报歧义，与 `S` 没有固定时相同（后果见第 14 节第 94 条）。
+  `fix` 的变量上写了 `(structure)` 的不在此列：命令做完时它取它的 mark 的类型（4.5）。
   （Fable agent 2026-12-20 受作者委托定；作者 2026-12-20 13:16:16 UTC 准许写入：「准许，两项都写进设计 D 并提交」。）
 - 只有不写在出现处的结构（mark 的结构、块的 `\<S>`、实例的 entry 里的部分）照用户的文本写进候选；写了下标的结构是 placeholder 的参数。
   语句的类型推断给一切定类型（含 coercion）。读 mark、下标与记号时，D 区只给自己放进去的 structure term 插 view；
@@ -1100,7 +1108,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 8.7 符号列表
 
-- 交互模式下自动印，批构建从不印。印在上下文开始带着新的 implicit structure 的命令处，每条命令一次，没有可列的时不印：
+- 交互模式下自动印，批构建从不印。印在上下文开始带着新的 implicit structure 之处，没有可列的时不印：命令的括号读进上下文时一次，命令把自己的 mark 存进上下文时一次。两样都有的命令只有 `concept_instance`，其余的命令每条一次：
   - 打开块的命令：`concept`（不带 `begin` 的也印）、`context C begin`、打开 instance context 的 `context`。
     列表接在 target 印的那几行之后（A 区文件 7.12），所以交互模式下 `print_context` 也印它。
   - 把 mark 存进上下文的命令，列的是存进去之后的上下文的：元素里写了 mark 的 `context … begin`；
@@ -1108,6 +1116,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     mark 管它后面的证明文本的 `fix`、`assume`、`presume`、`define`；
     `obtain` 的 mark 到它的证明做完才生效，列表印在做完那个证明的命令处。
   - 带括号的命令（4.4），列的是带着括号的上下文的。
+- `concept_instance` 既带括号、又有参数上或条件上的 mark 时印两张：先是只带括号的，再是整张，以后一张为准。
+  整张里括号的在前，然后是参数上与条件上的（4.6 的先后，也是命令开的证明里的先后）。
+  不把两张并成一张：括号在命令运行之前就读进上下文，那时还不知道命令有没有自己的 mark；命令在两者之间报错时，前一张仍在。
+  （Fable agent 2026-12-21 受作者委托定；实现：contrib/concept 9c005f2，此前整张里命令自己的 mark 排在括号前。
+  写进设计：作者 2026-12-22 01:07:51 UTC「批准」。）
 - 只活在读它的那一次检查里的 mark 不引起打印：被 binder 限住的 mark、注解、写在 clause 里的 mark、只管一个分支的 mark、`concept_instance` 的值里的 mark、header 里的 mark，
   以及自己读项的命令（`definition`、`term`、`axiomatization`、`specification` 等）的项里写的管整条语句的 mark（`if` 前提后面的 `(structure)` 也算）；
   这样的命令另有括号时，括号印的列表里没有它。
@@ -1150,6 +1163,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   用 `add_marks` 搭试读用的上下文的 ML 代码先把上下文设成不可见，那一次不算一条命令的 mark 生效。
   为读语句的 `(is …)` pattern 搭的上下文也不调（它要可见，pattern 才有 markup）：Pure 另给一个只存 mark、不调钩子的函数，读 pattern 的两处用它；
   语句的 mark 只在它的上下文得到它们的那一处生效一次。
+  `concept_instance` 用 `store_marks` 存它自己的 mark，在它交出的上下文上（mark 已并进外层、括号还在）自己调这个钩子，所以它的整张列表里括号在前（8.7）。
 - 语句的 `(is …)` pattern 在加上这条语句的命题的管整条语句的 mark 的上下文里读（4.8）：`Proof_Context` 读命题之后读 pattern 的那一处与 `Expression` 读长语句的那一处，都改为在带着这些 mark 的上下文里读 pattern。
   2026-12-16 量过：改之前 pattern 看不见它自己的语句的 mark，报 12.2 的"no structure here provides it"。
 - 检查的上下文上的一个标志（`Proof_Context.separate_statements`，读它的是 `statements_separate`）：这一批的每个项是一条单独的语句，管整条语句的 mark 只管写着它的那个项。
@@ -2853,6 +2867,45 @@ view 的插入（续）：
     - 同一段文本在 stock Isabelle 里照旧读，不用这个类型。
 - 第 95 至 97 条：Fable agent 2026-12-20 受作者委托定时接受（第 95 条 `concept_D_open_items_2026-12-15/fable/mark_type_names_cost.md` 与它之后的两次答复；
   第 96 条 `fable/clause_marks.md`；第 97 条 `fable/clause_for_types.md`）；写进设计：作者 2026-12-21 14:15:56 UTC「批准」。
+
+98. `fix S :: "_ magma" (structure)` 当场把 `_` 定成新的类型变量（4.5），与不带 `(structure)` 的 `fix` 不同：
+    后面的文本不能再给 `S` 定类型，想让后文来定的用户得到 Isabelle 的类型错误，文句不提 mark。
+    contrib/concept 5e3168c 之前 `S` 自己的类型仍开着，后文给它别的类型之后，mark 悄悄不再起作用。
+99. 写在命题里、管整条语句的 mark 自己的读入时间：读这个 mark 的那一遍（5.1、5.5）与 Pure 为它的位置多做的事是净增的，语句用不用它的符号都一样，每个 mark 一份。
+    量法：`Syntax.parse_prop` 与 `Syntax.check_prop`，单线程，不含 GC 的 CPU 时间，8 轮取最小，每条语句的时间；
+    300 条 `group G ⟦structure⟧ ⟹ (x::'a) = y`，块外，`G :: 'a group` 已固定（B3m 行）；基准是同一个上下文里去掉 mark 的同一条语句。
+    机器有别的负载，各次运行之间绝对时间不可比（基准自己从 333 µs 到 526 µs），倍数可比。
+    2026-12-20（contrib/concept e7a5808，`concept_D_open_items_2026-12-15/read_timing/results_run1.txt`、`results_run2.txt`，负载 3.7 至 6.0），两次运行：
+
+    | | 带 mark（µs） | 基准：去掉 mark（µs） | 差（µs） | 倍数 |
+    |---|---|---|---|---|
+    | parse | 328.1、160.8 | 281.6、144.7 | 46.5、16.1 | 1.17、1.11 |
+    | check | 561.7、271.7 | 407.5、188.4 | 154.2、83.3 | 1.38、1.44 |
+    | 合计 | 889.8、432.5 | 689.1、333.0 | 200.7、99.5 | 1.29、1.30 |
+
+    补救（contrib/concept 9c005f2）：`check_statement_mark` 的报错文字只在报错时才拼（原先每个 mark 印一次 structure term）；`dest_mark` 只在头是 mark 时才查位置（原先每个带约束的节点查一次）。
+    2026-12-21 补救前后用同一个探针再量（`results_remedy_before_1.txt`、`results_remedy_before_2.txt`、`results_remedy_after_1.txt`；负载：前两次 5.7 至 3.4、4.4 至 6.4，后一次 3.0 至 9.7；补救后只有一次运行）：
+
+    | | 补救前：带 mark / 基准（µs） | 倍数 | 补救后：带 mark / 基准（µs） | 倍数 |
+    |---|---|---|---|---|
+    | parse | 195.0 / 170.6、250.6 / 223.2 | 1.14、1.12 | 242.7 / 216.9 | 1.12 |
+    | check | 333.4 / 227.5、434.2 / 303.0 | 1.47、1.43 | 396.4 / 307.9 | 1.29 |
+    | 合计 | 528.3 / 398.1、684.8 / 526.3 | 1.33、1.30 | 639.1 / 524.8 | 1.22 |
+    | 两个 mark，合计 | 809.0 / 598.7、1250.3 / 817.3 | 1.35、1.53 | 882.2 / 720.1 | 1.23 |
+    | 三个 mark，合计 | 1087.8 / 781.0、1224.2 / 899.3 | 1.39、1.36 | 1094.0 / 847.2 | 1.29 |
+
+    基准相近的两次（526.3 与 524.8 µs）里，一个 mark 的差从 158.5 µs 降到 114.3 µs。
+    补救后的代码上另两次只量 check 的运行（`prof_b3m.log`、`nopos.log`）：416.2 / 313.4 µs（1.33）、435.9 / 314.7 µs（1.39）；所以 check 在 1.29 至 1.39，合计约 1.22 至 1.28（后者是推算）。
+    这一行不照指引的表判：表里 mark 下的写法以把 notation 写成常量的同一条语句为基准（B3 行），
+    补救后一个 mark 0.78 倍（1417.9 / 1822.6 µs）、三个 mark 0.87 倍（2011.5 / 2301.8 µs），check 单独 1.02 与 1.04，在指引之内
+    （补救前 0.76、0.71 与 0.94、0.95；2026-12-20 是 0.76、0.68 与 0.90、0.91）；B3m 是把其中 mark 自己的那一份单独量出来的。
+    余下的不再补救。补救后的 profile（`prof_b3m.log`，只量 check）里多出的时间分散：最大的一项是各处的查表，合计约三成（其中 `Table().retrieve` 的查找约两成）；D 区自己的函数约一成三；印字约一成。
+    多出的 check 时间约一半随位置而来（`nopos.log`：不带位置地 parse 的同两条语句 200.8 / 140.0 µs，差 61 µs；带位置的差 121 µs）：
+    mark 的头多一个报告的位置，Pure 为每个报告的位置印一次类型（`Syntax.string_of_typ`，`'a group` 量得 14.7 µs），带位置的项也更大。
+    其余是对 structure term 单独的那一次类型推断（5.5）与 mark 的范围、来源；parse 多的是多写的记号。
+    再省要跨调用地记 mark 的读法（8.5 不设）或改 Pure 的检查。
+- 第 98、99 条：Fable agent 2026-12-21 受作者委托定（第 99 条 2026-12-22 据补救后的数接受，`concept_D_open_items_2026-12-15/fable/three_points_2026-12-21.md`、`three_points_q3_ruling_2026-12-22.md`）；
+  写进设计：作者 2026-12-22 01:07:51 UTC「批准」。
 
 读入与打印的时间（【待定】：数还没有量全，待定第 10 条）：
 - 不设死门槛（作者 2026-12-05 11:12:05 UTC）。下面是指引，不是死线：超出的先照"超了怎么办"做、再量，仍超出的连同绝对时间报作者。
