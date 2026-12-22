@@ -207,12 +207,9 @@
 
 ### 6.2 node 由一个项整个给出
 
-- node 由一个项 `t` 整个给出的写法有四种：只沿 major chain 走的子句（`monoid = t`）；`q = t`（header 的 `where` 在内）；
-  `名字: "t"`（全部 field 取 `t` 的，另加一条名为"名字"、内容是 `t` 的 concept fact 的条件；C 区文件）；family 里所接的成员。
+- node 由一个项 `t` 整个给出的写法有三种：只沿 major chain 走的子句（`monoid = t`）；`q = t`（header 的 `where` 在内）；family 里所接的成员。
 - `t` 的类型可以正是 node 的类型，也可以是 major chain 上更靠后代的类型；后一种由类型层自己套上从 `t` 的类型到 node 类型的那串 view；没有这样一串就是普通的类型错误。
 - 例：`ordered_group` 的 nested concept instance 写 `group = \<S>`，就是 `group = ordered_group.group \<S>`；`ord = g`、`g` 是一个格，就是 `ord = lattice.order g`。
-- `名字: "t"` 的结果类型只能是所声明的 concept 的类型：`t` 是后代类型时 source 是套上 view 之后的 `V t`；`t` 是祖先的类型时是普通的类型错误。
-- family 的成员写 `名字: "t"` 时，`t` 可以是成员的类型，也可以是 major chain 上更靠后代的类型。
 - 只沿 major chain 走的子句与 `q = t` 只设置 field，不带 `t` 的条件：实例的 hidden field 里不放 `concept t`；要带上 `t` 的条件，用户明写一条 `if`。
 - 所以 source 那个 node 下面的 leaf 逐个取：每个 leaf 的值是"这个 leaf 的 accessor 作用在（套着到那个 node 的 view 的）source 上"；source 不整个存作第一个分量。
 - family 的成员接在已有成员 `a.P` 上，就是 major chain 上那个 node 的 field 整个取自 `a.P 参数`；hidden field 是新成员自己的。
@@ -247,18 +244,17 @@
   - source 的条件写在 source 头上的 major chain 的 view 下面：nested concept instance 写 `group = \<S>` 时 source 是 `ordered_group.group \<S>`，条件写成 `concept \<S>`；
     命令交来的蕴含 `concept (实例的 structure term) ⟹ concept S` 由此对得上。
 - 整个 field 的 view 由项 `K` 给出时：`concept K ⟹ C.q X = K`；`K` 的 hidden field 字面上是 `True` 时不带条件。
-- source 与实例同一个类型时（hidden field 不是 `True` 的 refinement 成员、走到同一类型的只沿 major chain 走的子句、`名字: "t"`、给出整个结构的 `= t` 与 `others = t`），
+- source 与实例同一个类型时（hidden field 不是 `True` 的 refinement 成员、走到同一类型的只沿 major chain 走的子句、给出整个结构的 `= t` 与 `others = t`），
   等式是 `X = s`：它不进 selector Simpset，simp 不用它，`concept_fact` 的搜索也不沿它走；同类型而名字不同的实例是不同的结构。
   `X` 的 view 何时改写到 `s` 的 view 上，见 6.6、8.2。
 - 这些等式在常量定义出来的那一刻证出，所以在实例自己的 proof obligation 里就能用。
   - 两边的条件都由字面上是 `True` 的 hidden field 消掉时（上面"两边都是时不带条件"），定义时就消掉，存不带条件的等式，用时只代入。
     这只看项的头常量，在哪里用都一样；有条件的实例停在带 qualifier 的 view 上时也是这样。
   - 其余以两边各带条件的形式存下，用的时候照上面的规矩消条件。
-- 每条 source 记下它的来历：子句给的记下那条子句的位置（路径的最后一个名字处，与别的报错指向同处；`名字: "t"` 是名字处，`others = t` 是 `others` 处）；
+- 每条 source 记下它的来历：子句给的记下那条子句的位置（路径的最后一个名字处，与别的报错指向同处；`others = t` 是 `others` 处）；
   family 的成员给的不记位置（成员就是它的项的头）；node 的等式做出的（6.5）记下做出它的最后那条 node 的等式所在的 view。
   实例的每个 leaf 的值也照样记下给出它的子句的位置（`others = t` 给的记 `others` 处），取自所接的成员的不记。
   实例命令报 `rewrites` 等式与已有的改写冲突时，第二行由此说改写来自哪里（C 区文件）。
-- 写了 `名字: "t"` 的实例，类型层另给实例命令一个入口，交回 `concept X ⟹ concept (V t) ⟹ X = V t`。
 - 实例命令读 `rewrites` 子句时，先把它将要交给类型层的蕴含交来；类型层在那个证明上下文里把它们当作假设，只用来比较项，不存。
 
 ### 6.5 node 的等式派生的 source
@@ -554,9 +550,10 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     一次都没有去证时，这个不放前提的结果成立，否则交回"没有"，由调用方放上前提重化。
     一律放前提的情形：selector Simpset 里有 selector simproc 之外的 procedure（congproc 也算）或有 extended rule
     （extended cong 的规则、关系的 simp 规则、solver slot 里的项都算）；外面开着包的步数或目标数的计数；导入在数它起的搜索。
-- 实例（C 区）：定义实例的入口（`where` 的两种写法：子句表，或 `名字: "t"` 的表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
+- 语义搜索（`contrib/Semantic_Embedding`）与 E 区：值表 `values_headed_by`、同一个结构的几个名字 `equal_parts`，见 `CONCEPT_A_GOAL_MATCHING_PLAN.md` 第 2 节。
+- 实例（C 区）：定义实例的入口（`where` 的子句表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
   一个 concept 的 major chain 上拥有类型的各个 concept；实例的参数交到 family 某个成员手上时的样子；family 的成员的记录；view 等于 source 的等式；
-  `名字: "t"` 的等式入口；读 `rewrites` 时假设蕴含的入口；交来"实例成立则 source 成立"的蕴含的入口；
+  读 `rewrites` 时假设蕴含的入口；交来"实例成立则 source 成立"的蕴含的入口；
   selector simproc 在一个项的头上（只带前几个参数的头也算）做的那一步：它的等式，连同这条等式来自哪里（6.4 记下的来历）：
   - 某个实例的声明里的一条子句（实例与子句的位置），实例的 source 与 component 的值都是这样；
   - 某个实例：source 或值取自所接的成员时，是那个成员；
@@ -646,8 +643,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 8. 对一切 concept 类型说话的 lemma 带 sort `concept`；外层语法里 class 的名字 `concept` 要加引号；不能以 `concept` 为目标定义实例。
 9. hom 层级里定义在 hom 上的构造不带着半群的结构，每一层自己再声明；每一层多一对名字（7.1）。
 10. 写了 `(no_type_reuse)` 的 concept：major parent 的结构要先声明成实例才能当它的值用（2.2）。
-11. `名字: "t"` 的 `t` 是祖先的类型时是类型错误（6.2）：如 ordered_group 的块里 `subog: ordered_group where subgroup: "sub H"` 读不成，
-    要写成 `group = "sub H"`、本层的 leaf 逐个写出、再加 `if subgroup: "sub H"`。
+11. （删去：`where 名字: "t"` 已取消，contrib/concept 80a3c3e）
 12. `rewrites` 等式（8.4）：`int.ring` 上写的 `monoid.pow (ring.monoid int.ring) x n = x ^ n` 存下、印出来是 `monoid.pow int.monoid x n = x ^ n`；
     同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
 13. node 的等式的后果里留下的（7.1）：按名字用原规则（`rule`、`OF`、`subst`）对 simp 化过的项对不上，要写 `r[xOF …]` 或 `r[of_concept …]`；
