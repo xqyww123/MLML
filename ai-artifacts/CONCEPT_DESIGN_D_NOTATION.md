@@ -1193,6 +1193,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   规则的命题在 `Expression.parse_context` 藏起这些名字的上下文里 parse，再 `Term.subst_Vars`，然后照旧 `dummy_frees`、封闭、一起检查。
   右边里没有声明的自由变量随规则一起封闭；同一组互不可见，右边里写的同名 `?x` 是外层的绑定；同名的后一个算数；没用到的只 parse，不检查，不报。
   沿用 abbrevs_element 的已知代价：有绑定的规则 parse 时 `?x` 可以是任何类型，写出来能 parse 的有歧义的 notation 可能报 "Ambiguous input"，写 `(?x :: T)`。
+  parse 这一步导出，给要照命令读法的 ML 代码（TAT）用，`prep_specs` 自己也经它，读法只有一份：
+  `Specification.parse_prop_abbrevs ctxt bindings` 是一条命题在 clause 的上下文 `ctxt` 里带绑定的 parse（右边给绑定时 parse 一次，不检查，由调用者在 `ctxt` 里检查）；
+  `Specification.parse_multi_specs_abbrevs` 是各 clause 的结论与前提，参数同 `read_multi_specs_abbrevs`，parse 而不检查。
+  （Fable agent 2026-12-23 受作者委托定，`concept_D_open_items_2026-12-15/fable/parse_export.md`；文字由 D 区照作者 2026-12-22 08:58:52 UTC 的分工自定。）
 - clause 自己的 `for` 上的类型（4.8）：`Specification.prep_specs` 封闭一条 clause 时用这条 clause 自己的上下文（它的 `for` 的变量带着类型固定在里面），不用命令的上下文；
   `Logic.close_prop_constraint` 于是把写出的类型加在这个变量的每个出现处，它对上下文里已有类型的自由变量本来就这样做。
   经 `read_multi_specs`、`check_multi_specs` 读 clause 的命令都如此（4.3 列的那些）；`definition`、`abbreviation`、`axiomatization` 与语句的 `for` 原来就有效。
