@@ -757,11 +757,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 7.12 打印
 
-- target 照 locale 的版式印三行：
+- target 印三行，`fixes` 与 `assumes` 两行不缩进（instance context 同样，C 区文件 16.8）：
   ```
   concept ordered_group
-    fixes \<S> :: "'a ordered_group"
-    assumes "ordered_group_axiom": "ordered_group \<S>"
+  fixes \<S> :: "'a ordered_group"
+  assumes "ordered_group_axiom": "ordered_group \<S>"
   ```
 - `concept` 命令结束时、`context C begin` 时、`print_context` 时印；`lemma (in C)` 不印。
 - header 的假设不列在 `assumes` 下面，免得被读成块里的本地的假设。
