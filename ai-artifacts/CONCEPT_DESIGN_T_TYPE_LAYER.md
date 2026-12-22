@@ -225,6 +225,11 @@
 - 从 `others = t`（或 concept 后面的 `= t`）认出 source：实例在 major chain 上没有别的 source、`others` 至少补上了一个 field 时，
   类型层沿 major chain 从实例的 concept 自己起往祖先找，取第一个这样的 node Q：Q 里面每个 field 存下的值都与在 `t` 上读出的相同（即离实例最近、最大的那个），
   把 `t` 在 Q 上的部分记作 Q 的 source。
+- 实例在 major chain 上已有别的 source（只沿 major chain 走的子句 `P = t'`，或所接的成员）、`others = t`（或 `= t`）至少补上了一个 leaf 时，
+  `t` 套上到实例类型的 view 之后正好是实例的类型（记作 `V t`）、实例每个 leaf 存下的值都与在 `V t` 上读出的相同（对不上或比不出就不认，不报错），
+  则 `t` 不算 source；实例的记录另存一条 `concept X ⟹ concept (V t) ⟹ X = V t`（`whole_equation`），只给这条声明的 proof obligation 用（C 区文件 6.1、8.4），
+  不进 selector Simpset，也不进任何表与搜索。
+  【作者 2026-12-22 在 C 区会话批 Fable 的补法：「采用」，范围「放宽（Fable 推荐）」；Fable 报告 `concept_C_core/member_whole_2026-12-22/FABLE_DECISION.md`】
 - field 的 view 各自从值上认 source：`others` 补上了这个 view 的 leaf、没有别的 source 盖住它（那条 source 的路径不空、是这个 view 的路径的前缀；整个结构的 source 不算）、
   header 没把它的 leaf 写成定值、
   它的每个 leaf 存下的值都与在 `C.q t` 上读出的相同时，`C.q t` 是它的 source，与写了 `q = "C.q t"` 一样；view 里面嵌套的 view 不认。
