@@ -132,8 +132,9 @@ concept_instance (in ordered_group) subog: ordered_group
 
 - `others = t`：每个别的子句没给到的 field f 取 `f t`；漏写的 field 不报错，悄悄取 t 的。
 - 它管 t 的类型里有的那些 field；hidden field 不照抄。
-- 让步：别的子句（`P = t` 在内）与 family 里的 inherited value 给到了的 field，`others` 不管，t 上那个 field 不用、不比较，它的类型也不看。
+- 让步：别的子句（`P = t` 在内）与 family 里的 inherited value 给到了的 field，`others` 不管，t 上那个 field 不用，它的类型也不看。
   family 里的 inherited value 先定下，`others` 只补剩下的。
+  那个 field 只在 6.1 认"整个结构的等式"时比较一次：对不上就不认，从不报错。
 - t 必须是 structure term，而且它的 concept 在 D 的某个 field 的路径上也有 field：只看 t 的类型与 D，不论 `others` 补不补得上 field。
   别的 t 一律报错（16.4）。
   - 报错的有：
@@ -323,6 +324,13 @@ concept_instance (in ordered_group) subog: ordered_group
   - 例：`zadd: comm_group where others = int_add.group` 与 `where group = int_add.group` 结果一样，用户只证交换律。
   - 例：`zadd: comm_group = int_add.group where carrier = "UNIV"  mult = "(+)"  one = "0"  inv = "uminus"`：
     四个 field 都明写，`= int_add.group` 一个也没补上，群的公理由用户证。
+- 新实例在 major chain 上已有别的 source（`P = t'`，或 family 里所接的成员）时，`others = t`、`= t` 不认作 source，另看整个结构：
+  `others` 至少补上了一个 field、t 套上 major chain 的 view 后（记作 `V t`）正好是实例的类型、
+  实例每个 field 存下的值都与在 `V t` 上读出的相同（第 5 节的比较，别的子句与 inherited value 给的在内）时，类型层另存一条 `concept X ⟹ concept (V t) ⟹ X = V t`。
+  - 对不上或比不出就不存，不报错。
+  - 它不是 source，只给这条声明的 proof obligation 用（8.4 顶上那一试）：不进 selector Simpset、用户的 simpset、表与搜索，不改 view 等式、开关与打印。
+  - 例：family `k` 里接在 `k.monoid` 上的 `k: group = zg if g: zg`：monoid 那部分沿用 `k.monoid`，`zg` 只补 inv；值都对得上，存下 `k.group = zg`，证明只写 `.`（8.4）。
+  - family 之外与 major chain 上的 `P = t'` 同写时也一样。
 - field `q` 的 view 也从值上认 source：每个 view 单独看；它的每个 leaf（经 header 映射、与外层共用的 leaf 在内）存下的值都与在 `C.q t` 上同一路径读出的相同时
   （C 是声明这个 view 的 concept），`C.q t` 是这个 view 的 source，与用户写了 `q = "C.q t"` 一样。
   - 有 `P = t` 或 family 的 source 时照样认：major chain 上只有一个 source，view 各有各的。
@@ -340,6 +348,7 @@ concept_instance (in ordered_group) subog: ordered_group
 - source 与新实例同一个类型（带条件的 refinement 成员；refinement 的 concept 上与它共用类型的 `P = t`；给出整个结构的 `= t`、`others = t`）：
   等式是 `X = s`。它不登记成改写规则，simp 不用它，`concept_fact` 的搜索也不沿它走：给一个实例起别名是有意的，两者视作不同。
   命令只在新实例自己的 proof obligation 里用它（8.4）；用户要它时写 `[[concept_selector "X"]]`（6.4）。
+  实例已有别的 source 时 6.1 另存的 `X = V t` 也只在那里用，而且不带下面这些 view 的等式。
   X 在 major chain 上的 view 各有"view 等于 source 的 view"的等式（`group.monoid zadd = group.monoid int_add.group`）。
   family 的成员的这些等式总在 selector Simpset 与用户的 simpset 里；别名的跟给出 s 的那条子句走：透明时在，不透明时都不在，别名整个不动（3.5），
   只有申请读值的运行（第 5 节的比较、8.4）照透明读。
@@ -651,6 +660,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 顶上的目标取自同类型的 source 时先试一次：新实例定义自己的常量、有同类型 source s 时，
   由 `X = s` 造出 `D s ⟹ D X` 作用在顶上的目标上，再用一次不留条件的搜索证 `D s`，必须一次证完。
   证不出就照下面构造，不留子目标。
+  - 6.1 另存了 `X = V t` 时同样试一次，s 是 `V t`；本节下面说的"同类型 source"也包括它。
 - family 里不定义常量的成员：顶上的目标 `D (a.P …)` 先用一次不留条件的搜索试，必须一次证完；证不出就照下面构造。
 - 这两处与下面"其余 obj"的搜索是同一种：不留条件、不实例化，必须一次证完；证不出时不留东西。
   一般的证不出不出 warning，也不说为什么；撞上 `concept_fact_goal_limit` 时发 B 区文件 15.1 那句 gave up 的 warning，与 stage two 相同（8.5）。
@@ -694,7 +704,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - source 在比新实例浅的 node 上：view 等式（条件 `concept X`、`concept s`，照 selector Simpset 里别的条件消）把 `P (V X)` 化成关于 source 的语句，
     照"其余 obj"处理；条件消不掉时等式不生效，那个 node 照构造拆成公理。
   - source 与新实例同一个类型：`X = s` 只用在两处：construction rule 留下的裸前提 `P X`（refinement parent，header 里同类型的 `assumes`），
-    条件消得掉时改写成 `P s`，消不掉时照构造；以及上面"顶上的目标"那一步。proof obligation 之外命令不用这条等式。
+    条件消得掉时改写成 `P s`，消不掉时照构造；以及上面"顶上的目标"那一步。proof obligation 之外命令不用这条等式。6.1 另存的 `X = V t` 同此。
 - selector Simpset 里除了 `concept_condition`，solver 只按假设、按自反、按 `True`、按前提 `False` 关子目标，没有算术之类的判定过程：stage one 不证公理。
   它改写用的只有类型层的等式、各实例的 `rewrites` 等式、一组固定的 HOL 规则（去掉值带来的 `UNIV` 与由此留下的 `True`、`False`；类型层文件 8.1），
   以及 `[concept_import_simp]` 加进去的规则（E 区文件 6.6）。
@@ -719,6 +729,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - `normal: group = "sub N" if subgroup: "sub N"`：顶上那一试的 `D s` 是 `group (sub N)`，就是假设 subgroup，证明只写 `.`。
   - `m: monoid = "group.sub G H" if h: "group.sub G H" for G H`：`D s` 是 `monoid (group.monoid (group.sub G H))`，由 parent rule 接到假设 h，证明只写 `.`。
   - `zg: group = int_add.group`：顶上的目标由 `group int_add.group` 关掉，什么都不留。
+  - family `k` 里接在 `k.monoid` 上的 `k: group = zg if g: zg`：6.1 存下 `k.group = zg`，`D s` 是 `group zg`，就是假设 g，证明只写 `.`。
+    不写 `if g` 时由 `zg` 自己的 fact 关掉。
   - `(in group) same: group where monoid = \<S>  inv = "group.inv \<S>"` 逐个写 field、没有同类型 source，留群的两条公理；
     `same': group = "\<S>"` 什么都不留。结果跟着写法走。
   - `(in group) subcg: comm_group where group = "sub H" if comm: … for H` 没写 `if subgroup: "sub H"`：`concept (group.sub \<S> H)` 证不出，等式不生效，
