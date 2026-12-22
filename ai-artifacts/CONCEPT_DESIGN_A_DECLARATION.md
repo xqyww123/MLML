@@ -994,6 +994,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - theory 层存定理的函数末尾的一个钩子 `Generic_Target.Theory_Noted`，与 `clasimp.ML` 导出的 `Clasimp.iff_classical`：导入用（E 区文件）。
 - 隐藏 locale 的改动见 10.9。
 - lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
+- header 的 term binding（2.5）用 feature `abbrevs_element` 的 Isar `abbrevs`（`Parse_Spec.abbrevs`、`Expression.check_abbrevs`、`Variable.bind_abbrev`），
+  它是 concept 的 Isabelle 树的第三个 base，不在 concept 自己的树里。
 - 登记常量的钩子 A，`Local_Theory.Local_Const_Names`（照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
   要自己管这里的常量的短名的包，交回登记一个常量的函数（照写的 binding 与 mixfix、常量），否则交回 `NONE`。
   在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 是 `Proof_Context.Short_Name_Consts`，归 D 区（D 区文件）。
@@ -1028,7 +1030,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   `refuse_fill: Proof.context -> {first: bool} -> Position.T -> int -> thm -> thm -> unit`；`no_concept_premise: Proof.context -> thm -> 'a`。
 - `conjoined_concept_facts`：判合取里面的 `C K`（D 区与 C 区共用）。
 - `declare'`：给以数据声明 concept 的调用者（TAT）。`declare` 就是什么都不加的 `declare'`。
-  - 假设读完之后、attribute 执行之前，逐条问调用者要加哪些 attribute：给它检查假设时的上下文（结构在那里是固定的变量）、这条假设的名字，与它的命题（已封闭，写在结构上）。
+  - 它收的 header 里，`assumes` 子句（连同 `for` 与 `where`）与 `abbrevs` 照书写的先后放在 `elements` 里（`Assumes`、`Abbrevs`）。
+  - 假设读完之后、attribute 执行之前，逐条问调用者要加哪些 attribute：给它检查假设时的上下文（结构在那里是固定的变量，绑着这条假设看得见的 term binding）、
+    这条假设的名字，与它的命题（已封闭，写在结构上）。
   - 加的 attribute 照写出的那些检查，排在写出的之后；结果与写在 header 里相同。
   - 每条假设交回 `undeclared`（每个命题里命令自己封闭的变量，`_` 与 `for` 的变量除外，在检查过的命题上判，所以继承来的名字不在其中）、
     `unused_for`（每个命题里不出现的 `for` 变量）与 `added`（调用者加的 attribute）。
@@ -1396,8 +1400,6 @@ Locales are disabled and replaced by the concept command
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
-- header 的 term binding（2.5，作者 2026-12-22 同意写入）：concept D2 已实现并测过（`ai-artifacts/concept_D2_abbrevs_2026-12-20/header-de8913e.patch`，基于 `contrib/concept` de8913e），
-  等上游 Isar 的 `abbrevs`（`contrib/abbrevs_element`）推送后合入。
 
 ## 14. 已接受的代价
 
