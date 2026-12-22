@@ -453,7 +453,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   命题不是 `C K`、也不照 5.10 读成 `C e` 时报错。
   - clause 的 `if` 前提上的只管那条 clause（4.8）；`definition` 与 `axiomatization` 的与写在引号里的一样管整条语句（4.4）。
   - `if` 前提后面不收 `(is …)`，Isabelle 原来就不收。
-  - `名字: "t"`、`where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
+  - `where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
     clause 的结论与等式后面也不收，同样是语法错误；那里把 mark 写在引号里。
   （clause 的 `if` 前提：作者 2026-12-20 14:04:17 UTC 就 `inductive` 定。别的多个 clause 的命令、`definition`、`axiomatization`：Fable agent 2026-12-20 受作者委托定，
   `concept_D_open_items_2026-12-15/fable/clause_marks.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
@@ -566,9 +566,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     类型写法 `if G: "'a group" (structure)` 等于 `for G :: "'a group" (structure)` 加 `if G: "group G"`。
   - 没写类型的 `for` 变量在这些 mark 里按没有声明类型的变量读（5.5），它的类型由声明的推断定。
   - 命令的括号与参数上、条件上管整条语句的 mark 管整个声明、类型层逐个再读的 `where` 的值、`rewrites` 等式与命令开的证明；命令结束后没有。
-  - 写在 `where` 的值、`名字: "t"`、`rewrites` 等式里的注解只管那一段，不报错。
+  - 写在 `where` 的值、`rewrites` 等式里的注解只管那一段，不报错。
   - `where` 的每个值（`= t` 的 `t` 与 `others = t` 也算）对写在它里面的 mark 是一条单独的语句，与 header 的 `where` 的右边一样（4.3）：
-    没有被绑定的变量的 `C K ⟦structure⟧` 只管这个值，不管别的值、`if`、`名字: "t"`、`rewrites` 等式与命令开的证明；
+    没有被绑定的变量的 `C K ⟦structure⟧` 只管这个值，不管别的值、`if`、`rewrites` 等式与命令开的证明；
     声明里有没有没写出的类型（那时值与条件一起推断一次，C 区文件第 4 节）都是这样。（Fable agent 2026-12-15 受作者委托定。）
   - 一个值里的 implicit structure 列表：命令的括号在最前（4.4），然后是值自己的 mark，然后是参数上与条件上的 mark（作外层语句的 mark，4.7 第 4 级）。
     值单独读与和条件一起读时这张列表相同；一起读只共用类型推断与 placeholder；值里的 mark 不交回声明的上下文。
@@ -608,7 +608,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
   `definition … where "C" if "A"` 例外，先读结论。
   `concept_instance` 照命令读的次序：括号在最前；然后参数上的 mark（`if K: "类型"` 引入的在前，然后 `for` 的变量）；
-  然后条件（`名字: "t"` 在前，然后各条 `if`）；`= t` 与 `where` 的值各自是单独的语句（4.6），`rewrites` 不在这一批里。
+  然后各条 `if` 条件；`= t` 与 `where` 的值各自是单独的语句（4.6），`rewrites` 不在这一批里。
 - 管整条语句的 mark 在源文本里的位置（文案里 `⌂` 指的地方）在 stage −200 记下，检查结束时与项里余下的 mark 按次序一一配对。
   缩写或 `case` 的写法在 stage 0、1 把两个这样的 mark 所在的参数换了次序时，配对错开：两个 mark 的位置对调，
   证明里这两个 mark 的先后也与读语句时相反，两者都提供的 key 在证明里读成另一个的（第 14 节第 52 条）。
