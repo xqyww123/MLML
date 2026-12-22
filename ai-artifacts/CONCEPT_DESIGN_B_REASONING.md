@@ -733,17 +733,18 @@
 - `concept_fact` 的 trigger 已合入（`contrib/concept` f81cf15）。名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
 - 【本节以下规则：作者在会话 concept B1 两次令交 Fable agent 用不带倾向的提示讨论
   （2026-12-20 14:01:50 UTC「这六条规则全部跟 a Fable agent with unbiased prompts 再讨论一下」；2026-12-21 09:05:06 UTC「交给 Fable 用不带倾向的提示重新讨论」），
-  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。除注明未实现的两条外已实现（`contrib/concept` ba5741a、9f5b980）。】
+  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。已实现（`contrib/concept` ba5741a、9f5b980、006d886）。】
 - 候选：关于一个 structure term `t` 的 `C t`，是 `concept_fact` 对这个目标给出的那个结果，条件与"或"照带。搜索失败就不给。它没有自己的表。
 - structure term 从这些地方取，含 loose `Bound` 的项不取，也不造实参：
   - 目标前提与结论中闭的 structure term（beta-eta 正规形），即使包含它的前提或结论本身不闭；闭指不含 loose `Bound`；
   - 名字单独就确定的项，在名字相关时：不带参数的、`concept_instance` 定义出的常量（类型按 MePo 给的类型参数），类型已知的固定变量；
   - 已接受的 fact 里的项，见下下条。
-- 用 `using` 带进来、不含 schematic 变量的 fact 算作目标前提，取项与搜索的假设都包括它们。【未实现：要 MePo hook 接口的较新版本，它给出 stature 为 `Chained` 的 fact】
+- 用 `using` 带进来、不含 schematic 变量的 fact 算作目标前提，取项与搜索的假设都包括它们；MePo hook 的 `facts` 给出 stature 为 `Chained` 的 fact（concept 的 Isabelle 树 8085d04 起）。
 - MePo 每接受一条 fact，不论 stature，在接受它那一轮之后的下一次调用里，从中取闭的复合 structure term：不含 loose `Bound`、没有 schematic 项变量、自由变量都已固定。
   - 这样的项只在那一次算新，之后与目标里的项同样对待。带 schematic 变量的项从不从 fact 里取。
+  - 更早的调用经 major parent 已走过的项（目标里的项与它们的 major parent 投影，更早的 fact 里取来的项与它们的投影）从 fact 里再取到时不算新，照下面"每个 `C t` 只试一次"。
   - 已接受的 fact 另外只通过让名字变得相关起作用。
-  - 【未实现：要 hook 多一个字段 `new_accepted`，即这一轮新接受的 fact；在那之前不从 fact 取项】
+  - 这一轮新接受的 fact 由 hook 的字段 `new_accepted` 给出（同上）。
   - 日后用真实的库验证（作者 2026-12-21 13:32:26 UTC「先做」）：已接受的 fact 含目标里没有的闭复合 structure term 的调用少于 1%，
     或引用由此得到的候选的证明少于成功证明的 1/100，就撤掉这一条。
 - view：每个项经 major parent 的 view 各层都取；其他 view 只在其常量相关时取，从声明它的 concept 出发沿声明的路径走，同类型的 refinement 也算。
@@ -2914,8 +2915,7 @@ assumption destruction：
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
-- Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
-  7.5 里两条还没有实现，都等 MePo hook 接口的改动：`using` 带进来的 fact 算作目标前提；从已接受的 fact 取项。
+- Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
 
 第二部分：
