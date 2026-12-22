@@ -1175,7 +1175,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     它的定理再经 `lemmas`、`declare` 或 bundle 登记时，存成带不带前提 `concept (实例的 structure term)`，取决于那条证明怎样跑；代码里不检查、不报错。
 - 打开 instance context 不另设 import site。证明里要在某个 structure term 上导入时用 `use_concept`，只在当前证明块里有效（E 区文件第 9 节）。
 - 打开 instance context 时与 `context C begin` 一样印 target 的几行，`print_context` 也印：
-  头一行是 `instance` 加实例名，下面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（16.8）。
+  头一行是 `instance`、实例名、`::` 与实例的类型，下面照 Isabelle 的格式列固定的变量；有假设时列那条假设、不带名字，没有假设时不列（16.8）。
+  - 类型是 structure term 的类型，照所声明的 concept 写、不展开：refinement 的实例写 refinement 的名字（`z.comm_group :: int comm_group`）。
+    不加引号，下面 fixes 行的类型照 Isabelle 加引号。
   交互模式下其后接 D 区的符号列表（A 区文件 7.12，D 区文件 8.7）。
 
 ## 12. structure term 写在命题位置
@@ -1776,14 +1778,17 @@ sublocale cannot be used in the context of the instance "group.sub": an instance
 Please use interpretation instead, whose facts last until the end of this context
 ```
 
-- `print_context` 的头一行是 `instance group.sub`；下面的 fixes 与 assumes 照 Isabelle 的排法，不缩进，项照 D 区折回：
+- `print_context` 的头一行（11.8）；下面的 fixes 与 assumes 照 Isabelle 的排法，不缩进，项照 D 区折回：
 
 ```
-instance group.sub
+instance group.sub :: 'a group
 fixes \<S> :: "'a group"
   and H :: "'a set"
 assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
 ```
+
+- 别的几种的头一行：`instance zg :: int group`、`instance shifted :: int monoid`（`for k`）、`instance capped :: int monoid`（带条件）、
+  `instance z.comm_group :: int comm_group`（family 里不定义常量的成员，structure term 是 `z.group`）。
 
 ## 17. 已接受的代价
 
