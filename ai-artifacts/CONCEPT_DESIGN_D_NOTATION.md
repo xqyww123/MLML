@@ -441,7 +441,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 语句头里 `?X` 不是 term binding：从这个子句起，后面解析出的项与命题里的每个 `?X` 在检查之前换成这里解析出的 `K :: T`，
     同一子句里后面的 structure、后面的 element、结论（`shows`、`obtains`）都换，`(is …)` pattern 不换。
     整条语句照旧只检查一次，等于把 K 写在每个 `?X` 处（4.1 不变）。
-  - 证明里 `?X` 绑到检查过的 mark 的结构 K（插了 view 时是 view 下的项），读法照 5.1 的那一步。
+  - 换到同一个变量在语句里再被绑定为止，与语句的 `abbrevs`（abbrevs_element）同一个作用域：后面的 structure `(is ?X)`、`abbrevs ?X = "t"` 从它那里起接替。
+    后面的 `assumes`、`defines` 的 `(is …)` pattern 用到 `?X` 时，那个 element 的命题仍换，从下一个 element 起（结论在内）不换；
+    那里 `?X` 照 Isabelle 读没有 structure 子句的语句里 pattern 的变量：element 生效时绑到 pattern 匹配到的项，写在结构里（下标）时是类型未知的部分，按类型读。
+    结论的 `(is …)` pattern 在语句里不结束什么，只在证明里绑定。
+    例：`lemma fixes G H :: "'a mg" structure "G" :: "'a mg" (is ?X) assumes "H = H" (is "_ = ?X") shows "?X = H"` 的结论是 `H = H`，证明里 `?X` 是 `H`。
+    （Fable agent 2026-12-22 受作者委托定，`concept_D_open_items_2026-12-15/fable/structure_is_scope.md`；文字由 D 区照作者 2026-12-22 08:58:52 UTC 的分工自定。）
+  - 证明里 `?X` 绑到检查过的 mark 的结构 K（插了 view 时是 view 下的项），读法照 5.1 的那一步；
+    语句里后面又绑定了同一个变量时，证明里是最后那个，与语句从那里起读的一样。
   - 不收的地方同 `assumes (is …)`：`context` 的声明报 Isabelle 的 "Illegal term bindings in context element"；locale 先拒 mark 本身，concept 的 header 没有 structure 子句。
     K 检查后仍含 schematic variable 时，在 activate 时报 Isabelle 的 "Unbound schematic variable"。
   - 命令的括号不收 `(is …)`。
@@ -453,7 +460,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   命题不是 `C K`、也不照 5.10 读成 `C e` 时报错。
   - clause 的 `if` 前提上的只管那条 clause（4.8）；`definition` 与 `axiomatization` 的与写在引号里的一样管整条语句（4.4）。
   - `if` 前提后面不收 `(is …)`，Isabelle 原来就不收。
-  - `where` 的值、`rewrites` 等式后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
+  - `where` 的值、`rewrites` 等式、规则的 `abbrevs` 的右边（4.8）后面不收，写了是命令自己的语法错误；那里用 4.4 的括号。
     clause 的结论与等式后面也不收，同样是语法错误；那里把 mark 写在引号里。
   （clause 的 `if` 前提：作者 2026-12-20 14:04:17 UTC 就 `inductive` 定。别的多个 clause 的命令、`definition`、`axiomatization`：Fable agent 2026-12-20 受作者委托定，
   `concept_D_open_items_2026-12-15/fable/clause_marks.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
@@ -648,6 +655,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   不经 `read_multi_specs`、自己封闭 clause 的工具没有这个标志，它的一批项照一条语句读；要同样的读法就在检查的上下文上设它。
   （作者 2026-12-20 14:04:17 UTC 就 `inductive` 定；其余：Fable agent 2026-12-20 受作者委托定，`concept_D_open_items_2026-12-15/fable/clause_marks.md`；
   不同 clause 不共用推断参数：评审 2026-12-20 提出、照办。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
+- `inductive`、`coinductive`、`inductive_set`、`coinductive_set` 的规则可以在自己的 `for` 之后（没有 `for` 时在它的位置）写一组 `abbrevs ?x = "t" and ?y = "u"`（做法见 9.1）。
+  绑定只在这条规则的结论与 `if` 前提里代换，带 `(structure)` 的前提也在内；不在属性、别的规则与 `monos` 里，命令交回的上下文里没有。
+  右边在这条规则的上下文里读，命令与这条规则的 `for` 的变量都可用；它在封闭与检查之前代进去。
+  所以右边里的 mark 与写在每个用到它的地方一样：没有写出的 binder 限住时管这条规则、不管别的规则，书写的先后里占它第一个用处的位置；
+  没用到的绑定里的 mark 不起作用；只管右边自己的写注解 `t ⟦structure: C K⟧`。
+  右边不带命令的括号读：括号在它代进去的命题外面，带着读会让括号套在自己里面（`read_bracket` 读括号的结构项时也关着括号）。
+  （由 D 区做：作者 2026-12-22 12:48:03 UTC 在 TAT concept 会话里答「4. 可以」；细节：Fable agent 2026-12-22 受作者委托定，`concept_D_open_items_2026-12-15/fable/rule_abbrevs.md`；
+  文字由 D 区照作者 2026-12-22 08:58:52 UTC 的分工自定。）
 - 语句与它的证明读得一样（例外：4.7 说的缩写或 `case` 换了两个 mark 的参数次序时，证明里两者的先后相反）。
 - 命题后面的 `(is …)` pattern 与它的命题读得一样：pattern 在加上这条语句的命题里管整条语句的 mark 的上下文里读（9.1），
   `lemma fixes G :: "'a grp" (structure) shows "x ⊗ y = x ⊗ y" (is "?a ⊗ ?b = _")` 里 pattern 的 `⊗` 也是 `G` 的。
@@ -1170,6 +1185,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `Specification.prep_specs`（`read_multi_specs` 与 `check_multi_specs`）在交去检查的上下文上设它，交回的上下文不带；A 区检查 header 的一个子句时也设它；D 区读它（4.8、第 6 节）。
 - `Parse_Spec.if_assumes` 的每条前提后面收 `(structure)`，照 `Parse.propp` 记在输入的标注上，不收 `(is …)`；`propp` 的前一半拆成单独的 parser `Parse.marked_prop`。
   用它的命令都把前提的文本原样交给 Pure 读，不用改。
+- 规则自己的 term binding（4.8），与 concept 无关：`Parse_Spec.multi_specs_abbrevs` 与 `multi_specs` 共用规则的 parser，规则的 `for` 之后（没有 `for` 时在它的位置）至多一组 `abbrevs`（`Parse_Spec.abbrevs`），
+  别的位置、第二组、空的一组都是命令自己的语法错误；`fun`、`primrec` 等用 `multi_specs` 的命令不收。
+  `Specification.read_multi_specs_abbrevs` 多一个按规则排的绑定列表，`read_multi_specs` 是每条都空的情形；`Inductive.gen_add_inductive_abbrevs_cmd` 同理，`gen_ind_decl` 用它。
+  `read_multi_specs`、`check_multi_specs`、`multi_specs_cmd`、`add_inductive_cmd`、`gen_add_inductive_cmd` 的类型不变，树外调用它们的代码不用改。
+  读法照 header 子句的 `where` 与 abbrevs_element 的长语句：右边在规则的上下文里、关着括号 parse，`_` 照 Isabelle 报 "Illegal dummy pattern(s) in term"；
+  规则的命题在 `Expression.parse_context` 藏起这些名字的上下文里 parse，再 `Term.subst_Vars`，然后照旧 `dummy_frees`、封闭、一起检查。
+  右边里没有声明的自由变量随规则一起封闭；同一组互不可见，右边里写的同名 `?x` 是外层的绑定；同名的后一个算数；没用到的只 parse，不检查，不报。
+  沿用 abbrevs_element 的已知代价：有绑定的规则 parse 时 `?x` 可以是任何类型，写出来能 parse 的有歧义的 notation 可能报 "Ambiguous input"，写 `(?x :: T)`。
 - clause 自己的 `for` 上的类型（4.8）：`Specification.prep_specs` 封闭一条 clause 时用这条 clause 自己的上下文（它的 `for` 的变量带着类型固定在里面），不用命令的上下文；
   `Logic.close_prop_constraint` 于是把写出的类型加在这个变量的每个出现处，它对上下文里已有类型的自由变量本来就这样做。
   经 `read_multi_specs`、`check_multi_specs` 读 clause 的命令都如此（4.3 列的那些）；`definition`、`abbreviation`、`axiomatization` 与语句的 `for` 原来就有效。
