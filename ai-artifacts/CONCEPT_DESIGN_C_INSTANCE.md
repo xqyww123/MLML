@@ -320,7 +320,7 @@ concept_instance (in ordered_group) subog: ordered_group
 - `others = t`、`= t` 的 source 从值上认：新实例在 major chain 上没有别的 source（没有 `P = t`，在 family 里也不接在成员上）时，
   类型层沿 major chain 从实例的 concept 自己起往祖先找，取第一个这样的 node Q：Q 里面每个 field 存下的值都与在 t 上读出的相同
   （第 5 节的比较；即离实例最近、最大的那个），把 t 在 Q 上的部分记作 Q 的 source。
-  `others` 至少补上了一个 field 时才认。之后与 `P = t` 完全相同。
+  `others` 至少补上了一个 field 时才认。之后与 `P = t` 相同，只有导入的排除（E 区文件 6.9）只看明写的 `P = t`。
   - 例：`zadd: comm_group where others = int_add.group` 与 `where group = int_add.group` 结果一样，用户只证交换律。
   - 例：`zadd: comm_group = int_add.group where carrier = "UNIV"  mult = "(+)"  one = "0"  inv = "uminus"`：
     四个 field 都明写，`= int_add.group` 一个也没补上，群的公理由用户证。
