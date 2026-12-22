@@ -173,6 +173,9 @@
     结论是裸变量的，在证明里拒绝（第 29 节证明里的那一句），在 theory 里形状合第 29、30 节的收下、登记成规则，其余的照第 28 节的句子拒绝。
     代价：证明里的局部 fact `⋀G. cyc G ⟹ comm_group G`（假设的、`have` 证出的、目标的前提）包不用；补救：在 theory 里证成引理并标 `[concept_intro]`，或按名字用。
     【裸变量的那一种：Fable agent 2026-12-22 定（concept B1 起的校读提出：原句"照样拒绝"对它在 theory 里不成立）；作者 2026-12-22 15:45:06 UTC「1. 准」准许写入。】
+    用户写的 `[extract_concepts]` 因上面三种情形什么都没做时印一条 warning，theory 里与证明里一样；钩子、目标的前提、Minilang 交来的（INDEX 5.5，标着不是用户写的）不出声，
+    碰到循环与上限的 warning 照印。按定理原样判，不靠 `leaf_of`：theory 里定理先被固定，跳过发生在往表里放的时候。文案在第 28 节。
+    【作者 2026-12-22 15:22:22 UTC「赞同，建议还是要报警的啊这里」；`PROP P` 那句文案作者 15:54:40 UTC「批准」；结论的那两句 Fable agent 受作者委托定（15:45:06「2. 让 the Fable 自决」）。】
     【theory 里的那一半：Fable agent 2026-12-22 定（对 b4221e1、9f5b980、006d886 的代码评审引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。测试 `contrib/concept` 6b26991。】
   - 此外前提的形状不限、登记时不查；搜索的上限让它停下。
   - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
@@ -1852,6 +1855,13 @@ assumption destruction：
   `A concept_intro rule cannot have a conclusion about an arbitrary "group" structure. Please declare your rule [concept_extraction] instead`。
   只在 theory 里、而且 `[concept_extraction]` 的检查收下同一条定理（不报错、也不报 warning）时印；别处照上面的第二句。
   已启用（`contrib/concept` 5a12fab：`[concept_extraction]` 收这种形状）。
+- 用户写的 `[extract_concepts]` 什么都没做时的 warning（3.5），印成一行，行末没有句号：
+  - 前提写不成 HOL 公式：`extract_concepts does nothing with a theorem that has a meta premise falling out of HOL: "PROP P"`（引号里是第一条写不成 HOL 公式的前提，整条）。
+  - 结论的 structure term 是裸的 schematic 变量或头是 schematic 变量：
+    `extract_concepts does nothing with a theorem whose conclusion is about an arbitrary "comm_group" structure: "comm_group ?G"`
+    （第一对引号里是结论的 concept，照 `[concept_intro]` 的拒绝那样印；第二对是被跳过的那条 concept fact，即定理照 assumption destruction 读法的结论，照原写法）。
+  - 只在 theory 里，`Concept_Reasoner.rule_attribute` 给出能收下这条定理的 attribute 时，同一行接第二句，用上面已批的句子：
+    `Please declare your rule [concept_intro] instead` 或 `Please declare your rule [concept_extraction] instead`；证明里、两个都不收的不接。
 
 ## 29. introduction rule about an arbitrary structure
 
