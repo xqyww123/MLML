@@ -29,6 +29,8 @@
 - global form：theory 里存的定理的样子，`C ?\<S> ⟹ P ?\<S>`，没有 hyps。
 - local form：`\<S>` 固定、开头的 concept 前提已消掉的样子，`P \<S>`。
 - lookup chain：feature `default_fact_qualifiers` 的机制：上下文带着一串前缀，短名依次在这些前缀下找。它管 fact 的短名，也管 bundle、attribute、method 的短名。
+- term binding：`?x = "t"` 这样给 schematic 变量 `?x` 定下的项，Isar 的 `let`、`(is …)` 绑的就是它；header 里由 `+ abbrevs` 与 `assumes` 子句的 `where` 写（2.5）。
+  与 `abbreviation` 定义的常量无关。
 - activation、导入、名字是三个各自独立的机制。本文件管名字（lookup chain）；activation 在 B 区文件，导入在 E 区文件。
 
 ## 1. `concept` 命令的语法
@@ -39,13 +41,14 @@
 concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   + q: "'b Q" where p = t  r = u
   + x :: T + y :: U (infixl "⊕" 65)
-  + assumes ax [simp]: "…" and cm: "comm_monoid \<S>"
+  + abbrevs ?u = "…" and ?v = "…"
+  + assumes ax [simp]: "…" and cm: "comm_monoid \<S>" for z where ?w = "…"
   [begin]
 ```
 
 - 关键字的种类是 `thy_decl_block`，只能写在 theory 层；`begin` 可有可无，写了就进入这个 concept 的块。
 - 类型参数照 `record` 的写法：可以带 sort，可以一个都没有，全部明写。
-- 项与项之间用 `+`；`assumes` 前面的 `+` 必须写。
+- 项与项之间用 `+`；`assumes`、`abbrevs` 前面的 `+` 必须写。
 - `begin` 前不收 `opening`。
 
 ### 1.2 `+` 项
@@ -72,6 +75,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 1.3 `where`
 
+- 本节与第 6 节说的是 field 的 `where`；`assumes` 子句末尾的 `where` 写 term binding（1.4、2.5）。
 - 只能跟在类型是 concept 的 field 后面。
 - `where` 比 `+` 结合得紧：`ord: "'a order" where carrier = carrier` 是一个整体。
 - 各条之间只用空格分隔；每条是"路径 `=` 一个项"；不加引号的项只能是单个词。
@@ -80,7 +84,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 1.4 `assumes`
 
-- `assumes` 写在最后，各条用 `and` 连；attribute 照 locale 的写法。
+- `assumes` 子句写在 field 之后，可以与 `+ abbrevs`（2.5）任意交错；各条用 `and` 连；attribute 照 locale 的写法。
 - 每条假设都必须有名字；没有名字报 Bad syntax。所以不能写 `assumes [simp]: "…"`。
 - 一个名字下可以写几个命题：`assumes ax: "A" "B"`。
   - `A`、`B` 各是谓词定义里的一个合取，按书写的先后。
@@ -88,6 +92,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - header 可以有几个 `assumes` 子句，每个子句以 `+ assumes` 开头，末尾可以写自己的 `for`：`+ assumes a: "P x" and b: "Q x" for x :: 'a`，
   这个子句各条命题里的 `x` 是同一个变量、同一个类型。`for` 可写可不写（没声明的变量怎样读见 2.2）。
   - `for` 只写在一个 `assumes` 子句的末尾；`for` 之前的 `and` 连假设，之后的 `and` 连变量，照 Isar 的 `assume … for`。
+  - 子句最后还可以写 `where ?u = "…" and ?v = "…"`，在 `for` 之后（可以没有 `for`），管整个子句；`where` 之后的 `and` 连 term binding（2.5）。
   - `for` 照 Isabelle 的写法收变量（几个名字共一个类型、类型、mixfix）。
     header 的 `for` 变量上不能写 `(structure)`（文末代价 8），mixfix 里不能写 `\<index>`（D 区 2.11、12.4）。
     固定变量之前，经 `For_Variables` 调 D 区的这两道检查；写了 `(structure)`、类型是 concept 时，报错里说的是 `for`。
@@ -98,6 +103,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 一个子句的各条命题一起做一次类型检查（2.2）。
 - `(is …)`：语法上照 locale 收，写了报 stock 的 `Illegal term bindings in context element`，与 locale、class 的声明相同。
   header 里不让它起作用：每条假设各自封闭之后存成 global form，读 header 的上下文随后丢掉，绑出来的项没有可以用的地方。【未签】
+  要为后面的命题简写一个项，写 term binding（2.5）。
 - 可以把一个 structure term 直接写成命题：`assumes sub: "group.sub \<S> H"` 读作 `group (group.sub \<S> H)`（D 区的读法）。
 
 ### 1.5 选项 `(no_type_reuse)`
@@ -113,7 +119,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 - concept 命令自己的语法出的错一律报 Bad syntax，并给出正确写法的例子（12.1）：
   `=`、项与项之间的 `+`、名字后面的 `:` 与 `::`、`where` 与它的各条、`assumes` 与 `and`、假设的名字、
-  `for` 的位置（只在一个 `assumes` 子句的末尾）、子句之间的 `+ assumes`。`and` 之后少了名字的假设也是。
+  `for` 的位置（只在一个 `assumes` 子句的末尾）、子句之间的 `+ assumes`、`abbrevs` 与子句的 `where` 和它们的各条。`and` 之后少了名字的假设也是。
 - Isabelle 自己的子语法内部出的错，保留 Isabelle 自己的报错：mixfix、类型参数里的 sort、attribute 的参数、`(is …)`、
   `for` 之后的变量表（其中的 `and`、`::` 与 mixfix 在内）。【未签】
 - `⌂` 指向读不下去的那个最小结构的第一个词，或能读的部分结束之后的那个词。例：无名的 `assumes "x = x"`，`⌂` 指向那个命题。
@@ -145,8 +151,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 各项的类型（major parent 与各个带名字的项）一起读一次：写在一个类型里的 sort 对别的类型同样成立。
 - header 的项（`assumes` 的命题、`where` 的右边）里的类型，看得见的短名与那里的 notation 看得见的相同，即这个 concept 将来的表（D 区文件）。
 - 写在一条命题里面的 mark 只管这一条命题，同一个假设名下别的命题不受它影响；
-  写在一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件）。【未签：代价见 D 区文件】
-- 一个 `assumes` 子句的各条命题一起做一次类型检查，每个 `where` 的右边各查各的：
+  写在 field 的一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件；子句的 `where` 见 2.5）。【未签：代价见 D 区文件】
+- 一个 `assumes` 子句的各条命题一起做一次类型检查，field 的每个 `where` 的右边各查各的：
   子句的 `for` 变量在检查时固定，检查之后在每条命题里各自封闭；没有声明的变量在检查之前各自封闭，所以对它们推出的类型与逐条查相同。
   - 检查一个子句用的上下文带着 Pure 的标志 `Proof_Context.separate_statements`（一起检查的各个项各是一条语句；`inductive`、`fun` 等命令的各个 clause 也用它，D 区文件 4.8），
     D 区的检查据此把子句里的每条命题当作单独检查时的样子；子句里共用的只有类型推断与 placeholder（连同对它们的决定）。
@@ -196,6 +202,36 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 它不是 parent 边。
   - global form 是 `ordered_group.tot: ordered_group ?S ⟹ total_order (ordered_group.ord ?S)`。
   - 这条 concept fact 进 activation list。
+
+### 2.5 term binding：`+ abbrevs` 与子句的 `where`
+
+- `+ abbrevs ?x = "t" and ?y = "u"` 写在 field 之后，与 `+ assumes` 子句任意交错，可以没有 `assumes`；field 的类型与 field 的 `where` 里用不到 term binding。
+- 同一个 `abbrevs` 里用 `and` 连的各条同时绑定，右边互相看不见。
+  一个右边里的 mark 不管同组别的右边：Pure 的 `Expression.finish_elems` 检查一组时带着 `Proof_Context.separate_statements`（2.2）。
+- 右边在 header 的上下文里单独检查一次：没有绑定的 `?q`、类型不对、右边多出的自由变量都报错，用 Isabelle 原有的句子
+  （`Unbound schematic variable: ?q`、`Extra variable on rhs: "j"`）。
+- 作用到写在它之后的 header（命题与 attribute 的参数）、这个 concept 的块（声明时的块、重开的块、`(in C)`、它的实例的 instance context）与子 concept；
+  没有 `begin` 也存下。
+  - 类型是 concept 的 field、导入、user-registered entailment 不带 term binding：`concept u = data: d` 的块里没有 `d` 的。
+  - 子句的 `for` 变量不出这个子句：`+ assumes a: "x = p" for x + abbrevs ?y = x` 报 `Extra variable on rhs: "x"`。
+- 同名时：
+  - header 开头看得见 major parent 的 term binding（经 view 换到 `\<S>` 上）；之后按书写的先后，自己的 `+ abbrevs` 盖住写在前面的。
+  - 是 parent 边的假设（2.3）在 header 里还不是 parent 边，它的 concept 的 term binding 在 header 里看不见。
+  - 块里读到的 `?x` 与 header 末尾相同。查的次序：自己的（每个名字取最后一条），major parent 的块里的，
+    各条是 parent 边的假设的 concept 的块里的（按假设的先后）；取第一个找到的。所以这些假设只补上还没有的名字，不改已有的。
+  - 例：`concept e0 = f :: bool + abbrevs ?e = f`，`concept e1 = e0 + abbrevs ?e = "True"`，`concept e2 = e0 + assumes s: "e1 \<S>"`：
+    `e2` 的 header 与块里 `?e` 都是 `f`。要 `e1` 的，写 `concept e2 = e1 + …`，或自己再写 `+ abbrevs ?e = "True"`。
+  - 理由：与 locale 相同，块里看到的就是 header 末尾的；普通的名字在子 concept 里不能重新定义，term binding 可以，所以不照搬 lookup chain（7.4）的次序。
+  - 实例的 instance context 里是实例的 concept 的 term binding，换到实例上；块里声明的实例（7.8）的 instance context 里，实例的盖住它所在的 concept 的。
+- 子句的 `where`（1.4），如 `+ assumes a: "…" and b: "…" for x y where ?u = "…" and ?v = "…"`：
+  - 右边就是 `?u` 在这个子句各条命题里代表的文字，像直接写在那里一样读：
+    能用这个子句的 `for` 变量、写在前面的 `+ abbrevs` 与 major parent 的 term binding、命题里的 mark 带来的名字与记号；右边自己也可以写 mark，与写在命题里相同。
+  - 同一个 `where` 的各条互相看不见；与 header 的同名时，在这个子句里盖住 header 的。
+  - 不另做检查：右边只随用到它的命题一起检查。
+    没有声明的变量随命题一起封闭（2.2），也在 `declare'` 交回的 `undeclared` 里（11.2）；
+    没有命题用到的只 parse、不检查（语法错误与 `_` 仍报）。这一点与 `lemma` 的 `abbrevs` 不同：那里没用到的也检查。
+  - 别处都看不到：不进 attribute 的参数，不进后面的子句、块与子 concept。
+  - 已知的限制：只有知道 `?x` 的类型才能消除歧义的记号报 `Ambiguous input`，与 `lemma` 的 `abbrevs` 相同。
 
 ## 3. 类型
 
@@ -514,9 +550,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 
 ### 7.2 打开时做什么
 
-- 打开块（声明时与重开）时，放进上下文的是四样（另有一格内部用的"这是哪个 concept 的块"）：
+- 打开块（声明时与重开）时，放进上下文的是五样（另有一格内部用的"这是哪个 concept 的块"）：
   - 固定 `\<S>`，类型是 `'a C`；
   - 假设 `C \<S>`，名字是 `C_axiom`（如 `ordered_group_axiom`）；
+  - 绑好这个块看得见的 term binding（2.5）；
   - 打开 `global_form` 的开关；
   - 放好 lookup chain。
 - 另往 theory 里记一样：这个块的前缀（7.4）。
@@ -1013,6 +1050,8 @@ Bad syntax⌂. The correct syntax of concept is:
     + norm :: "'a ⇒ real"
     + assumes mono: "x ⊑⇘ord⇙ y ⟹ x * z ⊑⇘ord⇙ y * z"
     + assumes nonneg: "0 ≤ norm x" and zero: "norm x = 0 ⟷ x = 𝟭" for x
+    + abbrevs ?sq = "λx. x * x"
+    + assumes square: "norm (?sq x) ≤ ?n + ?n" for x where ?n = "norm x"
 The parent has no name; every component and every assumption has one
 ```
 
@@ -1357,6 +1396,8 @@ Locales are disabled and replaced by the concept command
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
+- header 的 term binding（2.5，作者 2026-12-22 同意写入）：concept D2 已实现并测过（`ai-artifacts/concept_D2_abbrevs_2026-12-20/header-de8913e.patch`，基于 `contrib/concept` de8913e），
+  等上游 Isar 的 `abbrevs`（`contrib/abbrevs_element`）推送后合入。
 
 ## 14. 已接受的代价
 
@@ -1434,7 +1475,7 @@ Locales are disabled and replaced by the concept command
    - `C t ⟹ concept t` 这一步没有 fact 可引；要它作定理时经 `concept_fact`、xOF 或 `of_concept`，没有 major parent 的 concept 也可以从 `C_def` 得到。
    - "系统生成的 concept intro rule 都有名字"带着范围读：声明时登记进 intro table 的规则。
 7. header 假设里的 `(is …)` 不起作用（1.4）：
-   - header 不能为后面的假设简写一个项，重复的项要再写一遍。
+   - `(is …)` 不能为后面的假设简写一个项；要简写，写 term binding（2.5）。
    - 报错是 Isabelle 的句子：说的 "context element" 不是 concept 文案里的词，也不告诉用户去掉 `(is …)`。
 8. header 的 `for`（1.4、1.6、2.2）带来的：
    - `for` 之后的变量表写错时报 Isabelle 的原话，不报 concept 的 Bad syntax：`for x x` 报 `Duplicate fixed variable(s): "x"`；
