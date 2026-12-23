@@ -59,9 +59,6 @@
 	path = contrib/isabelle-base-features
 	url = git@github.com:xqyww123/isabelle-base-features.git
 	branch = main
-[submodule "contrib/local_type_abbrev"]
-	path = contrib/local_type_abbrev
-	url = git@github.com:xqyww123/Local_Type_Abbrev.git
 [submodule "contrib/localized_record"]
 	path = contrib/localized_record
 	url = git@github.com:xqyww123/Localized_Record.git
