@@ -460,7 +460,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - `import_facts`：`Concept_Import.import_facts`，在上下文里已有、并已经过 `extract_concepts` 的 concept fact 上做 `use_concept` 的导入，它不再对这些 fact 做 `extract_concepts`；
     交回这次绑定的名字与定理（E 区，`contrib/concept` 93e7ae4）。
   - `is_concept_fact`：整条命题是不是 concept fact，用 `Concept_Package.dest_fact` 判。
-  - `xOF`：`Rule_Attributes.xOF`，它的 `params` 里 `concept` 一项已用上面 xOF 的四个函数填好，其余三项 `prove_premise`、`too_many`、`unfilled` 由 Minilang 给。
+  - `xOF`：`Rule_Attributes.xOF` 本身，它直接用上面 xOF 的四个函数填 concept 前提；它的 `params` 三项 `prove_premise`、`too_many`、`unfilled` 由 Minilang 给（`contrib/concept` 1ef56be）。
   - `concept_fact_tac`：`Concept_Fact.concept_fact_tac` 的四个参数 `instantiate`、`conditions`、`max_distance`、`warn_goal_limit`
     依次取 `false`、`false`、`NONE`、`false`：不实例化、不留条件，证不完就留下原目标。AoA 的空的 `Have` 与 Minilang 的 `CASE_SPLIT`、`INDUCT` 用它试证。
 - 这个 record 由 feature `dynamic_dispatcher` 交出，Minilang 不依赖 session `Concept`：
