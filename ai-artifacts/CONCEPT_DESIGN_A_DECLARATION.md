@@ -298,6 +298,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 每条假设先化成 HOL 的公式：`⋀`、`⟹` 写成 `∀`、`⟶`。
 - major parent 的合取写在它的 view 上；refinement 的那一条直接说 `S`（`comm_group S ≡ group S ∧ …`）；
   没有 major parent 的以 `concept S` 开头（`monoid S ≡ concept S ∧ …`）。
+- 常量与 `C_def` 一有，谓词就登记进 Pure 的 concept 谓词表（structure `Concept`，INDEX 5.1），早于 header 假设的任何 attribute 执行、早于 header 假设存下；
+  所以这条声明存下的每条规则里，`C ?S` 从一开始就是 concept 前提。
+  B 10 在登记时就定下规则的 key，理由是更早的规则提不到这个谓词；header 的规则在声明中途登记，这个理由靠的正是这个先后。
+  【Fable agent 受作者委托定，2026-12-23：`concept_A_registration_2026-12-23/decision_fable_2.md`；先前的决定见 `concept_simplicity_audit_2026-12-22/registration_r1/decision_fable.md`】
 - concept 唯一的定义性的 fact 是 `C_def`。
   - 不在裸名上绑 iff，不绑 `C.intro`，不绑 `C.axioms`。
   - intro 方向的那条定理只给 construction 的表作来历，不起名。
@@ -357,6 +361,17 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 执行完，每条定理与它留下的 attribute 的参数经同一个导出离开这个上下文（参数里的 fact 照 7.5 的"已有的 fact"的规则）：`\<S>` 成 `?\<S>`，`C ?\<S>` 成第一个前提，变量从 0 编号，
     每条定理带它那条假设的名字与序号。各合取的规则（4.2）也由这同一个导出得到，所以没有改写定理的 attribute 的假设，存下的就是它那条合取的规则。
   - 声明性的 attribute（`simp`、`trans`、`cong`、`intro`…）作用在存下的 global form 上。
+  - 存下时由 concept 前提算出的东西，与块里同一条 lemma 相同（B 10；谓词已在 Pure 的表里，4.1）：
+    - `elim`、`dest`（连同 `!`、`?`）与 `sym` 生成的 `elim?`：主前提是第一个不是 concept 前提的前提，`C ?S` 留作 subgoal；
+    - `consumes n`：存下的数连前面的 `C ?S` 一起算（7.5），`consumes 1` 存 2，`consumes 0` 存 1；
+    - `cases pred`、`induct pred`：key 是第一个自己的前提，`consumes` 默认 2；
+    - `cases type`、`induct type`：`consumes` 默认 1；`cases type` 的 key 是第一个自己的前提里、不出现在 concept 前提中的第一个变量的类型；
+    - `[concept_intro]`、`[concept_extraction]` 把 `C ?S` 当 concept 前提读：归类、warning 与报错与在 concept 之后写同样的声明相同，下面的限度除外。
+      例：`cond ⟹ D S` 是关于任意结构的引入规则（B 29）。
+  - 限度：那时包自己关于这个 concept 的数据还没写：它在 `concept_entailment` 里的行、它的记录、activation list、parent 与 view 的规则、`C.equality`、`≡ True` 规则、导入的 note，
+    都在 header 假设存下之后才写；读这些数据的 attribute 看到的是还没有这个 concept 的状态。
+    由此的一处后果：header 里一条说 `S` 本身的 parent 边（`D S`，没有前提，2.3）标了 `[concept_intro]` 或 `[concept_extraction]`，
+    登记成一条用户登记的 entailment，与定义性的那条重复、被它遮住，不报 `… is redundant and thus ignored`（第 14 节第 35 条）。
   - 存进 theory 的那次作用不在看得见的上下文里，有的 attribute（如 `cong`）在那里不报错，不声不响地丢掉这条声明；
     所以存进 theory 之前，留下的声明性 attribute 先在一个看得见的、随后丢掉的 theory 上下文里对存下的 global form 作用一次，让这类错误照样报在 header 上。
   - 声明性的 attribute 在第一次执行时也要接受照写出来的那条假设：没有前提的假设上写 `dest`、`elim`、`sym`、`dest!`、`elim!` 被拒绝，与块里相同；
@@ -1448,6 +1463,13 @@ Locales are disabled and replaced by the concept command
 34. record 没有登记的常量不与 concept 的常量比名字：concept 有叫 `make`、`more`、`fields`、`extend`、`truncate` 的 component 或定义时，
     长名 `C.make` 被 record 的同名常量占去（theory 层的 record 对 `T.make` 也是这样）。
 - 第 33、34 条：Fable agent 受作者委托定块里的 record 时接受（2026-12-16）。
+
+header 假设的 attribute（4.1、4.5）：
+35. header 里一条说 `S` 本身的 parent 边标了 `[concept_intro]` 或 `[concept_extraction]` 时，登记一条被定义性的 entailment 遮住的重复 entailment，不报 redundant 的 warning（4.5）。
+36. `[cases type]` 或 `[induct type]` 加在一条规则上，规则说的变量的类型是 concept 的类型参数（header 假设或块里的 lemma 都一样）：key 是类型变量，
+    于是此后整个 theory 及 import 它的 theory 里，对任何类型的 `cases x` 都先选这条规则，而不是那个类型自己的；与 stock 在 theory 层这样声明相同（在 locale 里则只在 locale 内）。
+    办法：不加这个 attribute，写 `cases x rule: C.ct`。细化第 12 条。
+- 第 35 条：作者 2026-12-23 选「接受」。第 36 条：Fable agent 受作者委托签收（2026-12-23，`concept_A_registration_2026-12-23/decision_fable_2.md`）。
 
 ## 待定
 
