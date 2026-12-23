@@ -1974,7 +1974,7 @@ assumption destruction：
     - 能成环：最短路径不重复 concept，算得完。
 - 读它的：搜索的匹配、concept 距离、前提保持距离、匹配时消前提；activation；
   靠搜索做的判断（判 ambient structure 的前提、实例的 obligation、导入的判据问"证不证得出"的那一步、`[[concept_fact]]`、`of_concept`）。
-- 只读定义给出的 entailment 的：concept 声明时写的 `concept_entailment`；lookup chain（连同 instance context 的与类型短名的表）；祖先的计算；补强；
+- 只读定义给出的 entailment 的：concept 声明时写的 `concept_entailment`；lookup chain（连同 instance context 的；类型的短名也由它查，D 区文件第 10 节）；祖先的计算；补强；
   导入怎样分组；算 activation list 与声明时的标记；item rule 存下的那些 concept 集合（第 26 节）。
 - xOF 与 `of_concept` 的填法随它走；判"填不上"的那一步跟着改，两句文案不变（A 区文件、E 区文件）。
   判"填不上"时沿 parent edge 与登记的 entailment 走，记着走过的 concept（可以成环）。
@@ -3034,7 +3034,7 @@ assumption destruction：
   只写 `using h` 不行（`induct` 落到按类型找的规则，`cases` 落到分情形），是第 10 节的设计。
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
-- 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
+- 经过 concept fact 的循环怎样停（13.6）：已实现（`contrib/concept` ef62e7a、6af53be；见 13.6）。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
   7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）也已提交（`contrib/concept` 6e3c0f9）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
