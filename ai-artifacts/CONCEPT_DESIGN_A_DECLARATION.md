@@ -59,7 +59,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 它是某个 concept 的类型构造子（`'a group`、`nat monoid`、`'a comm_group`）：这一项是类型是 concept 的 field，后面可以跟 `where`。
   - 不是（`'a set`、`'a ⇒ 'a`、`'a group list`，以及用户自己的 `type_synonym`）：这一项是普通的 field，后面可以跟 mixfix。
   - 例：`"'a comm_group"` 说的是 `comm_group`，不是 `group`，尽管两者展开之后是同一个类型。
-- `+` 项的类型里不能用块里声明的类型的短名，要写展开的类型（短名的规则在 D 区文件）。
+- `+` 项的类型里，块里声明的类型写长名（`monoid.tr`）：块外不给类型短名（D 区文件第 10 节）。
 - parent 写类型，带类型参数，参数可以代入（`"nat monoid"`、`"'a list monoid"`）；sort 由类型层检查。
 - major parent 处写了不是 concept 的类型的类型（含用户的 `type_synonym`）报错（12.3）。
 - 第一项就带名字时，这个 concept 没有 major parent。
@@ -149,7 +149,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 所以两个命题里同名的、没有声明的自由变量各自定类型；locale 里是一起推断的。要同一个类型就写 `for`（1.4）。
 - `_` 当作不起名的全称变量。
 - 各项的类型（major parent 与各个带名字的项）一起读一次：写在一个类型里的 sort 对别的类型同样成立。
-- header 的项（`assumes` 的命题、`where` 的右边）里的类型，看得见的短名与那里的 notation 看得见的相同，即这个 concept 将来的表（D 区文件）。
+- header 的项（`assumes` 的命题、`where` 的右边）里的类型照块外读：块里声明的类型写长名（D 区文件第 10 节）。
 - 写在一条命题里面的 mark 只管这一条命题，同一个假设名下别的命题不受它影响；
   写在 field 的一条 `where` 的右边里面的 mark 只管这个值（mark 的规则在 D 区文件；子句的 `where` 见 2.5）。【未签：代价见 D 区文件】
 - 一个 `assumes` 子句的各条命题一起做一次类型检查，field 的每个 `where` 的右边各查各的：
@@ -1011,7 +1011,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - lookup chain 对 fact、bundle、attribute、method 的短名的支持在 feature `default_fact_qualifiers` 里，它在 concept 之下，不在 concept 自己的树里。
 - header 的 term binding（2.5）用 feature `abbrevs_element` 的 Isar `abbrevs`（`Parse_Spec.abbrevs`、`Expression.check_abbrevs`、`Variable.bind_abbrev`），
   它是 concept 的 Isabelle 树的第三个 base，不在 concept 自己的树里。
-- 登记常量的钩子 A，`Local_Theory.Local_Const_Names`（照 `Typedecl.Local_Type_Names` 的样子）：参数是一个 local theory，
+- 登记常量的钩子 A，`Local_Theory.Local_Const_Names`：参数是一个 local theory，
   要自己管这里的常量的短名的包，交回登记一个常量的函数（照写的 binding 与 mixfix、常量），否则交回 `NONE`。
   在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 是 `Proof_Context.Short_Name_Consts`，归 D 区（D 区文件）。
   两个钩子在 concept 的 Isabelle 树 0d4a2b7。
@@ -1423,7 +1423,7 @@ Locales are disabled and replaced by the concept command
 2. `(no_type_reuse)` 的 concept：major parent 的一个结构不能直接当它的结构用，要经一个实例（1.5）。
 3. concept 不能以 locale 作 parent；locale 不能以 concept 作 parent，也不能导入 concept（3.1）。
 4. 两条假设里同名的、没有用 `for` 声明的自由变量各自定类型，与 locale 不同（2.2）。
-5. `+` 项的类型里不能用块里声明的类型的短名（1.2）。
+5. `+` 项与 header 的项里，块里声明的类型要写长名（1.2、2.2）。
 6. quickcheck 对 concept 类型的变量不可用（3.4）。
 7. 命名规则 R1 至 R5 让用户失去的三样（5.1）。
 8. 类型是 concept 的 field 用 `where … = \<S>` 写"本结构还满足另一个 concept"时，那个 concept 的 lemma 在它的 view 上复制一份，去重认不出（2.3）。
