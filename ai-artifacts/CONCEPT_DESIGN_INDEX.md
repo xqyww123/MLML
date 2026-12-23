@@ -587,8 +587,10 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
   - `AoA_auto_use_concept`：当前 theory 取得到 5.5 的 record 时默认开，可以关掉；取不到时设成开也不起作用。
     只管 `Have` 的试证与导入，不管交 fact（7.3）、xOF、`CASE_SPLIT`、`INDUCT` 与 simp。
 - `concept_instance` 的一条 `if` 条件是闭命题（不含实例的参数：`for` 的变量、nested 实例的 `\<S>`；也不含类型变量）时，TAT 给一条 notice，不拒绝：
-  提示把那个命题先证成一条 lemma、去掉这条 `if`。文案由 TAT 那边拟、作者批。
-  合理的闭条件每次求值都得到这条 notice（TAT 的 notice 不能关掉）；带类型变量、不提参数的条件不给（如 `if f: "finite (UNIV :: 'a set)"`）。【未签】
+  文案只说 ``The condition `p` mentions no parameter``；一个实例有几条这样的条件时的复数文案 TAT 那边已拟，待作者批【未签】。
+  notice 只显示一次，直到 agent 丢失 context；带类型变量、不提参数的条件不给（如 `if f: "finite (UNIV :: 'a set)"`）。
+  （作者 2026-12-22 14:47:17 UTC 在会话 TAT ConceptInstance：「可以提醒，用 notice 机制，只显示一次（直到丢失 context），
+  但建议只说 “The condition `p` mentions no parameter” 你觉得如何？」；TAT ConceptInstance 赞同，2026-12-23 向作者说明按已定处理。）
 
 ### 7.5 在 TAT 里禁用已有的 locale
 
