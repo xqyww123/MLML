@@ -62,7 +62,9 @@
 - Minilang 经 `Auto_Sledgehammer` → `Performant_Isabelle_HOL.SSymb` 已 import `Performant_Isabelle_ML.Performant_Isabelle_ML`。
   在 global theory ML 的 `val` 里只声明一次 `optional_feature` 请求。请求的闭合 record 类型只写双方可见的类型；类型别名若需要，在前一个 ML 块中定义。
 - 接口内容：
-  - `Proof.context -> Token.src option`：原生 `auto_concept_extraction` 已开则给 `NONE`，否则给提供方在声明之后查好的 `extract_concepts` attribute src，不保存证明上下文；
+  - `Proof.context -> attribute option`：原生 `auto_concept_extraction` 已开则给 `NONE`，否则给 `extract_concepts` 的 attribute 值，标明不是用户写的，不保存证明上下文。
+    已实现为 `Concept_Reasoner.extract_concepts_for_minilang`（`contrib/concept` 8414991，concept B1）。
+    不给 attribute 的 src：src 只能写名字，包分不出这次 note 是 Minilang 加的；作者 2026-12-22 定用户显式写的 `[extract_concepts]` 什么都没做时报 warning、自动交的路不出声，Minilang 交的属于后者（Fable 2026-12-22 定）；
   - 3.4 的 `import_facts`，不再要 `use_concept` 的证明入口；
   - 用 `Concept_Package.dest_fact` 对整条命题判断是否直接为 concept fact 的函数（`theory -> term -> bool`）；不用从文字猜名字；
   - 第 4 节的 xOF，提供方预填 `concept`，余下参数用结构相同的 record；
@@ -70,6 +72,7 @@
 - 这个 record 的完整类型在 INDEX 5.5，以那里为准，这里不另抄；字段依次是 `extract_concepts`、`import_facts`、`is_concept_fact`、`xOF`、`concept_fact_tac`。
   SML 按字段名与类型判 record 是否相同，`optional_feature` 请求的类型要与 INDEX 5.5 一字不差。要改先与 concept B2 说。
 - 每次在使用处按当前 theory 查，循环外取一次。不能在 Minilang 加载时保存 `NONE`。请求与登记可分属不同的父 theory；相遇时类型不合是加载错误，不能吞掉。
+  与 `library/concept_hooks.ML`（Isa-Mini a80eb23）里那两个不同：它们的提供方在 Pure、HOL 里，比 Minilang 先加载，所以加载时取一次（skill 4.3 的例外）；session `Concept` 可能晚于 Minilang 加载，`Concept.minilang` 只声明请求、不在加载时套用。
 - 缺 dispatcher 或缺登记，查询都给 `NONE`，即使旧包提供同名 ML 结构。不能用 attribute 存在推定 dispatcher 已有接口，也不为旧包另加试编译。
   `NONE` 下不做第 2、3 节的新增 concept 工作，xOF 照 4.1 走 stock。对旧版已装 concept 的影响、切换条件见第 6、7 节。
 - 现有 `concept_positions`/`consumes` 与 `cases_candidates`/`induct_candidates` 是两份独立的可选接口，不并入上面的 record；它们的迁移归 `DYNAMIC_DISPATCHER_PLAN.md` 第 7 节。
@@ -77,7 +80,8 @@
 ### 2.3 公共入口
 
 - Minilang 里公开两个函数：
-  - `hand_over ths ctxt`：2.2 接口或当前上下文的手动提取 src 缺一则原样返回 `ctxt`；否则 `Proof_Context.note_thms "" ((Binding.empty, [Attrib.attribute ctxt src]), [(ths, [])])`，取它的上下文。
+  - `hand_over ths ctxt`：2.2 接口或当前上下文的那个 attribute 缺一则原样返回 `ctxt`；否则 `Proof_Context.note_thms "" ((Binding.empty, [attr]), [(ths, [])])`，取它的上下文。
+    交来的 fact 什么都给不出时不出声（循环与上限的 warning 照包里的规矩印），Minilang 不加开关。
   - `note_thmss_handed`：先照原样 `Proof_Context.note_thmss ""`，再对它记下的全部定理调一次 `hand_over`。
 - 下面各处把 `Proof_Context.note_thmss ""`（或 `note_thms ""`）换成 `note_thmss_handed`，binding 一律不变（清点 Q1）：
   - 1712：INTRO 一类（INTRO、ALL_INTRO、CRUSH、TRANSPARENT_INTRO、SIMPLIFY、SUFFICES；AoA 的 Intro、Simplify、Contradiction）记下的前提；名字为 `""` 的前提不记，也不交；
@@ -305,7 +309,8 @@
 - `isabelle-patch-feature` 第 4 节与 `DYNAMIC_DISPATCHER_PLAN.md` 第 6、7 节：先有 dispatcher 与提供方登记，再切客户端。不要为 Minilang 改 Pure、手工合并基线或改动其他项目的试编译。
   2026-12-20 核对：本地 `Performant_Isabelle_ML` 已含 `7e0a61b` 的 `library/optional_feature.ML` 与 `0e7e482` 的 stock 上下文释放修正。客户端语法缺失不是 `NONE`。
   当前 Isa-Mini 的传递依赖仍允许缺该语法的 `v0.3.0`。切换前确认公共库已发含上述修改的版本，发行依赖下限覆盖它；不能要求 stock 安装 dispatcher 补丁。
-  CT `098c10b` 没有 `ML/dynamic_dispatcher.ML`，当前 `Concept` 也没有 `provide_feature` 登记。不能据本地已有客户端声称已具备集成条件。
+  2026-12-23：CT 已到 `67a3194`，带 `ML/dynamic_dispatcher.ML`；dynamic dispatcher 会话把 Minilang 原有的两个探针改成了 `optional_feature`（`Rule_Cases.concept`、`Induct.candidates`，Isa-Mini a80eb23）。
+  record 的五项里 `extract_concepts`（8414991）与 `import_facts`（93e7ae4）已有实现，`Concept.minilang` 仍未登记。
 - A 区：`rule_attributes.ML` 文件头关于共用源码的说法照第 4 节修正。提取代价的改进交 B2。
 - Minilang 的代码：作者下令才改；改之前通知 "Minilang Upgrading" 会话（README）；Isa-Mini 工作树里别人未提交的改动不动。
 
