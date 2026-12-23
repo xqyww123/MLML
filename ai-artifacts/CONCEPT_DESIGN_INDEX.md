@@ -144,8 +144,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走：
   一个只经这两种规则才是 `D` 的结构上，没有 `D` 的规则的副本；要用时写 `use_concept "D t"` 或 `r[of_concept "D t"]`。
   例：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 `cyc` 的实例：`concept_fact` 证得出 `comm_group Z7`，但 `comm_group` 的规则在 `Z7` 上的副本不会自动做出。
-- 导入的是有登记过的 handler 的那些声明：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只为 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`，
-  连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本只在不导入就用不上时才挂声明；
+- 导入的是有登记过的 handler 的那些声明：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只为 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`、
+  Calculation 的 `trans`、`sym`（`contrib/concept` bdd70a7），连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本只在不导入就用不上时才挂声明；
+  `trans`、`sym` 的副本另在 Calculation 已有能推出它的规则时不挂（E 区文件 4.4）；
   concept 前提里有变量的副本，还要匹配时定得下这些变量、并看得见一个结构，才挂。
 - 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
   标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的声明重挂到副本上。
@@ -164,8 +165,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   selector 的值由导入那边在实例处重做的对照检查查；B 区文件 32.4）。
   补全的一步用到的等式里有一条要拆，这一步补出来的就拆。
 - 向前用的规则（如 `pg`）不论先声明还是后声明，它向前用出的结论都拆，受 `concept_extraction_limit` 管（B 区文件 28、32.4）。
-- 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
-  - concept 自己的 notes（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，
+- 工具的规则（simp、intro、elim、dest、iff、extended cong、trans、sym）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
+  - concept 自己的 notes（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`、`trans`、`sym`，
     在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
     这一步不是 import site（E 区文件）。
   - simp 规则进 simpset 之前先化成下层的写法（类型层文件）。
