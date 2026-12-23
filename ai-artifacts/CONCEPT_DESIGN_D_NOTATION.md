@@ -2852,7 +2852,7 @@ view 的插入（续）：
 91. parse 时的消歧检查先把绑定（`abbrevs`、`(is ?X)`）换成它的项再查每棵 parse tree，与写出来相同；余下的几种情形仍不同：
     右边引用本组重绑的同名外层绑定、局部的右边引用 import 或 parent 的绑定、import 的绑定的类型由 locale 表达式的实例参数给出时，那个变量在消歧检查里仍是任意类型，
     最坏报 "Ambiguous input"，写 `(?x :: T)`；`obtains` 的变量与所用右边里的自由变量同名、子句又有几棵 parse tree 时，检查把两者当成一个变量，给 obtain 的变量改名。
-    （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/parse_trial_subst.md`，差异 6 出自 Isar abbrev 的评审；作者 2026-12-23 04:10 UTC「用代换的做法」、06:00 UTC 前后「按 Fable 建议来」。）
+    （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/parse_trial_subst.md`，实例参数那一种出自 abbrevs_element 实现时的评审；作者 2026-12-23 04:10 UTC「用代换的做法」、06:00 UTC 前后「按 Fable 建议来」。）
 92. 语句头里每替换一处 `?X`，`K` 内各原子保留原文的位置，类型报告会再发到子句里相同的位置。`?X` 的使用处也有自己的类型报告。
     报错若引用 `K` 内原子的位置，指向子句；并非每个类型错误都指出原子的位置。
 93. 证明里 `k⇘?S⇙` 展开时保留绑定项 `K` 上的类型，schematic 类型变量每处换成新的推断参数。
