@@ -768,7 +768,11 @@
 - 候选：关于一个 structure term `t` 的 `C t`，是 `concept_fact` 对这个目标给出的那个结果，条件与"或"照带。搜索失败就不给。它没有自己的表。
 - structure term 从这些地方取，含 loose `Bound` 的项不取，也不造实参：
   - 目标前提与结论中闭的 structure term（beta-eta 正规形），即使包含它的前提或结论本身不闭；闭指不含 loose `Bound`；
-  - 名字单独就确定的项，在名字相关时：不带参数的、`concept_instance` 定义出的常量（类型按 MePo 给的类型参数），类型已知的固定变量；
+  - 名字单独就确定的项，在名字相关时：自己就是 structure term 的常量（类型按 MePo 给的类型参数取，是某个 concept 的类型才算），
+    不论是 `concept_instance`、`definition` 还是 `axiomatization` 定义出的；类型已知的固定变量。
+    带参数的常量不算，它的应用照目标与 fact 的规则取。
+    【Fable agent 2026-12-22 定（ef83925 的实现引出：不由 `concept_instance` 定义、只出现在已接受的 fact 里的常量此前从不试）；
+    作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。】
   - 已接受的 fact 里的项，见下下条。
 - 用 `using` 带进来、不含 schematic 变量的 fact 算作目标前提，取项与搜索的假设都包括它们；MePo hook 的 `facts` 给出 stature 为 `Chained` 的 fact（concept 的 Isabelle 树 8085d04 起）。
 - MePo 每接受一条 fact，不论 stature，在接受它那一轮之后的下一次调用里，从中取闭的复合 structure term：不含 loose `Bound`、没有 schematic 项变量、自由变量都已固定。
@@ -796,6 +800,19 @@
   - 定理就是这个 attribute 对这段文字给出的定理，所以出自只在 `H` 下的那次搜索。那次搜索失败、或 `H` 里就有 `C t` 时，不交这个候选。
 - 候选的命题与定理的命题只差 schematic 变量的名字。定理在 MePo 接受候选时才做，名字在 MePo 交回结果时才印。
   `H ⟹ C t` 印不成能读回的文字时，名字用 `[[]]`（第 9 节）。每个 trigger 自己对它文字的正确负责。
+- 候选的命题与候选池（hook 的字段 `facts`）里一条 fact 的命题相同时照交：trigger 不拿候选去比候选池，也不去比已接受的 fact。
+  - 例：`given: gr base` 登记为 `[concept_intro]`；`base` 变得相关时 trigger 交 `gr base`，名字是 `[[concept_fact "gr base"]]`，与候选池里的 `given` 是同一句话。
+  - MePo 只在候选之间去重；两条都被接受时，这句话占 `max_facts` 的两个名额。
+    这是 hook 的设计里作者已接受的后果，去重交给下游（`contrib/sledgehammer_fact_trigger` 的计划 4.3 与第 8 节第 3 条）。
+  - 下游：Sledgehammer 合并结果的那一步（`mesh_facts`）按命题（`aconv`）去掉一份，留下 MePo 的次序里靠前的那一份。
+    只有 MePo 给出结果时（如 `fact_filter = mepo`），空出的名额不补；MaSh 也给出结果时，并起来再取 `max_facts` 条，空出的名额照常由排在后面的补上
+    （后一种从代码读出，没有实跑）。只差 schematic 变量的名字的两句话不算同一句。
+    不指定 `fact_filter`、MePo 与 MaSh 都给出结果时另给的两份 fact 表 `mepo`、`mash` 不去重（`mepo` 里两份都在）；
+    直接取 MePo 结果的调用方（如 auto_sledgehammer 的 fast_mepo）两份都拿到。
+  - 量到的大小与没有取的做法见文末第 43 项。
+  【Fable agent 2026-12-23 定：照现在这样，不改 trigger、不改 MePo
+  （本节"名字单独就确定的项"那条的修改引出，`CONCEPT_TRIGGER_NAMED_CONSTANTS_PLAN.md` 第 4 节的 C3）；
+  作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。】
 - 搜索抛异常时丢掉这个候选；trigger 自己从不抛异常。
 - Sledgehammer 的 `del:` 只是不让那些 fact 被选上，管不到 concept 的 intro table；
   trigger 的候选可能用到被 `del:` 掉的 `[concept_intro]` 规则，proof method `concept_fact` 本身也一样。要把一条规则排除出 concept 的推理，用 `[concept_intro del]`。
@@ -2217,6 +2234,11 @@ assumption destruction：
    找值不读 user-registered entailment：登记了 `cc: cyc ?G ⟹ comm_group ?G`、有 `cyc G` 时，目标 `comm_monoid ?M` 得不到 `?M := group.monoid G`。
 5. 上限边上停下的地方不同；一批里有被拦下的重复时，第一次用的规则随这一批等到接着做；一批因为有向前用的规则而被拦下时同样。
    站在 `D t` 位置上的定理带前提时，为碰被拦下的工作而做出的条碰不到记在不带前提的那一条名下的工作（标准做法同样碰不到）。
+   关系那一路以外的两路（走到的是 concept fact）上带前提的产物不造、不进表（31.2），表里与它相同的条目名下的被拦下的工作碰不到（标准做法碰得到）；
+   与产物相同的那条 fact 再交来、或关系那一路放出同一条产物时接着做。
+   没有取的做法：这两路也造出产物、放进表（放弃这两路上后向的优化，每次放的时间见第 39 节第 37 项）；
+   只在有被拦下的工作时算出产物的命题去表里查（为少见情形另加一段代码）。
+   【Fable agent 2026-12-23 建议；作者 2026-12-23 09:42:08 UTC「“另两路碰不到”签为代价」。】
 6. 每个循环只转一圈（`hd` 在变量上那一圈不做）。
 7. 闸没有盖住的情形与 activation list 里的条相同（12.3）。
    在那三种情形里，向前作用的规则在被跳过的条上读的是预测的 form，不是这一条真正化出来的 form：
@@ -3014,6 +3036,7 @@ assumption destruction：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
+  7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）已实现、测过，还没有提交（`concept_fact.ML`、`tests/Search/Names_Test.thy`）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
 
 第二部分：
@@ -3059,8 +3082,8 @@ assumption destruction：
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
 - 带别的前提的 item rule（第 27 节）已提交（`contrib/concept` d47fcfb）。
-- 关系那一路放产物（31.2，每一层）：作者 2026-12-23 批准，没有实现（concept B1）；做法、测试与计时见 `concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节
-  与 `concept_simplicity_audit_2026-12-22/probe_relation_route/every_level/decision_fable.md`（产物照 `step_leaf` 读；`L` 照 `apply_rule` 记进 `way`；`relation_route_fable.md` 第 4 节的测试 4 期望 `A ∨ q c2`，测试 6 反过来），量到的数进第 39 节。
+- 关系那一路放产物（31.2，每一层，连同碰到）：已提交（`contrib/concept` 74b2714，concept B1）；量到的数在第 39 节第 37 项。施工前的做法、测试与计时见 `concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节
+  与 `concept_simplicity_audit_2026-12-22/probe_relation_route/every_level/decision_fable.md`（产物照 `step_leaf` 读；`L` 照 `apply_rule` 记进 `way`；`relation_route_fable.md` 第 4 节的测试 4 期望 `A ∨ q c2`，测试 6 反过来）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 在证明开头及得到新 fact 时，每批做一次不带名字、带 `[extract_concepts]` 的 note（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
@@ -3290,6 +3313,23 @@ fact 怎样进来、item rule：
     层上判盖不盖得住时只数安全标记够强的来源（32.7）：不多查，只在够强的安全标记全靠这两种规则时多写一条。
     隔着一步补全才变弱的安全标记不管：删除之后这一层的那一条可以比新开的同样的块里的弱，条目还在。
     【concept B2 2026-12-16 定：接受；向作者报告，作者可推翻】
+37. 关系那一路放产物（31.2、31.3，每一层，连同碰到；`contrib/concept` 74b2714）。
+    量到的（concept B1 2026-12-23，cslh19，不提交的 session `C_Rel_Cost`，concept 的 Isabelle 树 67a3194；
+    不含 GC 的 CPU 微秒，8 轮各 200 次调用，每次的中位数，括号里是最小的一轮；左边是同一份代码、不放产物）：
+    - 交来或声明一条填得进 `L` 第一条前提的关系 fact：证明里交 `q c` 36.5（34.9）→ 187.6（144.6），交 `A ⟹ q c2` 24.3 → 124.1，
+      交 `p c3`（`qI` 由它做出 `q c3`）85.4 → 177.3；
+      theory 里 `declare qc [extract_concepts]` 41.2 → 199.0，`declare qud [extract_concepts]` 218.7 → 286.1。即每次多约 0.07 到 0.16 毫秒。
+      交来一条用不上这条路的 concept fact（对照）38.0 → 38.0。
+    - 用得上产物的目标变快：交 `q c` 之后 `concept_fact` 证 `ring c` 465.2 → 167.1，simp 570.6 → 321.7；
+      `concept_fact` 证 `p c3 ⟹ ring c3` 原来证不出（823.9），现在证出（491.2）。证不出的 `uring c` 359.2 → 362.3。
+    - 变慢的一处：simp 化 `p c3 ⟹ comm_group (ring.add c3)` 645.4 → 898.1：simp 的 handler 每次调用都把前提交来一次，每次都放一次产物。
+    - 整段重放 104 项（`MD_4_Replay`，`Inst_Proofs`，8 轮；第 34 项的五种设置）：放与不放各在 ±2% 内；
+      两边都没有一项失败，各自五种设置之间没有一项结果不同。
+    - 碰到量不出代价（concept 的 Isabelle 树 3d573a9，有碰到与没有各 4 次构建交替；四次构建的中位数取平均，各行相差不到 2%；
+      重放同一版本的各次构建之间就差到 20%）。
+    - 原始输出：`concept_B1_mepo_2026-12-20/product_timing/`、`meet_timing/`，与第一对构建的 `meet_cost_{cprod,cmeet}.out`、`meet_replay_{cprod,cmeet}.out`（不提交）。
+    【每一层放产物：作者 2026-12-23 04:49:59 UTC「按 Fable 建议来」；碰到：08:07:29 UTC「1(1) 准许」；提交：09:36:56 UTC「1. 准许」；
+    这些数由 concept B2 写入，向作者报告，作者可推翻。】
 
 ## 待定
 
@@ -3583,3 +3623,24 @@ fact 怎样进来、item rule：
     补救：`use_concept`，或把规则在一个值上陈述出来。换来的：这种条目的键下每个证不出的目标每条省约 0.08 到 0.1 毫秒。
     没有取的做法：存的时候把这样的前提用表里对每个值都成立的 fact 关掉、存下不带它的条目；少见的情形，不为它加机制，真实的库里要用时再议。
     （不存是 E 起的 Fable 讨论的裁决；判断的写法与这一项 concept B2 2026-12-18 定，向作者报告，作者可推翻。）
+43. trigger 的候选与候选池里的 fact 是同一句话时不合并（7.5）：两条都被接受时占两个名额，prover 少拿到排在最后的一条 fact。
+    hook 一侧的这条后果作者已接受（`contrib/sledgehammer_fact_trigger` 的计划第 8 节第 3 条）；这里记的是它在 concept 的 trigger 上的大小。
+    量到的（2026-12-23；一次 MePo 选择里，被选上的候选中与一条也被选上的候选池 fact 同一句话的条数；
+    全部输出在 `concept_simplicity_audit_2026-12-22/trigger_impl/measure/`，表在 `RESULTS.md`）：
+    - `Trigger_Cost.thy`（候选池 16464 条）：one structure 64 与 256 各 1 条（`gr base` 对 `given`），其余四行 0 条；7.5"名字单独就确定的项"那条修改之前六行都是 0 条。
+    - 另加 40 个各有一条登记规则的常量，各由一条 fact 连到目标上（scale2，候选池 16544 条）：
+      256 个名额时 40 条（chained terms）与 39 条（one structure），64 个名额时 0 条与 3 条。
+    - 各行里，与被选上的候选同一句话而自己没被选上的候选池 fact 都是 0 条。
+    - 真实的库里一次选择有多少条，现在数不出：还没有移植过来的库。
+    没有取的做法：
+    - trigger 不交与已接受的 fact 同一句话的候选：只去得掉"那条 fact 比候选早一轮被接受"的那些，
+      上面各行依次各是 1 条里的 1 条、40 条里的 0 条、39 条里的 3 条、3 条里的 3 条（Fable agent 2026-12-23 的探针，改的是量数用的副本）；
+      去掉哪些随 MePo 各轮接受的先后而定。
+    - trigger 拿整个候选池去比：候选按当前 theory 的 fact 计分，别的 theory 里的同一句话分数更低，
+      那条 fact 最后没被选上时这句话就丢了（从 MePo 的代码读出，没有量到实例）；
+      每次有候选的调用还要扫一遍候选池，一遍约 2 到 3 毫秒（Fable agent 同日另外的探针，`Main` 的候选池去重后 15078 条，机器负载 8）。
+    - 在 MePo 里拿候选去比整个候选池：给这 15078 条做一张按命题查的表 98 毫秒（最小，中位数 106），
+      那里不带 trigger 的一次选择是 198 到 378 毫秒（同上的另外的探针）。
+    - 在 MePo 接受 fact 的那一步去重（只比已接受的，256 条约 0.6 毫秒）：不丢、也便宜，但改的是 hook 已定的那一条，归 `sledgehammer_fact_trigger`。
+    【Fable agent 2026-12-23 定：不改，记为代价（`concept_simplicity_audit_2026-12-22/trigger_impl/c3_duplicates_fable.md`）；
+    作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。】

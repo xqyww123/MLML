@@ -435,7 +435,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     `Induct.cases_candidates: Proof.context -> thm list -> term option list list -> {rule_fact: thm option, facts: thm list, candidates: thm list}`；
     `Induct.induct_candidates: Proof.context -> Proof.context -> thm list -> term option list list -> thm list list`；两个方法改为调用它们，行为不变。
   - 最后这四个连同 B 区文件第 10 节的实现都在 concept 的 Isabelle 树里（083d286，concept A1 2026-12-17；B 区文件 38.1）。
-- 交给 Minilang 的一个 ML record，五个字段，还没有登记。登记的与 Minilang 请求的，字段名与类型要完全相同，否则报错：
+- 交给 Minilang 的一个 ML record，五个字段（`contrib/concept` cd4e734 登记）。登记的与 Minilang 请求的，字段名与类型要完全相同，否则报错：
 
   ```
   {extract_concepts: Proof.context -> attribute option,
@@ -467,7 +467,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     这一块由 concept B2 管，各项由各函数所在的区保证；某一项的类型要改时换一个新名字登记，并先通知 Minilang。（concept B2 2026-12-20 定。）
   - Minilang 用 `optional_feature` 声明要的名字与类型，在使用处按当前的 theory 查。查不到时不交 fact、不试证、不导入，xOF 用 Minilang 自己的；
     认出 concept 前提的位置与挑候选规则的那几个函数（本节第一条）不在这个 record 里，不受影响。类型不合在 theory 相遇时报错。
-  - 要等 concept 的 Isabelle 树带上 `dynamic_dispatcher`。
+  - `Forward_Use_Rules_Test` 照上面那个 record 的类型逐字请求它，查得到。
 
 ### 5.6 与 locale 的关系
 
