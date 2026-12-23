@@ -1186,6 +1186,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   abbrevs_element 单独检查语句的 `abbrevs` 的每个右边时（`finish_elems`）也设它。这样的一批里，整个就是一个 mark 的项不是 structure 子句的 mark：
   照写在命题里的 mark 读（4.3），`?g = "grp G ⟦structure⟧"` 读成 `grp G`、只管这个右边，与写出来、与规则的绑定相同；别的形式照 4.3 报 "must be a concept fact"（第 101 条）。
   （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/whole_mark_rhs.md`；原先这样的右边被当成 structure 子句的 mark，报 "must be annotated with a concept type"。）
+  这次单独检查在语句检查之后、带着语句的全部 mark：右边等于在语句末尾再写一遍，它自己的 mark 只管它、不交出（第 102 条）。
 - `Parse_Spec.if_assumes` 的每条前提后面收 `(structure)`，照 `Parse.propp` 记在输入的标注上，不收 `(is …)`；`propp` 的前一半拆成单独的 parser `Parse.marked_prop`。
   用它的命令都把前提的文本原样交给 Pure 读，不用改。
 - 规则自己的 term binding（4.8），与 concept 无关：`Parse_Spec.multi_specs_abbrevs` 与 `multi_specs` 共用规则的 parser，规则的 `for` 之后（没有 `for` 时在它的位置）至多一组 `abbrevs`（`Parse_Spec.abbrevs`），
@@ -1276,6 +1277,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   每个 node 一条 notice，直到项改变；逐个出现处判断。D 区提供这个判断的函数。名字类 key 同样；语句被 Isabelle 拒绝时这个函数也要能答。
   notice 的文字已由 TAT 拟、作者批（TAT 的 `CONCEPT_NODE_PLAN.md` 第 12 节，D65，2026-12-14）。
   只看不写结构的出现处：写了 `k⇩∅` 的与写了结构的不算（Fable agent 2026-12-16 受作者委托定）。
+- Isabelle 拒绝一条语句（Theorem 的语句、Inductive 的规则）时：node 的字段里写了 concept 的类型、语句 parse 出来没有 structure mark、
+  又写了没有 implicit structure 提供而不带下标的 concept 符号，TAT 在 Isabelle 的消息后补一句，说哪个字段的哪个符号没读成结构的、怎样写；语句读通时不说
+  （TAT fc96c6c，作者 2026-12-23 批；文字在 TAT）。
 - TAT 读入 Lemma node 后回显给 agent：开着 `show_concepts`，列出每个变量的类型（带 sort），在这条语句为它的证明建的上下文里印。
   D 区提供选项、印符号列表的 ML 函数与这个条件。
 - TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
@@ -3042,6 +3046,14 @@ view 的插入（续）：
     整个是 5.10 的 `e ⟦structure⟧`（`e` 的头是 trigger）的右边单独检查报 "must be a concept fact"，虽然它用在整条命题处时照写出来读得出；写 `C e ⟦structure⟧`。
     整个是 `(K :: T) ⟦structure⟧` 的右边也报这一句（原先单独检查通过，但绑到的是命题 `C K`，用处都被拒）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?K)`。
     （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/whole_mark_rhs.md`。）
+102. 语句的 `abbrevs` 的右边单独检查时等于在语句末尾再写一遍，语句的 mark 全都生效，它自己的用处带给语句的 mark 也在内（9.1）；证明里的 `?x` 就是这样读出的项。
+    一个用处里，右边的一部分若是一个 mark 的 structure term（右边里写的 mark，或右边用在 `C ?x ⟦structure⟧`、structure 子句里），那一部分只带前面的 mark 读（5.5）。
+    这一部分里有一个 key 也由这个 mark 或后面的 mark 提供时，证明里的 `?x` 与那个用处不同，与同一段文字写在语句后面或写在证明里相同。
+    例：group 的块里 `abbrevs ?h = "group (sub K) ⟦structure⟧" assumes "?h"`，假设是 `group (group.sub 𝒮 K)`，证明里 `?h` 是 `group (group.sub (group.sub 𝒮 K) K)`；
+    右边不写 mark（`abbrevs ?S = "sub K" assumes "group ?S ⟦structure⟧"`）一样。structure 子句是镜像：`structure "sub K" :: "'a group" (is ?X)` 后面 `assumes "P ?X"` 读成
+    `P (group.sub (group.sub 𝒮 K) K)`，证明里 `?X` 是 `group.sub 𝒮 K`。补救：key 写上结构（`sub⇘𝒮⇙ K`）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?X)`。
+    header 的 `+ abbrevs` 不出这种差别（header 的命题各是一条语句，不交出 mark）；规则的绑定只代换、不另绑。
+    （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/rhs_own_check.md`，不改代码；两处读法 2026-12-23 实测，`abbrev_tests/probe2`，测试在 Instance_Test、Marks_Test。）
 
 ## 待定
 
