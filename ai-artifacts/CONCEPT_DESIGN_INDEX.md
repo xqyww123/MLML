@@ -14,7 +14,7 @@
 | 类型层 | `CONCEPT_DESIGN_T_TYPE_LAYER.md` | concept 的类型与值、view、node 与 leaf、source、selector simproc 与 selector Simpset、`C.equality` |
 | B 区 | `CONCEPT_DESIGN_B_REASONING.md` | `concept_fact` 的搜索、intro table、条件的关闭、assumption destruction 与 activation、item rule、各种规则怎样进表、补全、缓存 |
 | C 区 | `CONCEPT_DESIGN_C_INSTANCE.md` | `concept_instance`、instance context、family |
-| D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、view 的自动插入、类型的短名、局部上下文里的 warning |
+| D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、view 的自动插入、类型的短名（块里声明的类型照 Isabelle；短名经 lookup chain）、局部上下文里的 warning |
 | E 区 | `CONCEPT_DESIGN_E_IMPORT.md` | 导入：import site 与自动导入、`use_concept`、`of_concept`、`[concept_export]` |
 | 关系的 entailment | `CONCEPT_DESIGN_R_RELATION_ENTAILMENT.md` | feature `extended_cong` 里关系之间的 entailment 的引擎（不属于 concept 包，concept 建在它上面） |
 
@@ -398,7 +398,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   【作者 2026-12-14 12:53:53 UTC 交 concept B2 自决（「这个交给你自决了，最好 run a Fable agent to double check」）；一个 Fable agent 复核后 concept B2 定】；细则在 B 区文件 6.1。
 - concept 的现成 solver `simplifier` 用 extended_cong 的一个入口：`Simplifier.asm_full_simp_premises`，把一个子目标的前提照 `asm_full_simp_tac` 的办法化简一次、
   交出化简之后的上下文（`Isabelle2026/extended_cong` 9878478，concept 的树自 6d8f515 起；包这一侧 `contrib/concept` 7cc0422；B 区文件 6.3）。
-- 块里声明的类型的短名并在 concept 里，没有单独的 feature。
+- 类型的短名不另设表（D 区文件第 10 节，concept eb5d867）：查找与打印放进 feature `default_fact_qualifiers`（Fable agent 2026-12-23 定）；
+  `type_parameter_shadowing` 经 `localized_record` 到 concept。
 - concept 用到 `generic_mksimps` 的机制与数化简步数的部分；lookup chain 用 `default_fact_qualifiers`；`global_form` 的六个入口属于 `global_form` 这个 feature。
 - session `Concept` 依赖 Performant_Isabelle_ML（`Roundtrip_Syntax`，读得回来的打印，1.5）。
 
