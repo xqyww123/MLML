@@ -874,7 +874,9 @@
   - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
     链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
 - `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
-  - 键在登记规则时算定。concept 的谓词是声明 concept 时才有的常量，先登记的规则说不到它，所以不必在查找时重算。
+  - 键在登记规则时算定。concept 的谓词在定义时就进 concept 的表，先于 header 里各条假设的 attribute；更早登记的规则说不到它，所以不必在查找时重算。
+    header 里的规则因此与块里的同一条规则一样，按第一条不是 concept 的前提作键（A 区 4.1、4.5）。
+    【作者 2026-12-23 04:38:04 UTC「可以」；登记时机由 concept A 改（`contrib/concept` 7f0cb6f）】
   - `cases` 的实例化对齐不是 concept 前提的前提里的变量，跳过结构变量；`params` 的第 i 个表改第 i 条不是 concept 前提的前提的参数名；
     几条规则合并成一条时，`consumes` 之内的 concept 前提留作共用。
 - major premise（`erule`、`drule`、`frule`、`[elim]`、`[dest]`、`inductive_cases` 用的那一条）取第一条可选的、不是 concept 前提的前提；
@@ -1946,6 +1948,7 @@ assumption destruction：
   - 忽略：什么都不存，闭包里不添任何一对，concept 距离照定义的；对它写 `del` 印 `Not a declared … rule:`。
   - 两个 attribute、flex mode 与 strict mode 都一样；warning 只在登记作用到看得见的 theory 时印。
   - 这个判断不随登记与合并的先后变：定义给出的 entailment 在声明 concept 时定下，以后不变。
+    例外是 header 里标了这两个 attribute 的、说 `S` 本身的 parent 边：那时定义给出的还没写，它登记成一条被遮住的重复，不印 warning（A 区 4.5、第 14 节第 35 条，作者签收）。
   - 用户不能靠直接登记缩短定义给出的 concept 距离；这条 warning 在 theory 每次看得见地处理时都印，直到去掉 attribute。
   - warning 的文字：`The concept_intro rule "group ?S ⟹ monoid ?S"⌂ is redundant and thus ignored`；用 `[concept_extraction]` 登记时
     把 `concept_intro` 换成 `concept_extraction`。引号里是定理的命题，`⌂` 是 attribute 的位置。
