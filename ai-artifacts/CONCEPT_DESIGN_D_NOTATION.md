@@ -1274,13 +1274,18 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 9.5 TAT 与 AoA
 
-- 一个 TAT 的 node（Theorem 等）里有 concept 谓词 `C K`，某个出现处读成了 Isabelle 自己的读法（符号或名字类 key；名字读成自由变量的也算），而 C 提供它、且那个读法类型对得上时：
-  每个 node 一条 notice，直到项改变；逐个出现处判断。D 区提供这个判断的函数。名字类 key 同样；语句被 Isabelle 拒绝时这个函数也要能答。
-  notice 的文字已由 TAT 拟、作者批（TAT 的 `CONCEPT_NODE_PLAN.md` 第 12 节，D65，2026-12-14）。
-  只看不写结构的出现处：写了 `k⇩∅` 的与写了结构的不算（Fable agent 2026-12-16 受作者委托定）。
+- 一个 TAT 的 node（Theorem 等）的语句里有不带 mark 的 concept 谓词 `C K`（第二种形式的前提 `use_syntax` 为 false 或不写也算不带 mark），
+  某个出现处同时满足：不带下标、不带 `⇩∅`；`C` 提供它（符号或名字类 key）；照语句现在的样子没有结构读这一处（名字读成自由变量的也算）；
+  把 `K` 当这个谓词处的 implicit structure 时，这一处读成 `K` 的且类型对得上。这时 TAT 说出这个结构与这些 key：
+  语句读通时是 notice，每个 node 一条，直到项改变；语句被拒绝时（Isabelle 拒读，或 TAT 自己的"变量未声明 / 未使用"），跟在拒绝的消息后面。
+  逐个出现处判断；D 区提供这个判断的函数（接口见第 13 节）。同类型的 `G` 已标、`H` 没标，而那一处读成 `G` 的，不说。
+  notice 的文字由 TAT 拟、作者批（TAT 的 `CONCEPT_NODE_PLAN.md` 第 12 节，D65，2026-12-14）。
+  （只看不写结构的出现处：Fable agent 2026-12-16 受作者委托定；按 mark 判与拒绝时的分工：TAT 的 Fable 定，作者 2026-12-23 14:24:49 UTC 批，
+  TAT 的 `CONCEPT_NODE_PLAN.md` D80、`ai-artifacts/review/d65_d78_division_2026-12-23/decision.md`。）
 - Isabelle 拒绝一条语句（Theorem 的语句、Inductive 的规则）时：node 的字段里写了 concept 的类型、语句 parse 出来没有 structure mark、
   又写了没有 implicit structure 提供而不带下标的 concept 符号，TAT 在 Isabelle 的消息后补一句，说哪个字段的哪个符号没读成结构的、怎样写；语句读通时不说
   （TAT fc96c6c，作者 2026-12-23 批；文字在 TAT）。
+  同一条语句至多说一种：上一条的函数对它有结果时只说上一条的；没有结果（含判不了）时才说这一句（作者 14:24:49 UTC 批，出处同上）。
 - TAT 读入 Lemma node 后回显给 agent：开着 `show_concepts`，列出每个变量的类型（带 sort），在这条语句为它的证明建的上下文里印。
   D 区提供选项、印符号列表的 ML 函数与这个条件。
 - TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
@@ -2094,7 +2099,11 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
-    - 9.5 的判断函数（TAT 的 notice 用），随 TAT 的 notice 做；
+    - 9.5 的判断函数（TAT 的 notice 用）。接口（作者 2026-12-23 批的分工里定，TAT 的 `CONCEPT_NODE_PLAN.md` D80）：
+      输入是上下文与 `TAT_Theorem.symbol_messages` 收的那种语句（若干字段，各是路径加它的 parse）；从 parse 出发，读通的与被拒绝的语句一次调用都答；
+      不抛异常，读时不报 report；每条语句交回一个列表，没找到或判不了时是空的。
+      一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
+      每个字段的 key（符号与名字），各一次，次序同 9.5 第二条那一句（前提在前，外层先于内层）；
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
       2026-12-22 在 ba78ac1 上量（量法与出处见第 14 节"读入与打印的时间"末一条；只记，不照指引判）：
 
