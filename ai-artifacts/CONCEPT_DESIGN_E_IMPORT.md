@@ -79,7 +79,8 @@
 ## 3. 导入带来什么
 
 ### 3.1 导入哪些规则
-- 导带着有 handler 的声明的规则（第 4 节）。concept 自己登记的有：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只管 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`；`!`、`?` 等变体在内。
+- 导带着有 handler 的声明的规则（第 4 节）。concept 自己登记的有：`simp`、`iff`、`intro`、`elim`、`dest`、`rule`（只管 `[rule del]`）、`[concept_intro]`、extended cong 的 `cong`、
+  Calculation 的 `trans` 与 `sym`；`!`、`?` 等变体在内。
 - 声明只在不导入这条规则就无法生效时才挂（判据，第 5 节）；挂上的声明登记进 simplifier、classical reasoner、intro table，或由别的包的 handler 登记。
 - 为判这些声明做出来的副本，变了样的还得到名字（3.2）。
 - cases、induct 规则不在默认的几种里，只随 `[concept_export]` 走（theory 层与标记并排写的不带，写进标记的参数才带，3.2）；一般形式按谓词照常被 `cases` 找到。
@@ -106,12 +107,15 @@
 - 平凡的与空的副本不绑名字：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）。命题不拿来比：两条 lemma 的副本命题相同时各有各的名字。
 - 标了 `[concept_export]` 的 lemma 在每个 import site 都绑一个名字，不看判据，副本没有变样也绑（平凡的与空的照样不绑）；与标记一起写的声明照旧挂到副本上，也不看判据。
   别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
-- 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上，参数里的项换成 import site 的写法。
+- 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上。
+  参数里的项、类型与定理都换成 import site 的写法，经不经 handler 都一样（4.6）；删除的参数照原文（4.6）。
 - 标记带来的名字和登记是两件事。自动导入时，`[concept_intro]` 副本若有 concept 前提带着结论与条件都没有的变量，不进 intro table，名字仍绑（4.3）。
   显式 `use_concept K:` 不作这项检查。extended cong 的 `cong` 被拒收时静默。
 - 其余声明照字面挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
   - 例：带 `[dest]` 的 lemma `monoid \<S>` 在 `int.group` 上的副本没有前提，classical reasoner 报错，声明实例的命令失败。
-  - 两种例外（第 5 节）：平凡的与空的副本什么都不挂；被匹配的前提全被删掉的 `elim`、`dest`（与结论是裸 schematic 变量的 `intro`）不挂这种声明，副本照样存下、照样起名。
+  - 三种例外：平凡的与空的副本什么都不挂（第 5 节）；
+    被匹配的前提全被删掉的 `elim`、`dest`、`trans`、`sym`（与结论是裸 schematic 变量的 `intro`）不挂这种声明（第 5 节）；
+    Calculation 里已有能推出它的规则的 `trans`、`sym` 副本不挂这条声明（4.4）。后两种的副本照样存下、照样起名。
 - 这类错误下面接一行，说明当时在把哪条规则导入到哪一处（文案在第 13 节）。
 - 没有反面的标记。系统从不自动打这个标记。
 - 标记记在 concept 的 notes 里，可以事后在块里补（如 `declare (in group) foo [concept_export]`）。
@@ -155,7 +159,9 @@
 ### 3.4 view 处的副本进 notes
 - view `C.q` 处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
   平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。nested concept instance 处（3.5）同样。
-  被匹配的前提全被删掉、因而在这一处不挂的 `elim`、`dest`、`intro` 声明（第 5 节），也不随这条 note 带走：前提已经删掉，到了哪个实例上都一样不该挂。
+  被匹配的前提全被删掉、因而在这一处不挂的 `elim`、`dest`、`intro`、`trans`、`sym` 声明（第 5 节），也不随这条 note 带走：前提已经删掉，到了哪个实例上都一样不该挂。
+- 这条 note 存的声明的 source，参数里的值是随它的规则换过写法的那一份（4.6），定理参数取进 notes 的形式（3.5）；nested concept instance 处（3.5）同样。
+  实例读这条 note 时再换一次，两步自然接上。
 - 例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的 view `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，view 处不声明，但记进 ordered_group 的 notes。
   实例 `N`（`ord.le = myle`）导入 ordered_group 时读到这条 note，做出 `myle x x`，在 `N` 处通过判据并声明。
 - 例：ring 的加法 view `add` 是交换群，monoid 的 `r_one [simp]` 在 view 上的副本是 `ring ?S ⟹ x ∈ carrier ?S ⟹ plus ?S x (zero ?S) = x`；
@@ -198,14 +204,15 @@
 - 要解决的：写在 theory 层的库（TAT、AoA 写的就是这样），simp 与 classical 规则到不了实例与 view。
   例：theory 层写 `lemma inv_inv [simp]: "group G ⟹ x ∈ carrier G ⟹ inv G (inv G x) = x"`，它不是任何 concept 的 note，`int.group` 上就没有 `- (- x) = x`；写在 group 的块里才有。
 - theory 层写的规则，形状合适时也记成它那条 concept 前提的 concept 的一条 note（像 `lemma (in C)` 那样），此后保持最新照常。
-- 看哪些声明：与块里的 fact 一样，规则带的每个有 handler 的声明都算：`simp`、`iff`、`intro`、`elim`、`dest`、extended cong 的 `cong`、`[concept_intro]`。
+- 看哪些声明：与块里的 fact 一样，规则带的每个有 handler 的声明都算：`simp`、`iff`、`intro`、`elim`、`dest`、extended cong 的 `cong`、`[concept_intro]`、`trans`、`sym`。
   `[concept_export]` 也算：它只要形状的前两条；与标记一起写的、有 handler 的添加也不问第三条，也不按"重复"跳过（3.2）。
 - 形状，三条都满足才记成 note：
   - 规则恰有一条 concept 前提，它是 `C ?x`，`?x` 是 schematic 变量，`C` 不是 base concept `concept`。
   - 这条前提在哪个位置都行：记 note 时把它挪到最前，规则上非负的 `consumes` 加一。
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
-    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 form（4.3）。
+    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 form（4.3），
+    `trans` 是它自己的头两条前提，`sym` 是它自己的第一条前提。
 - 已经是 note 的规则不问形状的前两条：规则的第一条前提是 `C ?x`（`C` 不是 base concept）、命题与 C 自己的一条 note 相同时，theory 层给它的添加与 `[concept_export]` 照原样记成 C 的一条 note，前提不挪。
   第三条与"重复"照常。
   - 这种规则是块里带声明或标了 `[concept_export]` 存下的、多带一条 concept 前提的 lemma，与块里照原样存下、记成 note 的 fact（3.3）；恰有一条 concept 前提的本来就合形状。
@@ -225,13 +232,13 @@
   - 证明里的声明（`simp add:`、`have [simp]`）；
   - `open_bundle b begin … end` 块里声明的规则：它们在 `end` 时由 bundle 的 target 直接存进 theory，不经过下面的钩子；要它们成为 note，在块后写 `unbundle b`。
   - 块里的 lemma 多带一条 concept 前提时是 note，所以块里与 theory 层在这一点上不同。它已是 note 之后，theory 层给它的声明照上面"已经是 note 的规则"记。
-- 删除：有 handler 的声明的删除（`[simp del]`、`[rule del]`、`[iff del]`、extended cong 的删除、`[concept_intro del]`）记成删除 note，照第 4 节的"删除"跟到各处的副本。
+- 删除：有 handler 的声明的删除（`[simp del]`、`[rule del]`、`[iff del]`、extended cong 的删除、`[concept_intro del]`、`[trans del]`、`[sym del]`）记成删除 note，照第 4 节的"删除"跟到各处的副本。
   写在 theory 层的与写在块里的（包括 `declare (in C) …`）用同一个办法找 note。
   - 找哪些 note：concept 自己的 notes（块的、header 的、theory 层的）里工具认得出是这条规则的，每个命题各取最近记下的那条，各记一条删除 note；不先判形状。
   - 块里的删除，被删的 fact 是块这次记下的 note 时，它自己的命题不另找：这次记下的那条 note 带着这条删除，它就是这个命题的删除 note。
-    别的命题的删除 note 排在它前面，所以同一条命令里写在删除后面的添加（`[simp del, simp]`）在各处最后生效，与 theory 里一致。
+    别的命题的删除 note 排在它前面，所以同一条命令里写在删除后面的添加（`[simp del, simp]`）在各处最后生效，与 theory 里一致（`trans`、`sym` 另见 4.4）。
   - 被删的 fact 不是块这次记下的 note 时（块里照原样存下、第一条前提给不出 note 的，3.3），整条照 theory 层办：删除照上面找 note，同一条命令里写在它后面的添加照形状与"重复"另记一条 note，排在删除 note 之后。
-  - 比法照工具自己的：simp 比 simplifier 由它做出的 rewrite rule，`rule del` 比规则本身，`iff del` 两样都比；变量名不同就是另一条规则。
+  - 比法照工具自己的：simp 比 simplifier 由它做出的 rewrite rule，`rule del`、`trans del`、`sym del` 比规则本身，`iff del` 两样都比；变量名不同就是另一条规则。
     被删的规则按它记成 note 时的样子比：concept 前提挪到最前（形状的第二条）；下面的"重复"也这样比。
     所以 theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的 note `C ?x ⟹ A ⟹ B` 也被取回，stock 的工具不会删它（第 15 节第 19 项）；
     两条规则在各 import site 上的副本相同，theory 层对前一条写 `[simp]` 也已被当成后一条的重复。
@@ -269,7 +276,7 @@
   给没有入口先化规则的工具用。
 - 例：`ghom` 这样的 concept 的块里写的 `[intro]` 规则提到 `group.monoid (GA h)`，用户的目标经 simp 成了 `MA (monoid_hom h)`；
   classical reasoner 不化简规则，没有这份副本时 `auto` 用原规则不声不响地失败。
-- 种类：`intro`、`elim`、`dest`、`iff` 的 classical 一半、extended cong 的 `cong`。
+- 种类：`intro`、`elim`、`dest`、`iff` 的 classical 一半、extended cong 的 `cong`、`trans`、`sym`。
   `simp` 与 `[concept_intro]` 在这里什么都不做：simp 规则进 simpset 之前已先化成下层的写法（类型层文件），intro table 由补全管（B 区文件）。
 - 只在规则里有 concept 的等式改得动的地方时做，先用一道不改写的检查挑出这种 note；实例的等式、selector 在实例上的值不引起这一步。
 - 做法：
@@ -290,9 +297,10 @@
 - 一条 note 的声明都没有 handler、又没标 `[concept_export]` 时，这条 note 在这一处不做副本。
 - handler 只从 ML 登记，不加 Isar 语法，没有用户可见的文案。它有两个函数：
   - `needed`：这条声明在这个 import site 要不要。它在 theory 自己的上下文里跑，收到：
-    - 一般形式（第 5 节）、做好的副本、这条声明的 source；
+    - 一般形式（第 5 节）、做好的副本、这条声明在 note 里的 source；
     - 判据"对到的是不是这一处的结构"那一步要的三样：这一处的变量还固定着的副本、填进去的那个 fact 的 structure term、问一条 concept fact 在这一处证不证得出的函数。
   - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置。
+    添加的 source，参数里的值已随副本换过写法；删除的照原文（4.6）。
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
 - 登记时还注明：
   - 工具拿规则的哪一部分去匹配：theory 层的钩子（3.7）只为那一部分含结构变量的声明记 note。
@@ -315,6 +323,7 @@
   - 攒一批的 handler 排在同一段里别的声明之后。
 - 几次调用之间是到达的先后：旧 import site 照规则到来的先后声明，以后才建的 import site 在一次调用里从根到叶声明。
   所以同一组规则在两处被试的先后可以不同；一处最后有哪些声明不受影响。副本被试的先后不作保证。
+  例外：`trans`、`sym` 的添加挂上时对着当时 Calculation 里的规则判一次（4.4），同一个关系最后挂着哪几条随到达的先后变（第 15 节第 41 项）。
 
 ### 4.3 `[concept_intro]` 的 handler
 - 在 import site 上不因 `[concept_intro]` 本身登记副本。theory 层的补全由 B 区做：concept 的等式可接任意多步，至多经过一个实例（B 32.3）。
@@ -339,10 +348,27 @@
   - 补出来的规则与向前的产物继承标记；用 nested concept instance 的声明补出来的规则也带上标记。
 - view 处与全局实例处都已经不做副本，每一步之前做过对照检查（第 14 节第 4、5 项）。
 
-### 4.4 其余七个
+### 4.4 其余九个
 - `simp`、`iff`、`intro`、`elim`、`dest`：判法照第 5 节；`declare` 是默认的。
 - `rule`：只管 `[rule del]`；`intro`、`elim`、`dest` 的删除经它。
-- 在 concept 自己的结构变量上：`simp` 什么都不做；`intro`、`elim`、`dest`、`rule` 做自己；`iff` 交给它的 classical 一半。
+- 在 concept 自己的结构变量上：`simp` 什么都不做；`intro`、`elim`、`dest`、`rule`、`trans`、`sym` 做自己；`iff` 交给它的 classical 一半。
+- Calculation 的 `trans`、`sym`：
+  - `needed` 照第 5 节，比的部分是 `trans` 规则自己的头两条前提（`also` 拿计算与新的 fact 去填的那两条；关系的陈述写在最前时，也是 extended cong 读的两条）、
+    `sym` 规则自己的第一条前提（`symmetric` 拿 fact 去填的那一条）；结论不比，它由 `also`、`symmetric` 给出（第 15 节第 40 项）。
+    工具凭规则本身认规则（两个 net 都按 `Thm.eq_thm_prop` 比）。
+  - `declare` 是 attribute 本身，但 Calculation 已有能推出这条副本的规则时，这次添加什么都不加，不出声。
+    - 能推出：在声明挂上的那个上下文里，Calculation 有一条规则，由副本的那一部分给出副本的结论，此外没有别的前提；拿那条规则对副本单向匹配，连类型。
+    - 与副本命题相同的规则不算：工具对它是替换（`Item_Net.update`），所以再声明一次的 note 的副本照 stock 那样重新排到最前（Orderings.thy 913–914）。
+    - HOL 的 `back_subst`、`forw_subst` 经 `Pattern.match` 的一阶退路能推出在最后一个参数上代换的写法（`R … y ⟹ y = z ⟹ R … z` 与 `x = y ⟹ R … y ⟹ R … x`）；
+      在第一个参数上代换的（`x = y ⟹ R y z ⟹ R x z`）推不出，照挂。两种都无害：`also` 由 stock 的规则得到同样的结果，extended cong 不读混着两个关系的规则。
+    - 这一步在挂上的地方判，不在 `needed` 里判：theory、开着的块的每一层、证明各判一次，对着那个上下文当时的规则。
+      所以一次调用里先挂的副本会让后面的被它推出；不带条件的与带条件的两条，不论先后，最后不带条件的在前。
+    - 标了 `[concept_export]` 的 note 的副本也这样判（3.2）。副本照样做、照样存下、照样起名、照样传给所在的 concept，只是这条声明不挂。
+    - 依据：判法照 locale 的 `redundant_ident`（单向匹配、加的时候判、不出声、不收回，locale.ML 666–678）；不出声地不挂照 extended cong 的 `cong` 被拒收（3.2）。
+      要这一步，是因为挂上的重复规则会坏 stock 的工具：`(x::nat) = y ⟹ y = z ⟹ x ∈ A ⟹ x = z` 在前时 `also` 多出条件 `a ∈ A`；
+      `(x::nat) = y ⟹ y = x` 挂成 `[sym]` 时，`symmetric` 在这个类型的每条等式上报 `symmetric: multiple unifiers`。
+  - 删除照 4.6，比法是规则本身（3.7）；不注明"删除只交给这一处挂过它的添加的键"（4.1，第 15 节第 39 项）。`[sym del]` 同时经 `rule del` 删掉这条副本的 Pure 规则声明。
+  - 同一条命令里先删后加（`[trans del, trans]`）时，各处轮流先删、再加：一处带条件的副本再加时，另一处不带条件、还挂着的副本已能推出它，它不再回来（第 15 节第 41 项）。
 - extended cong 的 `cong`（`[cong "关系"]`）：
   - `needed` 要两条都成立：
     - 副本本身读得成 extended cong 规则：关系照副本自己的形状读，与 `[cong "R"]` 读规则一样，关系还没登记也读得成（副本存下，关系登记之后才起作用）；
@@ -372,10 +398,21 @@
 - 普通的 `[cong]`（不带关系）：simplifier 里一个运算只有一条普通 cong 规则，后登记的顶掉先前的。group 里关于 `mult` 的一条导入到 `int.group` 上就会顶掉 `+` 原有的。
 - `[cong entailment]` 规则与自反定理：不导入。
 
-### 4.6 参数里的项、删除
-- 参数里的项：导入整体不是一个 morphism，参数里的项另用一个只改写项的 morphism（照做副本的实例化，再用做副本那一遍的 simpset 改写）作用在 attribute 的 source 上，用到时才算。
-  内置的八个都用不到它。
-- 删除：一条声明是删除（第一个参数是 `del`）时不做副本、不跑判断，在每个 import site 把这条规则存着的副本交给它的 `declare`；这一处没有存着的副本时不挂。
+### 4.6 参数里的值、删除
+- 参数里的值：挂到副本上的每条声明（经不经 handler），source 参数里的项、类型与定理都随副本换成这一处的写法；删除除外（见下）。
+  - 项与类型（类型写成 `Logic.mk_type`）在填之前作为 `TERM` 前提放在规则前面，与 note 落在的那个项一样（8.6），所以与规则一起被实例化，规则的变量与它们共用。
+    之后单独改写一遍：以填好的规则的前提为前提、以这些项为结论的定理，经做副本的同一个 `rewrite`；所以参数在规则的前提下改写，与副本的结论一样。
+    副本自己那一遍看不到它们。它们与副本一起改名（一次 `Drule.zero_var_indexes_list`），没有要带的项时每一步与以前相同。
+  - 定理参数换成它在这一处的副本：由做副本的那一个函数（6.1）现做，用这条 note 那一组的 fact 填它的第一条 concept 前提，不去取存着的；
+    取与规则相同的形式（这一处声明的取副本本身，给所在 concept 的 note 取进 notes 的形式，3.5；view 处与全局实例处两者相同）。
+    那个 fact 填不上它的 concept 前提、或它没有 concept 前提时，照原样。填法就是 xOF 的（10.1）。
+  - 块里的 note 与 header 假设的值与规则分开 export，编号不同；concept 的包在存下之前把它们的值统一成 index 0 的变量（照 `Expression.prep_goal`，A 区文件），这里才带得上。
+  - 带不上的：没读过就交到钩子的 source（theory 层的陈述、`definition`、包的 notes；它们每次挂时重读参数，与以前一样）；ML 做的 attribute 自己造的项；
+    这一遍单独失败时（步数上限，或项落在自己的结果里）参数照实例化后的样子留着；带下标前提的 cong 规则取第二、三种样子时，参数仍照第一种样子填、改写（4.4）。
+    代价在第 15 节第 48 至 56 项。
+  - 证明里（`use_concept`、`import_facts`）与 3.9 的那一步在证明的上下文里挂，参数同样换；`of_concept`、xOF 没有 source。
+- 删除：一条声明是删除（第一个参数是 `del`）时参数不换，source 照原文交出、照原文存（按声明的种类判，不按 attribute 的名字；没有一个内置的删除读参数）；
+  不做副本、不跑判断，在每个 import site 把这条规则存着的副本交给它的 `declare`；这一处没有存着的副本时不挂。
   存着的副本按删除那条 note 自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。
   `[concept_intro del]` 只在这一处、这个键下给这条规则挂过 `[concept_intro]` 时才交给 `declare`；存着的副本只是为别的声明（如 `simp`）留的时不挂。
   所以在 import site 上它只到标了 `[concept_export]` 且实际登记过 `[concept_intro]` 的副本；补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
@@ -406,6 +443,7 @@
   - `[concept_intro]`：结论的 form（4.3）。
   - `intro`、`elim`、`dest`、`iff`：只看匹配位置。`intro` 看结论；结论是裸的 schematic 变量时看被消耗的前提（`consumes n` 的前 n 条，没有标时第一条），
     所以 `elim` 看主前提；`dest` 看第一条前提；`iff` 看左边。
+  - `trans`：规则自己的头两条前提；`sym`：规则自己的第一条前提（4.4）。
   - 数前提时 concept 前提不占位置，note 与副本都这样数。
 - 对上了还要看对到的是不是这一处的结构：
   - 一般形式第一条 concept 前提 `C ?S` 里的 structure term 是变量时，副本的那一部分对上一般形式的那一部分，要再看匹配给 `?S` 的是什么。
@@ -425,17 +463,18 @@
     当时证得出、后来依据被删，那一处的规则回到对得上却用不了（第 15 节第 23 项）。
   - 这一处的前提，与它们和这一处的 fact 沿 lookup chain 给出的 concept fact，直接算证得出、不搜；一处之内同一个目标只搜一次。
 - 下面几种副本即使通过也不挂这种声明：
-  - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest` 规则有一条前提与结论相同。
+  - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest`、`trans`、`sym` 规则有一条前提与结论相同（Calculation 自己也把这种结果当作空的）。
   - 平凡的副本：结论成了 `True`、`t = t` 或 `t ≡ t`（如 carrier 是 `UNIV` 时的闭包规则；header note 的副本 `True ≡ True`）。空的副本：有一条前提成了 `False`。这两种什么声明都不挂，也不起名（3.2）。
   - `elim`、`dest` 的副本没有前提。
   - `elim`、`dest` 的被匹配的前提（标了 `consumes n` 时前 n 条，没标时第一条）全部成了 `True`、被删掉的（6.4 第 3 步）：
-    删掉之前它对不上任何假设，删掉之后它对每个目标都去试。结论是裸 schematic 变量的 `intro` 同样。
+    删掉之前它对不上任何假设，删掉之后它对每个目标都去试。结论是裸 schematic 变量的 `intro` 同样；`trans` 的头两条、`sym` 的第一条前提全被删掉的也同样（第 15 节第 44 项）。
     只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样存下、照样起名，删完之后一条前提都不剩的也一样（上一条只管声明）。
     标了 `[concept_export]` 的照字面挂的声明也这样跳过（3.2）。
   - `simp`、`iff` 的副本带着不是 concept 前提的前提，而那些前提里有左边没有的 schematic 变量（项的或类型的；对关系的陈述，关系那一项里的变量也算左边的）。
     concept 前提里的变量归下一条管。
   - 看不出结构的。副本的 concept 前提里有 schematic 变量（项的或类型的）时，工具由它做出的每条规则都要满足两条，才挂这种声明：
     1. 各条 concept 前提里的每个 schematic 变量，匹配之后都定得下来。匹配定下来的是：`simp`、`iff`、`cong` 的左边，连同关系那一项；`intro`、`elim`、`dest` 的匹配位置；
+       `trans`、`sym` 被比的那几条前提（`also`、`symmetric` 填完之后）；
     2. 匹配定下来的部分里至少有一个类型属于某个 concept 的子项，看得出规则在讲一个结构。
     - 挂：`concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H`。不挂：整数上的 `concept (group.sub int.group ?H) ⟹ 0 ∈ ?H`（第 2 条：`0 ∈ 任何集合` 都会去试）；
       `concept (group.sub ?G ?H) ⟹ ?H ≠ {}`（第 1 条：`?G` 定不下来）；`concept (mn ?n) ⟹ P {0..?n}`（第 2 条）。
@@ -467,6 +506,7 @@
   两者都给出三项：它的 concept `D`；structure term `t`（import site 的参数是 schematic 变量）；
   给出 concept fact 的那条定理：import site 的是 `[q ⟹] D t`，至多一条前提 `q`；交来的 concept fact 可以带几条前提（6.2 末）。
 - 它交回副本，一条定理；声明与名字都挂在它上面。
+- 它也收随规则走的项与类型（声明 source 参数里的值，4.6），在副本旁边交回换过写法的那一份；没有这些项时与只做副本相同。
 - `selector_simplify` 不请求额外展开字段。实例的字段按声明时的 `(transparent)` 读；不展开的字段在副本里仍保留 selector，部分与 source 的关系见 2.2。
   事后 `declare x.f [simp]` 改的是用户的 simpset，不是导入用的 selector Simpset。
 - 结果只由规则、import site、调用开始时的 theory 决定：它读 theory 里的 selector Simpset（连同 6.6 的固定规则、到那时为止声明的 `rewrites` 等式与 `[concept_import_simp]` 的增删）、
@@ -565,7 +605,7 @@
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
   - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下：
     - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行：这条规则照条目现在的样子改写得了的每个条目，在旧形式旁边多一个新形式。
-      它不给条目的变量取值：关于任意集合 `?S` 的条目，不会在 `?S := Pow ?B` 上多出第二个形式（B 区文件 33.6、32.9）。
+      它不给条目的变量取值：关于任意集合 `?S` 的条目，不会在 `?S := Pow ?B` 上多出第二个形式（B 区文件 33.6、32.9）。【未签】（文末"已知、暂未签收的代价"第 2 项）
     - 删除不跟：条目留着登记那一刻的形式，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
     - 删除只管到与留着这条规则的 theory 合并为止：合并时 selector Simpset 取并集，被删的规则回来。要它在合并的 theory 里仍然不在，在那里再删一次；
       要那里的条目跟上它，就在那里再用 `[concept_import_simp]` 声明它（第 15 节第 35 项）。
@@ -664,6 +704,7 @@
     nested concept instance 处做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
   - 原规则的命题。
 - 有名字的副本另按 fact 记全名。
+- 存着的副本里可以有 `trans`、`sym` 的添加什么都没加的（Calculation 已有能推出它的规则，4.4）：它照样存、照样起名，`of_concept` 照样交出它（第 15 节第 39 项）。
 
 ### 7.4 有名字的副本的名字
 - 这一节对 3.2 的全部有名字的副本一样适用，标没标 `[concept_export]` 都一样。
@@ -1048,8 +1089,8 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
-第 5 项的对照检查做过了，两步都通过；第 11 项与第 12 项的第 1、2、3 小项已经实现；第 6、7、9 项与第 12 项的其余还没有做。
+下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
+第 5 项的对照检查做过了，两步都通过；第 11 项、第 12 项的第 1、2、3 小项、第 13、14 项已经实现；第 6、7、9 项与第 12 项的其余还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
@@ -1100,6 +1141,11 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
        补全跟上加进来的规则（6.6，B 区文件 33.6）由 B 区另一个提交做，已经实现。
     3. E：有名字的副本照 3.2、7.4 起名，`use_concept K:` 同样；挂声明加上第 5 节"看得出结构"的两条。
     4. E：`[concept_export]` 的 attribute 参数（3.2）。
+13. Calculation 的 `trans`、`sym` 的 handler（3.1、4.4）：已经实现（`contrib/concept` bdd70a7，concept B2 做；计划 `CONCEPT_IMPORT_TRANS_SYM_PLAN.md`）。
+    13 个测试 session 上量不出时间差（第 15 节第 37 项）；副本的条数在第一个移植的库上数（第 15 节第 46、47 项）。【待定：结果】
+    `also`、`finally` 按 B 10 处理 concept 前提（那份计划的 Part B）另做，归 B 区文件。
+14. 声明 source 参数里的值随副本走（4.6）：已经实现（`contrib/concept` e55deb3，concept B2 做；计划 `CONCEPT_IMPORT_ARGUMENT_MORPHISM_PLAN.md`）。
+    `concept_package.ML` 里把值统一成 index 0 变量的那一步归 A 区文件。代价在第 15 节第 48 至 56 项。
 
 ## 15. 已接受的代价
 
@@ -1184,12 +1230,106 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     - 补救：把规则再加回来；用户自己的规则再用 `[concept_intro]` 声明一次，照现在的形式登记；实例或导入放进去的，照存下的写法写目标，或者把 fact 写出来交过去；
       删 `rewrites` 等式时同时写 `[simp del]`。
 
+第 36 至 47 项随 `trans`、`sym` 的 handler 而来（第 14 节第 13 项），作者 2026-12-23 准许写进 E 区（concept B2 的会话）；
+其中第 41、44、47 项由 Fable agent 受作者委托签收（`concept_simplicity_audit_2026-12-22/trans_sym_impl/costs_fable/decision_fable.md`）。
+第 36 项的每处合计、第 37 项是 concept B2 量的（`trans_sym_impl/REPORT.md`）；第 36 项的一份副本的时间是以前量的（`concept_simplicity_audit_2026-12-22/import_fable.md`），第 38 项引第 34 项，
+第 46 项是正则数的，第 47 项前两处的数是评审时只量过一次的。
+
+36. 每条 `trans`、`sym` note 在每个读它的 import site 做一份副本，一份约 0.13 至 0.23 ms。
+    一处有 100 条同一个关系、互相推不出的 `[trans]` note 时，做副本、判据、存下、起名、判 Calculation 是否已有能推出它的规则、挂上，合计每条约 1 ms；不判这一步时约 0.53 ms。
+37. 每次挂上的添加，在每个上下文里把 Calculation 的规则逐条扫一遍，判是否已有能推出它的规则（4.4）：
+    - Main 有 67 条 `[trans]`、7 条 `[sym]`；扫一遍没找到约 50 µs（其中取上下文 13 µs）；别的关系的规则每条约 0.5 µs，同一个关系的每条约 2 µs（负载下至 8 µs）。
+    - 一处有 n 条同一个关系、互相推不出的副本时，是 n 遍扫加 n(n−1)/2 次匹配：照挂的先后量（负载 5），n = 30 约 2 ms（平方项 0.6 至 0.9 ms），n = 100 约 16 至 18 ms（平方项 10 至 12 ms）。
+    - 13 个测试 session 上量不出差别（cslh19，5 对交替）。
+    - 不建索引：Calculation 的 net 是私有的；`trans` 的 net 按第一条前提为键，同一个关系的规则共用一个键，索引只跳得过别的关系的规则；
+      `sym` 的副本同一个关系、又互相推不出的少见。代价形状相同的先例是 locale 的 `redundant_ident`（先按 locale 名取，再对它的每个 registration 单向匹配）。
+38. 有名字的副本更多（第 34 项：Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms）；条数在第一个移植的库上数。
+39. 一处存着、起了名的副本，它的 `trans`、`sym` 声明可能什么都没加（7.3）；`of_concept` 照样交出它。
+    `trans`、`sym` 的 handler 不注明"删除只交给这一处挂过它的添加的键"（4.1），所以交给这条副本的删除，在 Calculation 里有一条命题相同（变量名与类型都相同）的规则时删掉那一条，与 `simp del` 现在一样（8.4 末条）。
+40. 第 2 项（工具按它匹配的那一部分判，不按它给出的判）也管 `trans`、`sym`：结论不比，它由 `also`、`symmetric` 给出。
+41. `trans`、`sym` 的副本在 Calculation 已有能推出它的规则时不挂（4.4）；这一步单向，只在声明挂上的那一刻、对着当时 Calculation 里的规则判一次，以后不重判。
+    - 后来才有能推出它的规则时，已挂的副本不收回；那条规则后来被删掉时，当时没挂的副本不补挂。比先有的规则更一般的副本照挂，两条并存。
+    - 所以同一个关系最后挂着哪几条，随 note 与 import site 到来的先后变（4.2）。import site 存着哪些副本、哪些有名字不随先后变：没挂的副本照样存下、照样起名。
+    - 并存的两条 `sym` 规则的第一条前提都对得上同一条 fact 时，`symmetric` 在这个关系上报 `symmetric: multiple unifiers`。
+      例：`r_sym [sym]: r x y ⟹ x ∈ carrier ⟹ r y x`；实例 `a1`（`carrier = {0}`、`r = myr`）先声明，`a2`（`carrier = UNIV`、`r = myr`）后声明，两条副本都挂；次序反过来，`a1` 的不挂。
+      两处的副本各带不同的条件、互相推不出时也并存（两处的 carrier 是 `{0}` 与 `{1}`），与先后无关。开头带着前提 q 的副本不在此列：`symmetric` 拿规则的第一条前提去对。
+    - `also`、`finally` 与 extended cong 先用后挂的那条。后挂的副本比先有的规则一般、又多带条件时，`also` 的结果多出这条条件。
+    - stock 的 locale 重放不判这一步，上面每种情形两条都挂；stock 的 `interpretation` 跳过被已有的 registration 包含的那一个，也是单向、加的时候判、不收回。
+    - 同一条命令里先删后加（`[trans del, trans]`）时，一处带条件的副本可能回不来：各处轮流先删、再加，另一处不带条件的副本还挂着、已能推出它（4.4）。
+    - 补救：对多出来的那条有名字的副本写 `declare K.r_sym [sym del]`；或写 `th[THEN K.r_sym]`。
+42. 合并 theory 时，第二个 parent 的 Calculation 规则作为后来的加入：它带条件的副本可能排在第一个 parent 不带条件的规则之前。
+43. 一个关系有两条带不同条件的副本时，extended cong 取后挂的那条，不试别的。这是 extended cong 的规则，这里不改。
+44. `trans` 的 handler 比 `also` 填的那两条前提（规则自己的头两条），`sym` 比第一条（第 5 节）。关系的陈述之前先写着两条以上条件的 `trans` 规则、先写着一条条件的 `sym` 规则，被比的是这些条件：
+    - 这些条件在一处全被删掉时（如 carrier 是 `UNIV` 的实例），副本不挂这种声明（第 5 节），标了 `[concept_export]` 的也不挂（3.2）；副本照样存下、照样起名。
+      那里改写过的关系因此没有这条 `trans`、`sym` 规则，`also`、`symmetric` 与 extended cong 都用不上。
+    - 这些条件在一处没变、关系被改写时，未标记的副本不挂；条件变了、关系没变时，副本照挂，是多出的一条。
+    - 这样写的规则，一般形式在哪里都不为 `also`、`symmetric` 所用：它们拿规则的头几条前提去对。stock 相同：locale 里与它的每个 interpretation 上，`also` 报 `No matching trans rules for calculation`，`symmetric` 报 `symmetric: no unifiers`。
+      HOL-Algebra 的 29 条 `[trans]` 里有 3 条、6 条 `[sym]` 里有 1 条这样写。
+    - extended cong 读得了任何位置上的前提，但条件里有关系之外的变量（`x ∈ carrier`）的规则它不取作 transitivity 规则。
+      `trans` 规则的条件是这种时，只有条件全被删掉的那条副本 `also` 与 extended cong 都用得上，而它正是不挂的那一条。
+    - 导入有 `trans`、`sym` 的 handler 之前，标了 `[concept_export]` 的 note 上的 `[trans]`、`[sym]` 在这种地方照字面挂；现在不挂。
+    - 补救：把关系的陈述写在最前，这也是 `also`、`symmetric` 用得上这条规则的写法；只要某一处时，对那里有名字的副本写 `declare K.foo [trans]`。
+45. theory 层每条 `[trans]`、`[sym]` 声明都经过 3.7 的钩子，代价同第 10 项。
+46. `trans`、`sym` 的 note 有多少没有在 concept 的材料上数过：HOL-Algebra 有 `[trans]` 29 条、`[sym]` 6 条（正则数的），已登记的那几种共 631 条。在第一个移植的库上数。
+47. 挂上的 `trans`、`sym` 副本留在每个导入它的 theory 的 Calculation 里，各是多出的一条规则。`also`、`finally` 按第一条前提从 net 里取规则，不受影响；逐条扫全部规则的有三处：
+    - extended cong 找一个关系的 transitivity、symmetry 规则（每次 simp 调用、每个关系一次）：每多一条副本，前者约多 10 µs（带前提 q 的约 34 µs），后者约多 6 至 8 µs；
+    - `symmetric`：每多一条约 0.2 µs；
+    - 以后每条 `trans`、`sym` 副本挂上时判 Calculation 是否已有能推出它的规则（4.4）：别的关系的规则每条约 0.5 µs，同一个关系的每条约 2 µs（合计见第 37 项）。
+    - 前两处的数只量过一次，有负载；13 个测试 session 上量不出差别。副本的条数没有在库上量过，在第一个移植的库上量（第 14 节第 13 项）。
+    - stock 的 locale 重放把每条 `[trans]`、`[sym]` 的 fact 在每个 interpretation 上都挂进 Calculation，不判；这里只挂通过判据、Calculation 又推不出的。
+    - extended cong 按规则数逐条找是它那一边的做法，不靠导入少挂副本来省；条数多到要紧时交给它那一边。
+
+第 48 至 56 项随参数里的值随副本走而来（第 14 节第 14 项），由 Fable agent 受作者委托签收
+（「那几项代价交给 another Fable agent 决策；需要我决策的再上报给我」，2026-12-23；`concept_simplicity_audit_2026-12-22/import_arg_impl/costs_fable/decision_fable.md`）。
+注明"读代码所得，未测"的，没有测试看到过；各项里 stock 怎样做的那些句子都是读 Isabelle 的源码所得，没有运行过。
+
+48. 还没有求值的 attribute 的参数不换（3.2、4.6）：theory 层的陈述上写的 attribute，`definition` 与各个包自己记的 fact 上的 attribute，到钩子时还没有求值；
+    带到副本上时照原文在那一处重读，名字照那一处的上下文认，与以前一样。
+    - 补救：把声明写在块里（`lemma (in C)`、`declare (in C) foo […]`）。
+49. ML 代码造的 attribute（`Attrib.internal`）经它的 morphism 自己造出的项不换（4.6）：换的只是 attribute 读进来的项、类型与定理。
+    stock 的 interpretation 把整个 morphism 交给这种 attribute，在这一点上 concept 比 locale 少。要各处的写法时，为这个 attribute 登记 handler，从副本读。
+50. 删除的参数不换（4.6）：删除不做副本，它的 source 照写下的样子交给 `declare`，随删除记进所在 concept 的 notes 时也照写下的样子。stock 的 interpretation 把删除的参数与添加的一样换。
+    - 内置的删除都不读参数里的值：extended cong 的删除从副本读关系，其余只有 `del`。
+    - 别的包的 handler，删除要用这一处的项时从副本读；要换，每条删除在每个存着副本的地方得多做一条副本，等有 handler 读删除的参数时再加。
+51. 参数里的定理换成它在这一处的副本，不分它本意讲哪个结构（4.6）：第一条 concept 前提由这条 note 所在的组的 fact 照 xOF 的填法（10.1）填得上的都换，
+    沿 concept 的定义、user-registered entailment、major parent 的 view 与 `concept` 前提填上的在内（这几种都读代码所得，未测）；填不上的、没有 concept 前提的原样留着。
+    - 块里的 fact 只有 global form，写进参数之后与讲任意一个结构的定理分不开：本意讲另一个结构的定理（如 group 的 note 的参数里的 `group ?K ⟹ …`）也成了这一处的。
+      stock 的 interpretation 只换 locale 里的 fact，theory 层的定理不换。
+    - 补救：把这条定理作为改定理的 attribute 先用在 lemma 上（`declare foo [OF bar, …]`），不放进声明的参数里。
+    - 定理的副本按 note 现做，不查存着的副本：n 条 note 引同一条定理，每处做 n 次（时间见第 56 项）。
+52. 参数里有块没有固定的自由变量时（如写了陈述里的变量名），这个参数整个可能不换（本项读代码所得，未测）：Isabelle 的导出把这个自由变量的类型里的类型变量留成固定的，
+    这个参数里类型带着它们的变量（常常包括 `\<S>`）就对不上规则的变量，照一般形式留着；同一条声明的别的参数不受影响。
+    - 那个自由变量本身留在参数里，到了一处碰巧与那里的变量同名时被当成它。stock 的 locale 同样留着它，但仍把这个参数的其余部分换成 interpretation 的写法。
+    - 参数里写的 schematic 变量与块的变量同名时（`\<S>` 旁边写 `?\<S>`），存下时重新编号的结果可能与规则的对不上，这个参数同样不换。
+53. 副本的变量名可能随参数而定（6.4 第 5 步；读代码所得，未测）：副本、它落在的项与参数里的项一起把变量编号归零。
+    参数带着副本没有的变量时（参数里写的、规则没有的 schematic 变量；规则里有、副本因删掉前提或改写而没有了的变量），副本里与它同名的变量可能改叫别的名字；
+    view 与 nested concept instance 处记进所在 concept 的 note 同样。
+    - 同一条规则的两条 note 在同一处的副本因此可能只差变量名，两条各自声明、各自存着；判据、键与起名都不看变量名。
+    - stock 的 interpretation 里 fact 的变量名不随 attribute 的参数变。
+54. 参数里的项另走一遍改写（在规则填好之后的前提之下），与副本那一遍各自成败（6.4 第 3 步）：只有一遍到达步数上限、或只有一遍里一个项在它自己改写的结果里又出现时，
+    那一遍交回原样、另一遍照常，于是参数只是代入过的而副本改写过（反过来的情形读代码所得，未测）；都不出消息。
+    - 前提走满步数上限的规则，带项或类型的参数时走满两次（第 24 项的 0.74 ms 两次）。
+55. 带下标前提的 cong 规则的副本取第（二）、（三）种样子时（4.4），参数里的项仍是照第（一）种样子填、改写的；参数里写了下标前提右边的那个变量时，它不随副本换成新的变量
+    （读代码所得，未测）。内置的 `cong` 从副本读关系、不读参数；没有已知的用法。
+56. 参数随副本换的时间与内存（开发机，不是 cslh19，负载 0.8 至 2.6；单线程，CPU 时间减去 GC，从源码加载；每个进程每种情形 20 轮，改动前后的进程交替各 6 个、
+    nested concept instance 的各 3 个；数字是各对最小值之差的中位数）：
+    - 参数里没有项、类型、定理的 note（`simp`、`intro` 等）：量不出差别（300 条 simp note 的实例，改动前最小 105.8 ms，改动后 106.4 ms）。
+    - 块里写的 `[cong "R"]`：每条做了副本的 note 在每处约多 0.12 ms，约 5% 至 6%（300 条都声明、每条规则一条前提的实例：改动前最小 620 ms，即每条约 2.1 ms，改动后 657 ms；
+      6 对之差 +22 至 +49 ms；照各轮的中位数比是 +10.3 ms，各对在 −37 至 +44 ms 之间）。
+    - 内置的 `cong` 不读这个参数，也照付这一遍：不按 attribute 的名字跳过，也不为它给 handler 加一项。做了副本、声明没挂的 note 同样付，没有单独量。
+    - view 处：每条记进所在 concept 的 cong note 约多 0.10 ms、多占约 343 B（100 条：`concept` 命令改动前最小 262.4 ms，改动后 270.7 ms；这些 note 占 1,683,220 B，改动后 1,717,524 B）。
+    - 带一个项参数的 note（测试用的 attribute，300 条）：每条每处约多 31 µs（86.7 → 96.2 ms），nested concept instance 处约 34 µs。
+    - 带一个定理参数的 note（300 条都引同一条一条前提的定理）：每条每处约多 48 µs（86.0 → 101.6 ms），nested concept instance 处约 77 µs。
+    - 证明里：第 9 项的材料上量不出差别，那份材料的 note 都没有这样的参数；带这样的参数的 note 在证明里没有量。
+      参数那一遍或定理参数的副本启动了这次调用的第一次搜索时，这次调用失去第 9 节末省下的那一步，那条副本做两遍。
+
 ## 待定
 
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
+6. 第一个移植的库上 `trans`、`sym` 的 note 与副本的条数（第 14 节第 13 项；第 15 节第 46、47 项）。
 
 ## 已知、暂未签收的代价
 
