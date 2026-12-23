@@ -1417,7 +1417,7 @@ assumption destruction：
   - 导入只读 lookup chain 上的表。
   - user-registered entailment 影响 activation、搜索、xOF 的填法，以及靠搜索做的各种判断（第 30 节）；不引起导入，不改短名。
 - 进 intro table 的各条路照同一套规矩拆、做 activation（实例声明、规则登记、导入的副本、证明里的 fact、simp 的本地假设、判 ambient structure 的前提）；
-  这几种登记时不拆结论：item rule、introduction rule about an arbitrary structure、concept 的声明补出来的规则、这两种规则存下的多出的条与 theory 层关系那一路放的产物（31.2）；
+  这几种登记时不拆结论：item rule、introduction rule about an arbitrary structure、concept 的声明补出来的规则、这两种规则存下的多出的条与关系那一路放的产物（31.2）；
   实例的声明补出来的规则与向前用的规则的产物照这套规矩拆（32.4）。
 - intro table 在 theory 层由补全保持完整：存下的规则碰上一条会改变它的声明，合起来的结果存一次；补全只加、不重做（第 32 节）。
   证明里、导入的副本与列出的几种例外仍可以过时。
@@ -1452,7 +1452,7 @@ assumption destruction：
 - Define（TAT 的 node）自己跑的 `lexicographic_order` 与 `pat_completeness auto` 不另交 fact：它们照 `fun` 跑它们的样子跑，成品文件里写的也是裸的 `by …`。
   等式的条件是这两个 method 的子目标的前提；method 里每次 simp、auto 假设这些前提时由 mksimps handler 拆（11.2），不随 `auto_concept_extraction`。
   method 证不出时目标照 Define 的设计交给 AoA，走 Minilang 的那一路。
-  - 代价：extraction rule 从前提做出的不是 concept fact 的 fact（关系 fact）不经这条路进查找表，只靠它才关得掉的条件留着，method 失败、目标交给 AoA；
+  - 代价：extraction rule 从前提做出的不是 concept fact 的 fact（关系 fact）不经这条路进查找表，只靠它才关得掉的条件留着（第一条前提是这种关系的规则的结论除外：关系那一路放了产物，31.2），method 失败、目标交给 AoA；
     method 里每次 simp 在嵌套的上限 50 之下重拆前提，即第 16 节第 18 项那种代价。
 
 ## 23. 拆
@@ -1503,7 +1503,7 @@ assumption destruction：
 - activation：把 activation list 在 `t` 上实例化、化成 form、去重（只认一模一样）、存进 intro table；不加 `[intro!]`、不给 notation、不起名字。
 - 这样存下的 fact 不再走 assumption destruction（列表已是闭包；后续工作除外，13.2）；做过的不再做。
 - 第一阶段的 fact（进来的那条 fact、它的各部分、规则与实例给出的）的条目表里已有时，不做它的 activation；补强另加的条目各自这样判。
-  例外：表里那一条的来源没有一个在这两种规则删掉以后还留得住时（它只因这两种规则才在表里：是这些规则存下的多出的条或 theory 层关系那一路放的产物，31.2，
+  例外：表里那一条的来源没有一个在这两种规则删掉以后还留得住时（它只因这两种规则才在表里：是这些规则存下的多出的条或关系那一路放的产物，31.2，
   或这样的条目经等式补出来的，31.6），照新的条目做它的 activation：
   整张列表，照常过闸、计数（12.4、13.2），做出的条的来源是拆的结果（32.2）；记在它名下的被上限拦下的工作照旧接着做。
   - 留不住的来源有两种：这两种规则；从一条自己也留不住的条目经等式补出来的那一路（一路查到底）。别的来源都留得住。
@@ -1964,7 +1964,7 @@ assumption destruction：
 - 本节的规则是那两种（introduction rule about an arbitrary structure，两个 attribute 登记的都算；user-registered entailment），一条这样的规则写作 `L: … ⟹ D ?S`。
 - 本质：这件事与 item rule 是同一件事。`D` 的 activation list 与每一条的标记在声明 `D` 时就算好了，带标记的条各有一条倒着用的规则够得着；
   `L` 自己倒着够得着 `D t`。所以 `L` 对 activation 来说只是"`C t` 的 activation 多用几条列表里的条"：
-  `D` 的列表里多出的条，标记照 `D` 的列表，走列表里的条走的同一段代码。`D t` 本身不存；每条都被跳过的地方什么都不造、不数、不存（theory 层的关系那一路另放产物，31.2），那就是后向的优化。
+  `D` 的列表里多出的条，标记照 `D` 的列表，走列表里的条走的同一段代码。`D t` 本身不存；每条都被跳过的地方什么都不造、不数、不存（关系那一路另放产物，31.2），那就是后向的优化。
 - 规矩：后向用是一种优化；规则的结论后面没有 assumption destruction 要做的地方才只后向用；还要做的地方，那份工作照做。两种规则、两个 attribute 都一样。
 - 目的：减少向前做的 activation 的数目，不为后向搜索未必用得到的实例化与化简付时间；
   达不到这个目的的地方宁可照标准做法做，或只在有意义的地方做小的优化。
@@ -1989,7 +1989,7 @@ assumption destruction：
 - 产物：走到的 fact（不带前提的）填进 `L` 的那条前提得到的定理，别的前提留着。
   - 填 concept 前提与 `of_concept`、xOF、导入用同一个函数：它自己沿定义给出的 entailment 与 major parent 的 view 把 fact 带到前提的 concept 与项上
     （这个函数也沿 user-registered entailment 走，6af53be）；前提是关系的照拆 fact 时的做法填。
-  - 产物不进表，只有 theory 层的关系那一路例外（本节下文）。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
+  - 产物不进表，只有关系那一路例外（本节下文）。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
 - 存法：
   - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，存法照第 26 节：
     `fdu` 在 `Zr` 上存 `ufield Zr ⟹ comm_group (units Zm)`。
@@ -2000,21 +2000,27 @@ assumption destruction：
     【第三个时机 concept B2 2026-12-13 定】。
   - 带前提的定理化成 form 的做法见 6.4。
 - `D t` 不进表：它由搜索经 `L` 倒着证。
-- 产物不进表的例外只有一处（`D t` 照旧不进表）：theory 层的关系那一路（31.3）。
-  - 原因：那一路上填 `L` 第一条前提的是一条关系 fact，`L` 倒着用时这条前提是条件。theory 不存关系 fact、没有查找表（第 22 节、6.4），
-    声明一结束那条 fact 就没有了，条件只剩 simpset 关得掉：`D t` 证不出，这一路存下的 `D t ⟹ E v′` 也用不上。标准做法在这里存产物，证得出。
+- 产物不进表的例外只有一处（`D t` 照旧不进表）：关系那一路（31.3），哪一层、从哪个入口交来都一样。
+  - 原因：那一路上填 `L` 第一条前提的是一条关系 fact，`L` 倒着用时这条前提是条件，只有查找表与 simpset 关得掉。
+    走到的 concept fact 总在 intro table 里；走到的关系 fact 常常到不了查找表：theory 没有查找表（第 22 节、6.4）；带前提的关系 fact 不进查找表（6.4）；
+    内部调用（13.4：simp 本地假设的 mksimps handler、`concept_fact` 目标的前提、`use_concept`）拆前提时做出的关系不进查找表（6.4、11.1）。
+    这些地方 `D t` 证不出，这一路存下的 `D t ⟹ E v′` 也用不上。标准做法在这里存产物，证得出。
   - 放什么：关系 fact 填进 `L` 第一条前提得到的定理，带着那条 fact 自己的前提与 `L` 别的前提。
-    `ringI_q` 在 `q c` 上放 `comm_group (ring.add c) ⟹ monoid (ring.monoid c) ⟹ ring c`。
+    `ringI_q` 在 `q c` 上放 `comm_group (ring.add c) ⟹ monoid (ring.monoid c) ⟹ ring c`，在 `A ⟹ q c2` 上放的多一条前提 `A`。
+  - 放在哪里：这次遍历放条目的地方：theory 里是 static part，证明里与块的层上是 contextual part；simp 的 mksimps handler 里带着那条前提的 mask（3.2、第 36 节）。
   - 怎样放：照一条带前提的规则进表那样化成 form、补强着放一次，来源记 `L`（31.6）；不数；不在它上面拆、不做 activation，
     这两样照旧在站在 fact 位置上的 `D t ⟹ D t` 上做，多出的条的存法不变。
-  - 不放的地方：登记的规则自己的变量上；这条路上同一个项上更早的 fact 经定义已经给出 `D t` 时（31.4 的第二样）。
-  - 证明里与块的层上不放：交来的不带前提的关系 fact 在查找表里，条件由它关掉（6.4）。
-  - 带前提的关系 fact（`A ⟹ q c`，不进查找表，6.4）与交接里做出的关系，在证明里有没有同一个缺口，先跑探针再定【待定】。
-  【Fable agent 2026-12-22 定，全文 `concept_simplicity_audit_2026-12-22/relation_route_fable.md`，探针在同一目录的 `probe_relation_route/`；
-  作者 2026-12-23 03:53:38 UTC「> 激活问题 3 / 批准」，是作者 2026-12-10 16:07:45 UTC「好的，赞同先不存」的一处例外。】
+  - 不放的地方：登记的规则自己的变量上；这条路上同一个项上更早的 fact 经定义已经给出 `D t` 时（31.4 的第二样）；
+    产物读不成规则的一步给出的 concept fact 时（结论的 structure term 的头是 schematic 变量，有前提写不成 HOL 公式，它自己的 concept 前提已经给出它）。
+  - 关系 fact 也在查找表里的地方两条路都有，证得出的相同。
+  - 两条路都关不掉时留下两边条件的"或"：交来 `A ⟹ q c2` 之后，目标 `ring c2` 留下 `A ∨ q c2`（不放产物时留下 `q c2`）。
+  【Fable agent 2026-12-22 定 theory 层，全文 `concept_simplicity_audit_2026-12-22/relation_route_fable.md`，探针在同一目录的 `probe_relation_route/`；
+  作者 2026-12-23 03:53:38 UTC「> 激活问题 3 / 批准」，是作者 2026-12-10 16:07:45 UTC「好的，赞同先不存」的一处例外。
+  证明里的两种缺口经探针证实（`probe_relation_route/proof_cases/`），Fable agent 2026-12-23 定去掉层的限制（`probe_relation_route/every_level/decision_fable.md`）；
+  作者 2026-12-23 04:49:59 UTC「按 Fable 建议来」。】
 - 不在产物上补强、不拆它的 structure term：同一个项上那条走到的 fact 做过。`t` 上没有走到过 concept fact 的那两路（31.3 第一条前提对上的那一路、关系那一路）例外，
   在那里在站在 fact 位置上的定理上做（这是 B2 对这一句的读法，不在产物上做；作者可推翻）【concept B2 2026-12-13 定】。
-  theory 层关系那一路放的产物进表时照 3.6 补强（每一次往表里写都做），站在 fact 位置上的定理上的这两样照旧。
+  关系那一路放的产物进表时照 3.6 补强（每一次往表里写都做），站在 fact 位置上的定理上的这两样照旧。
 - 多出的条里不带标记的（structure term 里没有 `?S` 的；谓词是 `concept` 的）每次做出、存下；
   structure term 的头是 schematic 变量的做出来也不存。带别的前提的条在第 27 节之后带着 `D` 的列表里的标记，与别的条一样由快的那一步或闸跳过（本节上文）。
 
@@ -2024,7 +2030,7 @@ assumption destruction：
 - concept 前提写在结构本身上的规则，与每条 user-registered entailment：对 fact 的是第一条顶层的、写在 `?S` 本身上的、不是谓词 `concept` 的 concept 前提，记在它的 concept 名下；
   这样的前提全是 `concept ?S` 时才是它（`fdc_r: concept R ⟹ domain R ⟹ … ⟹ field R` 对的是 `domain R`）【concept B2 2026-12-13 定】。
   那个 concept 或它的后代的 concept fact 上取到，`?S := t`，不做别的匹配。只包在 `⋀`/`⟹` 里的前提不引起什么，与标准做法相同。
-- 第一条前提是关系的规则（`ringI_q`）：记在关系的谓词名下，只由拆到的关系 fact 取到，拿第一条前提去匹配它，`?S` 由匹配定；theory 层取到时另放产物（31.2）。
+- 第一条前提是关系的规则（`ringI_q`）：记在关系的谓词名下，只由拆到的关系 fact 取到，拿第一条前提去匹配它，`?S` 由匹配定；取到时另放产物（31.2）。
   不记在类型的 owner concept 名下：关系前提不会被改写藏起来，记在那里只会在那个类型的每条 concept fact 上白做向前的工作。
 - concept 前提都写在部分上的规则（`Lp`、`ringI`）由两处开始：
   - 结构本身上的任何一条 concept fact（谓词 `concept` 的除外：它单独时列表是空的）：规则记在 `?S` 的类型的 owner concept 名下【除外一句 concept B2 2026-12-13 定】。
@@ -2145,7 +2151,7 @@ assumption destruction：
   - 第一条前提是关系的规则的那一条记在关系谓词的键下。
   - activation 时按 concept 与它的每个祖先各取一次。
   - 只给 activation 读的这几条不与等式一起补（32.9）。
-- 删除：按（键，命题）收要删的规则。规则引起存下的条（activation 时与补全时存下的被改写的多出的条；theory 层关系那一路放的产物）存时各记下来源（存它的规则；theory 里写进每条条目本来就有的来源的位置，不多记什么）；
+- 删除：按（键，命题）收要删的规则。规则引起存下的条（activation 时与补全时存下的被改写的多出的条；关系那一路放的产物）存时各记下来源（存它的规则；theory 里写进每条条目本来就有的来源的位置，不多记什么）；
   删规则时这些条随它删掉，别的来源还在的照留，它们经等式补出来的也随之；规则也从待补的声明的记录里去掉，否则它经合并回来时不再补。两个 `del` 都这样。
   存下的多出的条下面的工作（它的补充的 activation、它的部分）保留自己的来源，删规则以后留着，与标准做法留下一切相同【concept B2 2026-12-13 定】。
   块的一层上存下的条同此（32.7）。
@@ -2175,7 +2181,7 @@ assumption destruction：
 8. 闸预测不准时，记在被跳过的条名下的被拦下的工作碰不到（item rule 一侧同此）。
 9. `concept_instance` 的 stage one：存下的规则对得上的 obligation 原样留给 stage two，不拆成公理。
 10. 删掉一条规则，它引起存下的条随它删掉（还有别的规则也存它的照留）：`[concept_intro del] fdu` 之后、没有 `Lp` 时，目标 `comm_group (units Zm)` 证不出。
-    theory 层关系那一路放的产物同样随规则删掉（31.2）。
+    关系那一路放的产物同样随规则删掉（31.2）。
     标准做法的产物是拆出来的，删规则不收回。存下的条下面的工作（补充的 activation、部分）照标准做法留着。
 11. 第一条前提是关系的规则晚声明时，早先交来的关系 fact 不补（与标准做法相同）；作为补全的缺口见 32.9（文末第 14 项）。
     只经一条早先的关系 fact 才到得了的别的两样同此（32.9）。
@@ -2491,7 +2497,7 @@ assumption destruction：
     经补全做出的若随删除收回，删除之后表里有什么，就随当初声明的先后变。
   - 标准做法同此：产物是拆出来的，删规则不收回（31.7 第 10 项）。
     这两种规则存下的多出的条不同：它的前提 `D t` 只有那条规则证得出，所以随规则删（31.6）。
-    theory 层关系那一路放的产物也随规则删（31.2、31.6），与标准做法不同。
+    关系那一路放的产物也随规则删（31.2、31.6），与标准做法不同。
   - 经这两种规则的链做出的（32.5）同此，链上的 `L` 被删时也留着，与存下的多出的条下面的工作一样（31.6）。
   - 例：存着 `P ⟹ group (prod (group.nrm zG zN) zB)` 之后才声明 `pg`，补全做出 `P ⟹ group (group.nrm zG zN)`，拆它得 `P ⟹ group zG`（32.4）。
     `[concept_extraction del] pg` 之后两条都留着；`pg` 先声明时这两条是登记那条规则时拆出来的，删 `pg` 之后同样留着。
@@ -2538,7 +2544,7 @@ assumption destruction：
 - 只经一条早先的关系 fact 才到得了的（theory 不存关系 fact；文末第 14 项）：
   - 第一条前提是关系的规则晚声明时：早先交来的关系 fact；向前用的规则早先在表里的条目上做出的关系。
   - 向前作用的规则晚声明时：第一条前提是关系的规则从这样的关系走到的、没有存下的 `D t`，连同它的列表里被跳过的条。
-    【theory 层关系那一路放产物之后待重读：晚声明的那一遍经存下的产物走得到 `D t`；以测试 7 为准（`concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节）】
+    【关系那一路放产物之后待重读：晚声明的那一遍经存下的产物走得到 `D t`；以测试 7 为准（`concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节）；块的层同此（32.7）】
   - 补救：把 `D t` 陈述出来，在规则之后交给包。
 - 这两种规则只给 activation 读的那几条（31.6）：不与等式一起补。
   实例上由记在 owner concept 名下的那一条管；第一条前提里的部分被 node 的等式改写、结构本身上又没有走到过 concept fact 的地方，
@@ -3006,7 +3012,8 @@ assumption destruction：
   登记成 concept 前提写在结构本身上的 introduction rule about an arbitrary structure，不是 entailment（32.7）；两个 attribute、块后再 `declare` 都一样，与 theory 层写的同一条相同。
   `context fixes S assumes "cring S"` 里写的 `field S` 导出后恰好是 `cring ?S ⟹ field ?S`，是 entailment（6af53be，有测试）。
 - 带别的前提的 item rule（第 27 节）已提交（`contrib/concept` d47fcfb）。
-- theory 层关系那一路放产物（31.2）：作者 2026-12-23 批准，没有实现；做法、测试与计时见 `concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节，量到的数进第 39 节。
+- 关系那一路放产物（31.2，每一层）：作者 2026-12-23 批准，没有实现（concept B1）；做法、测试与计时见 `concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节
+  与 `concept_simplicity_audit_2026-12-22/probe_relation_route/every_level/decision_fable.md`（产物照 `step_leaf` 读；`L` 照 `apply_rule` 记进 `way`；`relation_route_fable.md` 第 4 节的测试 4 期望 `A ∨ q c2`，测试 6 反过来），量到的数进第 39 节。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
 - Minilang 在证明开头及得到新 fact 时，每批做一次不带名字、带 `[extract_concepts]` 的 note（第 22 节）。
 - 给工具用的、说一条引理该用哪个 attribute 的函数（第 28 节）：等 TAT 那边的设计。
@@ -3260,8 +3267,7 @@ fact 怎样进来、item rule：
 18. （量过了，不再开着：带别的前提的 item rule 的代价，数字在第 27 节开头，concept B1 2026-12-17。多出来的两样随提交令报作者：
     实例上闸不放过时交带前提的 fact 多两到三成；手上没有 fact 时要 leaf 的 view 上的目标多 0.03 到 0.04 毫秒。）
 19. （已定，不再开着：第 25 节的例外与 32.8；单独存下的补出来的规则那一种列为代价，文末第 38 项。Fable agent 2026-12-16。）
-20. 证明里带前提的关系 fact 与交接里做出的关系：theory 层关系那一路的缺口（31.2）是否也在这里，先跑探针
-    （`concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 3 节、第 4 节测试 10）；证实了再定是否去掉层的限制。
+20. （已定，不再开着：证明里带前提的关系 fact 与内部调用拆前提时做出的关系有同一个缺口，探针证实；层的限制去掉，31.2。Fable agent 2026-12-23，作者 2026-12-23 04:49:59 UTC 准许（「按 Fable 建议来」）。）
 
 ## 已知、暂未签收的代价
 
@@ -3351,7 +3357,7 @@ fact 怎样进来、item rule：
       同一个原因管到的还有两样，原文只说了上面那一样（concept B1 的代码评审 2026-12-15 指出）：
       - 第一条前提是关系的规则晚声明时，向前用的规则早先在表里的条目上做出的关系也不补；
       - 向前作用的规则晚声明时，第一条前提是关系的规则从这样的关系走到的、没有存下的 `D t`（连同它的列表里被跳过的条）上不补。
-        【theory 层关系那一路放产物之后待重读，以测试 7 为准（31.2，`concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节）】
+        【关系那一路放产物之后待重读，以测试 7 为准（31.2，`concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节）；块的层同此（32.7）】
       补救：把 `D t` 陈述出来，在规则之后交给包。不为这种情形另做一套经关系走的补全。
       【这两样：concept B2 2026-12-15 定：接受，原因与补救都与上面已接受的那一样相同；向作者报告，作者可推翻。】
 15. selector 在实例上的值喂进补全多花的时间：声明一个实例中位数多 0.9–2.0 毫秒、最多 10 毫秒，在 38.3 的门槛之内（33.1、38.3）。
@@ -3379,7 +3385,7 @@ fact 怎样进来、item rule：
     warning 在 theory 每次看得见地处理时都印，直到去掉 attribute（第 30 节）。
 25. `concept_instance` 的 stage one 把结论只经 user-registered entailment 才对得上 obligation 的规则算作可用：登记了 `fd` 之后，
     `P a` 关不掉时 `field (mk a)` 原样留给用户，不再拆成 `field` 的公理；哪些 obligation 原样留下随 entailment 是否先于实例登记而变（第 30 节）。
-26. Define 自己跑的两个 method 不另交 fact：只有关系 fact 才关得掉的条件留着，method 失败、目标交给 AoA；
+26. Define 自己跑的两个 method 不另交 fact：只有关系 fact 才关得掉的条件留着（第一条前提是这种关系的规则的结论除外：关系那一路放了产物，31.2），method 失败、目标交给 AoA；
     method 里每次 simp 在嵌套的上限 50 之下重拆前提（第 22 节；第 16 节第 18 项）。
 27. 键里的索引（38.2 第 4 步）；写明"量到的"是合成世界里的数（实例的 source 共用一个头，10、100、1000 个实例，有索引与没有索引的两棵树），其余是估计：
    - 证明里每读一次键，theory 的部分与上下文的部分的网各多走一遍（先把目标的 structure term 化成 β、η 范式）。
