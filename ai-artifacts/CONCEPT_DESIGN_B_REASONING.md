@@ -2017,9 +2017,11 @@ assumption destruction：
     产物读不成规则的一步给出的 concept fact 时（结论的 structure term 的头是 schematic 变量，有前提写不成 HOL 公式，它自己的 concept 前提已经给出它）。
   - 关系 fact 也在查找表里的地方两条路都有，证得出的相同。
   - 两条路都关不掉时留下两边条件的"或"：交来 `A ⟹ q c2` 之后，目标 `ring c2` 留下 `A ∨ q c2`（不放产物时留下 `q c2`）。
-  - `Concept_Fact.covering`（TAT 声明引理前问的"盖不盖得住"）随之：结论要经引理的前提做出的关系才推得出的引理，判为盖住。
+  - `Concept_Fact.covering`（TAT 给一条引理登记 concept rule 之前问的"盖不盖得住"）随之：结论要经引理的前提做出的关系才推得出的引理，判为盖住。
     例：有 `famr_qr: famr K i ⟹ qr (K i)` 与 `qr_rng: qr R ⟹ cgrp (rng.add R) ⟹ mon (rng.mon R) ⟹ rng R` 时，
-    `famr K i ⟹ cgrp (rng.add (K i)) ⟹ mon (rng.mon (K i)) ⟹ rng (K i)` 由这两条盖住，TAT 不声明它（原先判盖不住）。
+    `famr K i ⟹ cgrp (rng.add (K i)) ⟹ mon (rng.mon (K i)) ⟹ rng (K i)` 由这两条合起来盖住（原先判盖不住）。
+    TAT 据此：这条引理标了 `concept_rule` 时照旧登记，另给一条 notice 说它多余、列出这两条；没标时不再提示可以标 `concept_rule`。
+    盖住它的只有一条规则或不用规则时，TAT 拒绝 `concept_rule`（`TAT_Theorem.covered`）。
     【concept B1 2026-12-23 测到；作者 2026-12-23 06:26:55 UTC「接受」】
   【Fable agent 2026-12-22 定 theory 层，全文 `concept_simplicity_audit_2026-12-22/relation_route_fable.md`，探针在同一目录的 `probe_relation_route/`；
   作者 2026-12-23 03:53:38 UTC「> 激活问题 3 / 批准」，是作者 2026-12-10 16:07:45 UTC「好的，赞同先不存」的一处例外。
