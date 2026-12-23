@@ -177,6 +177,26 @@
     碰到循环与上限的 warning 照印。按定理原样判，不靠 `leaf_of`：theory 里定理先被固定，跳过发生在往表里放的时候。文案在第 28 节。
     【作者 2026-12-22 15:22:22 UTC「赞同，建议还是要报警的啊这里」；`PROP P` 那句文案作者 15:54:40 UTC「批准」；结论的那两句 Fable agent 受作者委托定（15:45:06「2. 让 the Fable 自决」）。】
     【theory 里的那一半：Fable agent 2026-12-22 定（对 b4221e1、9f5b980、006d886 的代码评审引出）；作者 2026-12-22 15:13:21 UTC 在会话 concept B1「2. 可以」准许写入。测试 `contrib/concept` 6b26991。】
+    - 在哪些施加上印：在写的地方说一次（D 区文件 11.4、11.5；第 35 节那句 warning 同此）。
+      - theory：施加在看得见的 theory 上时印；第 28 节的第二句"Please declare …"只在这里接。
+      - 不在一层上、调用方自己的施加：看得见、并且是证明的体或层数大于 0 时印，写它的那条命令一次：
+        `have`、`note`、`using`、`assume`、lemma 的 `assumes`、`simp add:`、Eisbach method 用到时，各一行。
+      - `simp add:` 先读的几次是试算，不印。
+      - 层数为 0 的陈述的模式（读 locale、class 声明里 L 的 `assumes` 时）不印，由 L 的层上那一行说。
+      - locale、class 里写的（`lemma (in L)`、L 里的 `declare`、L 的 `assumes`、L 里的 `unbundle`）：跟在第 35 节那句 warning 之后印一行，按那一层上下文里的定理判；
+        之后 `interpretation`、`global_interpretation`、`sublocale`、`interpret`、`subclass`、locale 与 class 的 import 时不印（D 区文件 11.5 不出声的后果）：做这些的人没写这个 attribute。
+      - bundle：定义时不印；bundle 带进来的每次一行（`include`、`including`、`lemma includes b`、`context includes b`）；`unbundle` 进 theory 时是看得见的 theory 上的施加，照上面 theory 那条。
+      - 包在看不见的上下文里的重放（导入的副本）不印。
+      - `use_concept` 算用户写的，印一次：它按定义就是 `have … [extract_concepts]` 再加导入（E 区第 9 节）。`use_concept "⋀K. cgrp K"` 印一行。
+      - `have "cgrp K"` 里没固定的 `K` 是自由变量，不印。
+      - 接受的重复：L 在 theory 里已有 interpretation 时，往 L 里加一条这样的引理（`[extract_concepts]` 什么都没做的），每个已有的 interpretation 在看得见的 theory 上多印一行；class 总有一个。
+      - `locale … opening b` 印两次、`class … opening b` 印四次，与第 35 节那句 warning 相同。
+      - 交互模式下 `show foo [extract_concepts]` 在 `show` 处与证明末尾各印一次，批构建里一次。
+      - 接受的缺口：locale 里嵌套的块中，块固定的变量或假设到 locale 存下的那份定理里才成为 schematic 变量或前提的 lemma，只得到第 35 节那句 warning；
+        theory 层的 `thm foo [extract_concepts]` 不印，证明里的印。
+      【Fable agent 2026-12-23 受作者委托定，全文 `concept_B1_mepo_2026-12-20/fable_warning_scope_2026-12-23.md`（作者 06:42:43 UTC 在会话 concept B1「交给 Fable 决策」）。
+      `simp add:` 印一次、bundle 定义时不印、`have "cgrp K"` 不印、`use_concept "⋀K. cgrp K"` 印一行由 concept B1 实测；
+      决定第 2 问的例子 `use_concept "group K"`（`K` 没固定）在证明里得到自由变量、不印，所以换了例子。写入：作者 2026-12-23 07:03:09 UTC「准许提交」。】
   - 此外前提的形状不限、登记时不查；搜索的上限让它停下。
   - 结论写在 view 上的规则可以登记（`… ⟹ monoid (group.monoid ?G)`）。
     用户规则 `Q ?G ⟹ comm_monoid (group.monoid ?G)` 给出 `comm_monoid (group.monoid G)`，不给出 `concept G`。
@@ -1864,6 +1884,7 @@ assumption destruction：
     （第一对引号里是结论的 concept，照 `[concept_intro]` 的拒绝那样印；第二对是被跳过的那条 concept fact，即定理照 assumption destruction 读法的结论，照原写法）。
   - 只在 theory 里，`Concept_Reasoner.rule_attribute` 给出能收下这条定理的 attribute 时，同一行接第二句，用上面已批的句子：
     `Please declare your rule [concept_intro] instead` 或 `Please declare your rule [concept_extraction] instead`；证明里、两个都不收的不接。
+    上一条的"只在 theory 里"指施加在看得见的 theory 上；在 locale、class 的层上跟在第 35 节那句 warning 之后的那一行不接（哪些施加印这条 warning 见 3.5）。
 
 ## 29. introduction rule about an arbitrary structure
 
