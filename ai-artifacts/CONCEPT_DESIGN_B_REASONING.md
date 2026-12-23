@@ -764,7 +764,7 @@
 - `concept_fact` 的 trigger 已合入（`contrib/concept` f81cf15）。名字 `"concept_fact"`；MePo 每一轮用新变得相关的常量调它。
 - 【本节以下规则：作者在会话 concept B1 两次令交 Fable agent 用不带倾向的提示讨论
   （2026-12-20 14:01:50 UTC「这六条规则全部跟 a Fable agent with unbiased prompts 再讨论一下」；2026-12-21 09:05:06 UTC「交给 Fable 用不带倾向的提示重新讨论」），
-  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。已实现（`contrib/concept` ba5741a、9f5b980、006d886、ef83925）。】
+  2026-12-21 13:32:26 UTC「1. 赞同 / 2. 先做 / 3. 好」批准其结论并令写进本节。已实现（`contrib/concept` ba5741a、9f5b980、006d886、ef83925、6e3c0f9）。】
 - 候选：关于一个 structure term `t` 的 `C t`，是 `concept_fact` 对这个目标给出的那个结果，条件与"或"照带。搜索失败就不给。它没有自己的表。
 - structure term 从这些地方取，含 loose `Bound` 的项不取，也不造实参：
   - 目标前提与结论中闭的 structure term（beta-eta 正规形），即使包含它的前提或结论本身不闭；闭指不含 loose `Bound`；
@@ -3035,8 +3035,8 @@ assumption destruction：
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：与向前的那一半一起做。
-- Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
-  7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）已实现、测过，还没有提交（`concept_fact.ML`、`tests/Search/Names_Test.thy`）。
+- Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
+  7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）也已提交（`contrib/concept` 6e3c0f9）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
 
 第二部分：
