@@ -622,7 +622,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同（第 14 节第 52 条）。
 - 先写的 mark 帮着读后写的 mark 自己的 structure term，反过来不影响；语句的其余部分用全部 mark 读。同一段文本在 mark 里与在别处读法不同时不报告。
   括号里的 mark 之间也照这一条，先后是括号里写的先后（5.5）。
-- 文本有几棵 parse tree 时 Isabelle 逐棵检查，语句头上的 mark 与写在别的命题里的 mark 那时看不到；
+- 文本有几棵 parse tree 时 Isabelle 逐棵检查，语句头上的 mark 与写在别的命题里的 mark 那时看不到，换进去的绑定的右边与 `(is ?X)` 的项也一样（与写出来相同）；
   某棵树用到只有它们提供的符号时每棵树都失败，语句读不出；绕法是消掉歧义或写下标。
 - 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
   没写 mark 时 `*` 悄悄读成 Isabelle 的 `times`，名字照 2.4 读成 Isabelle 的常量或自由变量（TAT 给 notice，9.5）。写了结构的写法与不写结构的写法不保证读成同一个常量。
@@ -1192,7 +1192,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   读法照 header 子句的 `where` 与 abbrevs_element 的长语句：右边在规则的上下文里、关着括号 parse，`_` 照 Isabelle 报 "Illegal dummy pattern(s) in term"；
   规则的命题在 `Expression.parse_context` 藏起这些名字的上下文里 parse，再 `Term.subst_Vars`，然后照旧 `dummy_frees`、封闭、一起检查。
   右边里没有声明的自由变量随规则一起封闭；同一组互不可见，右边里写的同名 `?x` 是外层的绑定；同名的后一个算数；没用到的只 parse，不检查，不报。
-  沿用 abbrevs_element 的已知代价：有绑定的规则 parse 时 `?x` 可以是任何类型，写出来能 parse 的有歧义的 notation 可能报 "Ambiguous input"，写 `(?x :: T)`。
+  parse 时的消歧检查照 abbrevs_element 的做法先把 `?x` 换成 parse 好的右边，再查每棵 parse tree，有绑定的规则与写出来的读法相同；余下的差异见第 14 节第 91 条。
   parse 这一步导出，给要照命令读法的 ML 代码（TAT）用，`prep_specs` 自己也经它，读法只有一份：
   `Specification.parse_prop_abbrevs ctxt bindings` 是一条命题在 clause 的上下文 `ctxt` 里带绑定的 parse（右边给绑定时 parse 一次，不检查，由调用者在 `ctxt` 里检查）；
   `Specification.parse_multi_specs_abbrevs` 是各 clause 的结论与前提，参数同 `read_multi_specs_abbrevs`，parse 而不检查。
@@ -2513,7 +2513,7 @@ mark 与读入：
    类型的短名也是：mark 自己的 structure term 里写的类型，有排在这个 mark 前面的 implicit structure 提供它的短名时照它们读，不问写在后面的 mark；
    同一个类型写在 binder 上时由全部 mark 读，读法不同报歧义（10.5、10.6；原未签代价 31）。
 7. 被 binder 限住的 mark 的范围在 stage −200 按每个还没定的候选定（4.3）。
-8. 文本有几棵 parse tree 时，语句头上的 mark 对每棵树不可见，语句可能读不出（4.7）。
+8. 文本有几棵 parse tree 时，语句头上的 mark 与写在别的命题里的 mark 对每棵树不可见，换进去的绑定的右边里的文本也一样，语句可能读不出（4.7）。
 9. 借用 stock 的符号的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型（5.8；含语句的 `(is …)` pattern，4.8）。
    名字也一样：Isabelle 在此处也把它读成一个常量时（theory 层的 `record tq = x :: bool`，块里的 `record p = x :: nat …` 也有字段 `x`，块里写 `x r`），
    类型没定下就报 12.2 类型未定的那一段，要标类型（`x (r :: p)`）或写长名；record 语法里的字段名不在此列（2.4）。块里的 `notation` 见第 81 条。
@@ -2849,9 +2849,10 @@ view 的插入（续）：
     两者对 `⊙` 绑定不同时，`⊙⇘G⇙` 与省略下标的 `⊙` 都可能有歧义（5.2）；旧版在这个次序下只读 `cg` 的。
     把 `ng ?S` 写成 `ng G` 在旧版也有歧义。指定 `⊙⇘cg G⇙` 或 `⊙⇘ng G⇙` 就不靠这两个 mark 选。
 - 第 89、90 条：作者 2026-12-19 接受。
-91. 语句头里一段文本有几棵 parse tree 时，parse 时的消歧检查在替换 `?X` 之前做，此时还没有这条 `structure` 子句给的绑定（同 4.7）。
-    例如 `TEST _` 有两种语法，分别收 `nat mg` 和 `nat`；即使 `structure "qf G" :: "nat mg" (is ?X)`，`shows "TEST ?X"` 也可能报歧义。
-    `shows "TEST (?X :: nat mg)"` 能选中前者。
+91. parse 时的消歧检查先把绑定（`abbrevs`、`(is ?X)`）换成它的项再查每棵 parse tree，与写出来相同；余下的几种情形仍不同：
+    右边引用本组重绑的同名外层绑定、局部的右边引用 import 或 parent 的绑定、import 的绑定的类型由 locale 表达式的实例参数给出时，那个变量在消歧检查里仍是任意类型，
+    最坏报 "Ambiguous input"，写 `(?x :: T)`；`obtains` 的变量与所用右边里的自由变量同名、子句又有几棵 parse tree 时，检查把两者当成一个变量，给 obtain 的变量改名。
+    （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/parse_trial_subst.md`，差异 6 出自 Isar abbrev 的评审；作者 2026-12-23 04:10 UTC「用代换的做法」、06:00 UTC 前后「按 Fable 建议来」。）
 92. 语句头里每替换一处 `?X`，`K` 内各原子保留原文的位置，类型报告会再发到子句里相同的位置。`?X` 的使用处也有自己的类型报告。
     报错若引用 `K` 内原子的位置，指向子句；并非每个类型错误都指出原子的位置。
 93. 证明里 `k⇘?S⇙` 展开时保留绑定项 `K` 上的类型，schematic 类型变量每处换成新的推断参数。
