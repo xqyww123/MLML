@@ -1183,6 +1183,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   2026-12-16 量过：改之前 pattern 看不见它自己的语句的 mark，报 12.2 的"no structure here provides it"。
 - 检查的上下文上的一个标志（`Proof_Context.separate_statements`，读它的是 `statements_separate`）：这一批的每个项是一条单独的语句，管整条语句的 mark 只管写着它的那个项。
   `Specification.prep_specs`（`read_multi_specs` 与 `check_multi_specs`）在交去检查的上下文上设它，交回的上下文不带；A 区检查 header 的一个子句时也设它；D 区读它（4.8、第 6 节）。
+  abbrevs_element 单独检查语句的 `abbrevs` 的每个右边时（`finish_elems`）也设它。这样的一批里，整个就是一个 mark 的项不是 structure 子句的 mark：
+  照写在命题里的 mark 读（4.3），`?g = "grp G ⟦structure⟧"` 读成 `grp G`、只管这个右边，与写出来、与规则的绑定相同；别的形式照 4.3 报 "must be a concept fact"（第 101 条）。
+  （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/whole_mark_rhs.md`；原先这样的右边被当成 structure 子句的 mark，报 "must be annotated with a concept type"。）
 - `Parse_Spec.if_assumes` 的每条前提后面收 `(structure)`，照 `Parse.propp` 记在输入的标注上，不收 `(is …)`；`propp` 的前一半拆成单独的 parser `Parse.marked_prop`。
   用它的命令都把前提的文本原样交给 Pure 读，不用改。
 - 规则自己的 term binding（4.8），与 concept 无关：`Parse_Spec.multi_specs_abbrevs` 与 `multi_specs` 共用规则的 parser，规则的 `for` 之后（没有 `for` 时在它的位置）至多一组 `abbrevs`（`Parse_Spec.abbrevs`），
@@ -3035,6 +3038,10 @@ view 的插入（续）：
   一条语句里的处数增长：D 行一个 concept 时带 concept 的读法与写成常量的读法一样随处数涨，关掉 view step 也一样（2026-12-22 console 实测，`read_timing/attr2.txt`），是 Isabelle 自己的类型推断。
   没有用到 concept 的文本（A1、A1t、A2 与 A3 里不含借用符号的）超出 1.05，由第 100 条接受；
   E 行见第 95 条，B3m 行见第 99 条，带 placeholder 的各行只记（第 13 节）。
+101. 语句的 `abbrevs` 的右边单独检查（9.1）时，整个就是一个 mark 的右边照写在命题里的 mark 读，不是 structure 子句的 mark。所以：
+    整个是 5.10 的 `e ⟦structure⟧`（`e` 的头是 trigger）的右边单独检查报 "must be a concept fact"，虽然它用在整条命题处时照写出来读得出；写 `C e ⟦structure⟧`。
+    整个是 `(K :: T) ⟦structure⟧` 的右边也报这一句（原先单独检查通过，但绑到的是命题 `C K`，用处都被拒）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?K)`。
+    （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/whole_mark_rhs.md`。）
 
 ## 待定
 
