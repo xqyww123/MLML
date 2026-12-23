@@ -253,9 +253,12 @@
   等式是 `X = s`：它不进 selector Simpset，simp 不用它，`concept_fact` 的搜索也不沿它走；同类型而名字不同的实例是不同的结构。
   `X` 的 view 何时改写到 `s` 的 view 上，见 6.6、8.2。
 - 这些等式在常量定义出来的那一刻证出，所以在实例自己的 proof obligation 里就能用。
-  - 两边的条件都由字面上是 `True` 的 hidden field 消掉时（上面"两边都是时不带条件"），定义时就消掉，存不带条件的等式，用时只代入。
-    这只看项的头常量，在哪里用都一样；有条件的实例停在带 qualifier 的 view 上时也是这样。
-  - 其余以两边各带条件的形式存下，用的时候照上面的规矩消条件。
+  - 每条 source 存两种形式：两边各带条件的形式；在实例自己的参数上照上面的规矩消过条件的等式。命令交来蕴含时（C 区文件），后者重做一次。
+  - 用的时候代入后者；source 的 hidden field 代入后字面上是 `True` 时，再消掉 source 的条件。
+    消条件只看项的头常量，字面上是 `True` 的 hidden field 代入后仍是，所以代入后者与在用处照规矩消相同，下面三处除外。
+  - 三处照上面的规矩从两边各带条件的形式重做：上下文假设了蕴含时（C 区读 `rewrites`）；实例的 hidden field 代入后字面上是 `True` 时；
+    source 在 major chain 的 view 下面的项是参数、代入后头上有 major chain 的 view 时。
+  - 【concept B2 受作者委托定（2026-12-23「2 交给你自决」），`concept_simplicity_audit_2026-12-22/type_layer_fable.md` 第 3 节第 1 步；三处例外是实现时查出的】
 - 每条 source 记下它的来历：子句给的记下那条子句的位置（路径的最后一个名字处，与别的报错指向同处；`others = t` 是 `others` 处）；
   family 的成员给的不记位置（成员就是它的项的头）；node 的等式做出的（6.5）记下做出它的最后那条 node 的等式所在的 view。
   实例的每个 leaf 的值也照样记下给出它的子句的位置（`others = t` 给的记 `others` 处），取自所接的成员的不记。
