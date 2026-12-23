@@ -2022,7 +2022,7 @@ assumption destruction：
     `famr K i ⟹ cgrp (rng.add (K i)) ⟹ mon (rng.mon (K i)) ⟹ rng (K i)` 由这两条合起来盖住（原先判盖不住）。
     TAT 据此：这条引理标了 `concept_rule` 时照旧登记，另给一条 notice 说它多余、列出这两条；没标时不再提示可以标 `concept_rule`。
     盖住它的只有一条规则或不用规则时，TAT 拒绝 `concept_rule`（`TAT_Theorem.covered`）。
-    【concept B1 2026-12-23 测到；作者 2026-12-23 06:26:55 UTC「接受」】
+    【concept B1 2026-12-23 测到；作者 2026-12-23 06:26:55 UTC「接受」，照本条更正后的说法 06:33:47 UTC「依旧接受」】
   【Fable agent 2026-12-22 定 theory 层，全文 `concept_simplicity_audit_2026-12-22/relation_route_fable.md`，探针在同一目录的 `probe_relation_route/`；
   作者 2026-12-23 03:53:38 UTC「> 激活问题 3 / 批准」，是作者 2026-12-10 16:07:45 UTC「好的，赞同先不存」的一处例外。
   证明里的两种缺口经探针证实（`probe_relation_route/proof_cases/`），Fable agent 2026-12-23 定去掉层的限制（`probe_relation_route/every_level/decision_fable.md`）；
