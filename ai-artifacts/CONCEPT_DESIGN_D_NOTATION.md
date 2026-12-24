@@ -2149,9 +2149,11 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 - 多个 clause 的命令里 clause 自己的 mark 只管那条 clause、`if` 前提后面的 `(structure)`、clause 自己的 `for` 上的类型（4.2、4.8、9.1），
   已经实现（`contrib/concept` de8913e，概念树 e1f6faa、119e0b0）；A 区检查 header 的子句也改用同一个标志。
   `use_concept` 语句里的 mark 管到它后面直到证明块结束的证明文本（3.6），已经实现（`contrib/concept` 58e04cf）。
-- 类型的短名（第 10 节）：type world 的 notation table 已拆掉（回滚计划第 2 步，contrib/concept eb5d867、概念树 c3f8f59）；
-  现在短名只在声明它的块里有（Isabelle 的别名）。重开的块、子块与实例上下文里的短名等 default_fact_qualifiers 的类型名查找合并进来（回滚计划第 3 节）；
-  type_parameter_shadowing 等 localized_record 作 concept 的 base 合并进来（回滚计划第 4 节）。
+- 类型的短名（第 10 节），已经实现：
+  - type world 的 notation table 已拆掉（回滚计划第 2 步，contrib/concept eb5d867、概念树 c3f8f59）；
+  - type_parameter_shadowing 经 localized_record 作 concept 的 base 进来（第 3 步，概念树 c33cafb、contrib/concept dd52d77）；
+  - 重开的块、子块与实例上下文里的短名：default_fact_qualifiers 的类型名查找（Isabelle2026/default_fact_qualifiers ecdee17，随 /3 发布），
+    经 search_visibility 合并进来（第 4 步，概念树 d1dda4b、contrib/concept 1ce7914）。
 - 被 displace 的 indexed 常量作用到 Isabelle 的默认结构上作候选、`k⇘X⇙` 按类型读多的那一支、它们的打印行（2.11）：已经实现。
 - 局部上下文的 warning（第 11 节）：已经实现。
 - 第 5 类随不带参数的 nested concept instance 的声明而来（3.2 第 5 类）：已经实现（contrib/concept 87d2dbf），不再读 `import_concept`。
