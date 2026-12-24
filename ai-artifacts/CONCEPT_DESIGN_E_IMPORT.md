@@ -109,6 +109,11 @@
   别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
 - 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上。
   参数里的项、类型与定理都换成 import site 的写法，经不经 handler 都一样（4.6）；删除的参数照原文（4.6）。
+- 挂到副本上的每一次施加（经 handler 的 `declare` 或 attribute 本身；theory 上、开着的块的每一层上、证明里）都在设成不可见的上下文上做
+  （`Context_Position.is_visible_generic` 为假），与 locale 把存着的声明再施加、bundle 被带入时一样（D 区文件 11.5）。块里的 lemma 自己的声明在 theory 上的那一次是可见的。
+  - 只该对写下它的那一条陈述起作用的 attribute（如给一条定理写说明文字的），在 theory 上不可见的施加里什么都不做即可：
+    它读的是 Pure 的标志，不需要 handler，定义它的包也不必知道 concept。标记不为这种 attribute 另设规矩。
+  - 块的各层上不能这样判：Isabelle 对存着的层的每次施加都不可见，块自己的声明也在内。
 - 标记带来的名字和登记是两件事。自动导入时，`[concept_intro]` 副本若有 concept 前提带着结论与条件都没有的变量，不进 intro table，名字仍绑（4.3）。
   显式 `use_concept K:` 不作这项检查。extended cong 的 `cong` 被拒收时静默。
 - 其余声明照字面挂，不因副本会让工具报错或不停机而少挂，由标这个标记的用户负责。
@@ -299,7 +304,7 @@
   - `needed`：这条声明在这个 import site 要不要。它在 theory 自己的上下文里跑，收到：
     - 一般形式（第 5 节）、做好的副本、这条声明在 note 里的 source；
     - 判据"对到的是不是这一处的结构"那一步要的三样：这一处的变量还固定着的副本、填进去的那个 fact 的 structure term、问一条 concept fact 在这一处证不证得出的函数。
-  - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置。
+  - `declare`：怎样把这条声明挂到副本上。theory、开着的块的每一层、证明上下文各做一次，不显示位置（上下文设成不可见，3.2）。
     添加的 source，参数里的值已随副本换过写法；删除的照原文（4.6）。
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
 - 登记时还注明：
