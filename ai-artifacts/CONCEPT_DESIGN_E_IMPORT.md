@@ -574,6 +574,10 @@
    `consumes` 是正数时照位置改（消掉的 concept 前提与第 3 步删掉的前提，在它数到的几条之内的每条减一，放到开头的前提每条加一，计数是 0 时不动）；
    case 名对着的前提在第 3 步被删掉时删掉那个名字，其余不动；挂上原规则的 name hint。
 - 副本的样子：原规则的 concept 前提换成 q，其余改写成 import site 的写法。
+  - q 在规则自己的前提之前（`of_concept`、xOF 处是交来的那条 fact 的各条前提，照原次序），每种声明、每种 import site 都一样。
+  - 这是 Isabelle 导出上下文假设的次序：实例处的副本与在它的 instance context 里写的 lemma、实例自己的 fact 同形（C 区文件 9.4、11.2、11.4），
+    view 处的副本与所在 concept 的规则同形（3.4）。一条副本是它全部声明共用的一条定理，位置不能随声明变。认 concept 前提的工具不看位置（B 区文件 10）。
+  - simp 按写出的次序解条件，所以先试 q；q 证不出时，每次先为它做一次失败的搜索。【未签】（文末"已知、暂未签收的代价"第 3 项）
 - 副本的前提是 `concept t` 时：`blast`、`fast` 关不掉它，`auto` 与 simp 可以。
 
 ### 6.5 用哪些 `rewrites` 等式
@@ -1338,3 +1342,10 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 2. `[concept_import_simp]` 加进来的规则不给 intro table 条目的变量取值（6.6）：条目 `sfm (sfp {x. x ∈ ?S})` 不会由 `Pow_iff` 多出 `sfm (sfp {x. x ⊆ ?B})`（B 区文件 32.9）。
    补救：把实例上的那条陈述写出来、声明成 `[concept_intro]`；关于一个实例、要给出值的等式写进那个实例的 `rewrites`。
    关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`）也是这样，补救见 B 区文件 32.9。
+3. 副本开头的 q 证不出时，simp 每次先为它做一次失败的搜索（6.4），在 instance context 里写的 lemma 也一样。
+   例：group 的块里，`A ⊆ carrier ⟹ x ∈ A ⟹ y ∈ A ⟹ x * y ∈ A`（`A` 不知道是子群）在 `group.subgroup` 处的副本上不成功，要 0.12–0.17 秒；
+   换成像集 ``f ` A`` 要 0.6–1.2 秒；q 放在后面时是 0.02–0.07 秒、0.10–0.14 秒。
+   把 q 放到后面只是挪动代价：在没有登记 `subgroup carrier` 的库上，证得出的 `x ∈ carrier ⟹ y ∈ carrier ⟹ x * y ∈ carrier`
+   从 0.007–0.019 秒变成 0.21–0.24 秒。九个目标在两种次序下证出与否相同。
+   实测与决定：`concept_E_import/e1_premise_order_20261224/decision_fable.md`（Fable，2026-12-24；concept migration 提出的 E-1）。
+   消除它属于 B 区（这次失败的搜索的代价；simp 试 concept 条件的次序），由 B 区去问作者。
