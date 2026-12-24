@@ -502,11 +502,13 @@ class MinilangAgent_Base(Isar_Base):
         # the shared experience DB with them. AoA_enable_read_memory (experience
         # RETRIEVAL, `query kinds:["experience"]`) is controlled by the caller
         # via --enable-read-memory; default off keeps the measurement memory-free.
+        # The searches are reranked, which is off by default.
         # Declared on the open proof context before record_state so the EVAL
         # snapshot carries them and pass@N rollbacks preserve them.
         await self.repl.config(['AoA_read_proof_store = false',
                                 'AoA_enable_write_memory = false',
-                                f'AoA_enable_read_memory = {"true" if self._enable_read_memory else "false"}'])
+                                f'AoA_enable_read_memory = {"true" if self._enable_read_memory else "false"}',
+                                'Semantic_Embedding.reranker_model = "Qwen/Qwen3-Reranker-8B"'])
 
         if len(proofs) > 1:
             await self.repl.record_state('EVAL')
