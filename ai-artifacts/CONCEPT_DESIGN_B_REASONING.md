@@ -1327,22 +1327,22 @@ concept_fact_solver_in_simp (default true)
 
 ```
 concept_extraction_limit (default 100)
-  How much work concept extraction does on one fact that is handed to it or declared in a
-  theory, before it stops.  Each concept fact counts 1, the fact itself included, and so does
-  each fact that concept extraction works out from the definition of a concept; a fact that a
-  rule of the concept gives anyway is not worked out and counts nothing.  Each further fact
-  that an extraction rule is applied to counts 1.  No extraction rule is applied to a
-  proposition that is more than this many symbols larger than the fact.
+  How much work concept extraction does on one fact handed to it or declared in a theory,
+  before it stops.  Each concept fact counts 1, the fact itself included, and so does each
+  fact worked out from the definition of a concept; a fact that a rule of the concept gives
+  anyway is not worked out and counts nothing.  Each further fact that an extraction rule is
+  applied to counts 1.  No extraction rule is applied to a proposition more than this many
+  symbols larger than the fact.
 
-  When the limit is reached, concept extraction keeps what it has found and warns.  Prove a
-  missing concept fact with the attribute extract_concepts, or raise the limit and state the
-  fact again.
+  At the limit, concept extraction keeps what it has found and warns.  Prove a missing
+  concept fact with the attribute extract_concepts, or raise the limit and state the fact
+  again.
 
-  That extraction rules come to an end is up to whoever declares them; where they do not,
-  the limit is reached however high it is.  But where concept extraction can show that
-  repeating a round of rules would make larger and larger facts without end, it makes the
-  round once, stops there and shows the round in a warning.  To obtain the next round, prove
-  the last fact of the round with the attribute extract_concepts.
+  That rules come to an end is up to whoever declares them; where they do not, the limit is
+  reached however high it is.  But where concept extraction can show that repeating a round
+  of steps, by rules or by definitions of concepts, would make larger and larger facts
+  without end, it makes the round once and shows it in a warning.  To obtain the next round,
+  prove the last fact of the round with the attribute extract_concepts.
 
   Inside simp and proof methods, concept extraction says none of this unless
   concept_extraction_trace is on.
@@ -1357,7 +1357,9 @@ concept_extraction_limit_in_nested (default 50)
   a copy there.  What this limit stops is said only where concept_extraction_trace is on.
 ```
 
-- 讲循环的那一段要说到"一圈里的步也可以是 concept 的定义给出的步"：随 13.6 的那部分实现时补【待定】。
+- `concept_extraction_limit` 的说明照上面（2026-12-23 改：讲循环的那一段说到一圈里的步也可以是 concept 的定义给出的步，另精简几处；
+  作者「这里交给 Fable agent 去决定。此外 concept_extraction_limit 的 description 我觉得有点长，可以稍微精简一点点，别太多」，
+  一个 Fable agent 定，`concept_simplicity_audit_2026-12-22/extraction_limit_text/`）。
 
 ## 16. 第一部分已接受的代价
 
