@@ -51,7 +51,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   一条 implicit structure 的几个 concept 里，owner concept 挡住 refinement 的（5.2）。C 自己的 entry 只照覆盖，按 key。
 - mark：用户写出的"把 structure term `K` 按 concept `C` 读"的声明（第 4 节的各种写法）。
 - implicit structure：mark 或所在的块给出的、不写下标时可用的结构；它带着 structure term、一个或几个 concept、出自哪个 mark 或哪个块。
-  给用户看的文字里不说 implicit structure，说 structure。
+  给用户看的文字里建议说 implicit structure（12.1）。
 - 块的结构：一个位置所在的 concept 的块、instance context 或正在读的 header 给出的 implicit structure
   （concept 的块与 header 里是 `(\<S>, X)`，instance context 里见 4.7 第 5 条）。"块里"指有块的结构的地方，其余是"块外"。
 - 此处的 implicit structure 列表：一个位置上可用的 implicit structure 按先后排成的列表（4.7）；它后面依次是 Isabelle 的默认结构（只在块外）与类型自带的那一条。
@@ -880,7 +880,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   在 stage −200 用这个 mark 前面的 implicit structure 读 `e`，照本节第一条看它的头的候选；至少一个候选读成 concept fact、
   读成 concept fact 的都给出同一个 `C` 时，这个 mark 就是 `C e`，处处与写出来的 `C e ⟦structure⟧` 一样（报错里引成 "C e"；
   不是 concept fact 的候选因类型对不上而出局，在剩下的候选里由类型推断挑）。没有候选读成 concept fact、或给出的 `C` 不同时，
-  照旧报 12.4 的 `The marked term "e"⌂ must be a concept fact`，不按先后挑。
+  照旧报 12.4 的 `The term "e"⌂ marked as an implicit structure must be a concept fact`，不按先后挑。
   头写了结构而那个结构不提供这个名字或符号时，报 12.2 里这个出现处自己的那一句。
   说到 `e` 里面的某个写法的两句（另一个 mark 写在里面，12.2；里面的 key 只由后面的 mark 提供，12.2）把这个 mark 引成写出来的 "e"：那时 `C` 还不知道。
   例：group 的块里 `sub K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub K) ⟦structure⟧ ⟹ twice x = y` 读法相同；
@@ -1395,7 +1395,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - `⌂` 附位置（PIDE 里是红线，批构建里渲染成行号）；没有位置时不印。不手写行号，不复述操作数。
 - concept 的 field 在文案里叫 component。叫用户做什么的那句以 "Please" 开头。一段报错里不重复信息。不猜用户想用哪个结构或哪个项。
 - 报错的行末不带句号（公共文件）；本节已批的 warning 逐字如此；新拟的 warning 与 trace 的行末同样不带句号（公共文件）。
-- 对用户说 "write the structure"、"written without a structure"、"structure"；不说 index、subscript、implicit structure、original。
+- 对用户说 "write the structure"、"written without a structure"、"structure"；不说 index、subscript、original。
+- 建议说 implicit structure（Isabelle 自己的报错也说 "Illegal reference to implicit structure"）；只说 mark 可能不清楚。
+  （作者 2026-12-24：「设计 D 12.1 里"对用户不说 implicit structure"这条规则是整个放开 / 而且现在是建议说 implicit structure / 单独说 mark 可能不清晰」。）
 - 候选行的 `:` 各行对齐，括号各行对齐；宽度按看到的列数（`⇘`、`⇙` 各算一列）；候选的项与类型各印成一行，不在页宽处折。
 - 列举：说其中之一时两项 `"a" or "b"`、三项及以上 `"a", "b" or "c"`；说全部时用 and（`"a" and "b"`、`"a", "b" and "c"`，作主语时带 `⌂`）；
   单复数与 is/are 按个数算。
@@ -1521,11 +1523,12 @@ Please write the intended term directly instead of the notation
 没有写结构、没有任何候选：
 
 ```
-Notation "⊗"⌂ cannot be resolved: no structure here provides it
+Notation "⊗"⌂ cannot be resolved: no implicit structure here provides it
 Please write "⊗⇘the structure⇙" to say which structure is meant
 ```
 
 只用于符号；没有 implicit structure 提供的名字照 Isabelle 的读法（2.4）。
+（首行作者 2026-12-24 批：「批准 P1 P2 P3 P4 P5」。）
 
 `k⇩∅` 而 template 没有 original constant：
 
@@ -1629,7 +1632,7 @@ Please write one of the above terms
 同一个 concept 在两支或更多 theory 里各绑了一次（候选行印名字；提示里不提"在这个 theory 里再绑一次"）：
 
 ```
-Ambiguous notation "*"⌂: concept "group" binds it in both "Mine" and "Other"
+Ambiguous notation "*"⌂: concept "group" binds it in the theories "Mine" and "Other"
 Candidates:
   gmult  : 'a ⇒ 'a ⇒ 'a
   omult  : 'a ⇒ 'a ⇒ 'a
@@ -1637,9 +1640,9 @@ Please write one of the above terms
 ```
 
 用于名字时首行 `Ambiguous name "k"⌂: …`。
-三支或更多时首行把这些 theory 都列出，不写 `both`：`Ambiguous notation "*"⌂: concept "group" binds it in "Mine", "Other" and "Third"`。
-列的是候选行里这个 concept 在这个 key 上的各条声明所在的 theory，每支一次，照候选行的次序；恰好两支时是上面那一句，不到两支时首行不说这个原因。
-（Fable agent 2026-12-16 受作者委托定。）
+三支或更多时首行把这些 theory 都列出：`Ambiguous notation "*"⌂: concept "group" binds it in the theories "Mine", "Other" and "Third"`。
+列的是候选行里这个 concept 在这个 key 上的各条声明所在的 theory，每支一次，照候选行的次序；不到两支时首行不说这个原因。
+（Fable agent 2026-12-16 受作者委托定；"in the theories"、各种个数一种写法，作者 2026-12-24 批。）
 
 带下标、`K` 是 implicit structure、它的 mark 所说的 concept 没有这个 key、按类型读又有两个意思：
 
@@ -1834,8 +1837,10 @@ The structure "G"⌂ must be annotated with a concept type
 被标记的不是 concept fact（命题后面的 `(structure)` 与项里的 `⟦structure⟧` 同一句；注解另一句）：
 
 ```
-The marked term "finite M"⌂ must be a concept fact
+The term "finite M"⌂ marked as an implicit structure must be a concept fact
 ```
+
+（作者 2026-12-24 批。）
 
 ```
 The term "finite M" written in "⟦structure: …⟧"⌂ must be a concept fact
@@ -1860,20 +1865,25 @@ The structure "quotient G N"⌂ contains unfixed variables "G" and "N", which is
 括号写在传不到的命令上时（9.1）是命令的名字，`⌂` 在括号处）：
 
 ```
-The structure "G"⌂ is marked in "locale", which is not allowed
+Marking "G"⌂ as an implicit structure is not allowed in "locale"
 ```
 
 ```
-The structure "G"⌂ is marked in "axiomatization", which is not allowed
+Marking "G"⌂ as an implicit structure is not allowed in "axiomatization"
 ```
+
+结构不是变量时如 `Marking "quotient G N"⌂ as an implicit structure is not allowed in "locale"`；header 的 `for` 是 `… not allowed in "for"`。
+（作者 2026-12-24 批。）
 
 别处变量上写在 concept 的类型上、没有命令把它当作 mark 的 `(structure)`（`obtains`、`consider` 的变量，header 之外的各处 `for`，定义的头，
 固定变量上的 `notation`、`write`；
 不知道用户写的关键字；`⌂` 在 `(structure)` 处；作者 2026-12-18 批）：
 
 ```
-The structure mark on "H"⌂ is unsupported here
+Marking "H"⌂ as an implicit structure is unsupported here
 ```
+
+（作者 2026-12-24 批。）
 
 新写带 `\<index>` 的记号（块外 flex mode 是 warning；块里与 strict mode 报错；`⌂` 在 mixfix 的标注处；concept 的 header 里 field 的 mixfix 写了 `\<index>` 用报错那句）：
 
@@ -1901,7 +1911,8 @@ The proposition "finite M" marked with "(structure)"⌂ must be a concept fact
 
 structure 子句或括号写了类型的，用上面的 `The structure "H"⌂ must have a concept type, but its type is …`；
 没写类型或写 `_` 的，用 `The structure "G"⌂ must be annotated with a concept type`。
-加载了 `Concept` 时，命题后面的 `(structure)` 改用 `The marked term …` 那一句。`… is marked in "axiomatization" …` 也由 Pure 报，但它不提 concept，不在这三句里。
+加载了 `Concept` 时，命题后面的 `(structure)` 改用 `The term … marked as an implicit structure …` 那一句。
+`Marking … is not allowed in "axiomatization"` 也由 Pure 报（没有命令接住的括号，一个 mark 一行），但它不提 concept，不在这三句里。
 
 ### 12.5 template 的 warning
 
