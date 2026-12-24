@@ -1184,7 +1184,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `concept_instance` 用 `store_marks` 存它自己的 mark，在它交出的上下文上（mark 已并进外层、括号还在）自己调这个钩子，所以它的整张列表里括号在前（8.7）。
 - `Syntax_Phases.parse_term` 检查每一棵 parse tree 时上下文设成不可见：这些检查是试读，命令自己对留下的那棵的检查照常可见
   （9.5 的 warning 不因此按树报多次；那几次检查的 sort 与类型的 report、D 区的 entity report 不再报，命令自己的检查照常报）。
-  （未实现；`concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md` 第 4 节。）
+  （已实现，Isabelle2026/concept 5fd02e7；`concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md` 第 4 节。）
 - 语句的 `(is …)` pattern 在加上这条语句的命题的管整条语句的 mark 的上下文里读（4.8）：`Proof_Context` 读命题之后读 pattern 的那一处与 `Expression` 读长语句的那一处，都改为在带着这些 mark 的上下文里读 pattern。
   2026-12-16 量过：改之前 pattern 看不见它自己的语句的 mark，报 12.2 的"no structure here provides it"。
 - 检查的上下文上的一个标志（`Proof_Context.separate_statements`，读它的是 `statements_separate`）：这一批的每个项是一条单独的语句，管整条语句的 mark 只管写着它的那个项。
@@ -2190,9 +2190,11 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 
   末行是最坏的情形：每一处单独试读一次，每次读整条语句（方案的第 7 节）。
   "结构旁有 `nat` 的 `*`"与"忘了 mark，20 处"两行判断都有一项，语句照写出的样子按类型被拒读（待测确认）；不报而多花的只有末行。
-- 9.5 的 Isabelle 的 warning，未实现：D 区的 check 在开头调判断的核心；核心另交回事实与每个 key 第一个算数的出现处，`unmarked_structures` 的类型不变、不交位置；
-  事实只有一个候选时只读一次（今天读三次，答案相同）；调用前去掉 check 拿到的一批末尾附带的位置类型，或测试保证再准备一次不改变它们；
-  在 check 里、cslh19 上重新量这张表，加 header 的子句与 inductive 的子句；第一个移植过来的库在交互模式下量判断的总时间（14 第 103 条）。
+- 9.5 的 Isabelle 的 warning，已实现（`contrib/concept` 45728e9、605cb59）：D 区的 check 在开头调判断的核心 `unmarked_structures'`；
+  核心另交回事实、事实的位置、下标与每个 key 在文本里第一个算数的出现处，`unmarked_structures` 的类型不变、不交位置；
+  事实只有一个候选时只读一次（原先读三次，答案相同）；check 拿到的一批末尾附带的位置类型留着，测试保证再准备一次不改变它们。
+  事实写在复合名字的参数里时，`expand_heads` 把它挪了位置，判断对这条语句不给答案；少见，接受。
+  未做：在 check 里、cslh19 上重新量这张表，加 header 的子句与 inductive 的子句；第一个移植过来的库在交互模式下量判断的总时间（14 第 103 条）。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
