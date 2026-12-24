@@ -2102,15 +2102,6 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
-    - 9.5 的判断函数（TAT 的 notice 用）。接口（作者 2026-12-23 批的分工里定，TAT 的 `CONCEPT_NODE_PLAN.md` D80）：
-      输入是一条语句与它的字段被 parse 时所在的上下文（变量带着声明的类型固定在里面；parse 里的变量不带类型）；
-      语句是 `TAT_Theorem.symbol_messages` 收的那种的一条（若干字段，各是路径加它的 parse，前提在前），一次调用一条；
-      （改为"parse 时所在的上下文"、一次一条：Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
-      从 parse 出发，读通的与被拒绝的语句一次调用都答；
-      不抛异常，读时不报 report；交回一个列表，没找到或判不了时是空的。
-      一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
-      每个字段的 key（符号与名字），各一次，次序同 9.5 第二条那一句（前提在前，外层先于内层）；
-      做法是 5.9 的试读：给没标的谓词加 structure mark，在一处写 `k⇘C K⇙`（问"读成 `K` 的"）或 `k⇘S⇙`（问"读成那个 implicit structure 的"），看能否读通；读入器不改（出处同上）。
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
       2026-12-22 在 ba78ac1 上量（量法与出处见第 14 节"读入与打印的时间"末一条；只记，不照指引判）：
 
@@ -2124,6 +2115,29 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
       | D | 同上，10 个 concept | 同上 | 1946.5 / 1501.1；1102.1 / 817.5、2706.2 / 2052.9、9966.1 / 6670.5 | 1.30；1.35、1.32、1.49 | 1.89；1.77、2.03、2.20 |
 
       C4 的 check 每多一处：带 concept 101、190、341 µs，写成常量 120、141、134 µs，是这个检查每轮推断整批一次的缘故。
+- 9.5 的判断函数 `Concept_Notation.unmarked_structures`（TAT 的 notice 用），已经实现（`contrib/concept` 553f04f，`Isabelle2026/concept` 0466914）。
+  接口（作者 2026-12-23 批的分工里定，TAT 的 `CONCEPT_NODE_PLAN.md` D80）：
+  输入是一条语句与它的字段被 parse 时所在的上下文（变量带着声明的类型固定在里面；parse 里的变量不带类型）；
+  语句是 `TAT_Theorem.symbol_messages` 收的那种的一条（若干字段，各是路径加它的 parse，前提在前），一次调用一条；
+  （改为"parse 时所在的上下文"、一次一条：Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
+  从 parse 出发，读通的与被拒绝的语句一次调用都答；不抛异常，读时不报 report；交回一个列表，没找到或判不了时是空的。
+  一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
+  每个字段的 key（符号与名字），各一次，次序同 9.5 第二条那一句（前提在前，外层先于内层）；只列有 key 的字段。
+  做法是 5.9 的试读：给没标的谓词加 structure mark，在一处写 `k⇘C K⇙`（问"读成 `K` 的"）或 `k⇘S⇙`（问"读成那个 implicit structure 的"），看能否读通；读入器不改（出处同上）。
+  语句里没有 trigger 或没有 concept 的常量时一次都不读。
+  时间（2026-12-24，cslh19，单线程，8 轮取最小，µs；基准是同一条语句照写出的样子 check 一次）：
+
+  | 语句 | 判断 | check |
+  |---|---|---|
+  | 没有 concept 谓词（`nat` 的 `*`） | 1 | 141 |
+  | 写了 mark | 5 | 165 |
+  | 忘了 mark，操作数带类型（Isabelle 拒读） | 157 | 151 |
+  | 忘了 mark，操作数不带类型 | 243 | 165 |
+  | 结构旁有 `nat` 的 `*` | 913 | 122 |
+  | 忘了 mark，20 处 | 791 | 367 |
+  | 没有一处读成结构的：`nat` 的 `*` 5 处、20 处 | 1705、13701 | 212、746 |
+
+  末行是最坏的情形：每一处单独试读一次，每次读整条语句（方案的第 7 节）。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
