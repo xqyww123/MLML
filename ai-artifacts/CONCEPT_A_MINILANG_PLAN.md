@@ -4,7 +4,37 @@
 - 作者 2026-12-20 08:58:10 UTC：「赞同保留现有的 Interpret_Locale」「赞同保留现有 Have 的 schema 不动，自动试证、自动提取、自动导入，不新增 Use_Concept operation」。
 - 作者 2026-12-20 08:59:53 UTC 对两个配置的范围、取消 concept 的 `INTERPRET` 扩展及 Have 边界：「赞同，照这样写进计划走评审」。
 - 第 3.1–3.5 节取代原先独立的 concept 操作方案。2.2 按补丁 skill 第 4 节设计，接入前提见第 6 节。
-- 状态：方案评审及 3.3–3.6 复查通过，已纳入三项澄清。评审材料在 `ai-artifacts/concept_A_minilang_2026-12-17/have_review/`。未获修改 Minilang 实现的指令。
+- 状态：方案评审及 3.3–3.6 复查通过，已纳入三项澄清。评审材料在 `ai-artifacts/concept_A_minilang_2026-12-17/have_review/`。
+- 实施：作者 2026-12-23 08:16:35 UTC 授权本会话按本计划实现并测试（不含 `isabelle build`，另问）、B2 写 `Concept.minilang` 的登记：「授权两件，开工吧」。
+  作者随后授权在 concept 树上构建联测 session（Minilang 与 Concept，放 Isa-Mini 的 `ai-artifacts/concept_minilang/`）。
+  2026-12-23 进度：第 2 节、第 4 节、3.6 的 Minilang 层与 AoA 记录、3.4 的 ML 导入（`HAVE_import`）已写，联测 session 全部通过；
+  3.6 的 AoA 端到端用例 `Concept_InductPremises` 通过（作者批准其 golden；前提块改为保留原名后块名由 `Prem0` 变 `Prem1`，作者 2026-12-24 批准更新）。
+  2026-12-24：前提块保留原名已在 ML 与 AoA 落地，联测加了"证掉前一个、后一个仍叫 `Prem1`"两项；
+  新 AoA 用例 `Concept_TwoPremises`（两个 concept 前提：`[1]` 变 `[2]`、两块变一块及反向、完成后组装回放 `CONCEPT_PREMISES([2, 1])` 通过）。
+  两块变一块再变回时，接在 `INDUCT` 之后的单个 case 证明原先随父块截断丢弃；作者 2026-12-24 批准 Fable 的方案按名装回（3.6），已实现。
+  复审 review4（`review4/`）判三处自修，已修：多步 amend 回滚时连同单 case 的名字、变量名与前提名一起恢复；去掉 `_salvage_continuation` 里多余的 `_first_time`；两处注释。
+  `Concept_TwoPremises` 的 `base` 带前提名 `hb`，搬动的步骤引用它（撤掉修复时回滚后报 `Undefined fact: "hb"`）。
+  另一条（review4 correctness-2）：被重装的步骤若自己开了块，块里的证明会因重装时 `_first_time` 置真而丢；Fable 决定保留已执行过的状态，作者 2026-12-24 批准，已实现（3.6 末条）。
+  新 stock 用例 `CaseSplit_MapCaseKeepsBlocks`（夹具 `Test_CaseSplit_MapCaseKeepsBlocks.thy`）：撤掉修复时两块被清空、有丢弃提示、未完成数 2。
+  `Concept_TwoPremises` 的 `base` 改由开两块的 `c_in` 证（夹具里 `base` 的目标换成常量 `c`：原来的 `e⇘S⇙ ∈ car⇘S⇙` 在 `mon S` 进上下文后被化简成 `True`）；撤掉修复时第一次搬动就丢两块。
+  回归：stock 全量 366/370，四个失败都与本改动无关（`Obvious_partial_solve` 原有；`DeclaredExperience`、`GoalHints_Minilang` 是别的会话在改的用例对上了 REPL 里的旧 ML，重启 REPL 后通过；`Hammer_ProveInTime` 是 sledgehammer 在高负载下超时，撤掉本改动同样失败）；三个 pytest 文件与 concept 树上 `Concept_HaveImport`、`Concept_InductPremises` 通过。
+  两个 golden（`CaseSplit_MapCaseKeepsBlocks`、`Concept_TwoPremises`）作者 2026-12-24「批准更新这两个 golden」，已落；`Concept_TwoPremises` 通过后装配回放执行成功（19 条命令）。
+  已提交（作者 2026-12-24 批准九个新增文件与三次提交）：Isa-Mini cd146db（测试夹具换临时语义库时关掉嵌入缓存）、3f80d40（被重装的步骤保留已执行过的状态）、05c0050（concept 的部分）。
+  联测 session、探针、日志与评审记录留在 Isa-Mini 的 `ai-artifacts/concept_minilang/`，不提交。
+  3.1 两个开关（ML 经载荷第 10 槽的四元组传给 Python）、3.3（ML `Minilang.END_concept`，AoA 命令 `CONCEPT_END`）、3.4 接进 AoA（AoA 命令 `CONCEPT_IMPORT`，装配时按实际导入记 `true`）、4.2（AoA 写 `Minilang.xOF`）已写。
+  AoA 端到端用例 `Concept_HaveImport`（3.3、3.4）通过，golden 作者 2026-12-24 批准；`test_enable_locale.py` 通过。
+  3.5：组装验证回放了 `CONCEPT_IMPORT(true)`、`CONCEPT_END`；联测 session 的 `Minilang_Concept_AoA_Replay.thy` 经 `aoa_replay_method` 与 ML 编解码回放三种新命令，做不到时失败在预期处。
+  stock 上 AoA 全量回归 400/407，7 个失败均与本计划无关（Opus 查明；作者批准更新其中三个 golden）。
+  代码评审 review1（`Isa-Mini/ai-artifacts/concept_minilang/review1/`）未通过验收，12 条自修、design-11 经 Fable 与作者改为前提块保留原名。
+  复审 review2（同目录 `review2/`）认可其余各条，判 py-3、plan-8 未修完，另提 6 组意见，均为自修，已修：
+  多步 amend 回滚时不再关掉恢复回来的块里的 worker；前提被证掉而丢弃的旧证明照常给丢弃提示；
+  `CASES'` 的前提名只构造一次；联测补了外层块有假设时的名字检查和 `CASE_SPLIT` 的检查；`Concept_TwoPremises` 补了回滚检查。
+  范围收窄的复审 review3（`review3/`）认可这些修复，只另判一处自修：回滚时被借用的步骤要连同原来的 `local_step` 与 auto-Intro 标记一起恢复；已修，裁判定为修完即达验收、无需再审。
+  stock 回归（2026-12-24，368 个，除去依赖嵌入服务的）暴露一处：结论为 `True` 的空 `Have` 不再显示 `proof: empty`；已改为只在真实目标无步骤关上时才不显示，8 个用例重跑通过，余下 `Obvious_partial_solve` 为原有失败。
+  AoA 端到端测 concept：作者 2026-12-23 准许给 concept 树登记组件 Isa-REPL、Isabelle_RPC、Semantic_Embedding（`~/.isabelle/Isabelle2026-concept/etc/components`，heap 不受影响），
+  后补登它们的父 session 所在的 auto_sledgehammer 与 Performant_Isabelle_ML（2026-12-24，concept A 报告缺了它们别的区起不来；两者无 etc/）。
+  再用该树的 `bin/isabelle REPL`（`-d` Performant_Isabelle_ML、auto_sledgehammer、Isa-Mini、Isa-Mini/REPL、Isa-Mini/Agent/AoA_REPL、concept，`-l HOL`，`quick_and_dirty=true`，自定端口与 `RPC_Host`）另起一台跑 `test_AoA.py`。
+  concept 树上构建一律先取 `~/.isabelle/Isabelle2026-concept/build.lock`（`flock -w 3600`），与其他会话排队。
 - 清点：`ai-artifacts/concept_A_minilang_2026-12-17/survey_note_sites.md`，下称"清点"；文中的行号都取自它。
 
 用词：
@@ -22,9 +52,13 @@
 - 不在本计划：
   - 改名 `IMPORT`：不改（作者 12-17：「我建议别改名。要改名的话可能是 AoA 那边的工作」）；
   - AoA 的符号表工具（INDEX 7.2）；
+    连同"AoA 怎样把 concept 的下标写法告诉 agent"，作者 2026-12-24 交本会话讨论（经 TAT concept 转来），未定：
+    实测、Fable 的方案、文案草稿与要作者定的四点在 `CONCEPT_AOA_SYNTAX_DISCUSSION.md`，作者嘱 compact 后讨论；
   - AoA 不经 TAT 单独跑时怎样打开 strict mode（INDEX 7.4【待定】）；
   - `CASE_SPLIT`、`INDUCT` 碰到 schematic 的 `?S`（B 区计划里"另立项"）；
-  - 语义检索（INDEX 第 8 节）。
+  - 语义检索（INDEX 第 8 节）；
+  - AoA 全局声明失败时的原有刷新行为（评审 `have_review/` 判决 1.2、2.1 所记，含全量路径对 `GlobalEnv` 做 `sorry_end_all`）：不改，留给 AoA 自己维护。导入不会失败（3.4）后，本计划不再给全局声明加失败途径；副本跟着 `K`，`K` 过时它们才过时（Fable 2026-12-23）。
+  - 没有 Concept 时 Minilang 自己的 xOF 在 ∀ 越过蕴含的规则上抛 `Subscript`（4.3 的 A2）：另开题（作者 2026-12-24）。
 - 已经做了、不动的：
   - `CASE_SPLIT`、`INDUCT` 用的 concept 钩子（`library/concept_hooks.ML`）；
   - auto_sledgehammer 在 `FactInTime` 处的 `with_concept_cache`（`agent.ML:1217`）；
@@ -67,7 +101,7 @@
     不给 attribute 的 src：src 只能写名字，包分不出这次 note 是 Minilang 加的；作者 2026-12-22 定用户显式写的 `[extract_concepts]` 什么都没做时报 warning、自动交的路不出声，Minilang 交的属于后者（Fable 2026-12-22 定）；
   - 3.4 的 `import_facts`，不再要 `use_concept` 的证明入口；
   - 用 `Concept_Package.dest_fact` 对整条命题判断是否直接为 concept fact 的函数（`theory -> term -> bool`）；不用从文字猜名字；
-  - 第 4 节的 xOF，提供方预填 `concept`，余下参数用结构相同的 record；
+  - 第 4 节的 xOF：`Rule_Attributes.xOF` 本身，参数 `{prove_premise, too_many, unfilled}` 由 Minilang 给；
   - `Concept_Fact.concept_fact_tac {instantiate = false, conditions = false, max_distance = NONE, warn_goal_limit = false}`，类型 `Proof.context -> int -> tactic`，下称 `tac`。
 - 这个 record 的完整类型在 INDEX 5.5，以那里为准，这里不另抄；字段依次是 `extract_concepts`、`import_facts`、`is_concept_fact`、`xOF`、`concept_fact_tac`。
   SML 按字段名与类型判 record 是否相同，`optional_feature` 请求的类型要与 INDEX 5.5 一字不差。要改先与 concept B2 说。
@@ -172,23 +206,18 @@
   返回 E 内 `Proof_Context.note_thms` 实际给的全名（带 `local.`，如 `local.K.monoid.twice`）与定理。是本次绑定记录，不表示都新增或短名都可解析。Isar 取上下文，不改其允许遮蔽的行为。
   - 一条 concept fact 往往给多条，经 concept 里的实例得到的也在内（如 `local.K.monoid.sub.monoid.twice`）。
   - 匿名、theory 里已有 import site、这个证明里已处理过的组、空输入，都返回空列表。匿名导入也算处理过：之后具名导入同一组不补名字。
-- 名字冲突（Fable 裁定）：在临时上下文完成一次导入；真冲突时整条 `Have` 失败，既不公布 `K` 也不公布部分导入。指出冲突名，让 agent 可改用新名字，不改名、不降为匿名、不另试。`K` 本身沿用普通 `Have` 的规则。
-  复用 locale 的证明上下文前缀检查，只在确实绑副本时占用前缀，覆盖嵌套作用域与两种先后次序。未绑副本不占前缀。
-  对返回的绑定查已有同全名、同批真实重复全名；再核对导入前后 Isabelle 对每种可用写法的实际解析及绑定身份，包括局部与全局、嵌套的中间写法。不要只测 `K.group.foo` 与 `K.foo`，不比较命题、不扫描全部 facts。
-  写法这样列：`Name_Space.the_entry` 的 `suppress` 标出全名里哪几节可省，去掉它们的各种组合，逐个用 `Facts.intern` 在导入后的上下文里读，读到本次绑定的才算。
-  省略不是任意组合（E 实测：`S.sub.twice`、`S.sub.monoid.twice` 可用，`S.monoid.sub.twice` 没有这个名字），而 Pure 列写法的 `make_accesses` 没有导出，所以由 Isabelle 的解析来筛，不另写它的规则。
-  原有短名仍解析到原绑定不算冲突。同批 `K.group.foo`、`K.monoid.foo` 按 E 7.4 由更具体的一条占短名，不算冲突。Isar 的遮蔽语义不改。
+- 名字：不查冲突，照 Isar 遮蔽。副本按名逐个遮蔽它重新绑定的写法；没被重新绑定的旧写法照旧可用（如先后两个 `Have K` 关于不同结构时，第二个没绑的 `K.foo` 仍指第一个的）。`K` 本身沿用普通 `Have` 的规则。
+  导入不读也不写 locale 解释的限定名表；那张表只管 `Interpret_Locale`，它原有的不准重复限定名规则不变。`Have K` 与 `Interpret_Locale K` 先后都接受，每个写法由后来的那个占。
+  来历：原为 Fable 裁定的「真冲突时整条 `Have` 失败」；作者 2026-12-23 倾向照 Isar 遮蔽（副本只在证明上下文里），交 Fable 复议，Fable 赞同（约 13:30 UTC），作者事先准许赞同即照办。
+  理由：遮蔽只落在这一个证明里，看得见、内核仍全查；拒绝反倒会让上游插入或理论里新增的 `K.x` 弄坏下游与回放，也挡住 `Have K: monoid M` 之后再 `Have K: group M`。自动改名、降为匿名、只发 warning 都不取。
 - `Have` 照旧只展示 `K`，不自动展开副本列表。作用域到当前外层块结束。副本按名 `query` 要实测；不承诺每个名字都有副本。
 
 ### 3.5 编辑、回放与错误
 
 - `END`、AoA 暂跳证明的 `sorry_end_all` 都从同一 ML 收尾得到后继上下文。暂跳时与 `K` 同样只在暂时上下文生效，不能让未完成的证明变成完成；用 `is_proof_finished()` 检查，不看节点 `SUCCESS`。
   在 `Have` 自己的证明内不能提前用本次 `K` 或副本。amend、补前提、删除、上游刷新、worker 所见作用域都从相应输入状态重算；不共享可变导入记录。
-- 导入失败与未证完分开：在 ML 与 RPC 之间用可辨的失败类别，不匹配报错字符串。真 `END` 的导入失败不能走 `_skip_proof` 重试。暂跳中的导入失败同样作为节点失败，不能逃出或当成成功。保留中断与 breakdown 的原有处理。
-  新的 agent 可见报错在实现时拟、逐字批；不改已有适用文案。
-- 处理 `GlobalEnv` 的已有刷新问题：全量、增量两路若全局声明失败，保留失败节点，取消后续全局声明。用原来只做 clone 的 footer 发布失败前有效的上下文，不对 `GlobalEnv` 本身做 `sorry_end_all`。
-  清掉取消的后继输入中残留的旧绑定（取消只清输出还不够），从这个有效上下文经 `Root` 刷新各目标。普通目标间仍不互相刷新。不让按步查询和 worker 继续看见过时的副本。
-  Python 的 `GlobalEnv` 汇总变量、类型变量、fact 时也只取同一段有效声明，遇第一条失败即停。成功登记但暂跳证明的声明仍在，失败声明与被取消的后继不在。
+- 活跑中导入不会因名字失败（3.4），导入失败只剩回放：记录过的导入做不到时抛 `CONCEPT_IMPORT_FAIL`，文字只给查日志的开发者看。保留中断与 breakdown 的原有处理。
+  新的 agent 可见报错在实现时拟、逐字批；只给开发者看的由实现者自定、交 Opus 校对（作者 2026-12-23）。不改已有适用文案。
 - 配置照 `Tactic` 先例限制新请求与记录的生成，不限制已记录证明的回放。`REPLAY` 重现记下来的 locale 操作、自动导入与全证，不能因当前开关不同删除仍有效的缓存。
   缺少所需接口或记下的证明做不到时才回放失败，不能悄悄降级或另搜证明冒充回放。不改缓存键与清理机制。Python 组装验证和 ML 的 `aoa_replay` 都要覆盖。
 
@@ -213,14 +242,27 @@
   - 不能放在 `apply'` 之后：`raw_apply` 在 tactic 一结束就把子目标数（`Goals`）报给 Python，Python 照它建节点，一次操作只收一条 `Goals`（清点二 Q2、Q3）。
 - 记账：
   - `method_run` 加一格 `L`（`prepare_rule` 2964、`unpicked` 2990、`CASES'` 2552 的模式）；
-  - 按降序记录实际消掉的原始下标，每一步由 `Thm.nprems_of` 减一判定。取最终选中的方法结果，不混入被放弃的候选或分支。`k` 减去这份表的长度；
-  - `N`、`stored`、`tail`、`check_blocks`、IH 的起名钩子、`CB` 都不变；剩下的前导块重新编号 `Prem0…`。
+  - 按降序记录实际消掉的原始下标，每一步用 Pure 的 `SOLVED'` 判定。取最终选中的方法结果，不混入被放弃的候选或分支。`k` 减去这份表的长度；
+  - `N`、`stored`、`tail`、`check_blocks`、IH 的起名钩子、`CB` 都不变；剩下的前提块保留原名，被消掉的只留空号（如只剩 `Prem1`），尾部块从 `k0` 起编号。
+    名字按"没有前提被消掉"排出并经 `variant_name_list` 唯一化之后，才去掉被消掉的块，所以名字与消掉了哪些无关，同名即同一前提。
+    来历：原为剩下的块重新编号 `Prem0…`；评审（review1 design-11）提出后交 Fable 决定保留原名（id 与块内假设名 `Prem<i>.prem<j>` 不随上游编辑改指别的前提，Python 不再需要重编号映射），作者 2026-12-24 选定。
 - AoA 新执行：随唯一一次的 `Goals` 把这些原始下标交回；`assembled_beginning_opr` 在列表非空时才扩展记录，用共用编解码。不只记个数。
   回放旧记录不自动消除，否则原来 `Prem0` 的证明与 `NEXT` 都会错位。新记录只消记下的那些，下标不合法或未能全部复现则失败，不能多试别的前提。与 `Have` 开关无关。
   按通常规则选择确定结果，再对这个结果核对记录。不相符就终止回放，不在 `try_all` 会捕获 `OPR_FAIL` 或 `ERROR` 的位置抛这类错误，也不能以 tactic 失败换下一候选或分支。
 - 向上游加、删事实可能改变块数。`SubgoalMaker` 从有子块变到无子块时，丢掉旧子节点前将新开头状态 `s0` clone 到 `_state_before_ending_`，清掉过时的 case 信息（含 `case_tvars`）。
-  首块变化时不能把原首块的变量名套在新首块上；按默认名取得新布局，再用已有的 case 变量对照逻辑。不能把旧 `Prem0` 的步骤静默转给原 `Prem1`。
-  即使子块数相同，也先比较两次消掉的原始下标。如 `[1]` 变为 `[2]`，虽都有 `Prem0`，实际留下的不是同一前提。按原前提对应复用，无法对应的证明不能沿用；回归测试覆盖这一例。
+  首块变化时不能把原首块的变量名套在新首块上；按默认名取得新布局，再用已有的 case 变量对照逻辑。
+  即使子块数相同，也先比较两次消掉的原始下标（如 `[1]` 变为 `[2]`），不同就重建子块，不按位置沿用旧 GoalNode。
+  刷新时旧块的证明按块名直接装回（同名即同一前提，不弹 MapCase）；本次没有该名的（前提已被消掉）丢弃，不交给别的块。amend 照旧经 MapCase 问。回归测试覆盖 `[1]` 变 `[2]`。
+  反方向同样按名：上次只剩一个有名字的 case、未开块（证明接在命令之后），这次开了多块，且消掉的前提与上次不同时，命令之后同一层的全部步骤按原顺序装进同名的块，连同该 case 的变量名与前提名；
+  不弹 MapCase、不给丢弃提示；没有同名块、case 无名、或消掉的前提未变时照旧截断并提示。多步 amend 回滚时这些步骤带原 id、auto-Intro 标记与 worker 放回原处。
+  只改 Python（`model.py`），不动 ML、记录与回放。改写该命令本身时照旧（AoA 的一般行为，不在本计划）。
+  来历：stock 回归后作者问及；交 Fable 决定（理由：单个 case 时命令之后的步骤都在证这个 case，开块后命令结束这一层，不会属于别处；多步 amend 先删后插会让块数一来一回），作者 2026-12-24「批准按 Fable 的方案改」。
+- 被重装的步骤保留已执行过的状态（AoA 的一般规则，单独改动、单独提交与回归）：
+  - 做法：删去 `SubgoalMaker._node_to_parsed_opr` 工厂里的 `node._first_time = True`（其余重置不动）；随之删去 `CaseSplit_Like._salvage_goal_nodes` 里已无作用的 `self._first_time` 判断。
+  - 行为：重装的步骤若已执行过就仍算执行过；在新位置重新执行后按普通复用规则：子目标数与块数相同（`CaseSplit`/`Induction` 还要求消掉的 concept 前提不变）则保留块，每块从本次结果重读 case、块内步骤重新执行；否则照旧重建并提示，或走上面的按名装回。重装的步骤在 quickview 可能显示改动标记；无新的 agent 可见文字。
+  - 测试：新 stock 用例（`CaseSplit` 的 case 证明以开两块且都证完的步骤结尾；amend 该 `CaseSplit` 使 MapCase 出现、桩答 `old-<case>`；带提示的 print 与 quickview 显示两块与其步骤都在、无丢弃提示、未完成数不变；新夹具与 golden 须作者批准）；
+    `Concept_TwoPremises` 补"`base` 的证明以开两块的步骤结尾"，块回来、接回、多步 amend 回滚与提交时都保留；回归跑 stock 全量、concept 树上三个 `Concept_*`、`test_unfold_amend.py`、`test_branch_exhaustiveness.py`、`test_post_inst_probe.py`，golden 有变报作者。
+  - 来历：review4 的 correctness-2 交 Fable（理由：旧布局从不被直接信任，块内每步都在新位置重新执行；现状不一致：重装的 `Have` 里嵌套的块保留、直接重装的开块步骤丢块），作者 2026-12-24「批准按 Fable 的方案改」，嘱 compact 后再做。
 - 即使 `L > 0` 也先查 2.2；旧包可能有识别前提的功能而没有登记新接口，此时新执行不试、不改 `k`。
 - 时间算在命令的 `timed_OPR 10` 里；不留条件的搜索剪掉每一步留条件的路，证不出时比 proof method 停得早。
 - B 区文件第 10 节"proof method 不自动消 concept 前提"（作者 2026-11-10）不变：这是 Minilang 在调用方法的同一个 tactic 里、自己加的一步，Isar 用户看到的不变。
@@ -233,7 +275,7 @@
   - attribute `xOF`（`Minilang.thy:117`），AoA 的 fact 引用经 `read_fact`（`agent.ML:2114`）与 `Attrib.eval_thms` 走到它；
   - SPECIALIZE（AoA 的 Derive）在 ML 里的直接调用（`proof.ML:3798`）。
 - 参数分工：
-  - `concept`：提供方用 Pure 的四个函数（`Concept.is_concept_prop`、`fill_premise`、`copy_rule`、`iff_premise_count`，INDEX 5.5）填好；
+  - concept 的几步不是参数：`Rule_Attributes.xOF` 自己调 Pure 的四个函数（`Concept.is_concept_prop`、`fill_premise`、`copy_rule`、`iff_premise_count`；`contrib/concept` 1ef56be 去掉了 `params` 的 `concept` 项，Fable 裁定见 `ai-artifacts/concept_A_xof_param_2026-12-23/ruling_fable.md`）；
   - `prove_premise`：SPECIALIZE 给 Minilang 现在填不上时最后去证前提的那一步（insert_tac 加 fast_mepo_tac，`aux.ML` 184 行起）；attribute 给不证；
   - `too_many`、`unfilled`：沿用 Minilang 的报错格式和 `Unify_Diagnostic`，不重跑 stock 从左到右找第一个不能统一的参数的扫描，避免归错到已成功填入的后代 fact。
     用 `unfilled` 的 `i`、`read` 取原编号，用 `fact` 与 `Thm.prem_of current at` 诊断实际失败处。attribute 参数保留 token 位置；已解析的 SPECIALIZE fact 用 `Position.none`。
@@ -255,6 +297,14 @@
   - 没有 concept 前提时（例如填不上时用 rulify 过的 fact 再试；报错文字）；
   - concept 前提给了一条够不着它的 concept fact 时：报 concept 的拒绝文字，SPECIALIZE 不再试 `prove_premise`（4.1）。
 - AoA 的测试（`test.py` 里 17 处 xOF）照旧通过；第 5 节的新 session 里，同样的用法经 `Rule_Attributes.xOF` 也通过。
+- 比对结果（Opus 读码，联测探针实测，2026-12-24 报作者）：
+  - A1（计划未写到）：iff 与 bool 定义当规则用，如 `Suc_le_eq[OF h]` 得 `Suc 1 ≤ 2`，原先报 0 个前提；
+  - A2：原 xOF 在事实越过蕴含填进后面的 ∀ 时抛 `Subscript`（未做 `norm_hhf`），新的得出正确结果；
+  - A3：报错指实际失败的参数（填参从右到左，常是最右的），原先指最左的；
+  - A4：`Fail to atomize` 的出处与统计告警变了；
+  - B2：同 concept 或后代的 fact 得到经 selector 化简的副本，透明实例可能化简成 `True`（如 `grp.inv_e[OF gz]`）。
+  - 两边相同的旧现象：开 `prove_discharge` 时 `order_trans [1<2, 2<3]` 两边都得到无关的 `length (remdups (remdups ?xs)) ≤ length ?xs`。
+- 作者 2026-12-24 裁定：照现状接受；A2 在没有 Concept 的 stock 路径上仍在，另开题（见第 1 节）。
 
 ## 5. 测试
 
@@ -276,13 +326,13 @@
   - 自动全证、只能留条件、没有方案、普通目标；验证目标本身、自动 Intro、显式正确和错误子证明、继承/替换/增删证明步骤；
   - `K` 绑定一次，证明体内看不到它。外层验证实际导入的 `K.foo`、按名 query、只显示 `K`，及 E 第 9 节的 `simp` 例与关闭开关的对照；
   - 局部固定变量、变量结构、只绑定 `K`、已处理过的组、先有条件再无条件、显式及隐式泛化、复合命题、`auto_apply` 两值、其他 fact 来源；
-  - 同全名、同前缀、可省 concept 段后短名相同，按 Isabelle 实测前后指代。导入报错在真 `END` 与暂跳、全量与局部刷新均不吞、不重复、不带出部分结果；
+  - 同全名、同前缀、可省 concept 段后短名相同：照 Isar 遮蔽，按 Isabelle 实测前后指代（后来的占写法，没被重新绑定的旧写法仍可用）；`Have K` 与 `Interpret_Locale K` 两种先后；
   - 先暂跳再补证、补前提、删改与撤回、worker、外层隔离。组装后验证、两层缓存与 `aoa_replay` 的新旧记录、开关改变与缺接口。禁止真 LLM 调用。
 - `CASE_SPLIT`、`INDUCT`（3.6），用 concept 块里定义的归纳谓词的规则：
   - `C S` 在上下文里：那条 `Prem` 块消失，报给 agent 的 `Goals` 数等于块数；
   - `C S` 证不出：块原样留下；
   - 结论里有 schematic 变量：不试，与现在相同；
-  - 规则剩两条 concept 前提，第一条证不出、第二条证得出：留下的那条重新编号为 `Prem0`，`k` 少一，`Goals` 数等于块数；
+  - 规则剩两条 concept 前提，第一条证得出、第二条证不出：留下的那条仍叫 `Prem1`，`k` 少一，`Goals` 数等于块数；外层块带假设（名字经 `variant_name_list` 改过）时同样；
     `INDUCT` 时 case 块的名字与 `IH` 照旧（复查 F5，守住 3.6 里 `ctxt'` 的传法）。
 - 2.2：无 dispatcher、仅 dispatcher、旧包无登记、双方同在（各自先加载、分别从父 theory 到达、两条已连接分支合并）；类型不合必须在加载时报错。检验行为，不只查 `SOME`。
 - xOF（第 4 节）：
@@ -292,9 +342,9 @@
   - 第一个参数靠后代关系填对、第二个填错时，只诊断第二个（`Xof_Test.thy` 的例子）。
 - 复查的回归边界：
   - 原生自动提取已开启时不重复手交、INIT 不扫描。默认手动模式仍按批；
-  - 全局 `Have` 从成功改到导入失败，目标、worker、取消的直接后继查询都看不到旧副本，改正后恢复；转移子树后按新 ID 删除最后一步；
+  - 全局 `Have K` 改成另一个成功的 `Have` 或删掉后，目标与 worker 都看不到旧副本；转移子树后按新 ID 删除最后一步；
   - `request_lemmas` 用假 worker 计数，全证时不派、未证时派一次。两层缓存关闭写入，切换选项后旧证明仍可用，不被清除；
-  - 旧 case 记录显式证明 `Prem0` 再 `NEXT`；新记录只消第二项，回放时第一项新变得可证也保留。两块变一块及反向、首块参数个数不同、剩余块重编号均对照从头构造与组装回放。
+  - 旧 case 记录显式证明 `Prem0` 再 `NEXT`；新记录只消第二项，回放时第一项新变得可证也保留。两块变一块及反向、首块参数个数不同、剩余块保留原名均对照从头构造与组装回放。
 - stock：另用 pristine 验证无 dispatcher，不能用迁移后的 concept-stock 冒充。核实 Minilang 与 AoA 的编译、回归。构建遵守授权范围。
 - 量时间：2.5 的三种设置；2.2 连接一次与查找的时间；3.6 失败的试证对照 10 秒。`Have` 另量空块试证、收尾导入、暂跳、编辑重跑与回放（墙钟和 CPU，列绝对基准）。
 - 代码评审照惯例。
@@ -310,8 +360,8 @@
   2026-12-20 核对：本地 `Performant_Isabelle_ML` 已含 `7e0a61b` 的 `library/optional_feature.ML` 与 `0e7e482` 的 stock 上下文释放修正。客户端语法缺失不是 `NONE`。
   当前 Isa-Mini 的传递依赖仍允许缺该语法的 `v0.3.0`。切换前确认公共库已发含上述修改的版本，发行依赖下限覆盖它；不能要求 stock 安装 dispatcher 补丁。
   2026-12-23：CT 已到 `67a3194`，带 `ML/dynamic_dispatcher.ML`；dynamic dispatcher 会话把 Minilang 原有的两个探针改成了 `optional_feature`（`Rule_Cases.concept`、`Induct.candidates`，Isa-Mini a80eb23）。
-  record 的五项里 `extract_concepts`（8414991）与 `import_facts`（93e7ae4）已有实现，`Concept.minilang` 仍未登记。
-- A 区：`rule_attributes.ML` 文件头关于共用源码的说法照第 4 节修正。提取代价的改进交 B2。
+  `Concept.minilang` 已由 B2 登记（`contrib/concept` cd4e734，`Concept.thy` 最后的 ML 块）。
+- A 区：`rule_attributes.ML` 文件头已在 1ef56be 改好（写明哪些经 Pure 的 `Concept`、参数是什么，不再说逐字节共用）。提取代价的改进交 B2。
 - Minilang 的代码：作者下令才改；改之前通知 "Minilang Upgrading" 会话（README）；Isa-Mini 工作树里别人未提交的改动不动。
 
 ## 7. 待定
