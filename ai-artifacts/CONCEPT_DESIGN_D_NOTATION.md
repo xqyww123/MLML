@@ -72,6 +72,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   带参数的如 `sub H`。
 - composite name：两个及以上直接套着的 major parent 的 view 的一个名字（`group.semigroup G`，7.3）。
 - `show_concepts`：session `Concept` 的配置选项（8.6）。符号列表：`print_concept_notations` 与交互模式下自动印出的列表（8.7）。
+- `concept_unmarked_structure_warning`：session `Concept` 的配置选项，Isabelle 是否报没标的结构（9.5、12.2）；默认跟随交互模式。
 
 ## 2. 写法
 
@@ -1181,6 +1182,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   为读语句的 `(is …)` pattern 搭的上下文也不调（它要可见，pattern 才有 markup）：Pure 另给一个只存 mark、不调钩子的函数，读 pattern 的两处用它；
   语句的 mark 只在它的上下文得到它们的那一处生效一次。
   `concept_instance` 用 `store_marks` 存它自己的 mark，在它交出的上下文上（mark 已并进外层、括号还在）自己调这个钩子，所以它的整张列表里括号在前（8.7）。
+- `Syntax_Phases.parse_term` 检查每一棵 parse tree 时上下文设成不可见：这些检查是试读，命令自己对留下的那棵的检查照常可见
+  （9.5 的 warning 不因此按树报多次；那几次检查的 sort 与类型的 report、D 区的 entity report 不再报，命令自己的检查照常报）。
+  （未实现；`concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md` 第 4 节。）
 - 语句的 `(is …)` pattern 在加上这条语句的命题的管整条语句的 mark 的上下文里读（4.8）：`Proof_Context` 读命题之后读 pattern 的那一处与 `Expression` 读长语句的那一处，都改为在带着这些 mark 的上下文里读 pattern。
   2026-12-16 量过：改之前 pattern 看不见它自己的语句的 mark，报 12.2 的"no structure here provides it"。
 - 检查的上下文上的一个标志（`Proof_Context.separate_statements`，读它的是 `statements_separate`）：这一批的每个项是一条单独的语句，管整条语句的 mark 只管写着它的那个项。
@@ -1285,6 +1289,15 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   notice 的文字由 TAT 拟、作者批（TAT 的 `CONCEPT_NODE_PLAN.md` 第 12 节，D65，2026-12-14）。
   （只看不写结构的出现处：Fable agent 2026-12-16 受作者委托定；按 mark 判与拒绝时的分工：TAT 的 Fable 定，作者 2026-12-23 14:24:49 UTC 批，
   TAT 的 `CONCEPT_NODE_PLAN.md` D80、`ai-artifacts/review/d65_d78_division_2026-12-23/decision.md`。）
+- Isabelle 自己也说上一条的判断：D 区 stage −200 的 term check 开头，在可见的上下文里、选项 `concept_unmarked_structure_warning` 开着时，
+  对它拿到的一批调同一个判断，每一项报一条 warning（12.2），照文本的次序；读通的与被拒绝的语句都报，不挂在报错上、不改报错。
+  选项默认跟随 Isabelle 的交互模式（与 Pure 的 `show_markup` 同法）：jEdit、VSCode 等编辑器里开，批构建、Isa-REPL、控制台里关；
+  明写的值处处算数（批构建里写 `true`，warning 进 `build_log`）；关着时不判、不花时间。
+  判断只看一条语句：concept 事实在上下文里（`context … assumes`、`assume`）时不报；读法不准写 mark 的地方（`locale`、`class`、interpretation 的目标）也不报，binder 下的事实除外。
+  TAT 在自己的 theory 里把选项设成 false（它的每个 transition 都在交互模式下跑），notice 与句子照旧出自它自己对判断函数的调用；AoA 在它的上下文里设成 false。
+  分工：D 区给判断与 Isabelle 的 warning；TAT 给它的 notice 与句子（D65、D78、D80）。
+  （作者 2026-12-24：「让写 Isabelle 的人也看到这提示」，AoA 可以用选项关掉；文案、选项名、默认值与时间都由作者批；
+  `concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md`、`unmarked_hint_cost.md`，评审在同目录 `judging/`。）
 - Isabelle 拒绝一条语句（Theorem 的语句、Inductive 的规则）时：node 的字段里写了 concept 的类型、语句 parse 出来没有 structure mark、
   又写了没有 implicit structure 提供而不带下标的 concept 符号，TAT 在 Isabelle 的消息后补一句，说哪个字段的哪个符号没读成结构的、怎样写；语句读通时不说
   （TAT fc96c6c，作者 2026-12-23 批；文字在 TAT）。
@@ -1529,6 +1542,33 @@ Please write "⊗⇘the structure⇙" to say which structure is meant
 
 只用于符号；没有 implicit structure 提供的名字照 Isabelle 的读法（2.4）。
 （首行作者 2026-12-24 批：「批准 P1 P2 P3 P4 P5」。）
+
+没标的结构（9.5 的 warning；每个没标的结构一条；key 后的 `⌂` 是它第一个算数的出现处，事实后的 `⌂` 是事实写的地方）：
+
+```
+The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as an implicit structure
+If "G" is meant, please write "group G ⟦structure⟧" or "*⇘group G⇙"
+```
+
+两个 key：
+
+```
+The structure "G" does not provide "*"⌂ and "carrier"⌂ here, as "group G"⌂ is not marked as an implicit structure
+If "G" is meant, please write "group G ⟦structure⟧", or "*⇘group G⇙" and "carrier⇘group G⇙"
+```
+
+三个及以上：
+
+```
+The structure "G" does not provide "*"⌂, "𝟭"⌂ and "carrier"⌂ here, as "group G"⌂ is not marked as an implicit structure
+If "G" is meant, please write "group G ⟦structure⟧", or "*⇘group G⇙", "𝟭⇘group G⇙" and "carrier⇘group G⇙"
+```
+
+结构不是变量时如 `The structure "quotient G N" does not provide "*"⌂ here, as "group (quotient G N)"⌂ is not marked as an implicit structure`，
+第二行 `If "quotient G N" is meant, please write "group (quotient G N) ⟦structure⟧" or "*⇘group (quotient G N)⇙"`。
+事实照写出的样子引；key 用 `quoted` 引（不是中缀的照 12.1）；下标写判断试读过的 `k⇘C K⇙`。
+只加标记、操作数的类型又定不下来时，接着是 Isabelle 要求标注类型的那一句（5.8）。
+（作者 2026-12-24 批：「批准文案」，此前要求 "as an implicit structure"。）
 
 `k⇩∅` 而 template 没有 original constant：
 
@@ -2149,6 +2189,10 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   | 没有一处读成结构的：`nat` 的 `*` 5 处、20 处 | 1705、13701 | 212、746 |
 
   末行是最坏的情形：每一处单独试读一次，每次读整条语句（方案的第 7 节）。
+  "结构旁有 `nat` 的 `*`"与"忘了 mark，20 处"两行判断都有一项，语句照写出的样子按类型被拒读（待测确认）；不报而多花的只有末行。
+- 9.5 的 Isabelle 的 warning，未实现：D 区的 check 在开头调判断的核心；核心另交回事实与每个 key 第一个算数的出现处，`unmarked_structures` 的类型不变、不交位置；
+  事实只有一个候选时只读一次（今天读三次，答案相同）；调用前去掉 check 拿到的一批末尾附带的位置类型，或测试保证再准备一次不改变它们；
+  在 check 里、cslh19 上重新量这张表，加 header 的子句与 inductive 的子句；第一个移植过来的库在交互模式下量判断的总时间（14 第 103 条）。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
@@ -2656,6 +2700,18 @@ view 的插入（续）：
     `P (group.sub (group.sub 𝒮 K) K)`，证明里 `?X` 是 `group.sub 𝒮 K`。补救：key 写上结构（`sub⇘𝒮⇙ K`）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?X)`。
     header 的 `+ abbrevs` 不出这种差别（header 的命题各是一条语句，不交出 mark）；规则的绑定只代换、不另绑。
     （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/rhs_own_check.md`，不改代码；两处读法 2026-12-23 实测，`abbrev_tests/probe2`，测试在 Instance_Test、Marks_Test。）
+
+103. 编辑器里（交互模式下、选项默认开着），没标的 concept 事实旁边在别的类型上不带结构写这个 concept 的 key 的语句，读得对、不报，
+    每次检查多读 n+2 遍整条语句（单线程：5 处 1.7 ms，check 212 µs；20 处 13.7 ms，check 746 µs）；只有一处时多读一遍；超出读入时间的指引与"增长"一行。
+    报 warning 的语句多 157 至 913 µs。批构建里只多查一次选项。这类写法多常见没测过（D 14 写下标的写法加上不带结构的运算、照提示写了下标而没写 mark 的语句也在内）。
+    第一个移植过来的库在交互模式下量判断的总时间，按本节第一个移植过来的库那一行判，超过 1.2 倍再报作者。
+    （作者 2026-12-24：「好吧费用这里我不反对，但我还是期望正确的能被解析的语句是不应该受到太大影响的」；为读得对的语句的优化另行设计。）
+104. 默认在交互模式之外不报没标的结构（批构建、控制台）；没在编辑器里打开过的 theory 要显式打开选项才有（9.5）。
+105. 没标的结构的判断只看一条语句：concept 事实在上下文里、或读法不准写 mark 的地方不报（9.5）。
+106. 一段有歧义的文本的 parse tree 全部检查失败时，没有没标的结构的 warning（那些检查是试读，9.1）。
+107. 在可见的上下文里检查同一条语句两次的命令报两次 warning（与第 82 条一同数）；包里的回退读法（`concept_type.ML` 的 `read_given` 的 `misfit`、`lifted`，
+    `concept_instance` 的 `says_nothing`）也算。
+108. 同一个类型的两个没标的结构各报同样的 key（判断不替用户挑）；被别的原因拒绝的语句也报，那里它仍然属实。
 
 ## 待定
 
