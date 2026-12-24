@@ -1203,6 +1203,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `Specification.parse_prop_abbrevs ctxt bindings` 是一条命题在 clause 的上下文 `ctxt` 里带绑定的 parse（右边给绑定时 parse 一次，不检查，由调用者在 `ctxt` 里检查）；
   `Specification.parse_multi_specs_abbrevs` 是各 clause 的结论与前提，参数同 `read_multi_specs_abbrevs`，parse 而不检查。
   （Fable agent 2026-12-23 受作者委托定，`concept_D_open_items_2026-12-15/fable/parse_export.md`；文字由 D 区照作者 2026-12-22 08:58:52 UTC 的分工自定。）
+  `parse_multi_specs_abbrevs` 连同每条 clause 的上下文交回（它的 `for` 的变量带着类型固定在里面）：parse 里的变量不带类型，要在这个上下文里检查；
+  `prep_specs` 本来就有这些上下文，调用者不必再造一遍。9.5 的判断函数在这个上下文里读。
+  （Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
 - clause 自己的 `for` 上的类型（4.8）：`Specification.prep_specs` 封闭一条 clause 时用这条 clause 自己的上下文（它的 `for` 的变量带着类型固定在里面），不用命令的上下文；
   `Logic.close_prop_constraint` 于是把写出的类型加在这个变量的每个出现处，它对上下文里已有类型的自由变量本来就这样做。
   经 `read_multi_specs`、`check_multi_specs` 读 clause 的命令都如此（4.3 列的那些）；`definition`、`abbreviation`、`axiomatization` 与语句的 `for` 原来就有效。
@@ -2100,10 +2103,14 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
       node 的接口把所选的项最外层 λ 上写的类型与那个参数的类型合一（9.2），那时相连。
     - 9.5 的判断函数（TAT 的 notice 用）。接口（作者 2026-12-23 批的分工里定，TAT 的 `CONCEPT_NODE_PLAN.md` D80）：
-      输入是上下文与 `TAT_Theorem.symbol_messages` 收的那种语句（若干字段，各是路径加它的 parse）；从 parse 出发，读通的与被拒绝的语句一次调用都答；
-      不抛异常，读时不报 report；每条语句交回一个列表，没找到或判不了时是空的。
+      输入是一条语句与它的字段被 parse 时所在的上下文（变量带着声明的类型固定在里面；parse 里的变量不带类型）；
+      语句是 `TAT_Theorem.symbol_messages` 收的那种的一条（若干字段，各是路径加它的 parse，前提在前），一次调用一条；
+      （改为"parse 时所在的上下文"、一次一条：Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
+      从 parse 出发，读通的与被拒绝的语句一次调用都答；
+      不抛异常，读时不报 report；交回一个列表，没找到或判不了时是空的。
       一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
       每个字段的 key（符号与名字），各一次，次序同 9.5 第二条那一句（前提在前，外层先于内层）；
+      做法是 5.9 的试读：给没标的谓词加 structure mark，在一处写 `k⇘C K⇙`（问"读成 `K` 的"）或 `k⇘S⇙`（问"读成那个 implicit structure 的"），看能否读通；读入器不改（出处同上）。
     - placeholder 现在由 session `Concept` 在 stage −1 的一个 term check 定，每轮推断整批一次、stage 0 再推断一次；node kind 做出来时去掉，它的时间量到时记在这里。
       2026-12-22 在 ba78ac1 上量（量法与出处见第 14 节"读入与打印的时间"末一条；只记，不照指引判）：
 
