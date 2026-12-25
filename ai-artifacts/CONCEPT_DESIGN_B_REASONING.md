@@ -1012,11 +1012,23 @@
     - 排在最前的 concept 前提是规则自己的、不是导出时添的，也一样：theory 层的引理 `mon T ⟹ (x = e ⟹ P) ⟹ (x ≠ e ⟹ P) ⟹ P` 带 case 名、没有条数，
       块里 `lemmas again = …` 把它存成 `consumes 1`；实例的 context 里这样的一条引理同样。
       【作者在 concept A 会话（concept A 转述）2026-12-25 10:54:07 UTC「1. 同意」】
+    - 接受的后果：这样存下的规则，以后另写一条 `cases pred:`、`induct pred:` 或 `coinduct pred:` 的声明时，留着存的那个数，不取这条声明的默认值
+      （`Rule_Cases.concept_default_consumes` 只在没有 `consumes` 标记时放默认值）。
+      例：`mon` 的块里 `lemma memE [case_names same]: "x ∈ car ⟹ (x = x ⟹ P) ⟹ P"`，之后 `declare memE [cases pred: Set.member]`：
+      改之前规则没有标记，声明放 2（concept 前提与 `x ∈ car`）；现在存的是 1、仍是 1，`x ∈ car` 落进 case 里。
+      不受影响的：写在引理自己的 attributes 里的 `pred` 声明（它在存条数之前做）；写了 `consumes` 的规则；`inductive` 的规则；
+      `fun` 的 `induct` 与 `cases`（没有 major premise）。用户的办法：在块里写 `consumes 1`，或把 `pred` 声明写进引理自己的 attributes 里。
+      没有取的：从规则的形状算条数（结论与规则相同的前提算 case）；排在前面的带名字的 side condition
+      （`[case_names fin base step]: finite A ⟹ P {} ⟹ … ⟹ P A` 的 `finite A`）会被当成 major premise，名字错位。
+      【作者在 concept A 会话（concept A 转述）2026-12-25 11:49:24 UTC「好吧，那我接受」】
   - 【待定】theory 层在一条带 concept 前提、没有 `consumes` 标记的规则上写 `case_names`（如 `lemmas r = split0'[case_names a b]`）：
     仍然只有 case 名、没有条数，导出看不到它。作者定的只是导出。
     同一个根的另一处：块里 `declare r [case_names a b, 某个 named_theorems]`，排在 `case_names` 后面的 attribute 登记进去的那一条没有条数
     （存条数的那一步在一条 fact 的所有 attributes 之后）；`cases`、`induct` 登记时自己带着算上 concept 前提的条数，不受影响。
     一个没有定的办法（concept A 提）：让 concept 树的 `case_names` 自己在带 concept 前提的规则上存上条数，两处都盖住。
+    另一个没有定的办法（concept A 提，对着上面"接受的后果"）：concept 树的 `concept_default_consumes` 在规则的标记只数了排在前面的 concept 前提
+    （没有消耗规则自己的前提）时也放默认值，只对有这种前提的规则；上例的 `memE` 又得到 2，不从形状猜。
+    与 stock 的一处不同：先写 `consumes 0` 再写 `pred` 声明的，得到默认值。两个办法改的是同一个函数，同一次 Pure 重建。
   - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
     第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
     负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
