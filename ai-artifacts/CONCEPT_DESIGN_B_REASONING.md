@@ -480,7 +480,7 @@
   碰到外层一个未解的祖先时，只丢这一路；所有路都走不通才放弃。
   已定，还没有实现：外层搜索还没解出的顶层目标，在那次搜索的每一层都算未解的祖先（5.2；作者 2026-12-25 09:14:53 UTC）。
 - 嵌套的每一层给规则数加 1。
-- 嵌套另有自己的上限 `concept_fact_max_nesting_depth`（默认 32；5.8、15.6）。已定，还没有实现（38.1）。
+- 嵌套另有自己的上限 `concept_fact_max_nesting_depth`（默认 32；5.8、15.6；`contrib/concept` 30de091）。
   - 数的是一次搜索外面套着的搜索的个数：一次调用的最外层搜索是 0；算目标的 form、化简值位置上的实参、关条件、
     给用户读条件或假设时起的搜索，比起它的那次搜索多 1。哪一种嵌套都一样数。
   - 外面套着的搜索会多于上限的那次搜索不做：在入口与上面的深度检查并排查，以"没有方案"结束。
@@ -501,7 +501,7 @@
 - `concept_fact_max_search_distance`（默认 100；下文叫深度上限）：一个目标的规则数加它的距离到了它，就剪掉这一支；在用一条产生目标的规则之前查。这个上限保证终止。
 - `concept_fact_max_leaps`（默认 20）：生效距离到了它就剪掉；生效距离每增长一次查一次。
 - 碰到这两个上限只剪掉这一支；搜索失败且有分支被剪时不告诉用户（trace 例外，第 15 节）。
-- `concept_fact_max_nesting_depth`（默认 32；已定，还没有实现）：一次搜索外面套着的搜索会多于它时，这次搜索不做，它的目标在那里没证出（5.7）。
+- `concept_fact_max_nesting_depth`（默认 32）：一次搜索外面套着的搜索会多于它时，这次搜索不做，它的目标在那里没证出（5.7）。
   同样不告诉用户（trace 例外，15.2）。
 - 搜索的入口可带一个"最大生效距离"；不给时用选项的值。proof method 上写作 `distance:`。
 - 一次调用的目标数：一个目标第一次被告诉内核时数一个，在算它的 form 之前；
@@ -1311,7 +1311,7 @@
 | `concept_selector_simp_step_limit` | 150 | selector Simpset 一次运行的化简步数 |
 | `concept_fact_max_search_distance` | 100 | 规则数加目标的距离 |
 | `concept_fact_max_leaps` | 20 | 生效距离 |
-| `concept_fact_max_nesting_depth` | 32 | 一次搜索外面套着的搜索的个数（已定，还没有实现；5.7） |
+| `concept_fact_max_nesting_depth` | 32 | 一次搜索外面套着的搜索的个数（5.7） |
 | `concept_fact_max_solution_number` | 10 | 交回的解法个数 |
 | `concept_fact_solver_in_simp` | `true` | 用户 simpset 里的 solver `concept_fact` |
 | `concept_fact_instantiate_rule_variables` | `true` | 给规则留下的变量取值 |
@@ -1366,9 +1366,15 @@
   每条没证出的前提一行 `concept_fact: a rule⌂ for "G" needs "P", which was not proved automatically`。
 - 最外层带条件的搜索没有解、有分支被 `concept_fact_max_leaps` 剪掉时：
   `concept_fact: the goal "…" has no solution up to distance 19. The nearest branch cut by this limit is at distance 21 (please try "concept_fact distance: 21")`
-- 一次调用里有搜索因 `concept_fact_max_nesting_depth` 没做时（5.7），由这次调用的最外层搜索印一次（还没有实现）：
+- 一次调用里有搜索因 `concept_fact_max_nesting_depth` 没做时（5.7），由这次调用的最外层搜索印一次：
   `concept_fact: in the search for the goal "concept (subgroup carrier)", a search was not made: it would have had more than 32 searches around it`
   上限是 1 时写 `1 search`。【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC 对这一行答「2. 好」】
+  - 什么时候印：最外层搜索自己在做完之后印一次，不论它的结果，也不论调用方之后怎样用这个结果；不并进调用方印的那份报告。
+    38.1 的第 7 步不改这一点。
+  - 目标里的 schematic 变量照写出的名字印（`?B`），同下面那一条的新行与推导的那几行。还没有实现：`contrib/concept` 30de091 里印的是搜索把它固定之后的名字
+    （`Ba`，打印器给约束变量名起的变体，`condition:` 与 "is also tried in its simplified form" 两种行今天也这样印）；到第 7 步改。
+  - 【后两条照一个 Fable agent 的决定 `concept_B4_recursion_2026-12-25/impl_nesting/review/fable_decision_trace_goal_2026-12-25.md`；
+    作者在 B4 会话（B4 转述）2026-12-25 约 12:34 UTC 对"可以让 B2 写进设计 B 吗"答「2. 可以」】
 - 最外层的搜索，起它的地方自己不说上限的事时（用户 simp 里的 solver `concept_fact`、selector Simpset 里的 solver `concept_condition`、包自己的化简、trigger），
   在下面两种情形印（已定，还没有实现；38.1 的第 7 步）。不开 `concept_fact_trace` 时照旧什么都不印，15.1 不变。
   - 这次调用的目标数上限把它停下时，一行新的：
@@ -1519,7 +1525,7 @@ concept_extraction_limit_in_nested (default 50)
 - `concept_extraction_limit` 的说明照上面（2026-12-23 改：讲循环的那一段说到一圈里的步也可以是 concept 的定义给出的步，另精简几处；
   作者「这里交给 Fable agent 去决定。此外 concept_extraction_limit 的 description 我觉得有点长，可以稍微精简一点点，别太多」，
   一个 Fable agent 定，`concept_simplicity_audit_2026-12-22/extraction_limit_text/`）。
-- `concept_fact_max_nesting_depth` 的说明照上面，逐字批准【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC「1. 批准」】；选项还没有实现（38.1）。
+- `concept_fact_max_nesting_depth` 的说明照上面，逐字批准【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC「1. 批准」】；选项在 `contrib/concept` 30de091。
   Fable agent 提议在 trace 的那一行做出来之后再加的一句（`This is said only where concept_fact_trace is on.`）没有给作者看过，没有批，不在说明里。
 
 ## 16. 第一部分已接受的代价
@@ -3132,7 +3138,7 @@ assumption destruction：
   - 防递归的比较（5.2；已定，还没有实现）："记不记"第一条与下面"取"里的"正被外层在解"改照 5.2 的"至少一样一般"判，同搜索里告诉目标时用同一个比较，
     缓存才仍是纯的；为此一次搜索的账里每个 form 连同它被告诉处成立的假设一起记。键多一项：它的项里哪些变量是用户的
     （否则在一个变量是调用里面固定的地方做的记录，会给到同名变量是用户的变量的地方）。
-  - 嵌套的上限（5.7；已定，还没有实现）照深度的这条规矩办：记录里记着这次搜索外面套着几次搜索、它里面最深的搜索又多套了几层；
+  - 嵌套的上限（5.7）照深度的这条规矩办：记录里记着这次搜索外面套着几次搜索、它里面最深的搜索又多套了几层；
     取用处套得下时给，当初套不下的只在外面套着同样多次搜索的地方给。`concept_fact_max_nesting_depth` 的值进键的第 1 项。
   - 不记：以异常结束的；有打开的步数计数超了上限的；`concept_fact_trace` 或 `concept_extraction_trace` 开着时（也不查）；
   - 被停下的最外层搜索记下，只给最外层搜索取。
@@ -3219,8 +3225,9 @@ assumption destruction：
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
   7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）也已提交（`contrib/concept` 6e3c0f9）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
-- 嵌套的上限 `concept_fact_max_nesting_depth`（5.7、5.8、第 14 节、15.2、15.6、37.1）：没有实现；B4 做，防递归的几件里它排第一。
-  - 实现后 `Goal_Bound_Test` 钉着的四行要改（5.7）。
+- 嵌套的上限 `concept_fact_max_nesting_depth`（5.7、5.8、第 14 节、15.2、15.6、37.1）：已实现（`contrib/concept` 30de091，B4；过了评审，全部测试的构建通过）。
+  还没有做的只有 15.2 那一行里目标的 schematic 变量照写出的名字印，随下面的第 7 步。
+  - `Goal_Bound_Test` 随这次提交改了。
   - 丢的：要套得比上限更深才证得出的证明。移植的库与包的测试里没有：库里最深 7（把关条件的目标数上限调到 10000 时有一处 21）；
     测试里超过 32 的两处是 `Goal_Bound_Test` 的 100（一直套到深度上限）与原型 V40 上 `Search_Cache_Aside_Test` 的 41
     （两个目标轮流出现、外面多数搜索没有正在解的目标，只有这个上限停得住它；上限 32 下这个测试仍通过）。
@@ -3233,7 +3240,7 @@ assumption destruction：
      - 再配上导入的方向检查（E 区，作者 2026-12-24 13:21:27 UTC 采纳）：11.3 → 3.3 秒；最大的一个 1.66 → 0.17 秒；没有超过 0.5 秒的。
      - 库的 255 个证明告诉内核的目标数（从源码在 Main 上跑，Fable agent 数的）：44825 → 17908。
      - 丢的：库与包的测试里没有量到（`Search_Nested_Test` 不变）。
-  2. 嵌套的上限（上一条）。
+  2. 嵌套的上限（上一条）：已进包。
   3. 跨嵌套的搜索的比较（5.2 表的第三行），告诉目标处与缓存同时换；缓存的键加"哪些变量是用户的"（37.1）。
   4. 关条件途中的放弃放宽（下一条）。
   5. 一次搜索之内：解法表的键与 form 的编号照"同一个目标"，再加被告诉的目标同这条分支上没解出的目标的比较。这一步没有原型。
@@ -3249,9 +3256,11 @@ assumption destruction：
        6.1 说的"不同条件也能共用"对不带规则留下的变量的条件成立；带着这种变量的第二个条件另做一个 premise state（外层带参数时键因计数器的名字不同；
        不带参数时键相同而 `fits_closing` 拒绝，这是有意的，`Premise_States_Test` 钉着）。
      - 第 3、4 步进了包之后再数一次：接着走的关条件正是问这些搜索的地方。
-  7. `concept_fact_trace` 之下的行（15.2）：simp 里的 solver 这类调用方的搜索到目标数上限或关条件到上限时印的，同嵌套上限的那一行一起做；
+  7. `concept_fact_trace` 之下的行（15.2）：simp 里的 solver 这类调用方的搜索到目标数上限或关条件到上限时印的；
      文字作者都已批（2026-12-25 约 08:43 与 10:30:12 UTC）；B4 做。测试：5.8 那个两条规则成倍增加的世界在 simp 下开 trace 有行、不开没有；
      proof method 在同一个目标上出它自己的 warning、不出新的那一行；上限是 1 时的单数。
+     这一步也让嵌套上限的那一行照写出的名字印目标的 schematic 变量（15.2），印的时机不变。
+     办法：搜索在入口就得到调用方怎样显示一个项，最外层搜索印项的每一行都可用它；这个办法放在哪里是这一步自己的设计，没有定。
   - 丢的（第 16 节第 2 项，与 D1 的那一句写在一起）：套在里面问的目标比外面正在解的目标更一般、而它只靠嵌套添的一条假设才成立时，被放到一边。
     探针 L1（那份决定 2.5）：今天 simp 用 4 个目标证出，换了之后 simp 证不出（2 个目标），method 仍证出（5 个目标）。
     库的证明、252 个计时目标、早先那条链上的单个目标里没有这一种。今天的比较剪掉的，换了之后一样剪。
