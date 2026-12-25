@@ -249,7 +249,8 @@ Around it:
 `CONCEPT_A_GOAL_MATCHING_PLAN.md`, reviewed on its own and accepted: `structures` and `matches` in a new file `concept_match.ML`, loaded after
 `concept_import.ML`. Required of them:
 - A fact of the pool counts as global unless it has no name hint or its name hint is a local one (`local.…`). The stature does not say it:
-  auto_sledgehammer's pool marks every fact `Local`. The trigger passes the facts that are not global; chained facts are among them.
+  auto_sledgehammer's pool marks every fact `Local`. The trigger passes the facts that are not global; chained facts with a local name hint or
+  none are among them.
 - In the structure term, the variables that the context does not fix and the variables bound inside a goal term are schematic, as `redexes` in
   `concept_type.ML` makes them (the same function is used). Only the structure term is changed, not the goal terms. A structure whose concept fact is
   then not proved without conditions is dropped.
@@ -265,8 +266,10 @@ Around it:
 - Drops, after it,
   - pairs without an estimate (not valid, `True`, or not changed);
   - candidates whose `prop` is, up to renaming of schematic variables (`Sledgehammer_Fact.normalize_vars`), the proposition of a fact of `facts`
-    that is not global. These are the copies that `use_concept K:` has named, which no site records, and copies that the user has noted or
-    chained. Also the proposition of a copy that an import has named (the mark of 1.3): at `group.sub int.group H` a rule that does not speak of `H`
+    that is not global. These are the copies that `use_concept K:` has named, which no site records (at a term whose site has a premise, or
+    that has no site), and copies that the user has noted. A copy chained in place, `using r[of_concept "D t"]`, keeps the name hint of `r`,
+    counts as global and is not recognized: one place is lost (`concept_E_import/part34_redo_20261225/decision_fable_2.md` 2.5).
+    Also the proposition of a copy that an import has named (the mark of 1.3): at `group.sub int.group H` a rule that does not speak of `H`
     states what its named copy at `int.group` states. Where an estimate differs from its copy, one place is lost and nothing else.
 - Candidate:
   - `name` is the pool's name of the rule with the attribute `of_concept "A u"`, joined by `Sledgehammer_Util.add_attribs_to_name`. The text is printed by
@@ -322,6 +325,8 @@ Around it:
   offered candidate.
 - In a proof with `use_concept K: "D t"` the trigger offers no rule whose copy `K` has named, and still offers the other rules at `t`; with
   `use_concept "D t"`, which names nothing, it offers them all; on auto_sledgehammer's pool a global instance does not count as given by the proof.
+  Tested at an instance whose site has a premise (a conditional instance at a number): there the fact has no name of the site. At a site without
+  a premise the copies have the site's names, `K` names none of them and the list is that of the theory (tested at `md 6`).
 
 ## 4. Part 4: recording uses
 
@@ -451,8 +456,9 @@ reviewed, `part34_redo_20261225/review_plan/judge.json`):
     few thousand times in sight, the cache on and off, and the number of such evaluations in the test session that has the most of them.
     Back for a ruling if recording adds more than half the evaluation's own time, or more than 1 % to that session (that number times the
     added cost);
-  - one console probe of `Concept_Import_Trigger.candidates` on W_Alg (back for a ruling above 20 ms without structures or 125 ms at one
-    structure).
+  - one console probe of `Concept_Import_Trigger.candidates` on W_Alg (back for a ruling above 20 ms without structures or 125 ms a
+    structure). Done: without structures 6–12 ms; one structure 29–63 ms; the goal with two 78–120 ms in four runs and 168 ms in one under load
+    (`part34_redo_20261225/decision_fable_2.md` 1).
 - No remake of X1's lists, no rerun of X2 or X3, none of the ruling's three builds. Then one code review of the whole landing; fixes, and the
   affected runs again.
 - The landing, in this order:
