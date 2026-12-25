@@ -3242,6 +3242,15 @@ assumption destruction：
         （`concept_B3_activation_2026-12-24/step_bound_fable.md` 第 0、1 节与第 4 节第 3 点；concept 的步是否同样，那里是推断。）
     - 没有定：遍历的次序。作者 14:37:28 提议逐层走（初始 fact 的前向作用全部做完，即使超了预算；还有剩余时取预计花费最小的第一层的产物接着做；
       第一层都做完再看下一层），一个 Fable agent 在把它做成设计。
+    - concept 这一边的次序已定：在这次遍历里，concept 对交来的一条 fact 的 concept extraction 是一整步，不切成每层交出一部分；`traverse` 不改
+      【作者 2026-12-25 16:03:41 UTC「接受，请讲下一个」；一个 Fable agent 的决定 `concept_simplicity_audit_2026-12-22/part_per_level/REPORT_fable_2026-12-25.md`】。
+      - 逐层的次序在交来的各条 fact 之间成立；一次 extraction 之内照 concept 自己的次序（第一阶段本来就一代一代走，activation 全部做完）。
+      - 接受的代价：一条 fact 的 extraction 把计数用光时，同一层别的节点做不成。例：concept 里 `ev (Suc x) y ⟹ ev x (Suc (Suc y))` 与 `ev 0 y ⟹ ev y 0`
+        做不完、循环检测也看不出；它们把计数用光，旁边 `grp g1` 的 10 条 template 定律在上限 64、100、200 下都没有做出来。
+        遍历报一次 warning；把 `grp g1` 单独交一次就有。
+      - 没有取的：在 `traverse` 已有的两处接缝切开、状态留在闭包里（约 100 行，其中 25 行在 `traverse` 里；只在证明里做得到；另有五件事要定）。以后可以加。
+        "不留状态、被拒的步当下一层的节点"做不到：认"这个命题处理过"的表只活在一次遍历里。
+      - 先量再议：第 1 到 3 阶段做完后，在移植的库上数有多少次遍历停在上限、其中多少次是 concept 的一个节点用光的。
     - concept 这边要动的地方比原方案估的多，各阶段的大小由 B 区来估：碰到的代码与本文件要随之改的节在
       `concept_simplicity_audit_2026-12-22/shared_walk_check/REPORT_2026-12-25.md`。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
