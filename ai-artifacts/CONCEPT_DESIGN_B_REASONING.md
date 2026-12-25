@@ -1003,15 +1003,15 @@
   `consumes` 把它们算在内。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
-  - 已定，还没有实现（concept A 做）：块里导出的规则有 case 名而没有 `consumes` 标记时，也存上条数：没写的条数当作 0，再算上导出时排到前面的 concept 前提。
+  - 已定，还没有实现（concept A 做）：块存下的规则有 case 名而没有 `consumes` 标记时，也存上条数，就是 `Rule_Cases.concept_get` 对它读出的那个数
+    （没写的条数当作 0，再算上排在最前的 concept 前提）；读出 0 的不加标记。
     例：`mon` 的块里的 `split0 [case_names is_e not_e]` 存成 `consumes 1`。
-    存的就是今天 `Rule_Cases.concept_get` 对没有标记的规则读出的条数，所以 Isabelle 自己的读法（`Rule_Cases.get`）与 `concept_get` 对每条带 case 名的块里的规则读到的一样。
-    导出时没有多出 concept 前提的规则不加标记；两种标记都没有的规则仍然没有标记；已带 `consumes` 标记的照上面；case 名不变。
+    这样 Isabelle 自己的读法（`Rule_Cases.get`）与 `concept_get` 对每条带 case 名的块里的规则读到的一样。
+    两种标记都没有的规则仍然没有标记；已带 `consumes` 标记的照上面；case 名不变。
     【作者在 concept A 会话（concept A 转述）2026-12-25 约 10:05 UTC「同意，存成 consumes 1」；同一轮里他否决了给每条导出的规则都加标记】
-    - 【待定，concept A 报给作者】上面"读到的一样"与"导出时没有多出 concept 前提的不加标记"在一种规则上相抵：
-      规则自己的 concept 前提就排在最前、有 case 名、没有 `consumes` 标记，块存它时没有再往前添前提
-      （块里的 `lemmas again = ext_split`，`ext_split` 是 theory 层的引理 `zmon T ⟹ …`；实例的 context 里这样的一条引理）。
-      concept A 做出来的取前一句：凡带 case 名的，存上 `concept_get` 读出的条数，读出 0 的才不加标记；这种规则于是也存成 `consumes 1`。
+    - 排在最前的 concept 前提是规则自己的、不是导出时添的，也一样：theory 层的引理 `mon T ⟹ (x = e ⟹ P) ⟹ (x ≠ e ⟹ P) ⟹ P` 带 case 名、没有条数，
+      块里 `lemmas again = …` 把它存成 `consumes 1`；实例的 context 里这样的一条引理同样。
+      【作者在 concept A 会话（concept A 转述）2026-12-25 10:54:07 UTC「1. 同意」】
   - 【待定】theory 层在一条带 concept 前提、没有 `consumes` 标记的规则上写 `case_names`（如 `lemmas r = split0'[case_names a b]`）：
     仍然只有 case 名、没有条数，导出看不到它。作者定的只是导出。
     同一个根的另一处：块里 `declare r [case_names a b, 某个 named_theorems]`，排在 `case_names` 后面的 attribute 登记进去的那一条没有条数
