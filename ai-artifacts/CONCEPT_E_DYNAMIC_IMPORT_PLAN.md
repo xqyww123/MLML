@@ -13,10 +13,10 @@ stands at the merge of its bases (now 1637cef). Part 3 is implemented and held. 
 (below); its auto_sledgehammer side is not written. They waited for the experiments of
 `concept_E_import/trigger_experiment_2026-12-18/ruling.md`: part 3 for their verdict on gain and harm, part 4 for the one on the cache.
 Parts 1 and 2 are independent of each other; part 3 needs part 2 and step 5 of section 6 (part 4's side in auto_sledgehammer); part 4 needs part 3.
-The new fastforce branch is not in the repository yet: it is the copy `/var/tmp/conceptE_trigger/auto_sledgehammer`, kept durably as
-`concept_E_import/fastforce_impl/impl/*.diff` against the `*.before` files. It is ported under its own plan, with phi's verdicts
-(inventory: `concept_E_import/fastforce_port_20261224/INVENTORY.md`); the names part 4 uses (`render_fastforce`, `staged_fastforce`, the origins,
-the attempts "plain", "proof" and "theory") are those of the port.
+The new fastforce branch is in the repository: ported under its own plan (`concept_E_import/fastforce_port_20261224/PORT_PLAN.md`, with phi's
+verdicts; the owner kept the theory attempts and approved the six option names, 2026-12-25), committed as `contrib/auto_sledgehammer` 98b62ee
+(section 6, step 4, done). The names part 4 uses (`render_fastforce`, `staged_fastforce`, the origins, the attempts "plain", "proof" and
+"theory") are those of the port.
 All experiments have run (2026-12-23). X3(b)
 (`concept_E_import/trigger_experiment_2026-12-18/x1/x3/b_decision_20261223/REPORT.md`) sent question 2 of the ruling to the owner, with one
 recommendation, "a `fastforce` text records nothing". The owner chose it on 2026-12-23 (「好的，赞同你的建议」): a `fastforce` text records
