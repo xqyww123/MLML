@@ -408,12 +408,29 @@
 - 嵌套的搜索用自己的解法表，不读外层的解法表；整次搜索的重用只经缓存（第 37 节）。
   碰到外层一个未解的祖先时，只丢这一路；所有路都走不通才放弃。
 - 嵌套的每一层给规则数加 1。
+- 嵌套另有自己的上限 `concept_fact_max_nesting_depth`（默认 32；5.8、15.6）。已定，还没有实现（38.1）。
+  - 数的是一次搜索外面套着的搜索的个数：一次调用的最外层搜索是 0；算目标的 form、化简值位置上的实参、关条件、
+    给用户读条件或假设时起的搜索，比起它的那次搜索多 1。哪一种嵌套都一样数。
+  - 外面套着的搜索会多于上限的那次搜索不做：在入口与上面的深度检查并排查，以"没有方案"结束。
+    它不是放弃（没有哪个正在解的目标是原因，不带标记），也不是"被上限停下"（那是目标数的计数器的事，会结束整次调用），不告诉内核目标。
+  - 起它的那次关条件照常往下走：solver 在这个子目标上失败，问这个条件的那条 rewrite rule 不适用，化简继续；
+    不安全的 solver 接着照常从 fact 取值。Isabelle 到 `simp_depth_limit` 时也是这样（规则不适用，只有 trace 说）。
+  - 每层给规则数加 1 照旧，`concept_fact_max_search_distance` 不变；两个检查都在入口，到了哪一个都不做。只是一层套一层的链先到嵌套的上限。
+  - 关条件的备忘、前提化简的结果、值实参的表不受影响：它们活在一次搜索里，这次搜索的工作起的搜索外面套着的个数都相同。缓存见 37.1。
+  - 不印 warning，不报错；`concept_fact_trace` 之下有一行（15.2）。
+  - 【作者在 B4 会话（B4 转述），2026-12-25 UTC：约 05:29「需要一个 concept solving 嵌套的上限，建议默认 32」；
+    约 05:31「可以，就叫 concept_fact_max_nesting_depth」；约 08:43 对"选项的说明、trace 的那一行、待定第 12 项何时放宽"三问答「1. 批准 / 2. 好 / 3. 按你建议来」。
+    数什么、到了之后怎样，照批过的说明与一个 Fable agent 的决定（`concept_B4_recursion_2026-12-25/fable_decision_2026-12-25.md` 第 5 节）。】
+  - 量过（同一份决定第 5 节，原型）：默认 32 时，移植的库的两条链上目标、标记、上限、失败各行与不设上限时逐行相同
+    （那里最深的嵌套 3 到 7）；包的测试里 `Goal_Bound_Test` 钉着的四行会变（调用数 499 → 177 与 103 → 45，最深的嵌套 100 → 33）。
 
 ### 5.8 上限
 
 - `concept_fact_max_search_distance`（默认 100；下文叫深度上限）：一个目标的规则数加它的距离到了它，就剪掉这一支；在用一条产生目标的规则之前查。这个上限保证终止。
 - `concept_fact_max_leaps`（默认 20）：生效距离到了它就剪掉；生效距离每增长一次查一次。
 - 碰到这两个上限只剪掉这一支；搜索失败且有分支被剪时不告诉用户（trace 例外，第 15 节）。
+- `concept_fact_max_nesting_depth`（默认 32；已定，还没有实现）：一次搜索外面套着的搜索会多于它时，这次搜索不做，它的目标在那里没证出（5.7）。
+  同样不告诉用户（trace 例外，15.2）。
 - 搜索的入口可带一个"最大生效距离"；不给时用选项的值。proof method 上写作 `distance:`。
 - 一次调用的目标数：一个目标第一次被告诉内核时数一个，在算它的 form 之前；
   给规则留下的变量取值时，每取一个解、每一步取值也各数一个（8.1）。
@@ -558,7 +575,12 @@
 - 嵌套的搜索不看自己的 `closing`，跟最外层的走；最外层的 `closing` 放在整次调用的数据里。
 - 关条件的结果在一次搜索里记一份备忘，键是（起作用的假设的条数，子目标）。给了定理的到处取用；没给定理、那次运行没有起搜索的，到处取用；
   起了搜索的，只在同一个情形下取用（同一个距离、规则数、正在解的目标）。嵌套的搜索放弃也记下。
-  嵌套的搜索在条件化简途中放弃时，整次关条件什么都不交回【待定：改不改，量过再定】。
+  嵌套的搜索在条件化简途中放弃时，整次关条件什么都不交回。
+  这一条已定要放宽，还没有实现（38.1；原待定第 12 项）：放弃带的每个标记说的都是拥有这次关条件的那次搜索自己的目标时，
+  放弃的那次搜索算作什么都没找到，这次关条件的运行接着走（问这个条件的 rewrite rule 不适用，别的规则还能证它）；
+  带着更外层搜索的标记的放弃，照今天这样结束 solver 的那一次应用。
+  【作者在 B4 会话（B4 转述）2026-12-25 UTC：约 08:07「赞同放宽 #12，其计算代价如何？」；听了代价之后，约 08:43 对"何时放宽"答「3. 按你建议来」
+  （建议是：在新的比较与带方向检查的导入都进了包之后）。】
   现成的 solver `simplifier` 另记一批前提化简之后的结果。键是起作用的假设的条数与子目标的前提，不含结论，所以不同条件也能共用（6.3 第 2 项、37.2）。
 - 在一步里，试到第一个关不掉的条件就停。读出时，进入结果的那些解法的条件照给用户看的写法再试一次，包括先前没试的。
 - 合并了几个并列解法的"或"条件，在搜索之后照显示的写法、在搜索起点的前提之下再交 solver 一次。显示为 `True` 的条件不送；字面是 `True` 的前提不是条件。
@@ -1177,6 +1199,7 @@
 | `concept_selector_simp_step_limit` | 150 | selector Simpset 一次运行的化简步数 |
 | `concept_fact_max_search_distance` | 100 | 规则数加目标的距离 |
 | `concept_fact_max_leaps` | 20 | 生效距离 |
+| `concept_fact_max_nesting_depth` | 32 | 一次搜索外面套着的搜索的个数（已定，还没有实现；5.7） |
 | `concept_fact_max_solution_number` | 10 | 交回的解法个数 |
 | `concept_fact_solver_in_simp` | `true` | 用户 simpset 里的 solver `concept_fact` |
 | `concept_fact_instantiate_rule_variables` | `true` | 给规则留下的变量取值 |
@@ -1230,6 +1253,9 @@
   每条没证出的前提一行 `concept_fact: a rule⌂ for "G" needs "P", which was not proved automatically`。
 - 最外层带条件的搜索没有解、有分支被 `concept_fact_max_leaps` 剪掉时：
   `concept_fact: the goal "…" has no solution up to distance 19. The nearest branch cut by this limit is at distance 21 (please try "concept_fact distance: 21")`
+- 一次调用里有搜索因 `concept_fact_max_nesting_depth` 没做时（5.7），由这次调用的最外层搜索印一次（还没有实现）：
+  `concept_fact: in the search for the goal "concept (subgroup carrier)", a search was not made: it would have had more than 32 searches around it`
+  上限是 1 时写 `1 search`。【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC 对这一行答「2. 好」】
 - 实例化了目标的 schematic variable 时，每个目标一行：
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 1 instantiation is found: "?G := H1" from the fact "group H1"`
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 2 instantiations are found, in this order: "?G := H2" from the fact "group H2"; "?G := H1" from the fact "group H1"`
@@ -1326,6 +1352,14 @@ concept_fact_solver_in_simp (default true)
 ```
 
 ```
+concept_fact_max_nesting_depth (default 32)
+  How deeply searches of concept_fact may nest.  concept_fact closes the conditions of the
+  rules that it uses with the simplifier, and the simplifier calls concept_fact for a subgoal
+  that is a concept fact: that search runs inside the first one.  A search that would have
+  more than this many searches around it is not made, and its goal stays unproved there.
+```
+
+```
 concept_extraction_limit (default 100)
   How much work concept extraction does on one fact handed to it or declared in a theory,
   before it stops.  Each concept fact counts 1, the fact itself included, and so does each
@@ -1360,6 +1394,8 @@ concept_extraction_limit_in_nested (default 50)
 - `concept_extraction_limit` 的说明照上面（2026-12-23 改：讲循环的那一段说到一圈里的步也可以是 concept 的定义给出的步，另精简几处；
   作者「这里交给 Fable agent 去决定。此外 concept_extraction_limit 的 description 我觉得有点长，可以稍微精简一点点，别太多」，
   一个 Fable agent 定，`concept_simplicity_audit_2026-12-22/extraction_limit_text/`）。
+- `concept_fact_max_nesting_depth` 的说明照上面，逐字批准【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC「1. 批准」】；选项还没有实现（38.1）。
+  Fable agent 提议在 trace 的那一行做出来之后再加的一句（`This is said only where concept_fact_trace is on.`）没有给作者看过，没有批，不在说明里。
 
 ## 16. 第一部分已接受的代价
 
@@ -2955,6 +2991,8 @@ assumption destruction：
 - 记不记：
   - 搜索碰过的 form 里有正被外层在解的，不记；
   - 深度放不下的仍记，带起点，只在同一起点取；
+  - 嵌套的上限（5.7；已定，还没有实现）照深度的这条规矩办：记录里记着这次搜索外面套着几次搜索、它里面最深的搜索又多套了几层；
+    取用处套得下时给，当初套不下的只在外面套着同样多次搜索的地方给。`concept_fact_max_nesting_depth` 的值进键的第 1 项。
   - 不记：以异常结束的；有打开的步数计数超了上限的；`concept_fact_trace` 或 `concept_extraction_trace` 开着时（也不查）；
   - 被停下的最外层搜索记下，只给最外层搜索取。
 - 取：取第一条键相等、过四项检查的记录：碰过的 form 都没有正被外层在解，并且深度放得下；距离对得上（碰过带条件的步时）；目标数付得起（只对嵌套的）；步数付得起。
@@ -3040,6 +3078,25 @@ assumption destruction：
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
   7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）也已提交（`contrib/concept` 6e3c0f9）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
+- 嵌套的上限 `concept_fact_max_nesting_depth`（5.7、5.8、第 14 节、15.2、15.6、37.1）：没有实现；B4 做，防递归的几件里它排第一。
+  - 实现后 `Goal_Bound_Test` 钉着的四行要改（5.7）。
+  - 丢的：要套得比上限更深才证得出的证明。移植的库与包的测试里没有：库里最深 7（把关条件的目标数上限调到 10000 时有一处 21）；
+    测试里超过 32 的两处是 `Goal_Bound_Test` 的 100（一直套到深度上限）与原型 V40 上 `Search_Cache_Aside_Test` 的 41
+    （两个目标轮流出现、外面多数搜索没有正在解的目标，只有这个上限停得住它；上限 32 下这个测试仍通过）。
+- 关条件途中的放弃放宽（6.1，原待定第 12 项）：没有实现。
+  - 次序：在防递归的新比较之后，并且在带方向检查的导入进了包之后。
+    前一个不先做，靠新固定的变量一层层套下去的那部分代价照付；后一个不先做，同一个集合上几个子结构 concept 互相问的那部分代价照付。
+    新比较本身作者还没有答复，定了之后写进 5.2。
+  - 代价（一个 Fable agent 的决定 `concept_B4_recursion_2026-12-25/fable_decision_2026-12-25.md` 3.2，原型，cslh19；
+    基准是同一个搜索原型用今天的规矩，两边都带新比较与重述后的 D1；告诉内核的目标数，与 252 个计时目标各取最小时间之和）：
+    - 带方向检查的导入上：库自己的 255 个证明 5463 → 5528 个目标（多 1.2%）；252 个目标 3.4 → 3.9 秒，其中最大的一个 0.18 → 0.24 秒；
+    - 今天的导入上：17332 → 23802 个目标（多 37%）；67.8 → 104.7 秒，最大的一个 7.41 → 8.45 秒，超过 1 秒的 11 → 30 个；
+    - 两种导入上，库的证明与这 252 个目标的结果都没有一个变。
+  - 得到的：与 simplifier 自己的规矩一致（条件没证出的 rewrite rule 不适用，运行接着走）；
+    今天的导入上 `concept (subgroup carrier)` 与 `concept (normal carrier)` 由 simp 证得出（原来证不出）；带方向检查的导入上没有量到新证出的目标。
+  - 门槛：那份决定 3.2 末尾的六条（早先那条链上那两个目标由 simp 与 method 都证得出；两条链上没有命令新到关条件的上限；库的证明、252 个目标与 E 区的九个目标没有变坏的；
+    包的测试里变了结果的只有 `Search_Toys_Test` 的 `mc`、`f6`、`jr5c`，变了的计数都讲得清；代价不超过上面量到的；开不开缓存结果、目标数、步数都相同）。
+  - 关条件的备忘不随这次放宽改。
 
 第二部分：
 - user-registered entailment（第 30 节）已提交（`contrib/concept` 6af53be）：恰好是 `C ?S ⟹ D ?S`、对所有类型成立的引理，两个 attribute 都收成 entailment；
@@ -3345,7 +3402,7 @@ fact 怎样进来、item rule：
 10. 嵌套的搜索只凭 form 就把一个目标当作正在解；一个目标的 form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
     外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
 11. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
-12. 嵌套的搜索在条件化简途中放弃时整次关条件什么都不交回：改不改，量过再定。
+12. （已定，不再开着：放宽，取受限的那一种，6.1；作者在 B4 会话 2026-12-25 约 08:07 与 08:43 UTC。还没有实现，次序与门槛在 38.1。）
 13. activation list 里被补强顶替的条的候选筛选：若取，要作者批。
 
 第二部分：
