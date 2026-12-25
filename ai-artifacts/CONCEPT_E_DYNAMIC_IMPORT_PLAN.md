@@ -26,8 +26,13 @@ nothing; Sledgehammer's texts and the user's own `xOF`/`of_concept` record as be
 X3(b) and phi read M2's fourth campaign, which the owner accepted on 2026-12-23
 (「认可第四轮，不重跑」). The try0 correction is the patch feature `Isabelle2026/try0_interrupt_fix` (released `/1`), a base of
 sledgehammer_fact_trigger since its release 4.
-cap-256 passed its control, so the cap at 256 goes in before the commit with X1's lists made again
-(`concept_E_import/trigger_experiment_2026-12-18/x1/cap_256_host_20261223/HOST.md`). phi
+cap-256 passed its control, so the cap at 256 goes in; that run was the remake of X1's lists the ruling asked for
+(`concept_E_import/trigger_experiment_2026-12-18/x1/cap_256_host_20261223/HOST.md`; 3.2).
+The owner's standard for replays, 2026-12-20 06:41 UTC: 「原生的 Sledgehammer 就做不到对每一份证明文本都能重放呀」, then 「对，按这个标准继续推进」
+(option C of `x1/P/structured_ruling.txt` section 4: copy names give the expected theorem; generation, cache and naming bring no new replay failure;
+a call counts as proved only with at least one text that replays). It supersedes `x1/P/confirmed_results.md`:35 ("do not commit"). By it X2's
+verdict is "keep" on every row (N-abs 10 → 14, N-tr 54 → 69 of 73; B-L1 48 → 47, O-abs 78 → 78, time ratio 1.0041; the theory attempts +19 on the need
+cohort, no loss). Parts 3 and 4's package side are redone and landed as section 6 says (`concept_E_import/part34_redo_20261225/`). phi
 (`concept_E_import/fastforce_impl/phi_decision_20261223/REPORT.md`): the fastforce branch's whole is kept, 12 proof facts stay, and
 "proof, long" goes (rows 13 and 11 of `concept_E_import/fastforce_design_2026-12-18/ruling.md`).
 auto_sledgehammer's fastforce branch is being redesigned: the owner leaves its design to Fable agents, without his approval ("a fast prover by MePo
@@ -272,6 +277,10 @@ Around it:
   - `stature` is (Global, General). `theory` is that of the rule, read from its name and not from the theorem, which auto_sledgehammer's pool
     transfers to the current theory.
   - `order` ranks by applies, used, size. The list is returned in this order, so that of several candidates with the same estimate the used one stays.
+- At most 256 candidates are offered, the first of the order (`val max_candidates = 256`, between the sort and the numbering; no option). The rule
+  `trigger_experiment_2026-12-18/ruling.md` section 2 (b) asked for the cap with X1's lists made again; cap-256 (2026-12-23) did that and passed its
+  control (`x1/cap_256_host_20261223/HOST.md`), so no further remake is made (`concept_E_import/part34_redo_20261225/decision_fable.md` 2.2).
+- The set of known propositions (the second item of "Drops, after it") is built β-η-contracted, as the statement it is compared with.
 - auto_sledgehammer's `run_mepo_and_render` takes `hyp_ts` and `concl_t` from `ATP_Util.strip_subgoal`, as Sledgehammer does (committed, a1c2afd;
   before it, the parameters of the subgoal were passed as loose bound variables, whose types are lost, so no structure that contained one was found).
 - In the same file, for the semantic search: the copy of a rule at a concept fact, perhaps under parameters and conditions, with the name by which a
@@ -279,18 +288,21 @@ Around it:
 
 ### 3.3 The cache (in a new file `concept_import_cache.ML`, before `concept_import.ML`, whose attribute records the uses)
 - A `Synchronized.var` with two tables, 1024 entries each, least recently used first:
-  - *used*: the key is (rule name and index, skeleton of `A u` without its types), the value is the time of last use. It holds no copy.
+  - *used*: the key is (rule name and index, skeleton of `A u` without its types: `Concept_Type.skeleton … 0`, each argument a variable of its own),
+    the value is the time of last use. It holds no copy.
   - *made*: the key is (rule name and index, `A u` itself, types included), only where the structure is closed and the fact has no hypotheses. The value
     is the time of last use, the selector Simpset of the theory in which the copy was made, and the result: the copy without its context, or, where
     it turned out trivial or not changed (1.2), a refusal with the `Context.theory_id` of that theory.
 - An entry of *made*, copy or refusal, is valid in the theory it was made in and in those that descend from it (`Context.subthy_id`, as in
-  `Concept_Type.cache`), as long as their selector Simpset is the same one (`pointer_eq`, as `Selector_Simpset.merge` compares). An entry that is not
-  valid is ignored, and the next making replaces it. The type layer only exports `selector_simpset_of`.
+  `Concept_Type.cache`), as long as their selector Simpset is the same one (`pointer_eq`, as `Selector_Simpset.merge` compares), and for a rule that
+  states what the rule it was made of states: the entry keeps that proposition, and a hit asks `aconv` (`record_copy` and `copy_made` take the rule
+  besides the place). An entry that is not valid is ignored, and the next making replaces it. A hit refreshes its own entry only while it is still
+  the one read (`touch`). The type layer only exports `selector_simpset_of`.
 - A pair counts as used when its skeleton is in *used*. It is refused only by a valid refusal for its own `A u`: the skeleton does not decide whether a
   copy is trivial (`m_closed` is trivial at `group.sub int.group UNIV` and not at other subgroups). A copy that turns out trivial or not changed is
   handed out that once. At a structure that is not closed nothing is remembered; there the tests on the estimate have to do.
 - The cache is ordinary state of the ML process, so a batch build saves it in the session image. This is wanted: the uses recorded in a library are
-  there for the sessions built on it. Nothing empties it at the end of a build. Not tested yet.
+  there for the sessions built on it. Nothing empties it at the end of a build (tested: `trigger_experiment_2026-12-18/setup/REPORT.md`, test 5).
 - Attributes never read the cache.
 - Part 3 already records uses: its attribute `of_concept` does; part 4 adds xOF. A caller that does not hide the context, as Mirabelle or a harness
   that calls `Sledgehammer.run_sledgehammer` itself, records the facts of the proofs that it preplays. A run that must not depend on history sets
@@ -298,18 +310,29 @@ Around it:
 
 ### 3.4 Tests
 - Two goals in a row at two closed arguments of one instance (`int_mod 5`, `int_mod 7`), and at two types of a polymorphic instance, where each gets the
-  copy that its name denotes; a trivial copy at `group.sub int.group UNIV` does not refuse the rule at another subgroup; after a
-  `[concept_import_simp]` rule is added, a stored copy and a refusal are no longer used.
-- A subgoal `⋀n. …` about an instance with the parameter `n`, through Sledgehammer's and through auto_sledgehammer's route: the name evaluates to the
-  candidate's theorem, and the proof text proves the subgoal. The route of auto_sledgehammer with this trigger is not tested yet.
+  copy that its name denotes; a trivial copy does not refuse the rule at another argument (the test's analogue: a refusal at `md 5` that does
+  not refuse at `md 7`); after a `[concept_import_simp]` rule is added, a stored copy and a refusal are no longer used.
+- A subgoal `⋀n. …` about an instance with the parameter `n`, through Sledgehammer's route: the name evaluates to the candidate's theorem, and the
+  proof text proves the subgoal. Through auto_sledgehammer's route: by hand before the landing (section 6), in the theory of the by-hand check of section 4.
+- Added to the held test: more than 256 offered pairs give 256 candidates numbered 0 to 255; after a call that made the copy of a rule at `md 5`, a fact
+  with that rule's name hint and the statement of another gets no made copy there, and its candidate's theorem agrees with its name
+  (`concept_E_import/part34_redo_20261225/decision_fable.md` 2.3); with `concept_import_cache = false` a call leaves
+  `copy_made` empty and a recorded use does not change the order; `r[where x = e, of_concept "D t"]` records nothing.
+- A name must give its candidate's theorem (the owner's standard for replays, status lines): the test's check that they agree stays on every
+  offered candidate.
 - In a proof with `use_concept K: "D t"` the trigger offers no rule whose copy `K` has named, and still offers the other rules at `t`; with
   `use_concept "D t"`, which names nothing, it offers them all; on auto_sledgehammer's pool a global instance does not count as given by the proof.
 
 ## 4. Part 4: recording uses
 
-- An evaluation of xOF or `of_concept` in a context that is visible (`Context_Position.is_visible`) records a use when: the rule given to the
-  attribute has the name of a global fact and is an instance of it; the filled premise is its first concept premise; the skeleton is not a variable;
-  the copy has no name at a site (the function of 1.2); the copy is changed (1.2) and not trivial.
+- An evaluation of xOF or `of_concept` in a context that is visible (`Context_Position.is_visible`) records a use when all of these hold:
+  - Read from the rule as given to the attribute, since xOF may instantiate the variable of its first concept premise by filling another premise
+    first: it has the name of a global fact and is an instance of it; it has a first concept premise of Pure, on a variable (an iff as given has
+    none, and a concept premise that only reading the conclusion as a rule gives is none, so nothing is recorded there; the trigger offers a rule
+    only by its first concept premise of Pure); the copy has no name at a site at that premise (the function of 1.2).
+  - Read from the rule as it is where the fact fills its premise i: i is its first concept premise, and the copy is changed against it (1.2) and
+    not trivial.
+  - The skeleton is not a variable.
   Not `is_really_visible`: Isabelle evaluates the facts after `simp add:`, `intro:` and the like once only, and marks this evaluation as not real.
   Not recorded: a rule that has lost its name before, as in `r[where x = e, of_concept "D t"]`.
 - xOF hands over the rule as it was given, because filling the other positions loses the name (E 10.2). `Concept.fill` gets one
@@ -376,12 +399,13 @@ Around it:
   - The same theory: the `run_mepo_and_render` block on `gP 2 ⟹ gP (Suc 2)` also asserts that the text begins with
     `(Auto_Sledgehammer.not_visible`: the only test of the label `From_Trigger`.
   - Part 4's commit in auto_sledgehammer adds no line that names concept to its `.ML` and `.thy` files.
-  - By hand on the concept tree: a copy in a "theory" text leaves `Concept_Import_Cache.is_used` false after a replay in sight;
-    `by (simp add: r[of_concept "D t"])` makes it true.
+  - By hand, in the copy of concept's tree before the landing (section 6, through `staged_fastforce`): a copy in a "theory" text leaves
+    `Concept_Import_Cache.is_used` false after a replay in sight; `by (simp add: r[of_concept "D t"])` makes it true.
 
 ## 5. Left out
 
-- The Python side; `xwhere`; goal premises as a source of structures; copies on a skeleton with conditions; any change of MaSh; the semantic search's side.
+- The Python side; `xwhere`; goal premises as a source of structures; copies on a skeleton with conditions; any change of MaSh; the semantic search's side
+  (its `existing_copies`, `version` and the dispatcher's registration come with its consumer).
 - A gate that lets one value be missing: measured with the common frequency table, it brings one more needed lemma in on two goals and about 60
   unneeded copies on three others.
 - Places kept for copies that were never used. Known limit: where 64 used rules of one structure all apply to the goal, a rule that was never used
@@ -390,11 +414,8 @@ Around it:
 ## 6. Order, checks, commits
 
 1. Part 1 in `contrib/concept`, full test build, commit.
-2. Part 2 in its private tree, its test session, commit; then the chain of merges; then, as a commit of its own in concept's private tree, the field `rule` of
-   `Concept.fill` (part 4), and with it `rule = rule` where `rule_attributes.ML` builds the hooks' record; then concept's full test build on the new tree. The field goes in here so
-   that concept's tree is rebuilt once. The two files change together: with one alone the package does not compile. Zone A, which owns both, is
-   told, and so is the keeper of `CONCEPT_DESIGN_INDEX.md`, whose section 5.5 states the type `fill`, and of `CONCEPT_PLAN_INDEX.md`, whose item on
-   `Concept.Fill_Premise` says that the argument holds no second copy of the rule. `Test_Fast_Mepo_Trigger.thy` is run by hand on the new tree.
+2. Part 2 in its private tree, its test session, commit; then the chain of merges (done). The field `rule` of `Concept.fill` moves to the landing of
+   steps 6 and 7 (below).
 3. Zone A1's functions.
 4. The port of the new fastforce branch to `contrib/auto_sledgehammer`, under its own plan (`concept_E_import/fastforce_design_2026-12-18/ruling.md`
    section 4 item 8; phi's verdicts).
@@ -402,12 +423,64 @@ Around it:
    `run_mepo_and_render`, and their tests (section 4). It needs nothing of the package concept: its tests run on stock Isabelle and on a tree
    with the fact trigger.
 6. Part 3, not before step 5: from part 3 on, the trigger's copies reach `fastforce` texts and `of_concept` records where a text is evaluated in
-   sight, and a text without the method stored in a proof store would record at every later replay. The by-hand check of section 4 on the
-   concept tree runs here.
-7. Part 4 in the package (xOF records), with part 3 or after it.
+   sight, and a text without the method stored in a proof store would record at every later replay.
+7. Part 4 in the package (xOF records), landed with part 3.
+
+How steps 6 and 7 are done (decided by a Fable agent, `concept_E_import/part34_redo_20261225/decision_fable.md`, on the inventory beside it;
+reviewed, `part34_redo_20261225/review_plan/judge.json`):
+- Redone from the held code's deltas (`concept_E_import/exp_pkg/`, never whole files) against `contrib/concept` HEAD, in a clone of the package without
+  other sessions' uncommitted work, and a copy of concept's private tree (5fd02e7) under its own `ISABELLE_IDENTIFIER`.
+- First a control build of HEAD alone in the clone, on the copy as it is (HEAD does not compile on a Pure with the field). Its failures, if any,
+  are listed and told to their owners. Then the field goes into the copy.
+- `Concept_Type.skeleton` is called with `0`; the hunk of `concept_type.ML` is dropped (in HEAD since 3320922).
+- The field `rule`: a commit of its own in the private tree (`rule` in `Concept.fill`). In the package two commits: first `rule = rule`
+  (`rule_attributes.ML`) with `...` in the subscribers of `Concept.Fill_Premise` (`concept_package.ML`) and `Concept.Copy_Rule`
+  (`concept_import.ML`); then parts 3 and 4 as one commit. The first is compiled with `Concept` in the copy too.
+- Runs before the commit, in the copy; they pass when they add no failure to the control's:
+  - `Concept` and the test sessions with the change;
+  - auto_sledgehammer's `Test/` theories (`Test_Concept_Preprocessing` gets the production trigger);
+  - the by-hand theory of section 4, in an ad-hoc session with parent `Auto_Sledgehammer`, `sessions Concept` and `options [parallel_proofs = 0]`
+    (its checks read the cache after proofs in theory text);
+  - in the same theory, auto_sledgehammer's route, modelled on the last block of `Test_Fast_Mepo_Trigger.thy`: with the production trigger,
+    `staged_fastforce` on setup test 3's G1 `⋀n x. g n 0 (g n 0 x) = x` at `md n` (T3's world and goals, not its pool). A "theory" attempt whose
+    facts include a copy (`From_Theory`) proves the subgoal; its text begins with `(Auto_Sledgehammer.not_visible` and proves the subgoal at
+    `replay_mepo_proof`; `is_used` stays false after that replay in sight and becomes true after `by (simp add: r[of_concept "D t"])`.
+    If no attempt with a copy proves the goal, it comes back for a ruling: copies would never reach auto_sledgehammer's texts.
+    Not `run_mepo_and_render`, which the decision named: its production callers pass pools of local facts, on which the trigger offers nothing;
+  - the cost of one recorded use, in place of the ruling's three builds with the cache on and off: `r[of_concept …]` and `r[xOF …]` evaluated a
+    few thousand times in sight, the cache on and off, and the number of such evaluations in the test session that has the most of them.
+    Back for a ruling if recording adds more than half the evaluation's own time, or more than 1 % to that session (that number times the
+    added cost);
+  - one console probe of `Concept_Import_Trigger.candidates` on W_Alg (back for a ruling above 20 ms without structures or 125 ms at one
+    structure).
+- No remake of X1's lists, no rerun of X2 or X3, none of the ruling's three builds. Then one code review of the whole landing; fixes, and the
+  affected runs again.
+- The landing, in this order:
+  1. Not before the owner's answers to `decision_fable.md` section 6: the three new files; the names (the option `concept_import_cache`, the
+     structures `Concept_Import_Cache` and `Concept_Import_Trigger`, the session `Concept_Dynamic_Import_Test`, the trigger name
+     `concept_import`); the order to move daily.
+  2. Told before:
+     - zone A, which owns `rule_attributes.ML` and `concept_package.ML`;
+     - concept B2, whose uncommitted work is in `concept_import.ML`, and to whom word was promised before `of_concept_copy` is exported and the
+       attribute `of_concept` calls `record_use` (`concept_E_import/HANDOFF_2026-12-20.md`:208);
+     - every session on concept's tree and on daily (the notice of the move of daily, SKILL 3.5 step 2, goes out here);
+     - the sessions that keep private copies of the package (the semantic search's under `contrib/Semantic_Embedding/ai-artifacts/`).
+  3. Holding concept's build lock (`~/.isabelle/Isabelle2026-concept/build.lock`) once, from the first edit to the end of step 4: the field's
+     hunks into concept's private tree, then the package hunks into the shared working tree, by exact edits; other sessions' hunks stay unstaged.
+  4. `Concept` and the test sessions on concept's tree. B1's and B2's uncommitted work is in the tree; the commit message says so, as 5cb9cb2 does.
+  5. Commits: the field in the private tree; then the two package commits, each staged to equal its counterpart in the clone
+     (`git diff --cached --quiet --ignore-submodules=none <commit>` exits 0). The tree pointers stay as HEAD has them.
+  6. Push both to origin.
+  7. Move daily at once, by SKILL 3.5 (dev_patches first). The shared tree builds `Concept` from the same package directory, and daily's Pure
+     has no field `rule`, so from the landing on `Concept` does not compile on daily until daily moves.
+- If the package HEAD or concept's private tree has moved since the clone and the copy were made, our commits are redone on top of them in the
+  clone and the copy, and `Concept` and the test sessions are built again there; the other runs repeat only where that changed our hunks.
+- Told afterwards: the keepers of `CONCEPT_DESIGN_INDEX.md` 5.5 (the type `fill`) and of `CONCEPT_PLAN_INDEX.md` (`Concept.Fill_Premise`);
+  concept B2, zone A and the semantic search, that the package is testable (`existing_copies` is the semantic search's); the sessions that run
+  evaluations (a run that must not depend on history sets `concept_import_cache = false`).
 
 - Each part gets a code review before its commit. New files wait for the owner's approval, file by file. Builds run on this machine: one at a
   time, at least 8 threads, `nice`, in a systemd scope. Builds in concept's tree hold `~/.isabelle/Isabelle2026-concept/build.lock`, which zone A1's
   timed runs hold too; before a build in another tree zone A1 is asked.
-- New tests compare behaviour; time is checked for part 1 (the import tests' total) and part 3 (the trigger on a goal without structures, and on the
-  measured goals).
+- New tests compare behaviour; time is checked for part 1 (the import tests' total) and part 3: X1's figure on cslh19 (trigger 31.4 ms at the 95th
+  percentile, `trigger_experiment_2026-12-18/x1_ruling.md`:34) stays the measured value, and the redone code gets the W_Alg probe above.
