@@ -979,6 +979,13 @@
   `consumes` 把它们算在内。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
+  - 已定，还没有实现（concept A 做）：块里导出的规则有 case 名而没有 `consumes` 标记时，也存上条数：没写的条数当作 0，再算上导出时排到前面的 concept 前提。
+    例：`mon` 的块里的 `split0 [case_names is_e not_e]` 存成 `consumes 1`。
+    存的就是今天 `Rule_Cases.concept_get` 对没有标记的规则读出的条数，所以 Isabelle 自己的读法（`Rule_Cases.get`）与 `concept_get` 对每条带 case 名的块里的规则读到的一样。
+    导出时没有多出 concept 前提的规则不加标记；两种标记都没有的规则仍然没有标记；已带 `consumes` 标记的照上面；case 名不变。
+    【作者在 concept A 会话（concept A 转述）2026-12-25 约 10:05 UTC「同意，存成 consumes 1」；同一轮里他否决了给每条导出的规则都加标记】
+  - 【待定】theory 层在一条带 concept 前提、没有 `consumes` 标记的规则上写 `case_names`（如 `lemmas r = split0'[case_names a b]`）：
+    仍然只有 case 名、没有条数，导出看不到它。作者定的只是导出。
   - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
     第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
     负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
