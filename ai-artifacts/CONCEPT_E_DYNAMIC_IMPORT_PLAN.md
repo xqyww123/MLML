@@ -10,7 +10,7 @@ The design and the owner's decisions are in `CONCEPT_E_COPY_CACHE_DESIGN.md` (Ch
 Status: reviewed and accepted. Part 1 is committed (`contrib/concept` 3cf0a69). Part 2 is committed (Isabelle2026/sledgehammer_fact_trigger cb819e9,
 package 2ce9d53) and merged down to concept's tree (8085d04 and f10b8a1, with `contrib/concept` 3320922 and 006d886); concept's stock tree
 stands at the merge of its bases (now 1637cef). Part 3 is implemented and held. Part 4's package side is in held copies, which are redone
-(below); its auto_sledgehammer side is not written. They waited for the experiments of
+(below); its auto_sledgehammer side is committed (`contrib/auto_sledgehammer` a38fd1d, section 6 step 5, 2026-12-25). They waited for the experiments of
 `concept_E_import/trigger_experiment_2026-12-18/ruling.md`: part 3 for their verdict on gain and harm, part 4 for the one on the cache.
 Parts 1 and 2 are independent of each other; part 3 needs part 2 and step 5 of section 6 (part 4's side in auto_sledgehammer); part 4 needs part 3.
 The new fastforce branch is in the repository: ported under its own plan (`concept_E_import/fastforce_port_20261224/PORT_PLAN.md`, with phi's
@@ -339,7 +339,8 @@ Around it:
   that context, as it must, since the facts after `insert` are evaluated again at the run (m is read a second time there, as under
   `once_simprocs`). It has no code and no comment about the package concept; its comment and description say the same as this item.
 - What a context that is not visible means holds for m as a whole, its facts and its run: no warnings of the simplifier or the classical
-  reasoner, and no markup inside the text where it stands in a theory.
+  reasoner, and no markup of the names and facts inside the text where it stands in a theory (`Method.read` still marks the method
+  language and its combinators, whatever the context).
 - `render_fastforce` writes `(Auto_Sledgehammer.not_visible ‹…›)` around a text that names a selected fact: one that MePo took from the theory's
   pool or from a fact trigger (`From_Theory`, `From_Trigger`). A copy reaches a text only so, or from the user.
   A text with given facts only, the user's and the proof's, keeps today's form and is evaluated in sight as today.
