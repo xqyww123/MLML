@@ -450,6 +450,11 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 有缓存的只是"一个 selector 在一个结构上读出什么"：缓存随垃圾回收失效，不进 heap；也记"这个键没有值"。
   view 的等式（source 的等式、node 的等式）每次现造。
   缓存里的等式只由代入与传递造出，不走 simplifier、不起搜索；所以一条等式取现成的还是现造的，外面的上限计到的步数相同。
+  - 一条"没有值"记在定义这个键里的常量的那个 theory 上，对每个 import 它的 theory 都有效。
+  - 键里的变量与类型变量都按出现的次序重新起名，每个实参各用一个变量：只差变量名、或只差哪几个实参碰巧相同的两次读用同一条。
+- 另留着的只有"simp 规则先化成下层的写法"那一步（7.2）用的 simpset，随 theory 存，不是进程里的全局量：
+  只含 simproc 的那一份在登记一个常量之后重做，几个父 theory 用的是同一份时沿用；
+  加上 congruence rules 的那一份每个 theory 留最近的一份，congruence rules 不是同样的几条定理时重做。
 
 ### 8.2 selector simproc
 

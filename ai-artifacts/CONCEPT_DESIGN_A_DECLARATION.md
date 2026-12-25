@@ -666,6 +666,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
   存的是第 n+1 条这样的前提之前的前提条数（B 区文件第 10 节）。
   所以块里与 header 假设上 `[OF th, consumes 1]` 的 `OF` 与 `consumes` 数的是同一些前提：存 2，即 `C ?\<S>` 与 `OF` 之后剩下的第一条前提。
+- 块存下的规则有 case 名而没有 `consumes` 时，在它自己的 attribute 都作用完之后补上 `consumes`：
+  数是它第一条自己的前提之前的 concept 前提的条数，是 0 就不补；两种标记都没有的规则不补（B 区文件第 10 节，连同已接受的限制）。
+  这一步在 `Global_Facts` 把 global form 存进 theory 的那一处，所以 `lemma`、`lemmas`、`fun` 与 `inductive` 的 fact、`(in C)`、header 假设都经过它。
 - 那个标记是 ML 调用方守的约定，不加运行时的检查。
 - 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
 - 块存下一条 intro、elim、dest、iff 或 extended cong 的规则时，concept 自己的结构变量上另得一份照 concept 的等式改写过的、不带名字的副本（E 区文件）。
