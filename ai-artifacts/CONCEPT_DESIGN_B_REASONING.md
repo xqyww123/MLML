@@ -776,6 +776,14 @@
 - 一次调用之内，从最外层到嵌套的搜索用同一份 simpset、同一个 `closing`。
 - 一整次 simp 或 auto 外面打开的缓存在第二部分。
 - simp 规则的 concept 条件（`mon ?G ⟹ …`）由 `concept_fact` 的入口证，所以标 `[simp]` 的 concept 子句在关条件里也起作用。
+- simp 照规则上写的次序试它的条件，包不动这个次序：concept 条件写在哪里就在哪里试（导入的副本上在最前）。
+  - 问过要不要把 concept 条件挪到后面试，不改【作者在 concept B1 会话（B1 转述）2026-12-25 10:49:38 UTC「第一件不改。第二件不改」的第二件；
+    来历：一个 Fable agent 的决定 `concept_B1_mepo_2026-12-20/simp_search/fable_decision_2026-12-24.md` 的 D5】。
+  - 哪一边快随目标变（E 区在改动之前的代码上量的）：证不出的 `x ∈ carrier ⟹ x * y ∈ carrier`，在前 0.65–1.08 秒、在后 0.005–0.017 秒；
+    证得出的 `x ∈ carrier ⟹ y ∈ carrier ⟹ x * y ∈ carrier`，在前 0.007–0.019 秒、在后 0.21–0.24 秒。
+    贵的是证不出的那次搜索；防递归的原型上差的是毫秒（E 区的第四个目标在前 0.0055 秒、在后 0.0008–0.0018 秒）。
+  - 次序还决定哪个条件给 schematic 变量取值，改了结果会变；concept 条件带着左边定不下的变量的规则（`subgroup_mem`）要它在前。
+  - 留着没有定的一条规矩，移植真实的库时量到次序要紧才拿出来：变量全在左边出现的 concept 条件，排到不是 concept 前提的条件之后试，其余照写的。
 
 ## 7. `concept_fact` 的各个入口
 
@@ -1000,8 +1008,15 @@
     存的就是今天 `Rule_Cases.concept_get` 对没有标记的规则读出的条数，所以 Isabelle 自己的读法（`Rule_Cases.get`）与 `concept_get` 对每条带 case 名的块里的规则读到的一样。
     导出时没有多出 concept 前提的规则不加标记；两种标记都没有的规则仍然没有标记；已带 `consumes` 标记的照上面；case 名不变。
     【作者在 concept A 会话（concept A 转述）2026-12-25 约 10:05 UTC「同意，存成 consumes 1」；同一轮里他否决了给每条导出的规则都加标记】
+    - 【待定，concept A 报给作者】上面"读到的一样"与"导出时没有多出 concept 前提的不加标记"在一种规则上相抵：
+      规则自己的 concept 前提就排在最前、有 case 名、没有 `consumes` 标记，块存它时没有再往前添前提
+      （块里的 `lemmas again = ext_split`，`ext_split` 是 theory 层的引理 `zmon T ⟹ …`；实例的 context 里这样的一条引理）。
+      concept A 做出来的取前一句：凡带 case 名的，存上 `concept_get` 读出的条数，读出 0 的才不加标记；这种规则于是也存成 `consumes 1`。
   - 【待定】theory 层在一条带 concept 前提、没有 `consumes` 标记的规则上写 `case_names`（如 `lemmas r = split0'[case_names a b]`）：
     仍然只有 case 名、没有条数，导出看不到它。作者定的只是导出。
+    同一个根的另一处：块里 `declare r [case_names a b, 某个 named_theorems]`，排在 `case_names` 后面的 attribute 登记进去的那一条没有条数
+    （存条数的那一步在一条 fact 的所有 attributes 之后）；`cases`、`induct` 登记时自己带着算上 concept 前提的条数，不受影响。
+    一个没有定的办法（concept A 提）：让 concept 树的 `case_names` 自己在带 concept 前提的规则上存上条数，两处都盖住。
   - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
     第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
     负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
@@ -3824,6 +3839,15 @@ fact 怎样进来、item rule：
     - 时间：候选很多而都对不上的键上，每个候选多约 7 到 22 微秒（50 个候选 0.36 到 1.09 毫秒，1000 个 9.95 毫秒，原来当场失败）；
       两边都含变量、要求解的每个候选约 0.34 毫秒；留着一个目标的搜索多约 0.12 毫秒；搜索之外，300 个实例的世界里声明实例与 theory 的开头多 2% 到 4%。
       证得出的目标与移植的 HOL-Algebra 的重放不变或更快（5.10 末尾的各行）。【向作者报过，2026-12-18 他下令提交】
+    - 一条 fact 说的是一个固定的集合（`subgroup carrier`，`[concept_intro]`）、搜索问的是 `subgroup A` 时，等式 `A = carrier`（两边都含变量）交给关条件去证，
+      `A` 是别的集合时这一次 simp 白做；每次搜索每条这样的 fact 一次。问过，5.10 不改
+      【作者在 concept B1 会话（B1 转述）2026-12-25 10:49:38 UTC「第一件不改。第二件不改」的第一件；
+      来历：`concept_B1_mepo_2026-12-20/simp_search/fable_decision_2026-12-24.md` 的 D4】。
+      - 量过（concept B1；证不出的目标 `A ⊆ carrier ⟹ x ∈ A ⟹ y ∈ A ⟹ x * y ∈ A`，经 quotient.thy 的那条链；基准是同一个目标、不登记这条 fact）：
+        改动之前的代码上，不登记 0.10 秒、告诉内核 134 个目标，登记 0.17 秒、186 个；
+        D1 的原型配着后来放弃的那一版 D2：15 对 18 个目标（每次证不出的搜索每条这样的 fact 约 3 个目标、至多一次没关上的关条件）。
+        只带 D1 的没有量；D1 进包之后 concept B1 再量，数放在这里。
+      - 没有取的另一种：入口这一边不数结构匹配已经定下的变量。它会丢 method 下的 `A = carrier ⟹ subgroup A`，收窄作者 2026-12-17 定的方向。
     - trace 里 "its structure does not match that of the goal" 一句对只是值不同的规则不再准确，这次照原样【待作者定文案】。
 42. 补全不存"有一条 concept 前提带着结论与条件里都没有的变量"的条目（33.1；`contrib/concept` d3e33c4）：
     那条前提对每个值都成立时原来证得出的目标证不出，如经 `sq4 (zq4 ?n) ⟹ tq (wrapq UNIV)` 证 `tq (wrapq (UNIV::int set))`（`zq4 n` 是不带条件的全局实例）。
