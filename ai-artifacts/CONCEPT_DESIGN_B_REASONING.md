@@ -1321,12 +1321,13 @@
   两句的文字不变（`contrib/concept` 96ced36；concept B2 定）。
 - 上面"放弃"与"停止收集"的四句之后，有可能循环的规则时另起几行：
   `The following rules may loop:` 下面每条一行 `  "‹规则的命题›"⌂`；只有一条时 `The following rule may loop:`。不印次数。
-- 这些只在看得见的位置印；simp 里的 solver 与 trigger 不印。
+- 这些只在看得见的位置印；simp 里的 solver 与 trigger 不印（`concept_fact_trace` 之下它们印什么见 15.2）。
 
 ### 15.2 `concept_fact_trace` 之下（tracing 通道）
 
 - 目标的那几行（"does not apply"、"is also tried in its simplified form"、"has no solution"、"needs … which was not proved automatically"、距离的提示）
   只由最外层的带条件的搜索印（proof method、attribute、`concept_instance` 的证明）；嵌套的搜索、simp、auto 里不印；开关每次搜索读一次。
+  已定、还没有实现的一处例外："has no solution"那一行在下面"起它的地方自己不说上限的事"那一条的第二种情形里也印。
 - 关条件的那几行由每一次最外层的搜索印，包括用户 simp 里 solver `concept_fact` 起的与包化简一条交来的 fact 时起的。
 - 实例化的那一行由每一处实例化目标的 schematic variable 的地方印：proof method 与用户 simpset 里的 unsafe solver。
 - 一条 concept 对得上、结构对不上的规则：`concept_fact: the rule ‹规则的命题›‹位置› does not apply to ‹目标›: ‹原因›`；
@@ -1339,6 +1340,18 @@
 - 一次调用里有搜索因 `concept_fact_max_nesting_depth` 没做时（5.7），由这次调用的最外层搜索印一次（还没有实现）：
   `concept_fact: in the search for the goal "concept (subgroup carrier)", a search was not made: it would have had more than 32 searches around it`
   上限是 1 时写 `1 search`。【作者在 B4 会话（B4 转述）2026-12-25 约 08:43 UTC 对这一行答「2. 好」】
+- 最外层的搜索，起它的地方自己不说上限的事时（用户 simp 里的 solver `concept_fact`、selector Simpset 里的 solver `concept_condition`、包自己的化简、trigger），
+  在下面两种情形印（已定，还没有实现；38.1 的第 7 步）。不开 `concept_fact_trace` 时照旧什么都不印，15.1 不变。
+  - 这次调用的目标数上限把它停下时，一行新的：
+    `concept_fact: the search for the goal "concept (subgroup carrier)" stopped: it reached its bound of 10000 goals`
+    上限是 1 时写 `1 goal`。不带"please increase"：在 simp 里到这个上限多半是循环。
+    有可能循环的规则时，15.1 的 `The following rules may loop:` 那几行跟在后面。目标里的 schematic 变量照写出的名字印，同下面推导的那几行。
+  - 它没有解、而它自己的关条件里有到了上限的：不添新文字，印已有的两种行：
+    `concept_fact: the goal "…" has no solution`，然后 `the simplification of a condition stopped: it reached its bound of 1000 goals` 连同它的 `  simplifying: C` 行，照下面的办法合组。
+    嵌套的关条件到上限也在这里印出：它们共用这个上限、记在外层的计数器上，所以也是最外层搜索的一次关条件到了上限。
+  - 代价没有量；`concept_fact_trace` 开着时缓存本来就不用。
+  - 【作者在 concept B1 会话（B1 转述）2026-12-25 10:30:12 UTC 对"trace 里那行新文字，你批准吗？"答「1. 批准」，摆给他的是这一行与上面两种情形；
+    来历：一个 Fable agent 的决定 `concept_B1_mepo_2026-12-20/simp_search/fable_decision_2026-12-24.md` 的 D3。】
 - 实例化了目标的 schematic variable 时，每个目标一行：
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 1 instantiation is found: "?G := H1" from the fact "group H1"`
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 2 instantiations are found, in this order: "?G := H2" from the fact "group H2"; "?G := H1" from the fact "group H1"`
@@ -1494,7 +1507,8 @@ concept_extraction_limit_in_nested (default 50)
    移植的库与包的测试里这两种都没有量到。
 3. 一条从已经是 form 的目标引回它的另一种写法的规则不起作用（5.2）；
    在一个正在解的目标之下先被问到的目标，对别的分支也证不出它下面 form 相同的目标。
-4. 两条规则的前提都比结论复杂时目标成倍增加，直到上限：证不出时单独调用约 0.3 秒并提示，在 `simp` 里约 0.5 秒、不提示。补救是不把这种规则登记给 `concept_fact`。
+4. 两条规则的前提都比结论复杂时目标成倍增加，直到上限：证不出时单独调用约 0.3 秒并提示，在 `simp` 里约 0.5 秒、不提示
+   （开着 `concept_fact_trace` 时有一行，15.2；已定，还没有实现）。补救是不把这种规则登记给 `concept_fact`。
    跨嵌套的搜索里 structure term 一层层变大的链同样不专门探测，跑到嵌套的上限或目标数上限才停（5.8；作者 2026-12-25）；没有量到这样的链。
 5. 规则留下的变量只从上下文里的 fact 取值，从不从规则取（8.1）。
 6. 规则绕成环时，证得出的目标可能不出声地失败。
@@ -3200,6 +3214,9 @@ assumption destruction：
        6.1 说的"不同条件也能共用"对不带规则留下的变量的条件成立；带着这种变量的第二个条件另做一个 premise state（外层带参数时键因计数器的名字不同；
        不带参数时键相同而 `fits_closing` 拒绝，这是有意的，`Premise_States_Test` 钉着）。
      - 第 3、4 步进了包之后再数一次：接着走的关条件正是问这些搜索的地方。
+  7. `concept_fact_trace` 之下的行（15.2）：simp 里的 solver 这类调用方的搜索到目标数上限或关条件到上限时印的，同嵌套上限的那一行一起做；
+     文字作者都已批（2026-12-25 约 08:43 与 10:30:12 UTC）；B4 做。测试：5.8 那个两条规则成倍增加的世界在 simp 下开 trace 有行、不开没有；
+     proof method 在同一个目标上出它自己的 warning、不出新的那一行；上限是 1 时的单数。
   - 丢的（第 16 节第 2 项，与 D1 的那一句写在一起）：套在里面问的目标比外面正在解的目标更一般、而它只靠嵌套添的一条假设才成立时，被放到一边。
     探针 L1（那份决定 2.5）：今天 simp 用 4 个目标证出，换了之后 simp 证不出（2 个目标），method 仍证出（5 个目标）。
     库的证明、252 个计时目标、早先那条链上的单个目标里没有这一种。今天的比较剪掉的，换了之后一样剪。
