@@ -1003,8 +1003,10 @@
   `consumes` 把它们算在内。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
-  - 已定，还没有实现（concept A 做）：块存下的规则有 case 名而没有 `consumes` 标记时，也存上条数，就是 `Rule_Cases.concept_get` 对它读出的那个数
+  - 块存下的规则有 case 名而没有 `consumes` 标记时，也存上条数，就是 `Rule_Cases.concept_get` 对它读出的那个数
     （没写的条数当作 0，再算上排在最前的 concept 前提）；读出 0 的不加标记。
+    实现在 `contrib/concept` 5cb9cb2（concept A）：`Global_Facts.store` 里排在一条 fact 自己的 attributes 之后的一步 `concept_consumes`；
+    测试在 `Block_Attribute_Test` 的 BA11 与 `Methods_Test`。
     例：`mon` 的块里的 `split0 [case_names is_e not_e]` 存成 `consumes 1`。
     这样 Isabelle 自己的读法（`Rule_Cases.get`）与 `concept_get` 对每条带 case 名的块里的规则读到的一样。
     两种标记都没有的规则仍然没有标记；已带 `consumes` 标记的照上面；case 名不变。
