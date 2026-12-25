@@ -1301,7 +1301,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - Isabelle 拒绝一条语句（Theorem 的语句、Inductive 的规则）时：node 的字段里写了 concept 的类型、语句 parse 出来没有 structure mark、
   又写了没有 implicit structure 提供而不带下标的 concept 符号，TAT 在 Isabelle 的消息后补一句，说哪个字段的哪个符号没读成结构的、怎样写；语句读通时不说
   （TAT fc96c6c，作者 2026-12-23 批；文字在 TAT）。
-  同一条语句至多说一种：上一条的函数对它有结果时只说上一条的；没有结果（含判不了）时才说这一句（作者 14:24:49 UTC 批，出处同上）。
+  同一条语句至多说一种：第一条的函数对它有结果时只说第一条的；没有结果（含判不了）时才说这一句（作者 14:24:49 UTC 批，出处同上）。
 - TAT 读入 Lemma node 后回显给 agent：开着 `show_concepts`，列出每个变量的类型（带 sort），在这条语句为它的证明建的上下文里印。
   D 区提供选项、印符号列表的 ML 函数与这个条件。
 - TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
@@ -2173,7 +2173,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   （改为"parse 时所在的上下文"、一次一条：Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
   从 parse 出发，读通的与被拒绝的语句一次调用都答；不抛异常，读时不报 report；交回一个列表，没找到或判不了时是空的。
   一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
-  每个字段的 key（符号与名字），各一次，次序同 9.5 第二条那一句（前提在前，外层先于内层）；只列有 key 的字段。
+  每个字段的 key（符号与名字），各一次，次序同 9.5 第三条那一句（前提在前，外层先于内层）；只列有 key 的字段。
   做法是 5.9 的试读：给没标的谓词加 structure mark，在一处写 `k⇘C K⇙`（问"读成 `K` 的"）或 `k⇘S⇙`（问"读成那个 implicit structure 的"），看能否读通；读入器不改（出处同上）。
   语句里没有 trigger 或没有 concept 的常量时一次都不读。
   逐处单独试读之前先比较两种读法：给没标的 concept 事实都标上的读法（原来就读）与照写出的读法（多读一遍）。
