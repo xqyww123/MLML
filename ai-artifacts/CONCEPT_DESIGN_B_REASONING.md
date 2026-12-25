@@ -977,19 +977,19 @@
 - 没有 proof method 自动消 concept 前提：它们留成子目标，排在前面，不带 case 名。
   concept 前提按内容认出；proof method 用一条规则之前把它们挪到其余前提之后，好照常选 major premise，方法结束前把它们留成的子目标挪到最前；
   `consumes` 把它们算在内。
-- 规则上存的 `consumes` 是位置的个数，含它前面的 concept 前提，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
+- 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
-  - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成位置的个数：
-    第 n+1 条这样的前提之前的全部位置，这样的前提不到 n+1 条时是全部前提。所以排在前面的 concept 前提总在 `consumes` 之内。
+  - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
+    第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
     负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
   - 没有标记的规则读成 n = 0：开头的 concept 前提在 `consumes` 之内。
     `[cases …]`、`[induct …]`、`[coinduct …]` 给没有标记的规则补默认个数（type 的 0、pred 的 1）时照同一种换算。
   - 所以从 locale 搬来的 `[consumes 1]` 不用改。开头有 concept 前提的规则，链进来的第一条 fact 对着那条 concept 前提：
     `using assms by (induct rule: f.induct)` 要写成 `using _ assms`，不写就失败。
-    theory 层照位置数、把 concept 前提也数进去写的 `[consumes 2]` 会被读成两条不是 concept 前提的前提
+    theory 层照存的条数、把 concept 前提也数进去写的 `[consumes 2]` 会被读成两条不是 concept 前提的前提
     （E 区的测试 `Theory_Notes_Test.thy` 里有一处，这一节的实现进树时由 E 区改）。
   - 这是 light_locale 的树里的做法，作者 2026-11-10 定"不自动消"时保留下来的
-    （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的 `CASE_SPLIT`、`INDUCT` 照它算位置（`contrib/Isa-Mini/library/proof.ML` 的 `prepare_rule`）。
+    （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的 `CASE_SPLIT`、`INDUCT` 照它数被消耗的前提（`contrib/Isa-Mini/library/proof.ML` 的 `prepare_rule`）。
   - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
     链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
 - `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。

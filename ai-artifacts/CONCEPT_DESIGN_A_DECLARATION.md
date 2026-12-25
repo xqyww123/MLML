@@ -663,8 +663,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）。
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
-- 规则上存的 `consumes` 是从前面数起的位置数，开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
-  存的是第 n+1 条这样的前提之前的位置数（B 区文件第 10 节）。
+- 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
+  存的是第 n+1 条这样的前提之前的前提条数（B 区文件第 10 节）。
   所以块里与 header 假设上 `[OF th, consumes 1]` 的 `OF` 与 `consumes` 数的是同一些前提：存 2，即 `C ?\<S>` 与 `OF` 之后剩下的第一条前提。
 - 那个标记是 ML 调用方守的约定，不加运行时的检查。
 - 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
