@@ -3227,6 +3227,18 @@ assumption destruction：
     【作者在 B3 会话（B3 转述）2026-12-25 13:20:43 UTC「赞同，建议重用代码，让 concept 依赖 template」「接受代价」】
     到时 concept 这边要动的几处（`Concept.thy` 里那一行 `ML_file`、`structure Loop`、选哪条规则不用的那一段与报循环的那一段文字要不要也只留一份、模块自己的测试）
     是一个 Fable agent 列的事实与提议，没有定：`concept_B3_activation_2026-12-24/loop_detection_fable.md` 第 4 节。
+  - 已定，还没有实现；设计在 B3 那边（`TEMPLATE_RULE_PLAN.md` 第 6 节），过评审、template 包建成之前 concept 不动：
+    concept 向前的那一半（assumption destruction 与 activation，第 11 至 13 节）与 template 的 application 合成 template 包里的一次遍历，
+    各包交出自己的一步，共用一个计数、一个上限、一份循环检测
+    【作者在 B3 会话（B3 转述）2026-12-25 14:37:28 UTC「我不反对；交给你自决」】。
+    - 遍历的那一个选项默认 100，在 template 包里声明；名字由 B3 草拟、作者批，不叫 `concept_extraction_limit`
+      【14:47:53「赞同默认 100，名字请你草拟」】。
+    - 大小：template 那条随大小加价的曲线（`concept_B3_activation_2026-12-24/size_curve_fable.md`）也用于 concept 的步，取代 concept 按大小拒绝的那一条（13.2）；
+      遍历的接口要让用户能定自己的计费【14:47:53「赞同。但 BFS 这边的接口要灵活，也许允许用户自己定义自己的计费」】。
+    - 没有定：遍历的次序。作者 14:37:28 提议逐层走（初始 fact 的前向作用全部做完，即使超了预算；还有剩余时取预计花费最小的第一层的产物接着做；
+      第一层都做完再看下一层），一个 Fable agent 在把它做成设计。
+    - concept 这边要动的地方比原方案估的多，各阶段的大小由 B 区来估：碰到的代码与本文件要随之改的节在
+      `concept_simplicity_audit_2026-12-22/shared_walk_check/REPORT_2026-12-25.md`。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
   7.5"名字单独就确定的项"那条的修改（不论怎样定义的常量都取；2026-12-22 定、12-23 准许写入）也已提交（`contrib/concept` 6e3c0f9）。
 - 搜索交回的推导每用一条规则印一行的 trace（15.2）：已提交（`contrib/concept` 25c56b1）。
