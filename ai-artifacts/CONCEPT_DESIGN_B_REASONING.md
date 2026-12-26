@@ -3279,7 +3279,14 @@ assumption destruction：
       - 交来的 fact 之下的节点不受影响：下面有工作被拦下的节点不记成做完，单独交来时是一次新的遍历，有自己的计数，并接着做拦在它名下的工作。
       - 要改的是三处开始前的检查（extraction rule 的一批、拆实例项、activation 里要计数的一批），只对交来的那条 fact 自己；
         每条对得上的规则在它上面各作用一次，超出的量有界。交来的 fact 的 activation list 做出的条算它下面的节点，条上的那一批照旧看上限。
-        确切的改法由一个 Fable agent 定，之后才动代码；至少两个测试的预期要重做。
+        确切的改法由一个 Fable agent 定；然后写方案、过方案评审、改代码、过代码评审
+        【作者 2026-12-26 06:26:26 UTC「建议要先写方案，走方案评审后再动代码，动完代码要代码评审」】；至少两个测试的预期要重做。
+    - 已定，还没有实现：遍历途中交给 concept 的 concept fact（不是交来的那条 fact；如 template 做出的、attributes 里带 `extract_concepts` 的 instance），
+      计数已满时也照样登记进 intro table、做完它的 activation list；它身上的规则不开始，记成被拦下的工作，它单独交来时照上一条全部做
+      【作者 2026-12-26 06:26:49 UTC「接受，请讲下一个」】。
+      - 这是 13.3"activation 从不被上限拒绝"用到 template 做出的 concept fact 上：与 concept 自己的规则做出的 concept fact 同样对待。
+      - 代价：每条这样的 fact 让计数超出 1 加上它的 list 做出的条数。计数满了之后 template 的步不再开始，所以不会由此再有新的 fact 交来。
+      - 不这样的话：遍历停在上限时，留下已经做出、有名字、而 intro table 里没有的 concept fact，`concept_fact` 用不上。
     - concept 这边要动的地方比原方案估的多，各阶段的大小由 B 区来估：碰到的代码与本文件要随之改的节在
       `concept_simplicity_audit_2026-12-22/shared_walk_check/REPORT_2026-12-25.md`。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
