@@ -283,8 +283,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 每个 concept 一张，含符号与名字。theory 的数据存每个 concept 的各部分；表在用时算出并缓存，数据的值不变时有效。
   祖先后来声明的符号与名字因此进已有的后代的表（除非被挡住）。
 - entry 是 `key ↦ 项`，项以 `\<S>` 为唯一的自由变量，用 concept 的等式加 βη 规范化：
-  node 的等式只用在 view 的 node 没有 source 的地方，映射的 leaf 的等式只用在类型是 concept 的 field 的 view 上（`Concept_Type.node_leaf_conv`）。
-  不用实例的等式，所以 entry 里的实例的 structure term 保持写出来的样子。（目的作者 2026-11-14 批：被映射的 field 指向 major 的 field；只用这一组是 D 区自决。）
+  node 的等式在每个 view 上都用，映射的 leaf 的等式只用在类型是 concept 的 field 的 view 上（`Concept_Type.node_leaf_conv`）。
+  不用实例的等式，所以 entry 里不出现实例给的值；实例上的 view 只化成下层的写法（node 上层的名字 `group_hom.GA (gp.h (gp.of2 K L))` 化成 `gp.G (gp.of2 K L)`）。
+  （目的作者 2026-11-14 批：被映射的 field 指向 major 的 field；只用这一组是 D 区自决。
+  node 的等式原先只用在 view 的 node 没有 source 的地方；类型层改成处处先用它，`contrib/concept` f5b6714，
+  `CONCEPT_DESIGN_T_TYPE_LAYER.md` 8.2，作者 2026-12-26「可以，费用 8 照改」。）
   这些等式的左边里直接套在结构变量上的都是类型是 concept 的 field 的 view，所以 3.2 的第 1、2 类复合 major chain 的 view 不产生可化之处，只做 βη。
   例：`nb` 有 field `stuff`、`plus2`，`nm` 有 field `elems`、`mul`，`mul` 带符号 `⊙`；`concept 'a nr = "'a nb" + add: "'a nm" where elems = stuff  mul = plus2`：
   nr 的块里 `x ⊙ y` 读成 `plus2 x y`，`plus2 x y` 印成 `x ⊙ y`。
