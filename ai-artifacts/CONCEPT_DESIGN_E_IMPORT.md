@@ -45,7 +45,7 @@
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走。
   - 例一：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 cyc 的实例。comm_group 的 `inv_mult [simp]` 在 `Z7` 上没有副本。
   - 例二：`fdu: domain ?R ⟹ finite (carrier (ring.monoid ?R)) ⟹ ufield ?R`，`Zr` 是 domain 的实例。ufield 的规则在 `Zr` 上没有副本。
-  - 要这些规则时，theory 层写 `declare comm_group.inv_mult[of_concept "comm_group Z7"] [simp]`，证明里写 `use_concept "comm_group Z7"`。
+  - 要这些规则时，theory 层写 `declare comm_group.inv_mult[of_concept "comm_group Z7", simp]`，证明里写 `use_concept "comm_group Z7"`。
   - 这是已接受的代价（第 15 节第 1 项）。
 - 不在 assumption destruction 里导入：一条 concept fact 进入上下文，不会因此建立 import site 或重放 notes。
 
@@ -332,7 +332,7 @@
 
 ### 4.3 `[concept_intro]` 的 handler
 - 在 import site 上不因 `[concept_intro]` 本身登记副本。theory 层的补全由 B 区做：concept 的等式可接任意多步，至多经过一个实例（B 32.3）。
-  更深的组合只在用户要时做：证明里用 `use_concept`，单条规则用 `declare r[of_concept "…"] [concept_intro]`，或在规则上标 `[concept_export]`。
+  更深的组合只在用户要时做：证明里用 `use_concept`，单条规则用 `declare r[of_concept "…", concept_intro]`，或在规则上标 `[concept_export]`。
 - 自动导入带标记的 note 时，先用 B 33.1 的 `Concept_Reasoner.leaves_variable_without_value` 检查副本：
   若某条 concept 前提有结论与条件都没有的项变量或类型变量，不登记这条 `[concept_intro]`，仍按标记起名。其余的经 `declare` 登记。
 - `use_concept` 在证明上下文里登记，不作这项变量检查。未标记的规则按第 5 节判，比较的是结论的 form；没有 form 时比原结论。
@@ -603,27 +603,27 @@
 - 要解决的：实例把 field 给成 `UNIV` 时，改写后的陈述里留下平凡的片段（`x ∈ UNIV`、`A ⊆ UNIV`、`∀x∈UNIV. P x`），化掉它们又在公式里留下 `True`、`False`。
   这样的前提在 Sledgehammer 的 premise selection 里压低副本的名次（目标里没有 `UNIV` 这个常量）。
 - 包加载时把一组固定的 HOL lemma 放进 selector Simpset 的初值（类型层文件）。
-  selector Simpset 用到的地方都用它们：做副本（6.4 第 3 步）、intro table 与搜索里的形式（B 区文件）、实例的证明义务（C 区文件）、`of_concept`。
+  selector Simpset 用到的地方都用它们：做副本（6.4 第 3 步）、intro table 与搜索里的 selector-normalized form（B 区文件）、实例的证明义务（C 区文件）、`of_concept`。
 - attribute `[concept_import_simp]` 直接往 selector Simpset 里加规则，`[concept_import_simp del]` 直接删。TAT 不提供这个接口。
   - 固定的这一组与实例的 `rewrites` 等式也删得掉（作者认可：「固定规则和实例的 rewrites 等式也能删，认可」）。
-  - 类型层自己的规则 `concept (C.P ?S) = concept ?S` 没有用户写得出的名字。用户自己再证一条陈述相同的 lemma 去删它是允许的，之后做出的形式里 `concept (C.P S)` 不再化成 `concept S`。
+  - 类型层自己的规则 `concept (C.P ?S) = concept ?S` 没有用户写得出的名字。用户自己再证一条陈述相同的 lemma 去删它是允许的，之后 selector Simpset 不再把 `concept (C.P S)` 化成 `concept S`。
   - 例：carrier 写成 `Pow A` 的实例前，`declare Pow_iff [concept_import_simp]`，之后的副本里 `x ∈ Pow A` 成 `x ⊆ A`，与用户的 simp 化出的目标对得上。
   - 加进去的规则与固定的一组一样处处生效：做副本、intro table 与搜索、实例的证明义务、`of_concept`。
   - 写在块里时，同时进（删时出）那一层的 selector Simpset，那一层的上下文部分不补（B 区文件 33.6、32.7）。
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
   - 增删之前做好的副本不重做（8.5）。intro table 里的规则在登记时就照当时的 selector Simpset 化好存下：
-    - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行：这条规则照条目现在的样子改写得了的每个条目，在旧形式旁边多一个新形式。
-      它不给条目的变量取值：关于任意集合 `?S` 的条目，不会在 `?S := Pow ?B` 上多出第二个形式（B 区文件 33.6、32.9）。【未签】（文末"已知、暂未签收的代价"第 2 项）
-    - 删除不跟：条目留着登记那一刻的形式，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
+    - 加进来的规则由 intro table 的补全跟上，什么时候声明都行，实例之后也行：这条规则照条目现在的样子改写得了的每个条目，在旧的 selector-normalized form 旁边多一个新的。
+      它不给条目的变量取值：关于任意集合 `?S` 的条目，不会在 `?S := Pow ?B` 上多出第二个 selector-normalized form（B 区文件 33.6、32.9）。【未签】（文末"已知、暂未签收的代价"第 2 项）
+    - 删除不跟：条目留着登记那一刻的 selector-normalized form，把规则再加回来就跟上。用户的规则、固定的规则、实例的 `rewrites` 等式都一样（B 区文件 33.6）。删的时候不出消息。
     - 删除只管到与留着这条规则的 theory 合并为止：合并时 selector Simpset 取并集，被删的规则回来。要它在合并的 theory 里仍然不在，在那里再删一次；
       要那里的条目跟上它，就在那里再用 `[concept_import_simp]` 声明它（第 15 节第 35 项）。
   - 选规则的劝告：
     - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
     - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
-    - 不要加右边是一个裸的结构变量的规则：intro table 里条目的形式会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
+    - 不要加右边是一个裸的结构变量的规则：intro table 里条目的 selector-normalized form 会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
     - 不要拿它加关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`），这种等式写进实例的 `rewrites`。
-      用 attribute 加时，先前已有的关于 `gc y` 的 fact 得不到 `mc y` 上的形式（B 区文件 32.9）。
+      用 attribute 加时，先前已有的关于 `gc y` 的 fact 不会补出关于 `mc y` 的那一条（B 区文件 32.9）。
     - 一条规则改写得了 intro table 里的 N 个条目，就给它添 N 个条目（量过：306 个里改写了 300 个，B 区文件 33.6）。
 - 名单，三组：
   - `UNIV`：`UNIV_I`、`subset_UNIV`、`not_top_less`、`ball_UNIV`、`bex_UNIV`、`UNIV_not_empty`、`empty_not_UNIV`、`UNIV = UNIV`（`simp_thms(6)` 的实例）、
@@ -928,7 +928,7 @@
 - 经 view 到达的副本，直接写出那个 structure term：ring 实例 `M` 上 group 的 `inv_inv` 写 `group.inv_inv[of_concept "group (ring.add M)"]`；
   monoid 的 `r_one` 在 `M` 上的两条是 `monoid.r_one[of_concept "ring M"]`（乘法那条）与 `monoid.r_one[of_concept "comm_group (ring.add M)"]`（经加法 view 来的）。
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
-- 在一处多声明一条：`declare group.foo[of_concept "group int.group"] [simp]`；给它起名：`lemmas foo_int = group.foo[of_concept "group int.group"]`。
+- 在一处多声明一条：`declare group.foo[of_concept "group int.group", simp]`；给它起名：`lemmas foo_int = group.foo[of_concept "group int.group"]`。
   这不动存着的副本；以后的导入若声明同一个命题，工具自己丢掉重复的。
 - 证明里对假设出来的 structure term：`assume s: "group (group.sub G K)"` 之后写 `group.one_closed[of_concept "group (group.sub G K)"]`，与 `group.one_closed[xOF s]` 相同。
 - 拆出实例的条件：同一条假设 `s` 之后写 `group.sub.closed[of_concept "group (group.sub G K)"]` 或 `group.sub.closed[xOF s]`。
@@ -1160,7 +1160,7 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 
 1. 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走（第 1 节）。
    结构只经这两种规则才是 D 时，得不到 D 的规则的副本：D 的被匹配部分被改写的 simp 规则在那里不出声地用不上。
-   补救是 `declare D.r[of_concept "D t"] [simp]` 与 `use_concept "D t"`。stock 的 `sublocale` 会带上这些规则，在这一点上 concept 比 locale 少。
+   补救是 `declare D.r[of_concept "D t", simp]` 与 `use_concept "D t"`。stock 的 `sublocale` 会带上这些规则，在这一点上 concept 比 locale 少。
 2. `intro`、`elim`、`dest`、`iff` 只看匹配位置（第 5 节）：只有其余前提被改写的规则不做副本；
    `blast`、`fast` 用原规则时得到的子目标是没改写的形式（如 `a ∈ carrier int.group`），`auto`、`simp` 不受影响。补救是 `use_concept`。
 3. 字段是否展开由实例声明定。下游 theory 不能替整个实例改开关，事后把 `x.f` 加入 simpset 也不重写副本。需要单条规则在这个字段上展开时，用 `r[of_concept "…", unfolded x.f]`。
@@ -1231,12 +1231,12 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     在一份量过的材料上，一个 ring 实例至多约 61 条有名字的副本；Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms。这次测量没有计入不展开的字段有两种写法时需要的副本。
     实例不是 import site 时，连标了 `[concept_export]` 的 lemma 也没有该实例上的自动命名；用 xOF、`of_concept` 或证明里的 `use_concept K:`。
 35. `[concept_import_simp del]` 的删除，intro table 不跟（6.6；B 区文件 33.6）。用户会碰到这几种情形：
-    - 删除之前登记的条目照当时的形式存着，照被删规则的左边写的目标对不上它。
+    - 删除之前登记的条目照当时的 selector-normalized form 存着，照被删规则的左边写的目标对不上它。
       例：`declare Pow_iff [concept_import_simp]` 之后登记 `sfm (sfp {x. x ∈ Pow A})`，删掉 `Pow_iff` 之后，同样写的目标 `by concept_fact` 证不出，写成 `{x. x ⊆ a}` 的证得出。
-    - 删除之前存下的前提照当时的形式写，对不上删除之后登记的 fact。
+    - 删除之前存下的前提照当时的 selector-normalized form 写，对不上删除之后登记的 fact。
     - 删掉实例的 `rewrites` 等式之后它仍是用户的 simp 规则：simp 把目标化成右边，之后登记的条目却照左边存下。
-    - 与留着这条规则的 theory 合并时规则回来，这一边删除之后照当时的形式存下的条目，对不上合并之后照规则化的目标。
-    - 补救：把规则再加回来；用户自己的规则再用 `[concept_intro]` 声明一次，照现在的形式登记；实例或导入放进去的，照存下的写法写目标，或者把 fact 写出来交过去；
+    - 与留着这条规则的 theory 合并时规则回来，这一边删除之后照当时的 selector-normalized form 存下的条目，对不上合并之后照规则化的目标。
+    - 补救：把规则再加回来；用户自己的规则再用 `[concept_intro]` 声明一次，照现在的 selector-normalized form 登记；实例或导入放进去的，照存下的写法写目标，或者把 fact 写出来交过去；
       删 `rewrites` 等式时同时写 `[simp del]`。
 
 第 36 至 47 项随 `trans`、`sym` 的 handler 而来（第 14 节第 13 项），作者 2026-12-23 准许写进 E 区（concept B2 的会话）；

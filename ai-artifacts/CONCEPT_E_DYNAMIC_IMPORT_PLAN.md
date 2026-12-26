@@ -9,8 +9,10 @@ The design and the owner's decisions are in `CONCEPT_E_COPY_CACHE_DESIGN.md` (Ch
 `CONCEPT_DESIGN_E_IMPORT.md` ("E"). Where the two differ, the draft is newer.
 Status: reviewed and accepted. Part 1 is committed (`contrib/concept` 3cf0a69). Part 2 is committed (Isabelle2026/sledgehammer_fact_trigger cb819e9,
 package 2ce9d53) and merged down to concept's tree (8085d04 and f10b8a1, with `contrib/concept` 3320922 and 006d886); concept's stock tree
-stands at the merge of its bases (now 1637cef). Part 3 is implemented and held. Part 4's package side is in held copies, which are redone
-(below); its auto_sledgehammer side is committed (`contrib/auto_sledgehammer` a38fd1d, section 6 step 5, 2026-12-25). They waited for the experiments of
+stands at the merge of its bases (now 1637cef). Parts 3 and 4 are committed (2026-12-26, section 6 steps 6 and 7): the field `rule` in concept's
+private tree (Isabelle2026/concept 15c18a5), then `contrib/concept` c93b103 (`rule = rule`) and 2748455 (the trigger, the cache, the recorded uses).
+Daily has the field since its move to b131924 on the same day.
+Part 4's auto_sledgehammer side is `contrib/auto_sledgehammer` a38fd1d (section 6 step 5, 2026-12-25). They waited for the experiments of
 `concept_E_import/trigger_experiment_2026-12-18/ruling.md`: part 3 for their verdict on gain and harm, part 4 for the one on the cache.
 Parts 1 and 2 are independent of each other; part 3 needs part 2 and step 5 of section 6 (part 4's side in auto_sledgehammer); part 4 needs part 3.
 The new fastforce branch is in the repository: ported under its own plan (`concept_E_import/fastforce_port_20261224/PORT_PLAN.md`, with phi's
@@ -32,7 +34,7 @@ The owner's standard for replays, 2026-12-20 06:41 UTC: 「原生的 Sledgehamme
 (option C of `x1/P/structured_ruling.txt` section 4: copy names give the expected theorem; generation, cache and naming bring no new replay failure;
 a call counts as proved only with at least one text that replays). It supersedes `x1/P/confirmed_results.md`:35 ("do not commit"). By it X2's
 verdict is "keep" on every row (N-abs 10 → 14, N-tr 54 → 69 of 73; B-L1 48 → 47, O-abs 78 → 78, time ratio 1.0041; the theory attempts +19 on the need
-cohort, no loss). Parts 3 and 4's package side are redone and landed as section 6 says (`concept_E_import/part34_redo_20261225/`).
+cohort, no loss). Parts 3 and 4's package side were redone and landed as section 6 says (`concept_E_import/part34_redo_20261225/`), on package 2e19454.
 The owner approved, 2026-12-26: the three new files `concept_import_cache.ML`, `concept_import_trigger.ML` and
 `tests/Dynamic_Import/Dynamic_Import_Test.thy` (「可以」, with 「批准提交与推送」), and the names: the option `concept_import_cache`, the structures
 `Concept_Import_Cache` and `Concept_Import_Trigger`, the session `Concept_Dynamic_Import_Test`, the trigger name `concept_import`
@@ -433,7 +435,7 @@ Around it:
    with the fact trigger.
 6. Part 3, not before step 5: from part 3 on, the trigger's copies reach `fastforce` texts and `of_concept` records where a text is evaluated in
    sight, and a text without the method stored in a proof store would record at every later replay.
-7. Part 4 in the package (xOF records), landed with part 3.
+7. Part 4 in the package (xOF records), landed with part 3. Steps 6 and 7 are done (15c18a5; c93b103, 2748455).
 
 How steps 6 and 7 are done (decided by a Fable agent, `concept_E_import/part34_redo_20261225/decision_fable.md`, on the inventory beside it;
 reviewed, `part34_redo_20261225/review_plan/judge.json`):
@@ -466,7 +468,8 @@ reviewed, `part34_redo_20261225/review_plan/judge.json`):
 - No remake of X1's lists, no rerun of X2 or X3, none of the ruling's three builds. Then one code review of the whole landing; fixes, and the
   affected runs again.
 - The landing, in this order:
-  1. Not before the owner's order to move daily (the new files and the names are approved, status lines).
+  1. Not before the owner's order to move daily (the new files and the names are approved, status lines). He gave it on 2026-12-26
+     (「可以，提交后紧接着移动 daily」).
   2. Told before:
      - zone A, which owns `rule_attributes.ML` and `concept_package.ML`;
      - concept B2, whose uncommitted work is in `concept_import.ML`, and to whom word was promised before `of_concept_copy` is exported and the
