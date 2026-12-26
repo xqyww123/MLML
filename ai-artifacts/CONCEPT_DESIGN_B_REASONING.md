@@ -3278,7 +3278,7 @@ assumption destruction：
       【待定，B 区的】concept 自己打开块时（块是 concept 自己打开的，不经原版的 `context … begin`）怎样在这个开关与上限之下把它的公理交出去；
       计数到 700 时 concept 的步要不要别的东西。
     - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在看得见的 theory 上报错、在看不见的 theory 上什么都不做（11:58:28 UTC，B3 转述）
-      【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 30,000）不看 `forward_app_limit`，
+      【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 100,000：作者 11:17:42 UTC「此外建议默认上限为 100,000」，B3 的方案第 6 节）不看 `forward_app_limit`，
       整个做完，做不完就在命令处报错【10:32:26「1. 赞同报错」】。
       【待定，B 区的】concept 的步在这样一次不看上限的遍历里怎样做：这时步看到的计数可以远高于 `forward_app_limit`，
       照下面"遍历途中交给 concept 的 concept fact"那一条，它身上的规则就都不开始
