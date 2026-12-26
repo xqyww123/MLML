@@ -1987,6 +1987,9 @@ assumption destruction：
 - 配置选项 `concept_strict_mode`（默认 `false`，即 flex mode）：检查不收的引理，flex mode 报 warning 并登记，strict mode 报错、什么都不登记。
   - TAT 与 AoA 用 strict mode（公共文件讲 TAT 的一节）。
   - strict mode 的报错不提这个选项。
+    【作者 2026-12-26 11:35:45 UTC「不要」，答的是"strict mode 的报错里提不提 `concept_strict_mode` 这个选项"；
+    他 2026-12-03 01:45:54 UTC 的那句「赞同strict mode 的报错里提不提选项 concept_strict」有歧义，这一次问清了。
+    已知的代价：建在开了 strict mode 的库上的人，从报错的文案里看不出可以切回 flex mode】
   - 给工具用的、说一条引理该用哪个 attribute 的函数，等 TAT 那边的设计定了再导出。
 - 原则：能证明不是误杀的拒绝在两种模式下都是错误；否则包不替用户决定：flex 报 warning、strict 报错。误杀指照提示改了之后会丢掉的正当用法。
   - 两种模式都报错的：结论（或只隔着 `∀` 的那条 concept fact）的 structure term 头上的变量不在第一条前提里。
