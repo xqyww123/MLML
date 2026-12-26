@@ -72,7 +72,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   带参数的如 `sub H`。
 - composite name：两个及以上直接套着的 major parent 的 view 的一个名字（`group.semigroup G`，7.3）。
 - `show_concepts`：session `Concept` 的配置选项（8.6）。符号列表：`print_concept_notations` 与交互模式下自动印出的列表（8.7）。
-- `concept_unmarked_structure_warning`：session `Concept` 的配置选项，Isabelle 是否报没标的结构（9.5、12.2）；默认跟随交互模式。
+- `concept_unmarked_structure_warning`：session `Concept` 的配置选项，语句读通时 Isabelle 是否就没标的结构报 warning（9.5、12.2）；默认跟随交互模式。
+- `concept_unmarked_structure_hint`：session `Concept` 的配置选项，语句被拒绝时 Isabelle 是否把没标的结构接在报错后面（9.5、12.2）；默认开。
 
 ## 2. 写法
 
@@ -1289,22 +1290,52 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   notice 的文字由 TAT 拟、作者批（TAT 的 `CONCEPT_NODE_PLAN.md` 第 12 节，D65，2026-12-14）。
   （只看不写结构的出现处：Fable agent 2026-12-16 受作者委托定；按 mark 判与拒绝时的分工：TAT 的 Fable 定，作者 2026-12-23 14:24:49 UTC 批，
   TAT 的 `CONCEPT_NODE_PLAN.md` D80、`ai-artifacts/review/d65_d78_division_2026-12-23/decision.md`。）
-- Isabelle 自己也说上一条的判断：D 区 stage −200 的 term check 开头，在可见的上下文里、选项 `concept_unmarked_structure_warning` 开着时，
-  对它拿到的一批调同一个判断，每一项报一条 warning（12.2），照文本的次序，一条里的 key 也照文本的次序；读通的与被拒绝的语句都报，不挂在报错上、不改报错。
-  选项默认跟随 Isabelle 的交互模式（与 Pure 的 `show_markup` 同法）：jEdit、VSCode 等编辑器里开，批构建、Isa-REPL、控制台里关；
-  明写的值处处算数（批构建里写 `true`，warning 进 `build_log`）；关着时不判、不花时间。
+- Isabelle 自己也说上一条的判断，每次检查至多说一次：语句被拒绝时接在报错后面，读通时报 warning。
+  只在可见的上下文里；判的是这次检查的各个 stage 拿到的那一批。
+  语句被拒绝（检查的某个 stage 报错，D 区自己的报错在内）、选项 `concept_unmarked_structure_hint` 开着时：
+  每一项的文字（12.2）接在这条报错的后面，原来的消息一字不改；不另报 warning。
+  语句读通、选项 `concept_unmarked_structure_warning` 开着时：每一项报一条 warning（12.2）。
+  两处都照文本的次序，一条里的 key 也照文本的次序。
+  做法：Pure 的 term check 留一个包住各个 stage 的 hook（不认识 concept，第 13 节）；D 区登记在上面，接住报错、加上文字再报，读通之后报 warning。
+  不可见的上下文里的检查是试读（9.1）：不判，报错原样。
+  检查之外的报错不接：parse 的报错；检查读通之后 TAT 自己的拒绝（那里 TAT 自己调判断）。
+  只有一处例外：检查读通之后，包因类型变量定不下来或多出来拒绝 header 的子句时，同样的文字接在包的这条报错后面，
+  条件相同（上下文可见、选项 `concept_unmarked_structure_hint` 开着）。
+  包在这个拒绝上留一个 hook（`Concept_Package.Clause_Refused`：arg 是子句检查用的上下文与交给检查的命题，state 是消息），D 区登记，对这些命题调同一个判断。
+  这段文字不带 `⌂`、照判断的次序：判断在检查之外调，同 TAT 的调用（第 13 节"没有位置的文本"）。
+  那次检查已经读通，warning 的选项开着时 warning 照报：编辑器里这条语句有 warning，包的报错后面又有这段文字；TAT 与批构建里只有报错后面的一次。
+  （这一处：Fable agent 2026-12-26 定，`hint_on_error.md` 第 11 节；A 区的 hook 经 concept A 评审。）
+  warning 的选项默认跟随 Isabelle 的交互模式（与 Pure 的 `show_markup` 同法）：jEdit、VSCode 等编辑器里开，批构建、Isa-REPL、控制台里关；
+  明写的值处处算数（批构建里写 `true`，warning 进 `build_log`）。报错的选项默认处处开。
+  两个选项各管一样，关着的那一样不判、不花时间；读通的语句只在 warning 的选项开着时判。
   判断只看一条语句：concept 事实在上下文里（`context … assumes`、`assume`）时不报；读法不准写 mark 的地方（`locale`、`class`、interpretation 的目标）也不报，binder 下的事实除外。
-  TAT 在自己的 theory 里把选项设成 false（它的每个 transition 都在交互模式下跑），notice 与句子照旧出自它自己对判断函数的调用；AoA 在它的上下文里设成 false。
-  分工：D 区给判断与 Isabelle 的 warning；TAT 给它的 notice 与句子（D65、D78、D80）。
-  （作者 2026-12-24：「让写 Isabelle 的人也看到这提示」，AoA 可以用选项关掉；文案、选项名、默认值与时间都由作者批；
-  `concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md`、`unmarked_hint_cost.md`，评审在同目录 `judging/`。）
+  TAT 在自己的 theory 里把 warning 的选项设成 false（它的每个 transition 都在交互模式下跑），报错的选项留着开：
+  notice 与句子照旧出自它自己对判断函数的调用；它自己说了句子的地方去掉报错后面这段文字，
+  重读不了的地方（包拒绝的 `concept` 声明）把这段文字改写成它的用语（格式见 12.2）。
+  AoA 在它的上下文里把两个选项都设成 false。
+  分工：D 区给判断、Isabelle 的 warning 与报错后面的文字；TAT 给它的 notice 与句子（D65、D78、D80）。
+  （作者 2026-12-24：「让写 Isabelle 的人也看到这提示」，AoA 可以用选项关掉；warning 的文案、选项名、默认值与时间都由作者批；
+  `concept_D_open_items_2026-12-15/fable/unmarked_hint_design.md`、`unmarked_hint_cost.md`，评审在同目录 `judging/`。
+  接在报错后面：作者 2026-12-26「让 D 那边捕获到报错然后加一点报错信息」「责令 D 实现」；做法 Fable agent 同日定，同目录 `hint_on_error.md`；
+  作者同日批：「批准选项名 concept_unmarked_structure_hint，默认开」，准许写入。）
 - Isabelle 拒绝一条语句（Theorem 的语句、Inductive 的规则）时：node 的字段里写了 concept 的类型、语句 parse 出来没有 structure mark、
   又写了没有 implicit structure 提供而不带下标的 concept 符号，TAT 在 Isabelle 的消息后补一句，说哪个字段的哪个符号没读成结构的、怎样写；语句读通时不说
   （TAT fc96c6c，作者 2026-12-23 批；文字在 TAT）。
   同一条语句至多说一种：第一条的函数对它有结果时只说第一条的；没有结果（含判不了）时才说这一句（作者 14:24:49 UTC 批，出处同上）。
 - TAT 读入 Lemma node 后回显给 agent：开着 `show_concepts`，列出每个变量的类型（带 sort），在这条语句为它的证明建的上下文里印。
   D 区提供选项、印符号列表的 ML 函数与这个条件。
-- TAT 与 AoA 都有一个打印一个 node 上的符号列表的工具；AoA 在每个 agent（含子 agent）开始时印一次；与 8.7 共用 ML 函数。
+- 符号列表：TAT 有一个打印一个 node 上的符号列表的工具。AoA 不给这个工具：列表在 `by aoa` 的上下文里取一次
+  （`Concept_Notation.notation_lines ctxt {names = true}`，名字类的 key 也列），放在每个 agent（含子 agent）的 system prompt 末尾的一段里
+  （没有 system prompt 的 task 放在它第一条消息的末尾），印证明目标时不再重复；列表为空的证明没有这一段。
+  AoA 的操作带不进 implicit structure，所以一个证明里各 node 的列表相同。都与 8.7 共用 ML 函数。
+  （作者 2026-12-26：「赞同AoA 不给「打印符号列表」的工具，因为符号语法不会发生变化，只要在每个 agent 开头都列出就够了」，
+  「赞同 列表里带名字（car、e、op），不只列符号 ⊙」，「我们直接把符号表给在 system prompt 里之后 printing goals 的时候就不用重复了」，
+  位置「我觉得最后比较好」，没有 implicit structure 的证明「可以直接不说」；这一段的文字与 AoA 一侧在 `CONCEPT_A_MINILANG_PLAN.md` 第 8 节。）
+- AoA 对 agent 在 `Have` 里写的陈述也说第一条的判断（作者 2026-12-26：「赞同加误读提醒」）。
+  那里没标的 concept 事实在证明的上下文里、不在陈述里：AoA 把它们作为前置的一个 field 交给第一条的函数
+  （`unmarked_structures ctxt [("context", facts), (路径, [陈述])]`；`facts` 用上下文里已检查的项，陈述是在这个上下文里 parse 的）。
+  只传陈述时结果恒为空；前置的一项不产生 key，结果里的 key 只带 agent 的 field 的路径
+  （2026-12-26 实测，`concept_D_open_items_2026-12-15/have_probe/`）。文字由 AoA 拟、作者批。
 - strict mode 下块外新写 Isabelle 的三种旧写法报错（2.11）。
 - TAT 的 Inductive：rule 自己的 `(structure)` 记在那条前提的输入上（`Syntax.add_structure_mark`，与 Theorem 的前提相同）；
   `Specification.read_multi_specs`、TAT 自己的 parse 与 `Inductive.add_inductive_cmd` 读同一个 `multi_specs_cmd`，读法相同；
@@ -1543,7 +1574,8 @@ Please write "⊗⇘the structure⇙" to say which structure is meant
 只用于符号；没有 implicit structure 提供的名字照 Isabelle 的读法（2.4）。
 （首行作者 2026-12-24 批：「批准 P1 P2 P3 P4 P5」。）
 
-没标的结构（9.5 的 warning；每个没标的结构一条；key 后的 `⌂` 是它第一个算数的出现处，key 照这些出现处在文本里的次序列，第二行同序；事实后的 `⌂` 是事实写的地方）：
+没标的结构（9.5；语句读通时是 warning，每个没标的结构一条；语句被拒绝时同样的文字接在报错后面；
+key 后的 `⌂` 是它第一个算数的出现处，key 照这些出现处在文本里的次序列，第二行同序；事实后的 `⌂` 是事实写的地方）：
 
 ```
 The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as an implicit structure
@@ -1569,6 +1601,34 @@ If "G" is meant, please write "group G ⟦structure⟧", or "*⇘group G⇙", "�
 事实照写出的样子引（其中的 composite name 照 7.3 印成它展开的那串 view）；key 用 `quoted` 引（不是中缀的照 12.1）；下标写判断试读过的 `k⇘C K⇙`。
 只加标记、操作数的类型又定不下来时，接着是 Isabelle 要求标注类型的那一句（5.8）。
 （作者 2026-12-24 批：「批准文案」，此前要求 "as an implicit structure"。）
+
+接在报错后面时（9.5），格式固定：检查的报错原样在前，换一行，然后每个没标的结构各两行，就是上面的文字，一字不改；
+结构之间只换行，次序与 warning 相同；不加别的字、别的分隔；判断没有项时报错不动。例（D 区自己的报错之后）：
+
+```
+Notation "⊗"⌂ cannot be resolved: no implicit structure here provides it
+Please write "⊗⇘the structure⇙" to say which structure is meant
+The structure "G" does not provide "⊗"⌂ here, as "group G"⌂ is not marked as an implicit structure
+If "G" is meant, please write "group G ⟦structure⟧" or "⊗⇘group G⇙"
+```
+
+Isabelle 的类型错误自己以换行结尾，那里与这段文字之间有一个空行：
+
+```
+Type unification failed: Variable 'a::type not of sort times
+
+Type error in application: incompatible operand type
+
+Operator:  (*) :: ??'a ⇒ ??'a ⇒ ??'a
+Operand:   x :: 'a
+
+The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as an implicit structure
+If "G" is meant, please write "group G ⟦structure⟧" or "*⇘group G⇙"
+```
+
+认这段文字（TAT 改写或去掉它时）：一个结构的第一行以 `The structure "` 开头、以 ` is not marked as an implicit structure` 结尾，下一行以 `If "` 开头。
+它紧跟检查的报错，不一定在整条消息的末尾：命令可以在后面接自己的话（顶层的 `At command "lemma"⌂`，`cat_error`）。
+接在包的报错后面时（9.5 的例外）格式相同，只是没有 `⌂`。
 
 `k⇩∅` 而 template 没有 original constant：
 
@@ -2203,7 +2263,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   没有一处读成结构的语句不论几处都读三遍：全部按 `K` 试读一遍，标上的与照写出的各一遍。
   最坏的是标上会改读法、又有一处对不上的语句：比较之外逐处试读照旧，比不比较多读一遍；它读得对、不报（14 第 103 条）。
   "结构旁有 `nat` 的 `*`"与"忘了 mark，20 处"两行判断都有一项，语句照写出的样子按类型被拒读（待测确认）。
-- 9.5 的 Isabelle 的 warning，已实现（`contrib/concept` 45728e9、605cb59、7e7a932）：D 区的 check 在开头调判断的核心 `unmarked_structures'`；
+- 9.5 的 Isabelle 的 warning，已实现（`contrib/concept` 45728e9、605cb59、7e7a932）：原先 D 区的 check 在开头调判断的核心 `unmarked_structures'`，改由下一条的 hook 调；
   核心另交回事实、事实的位置、下标与每个 key 在文本里第一个算数的出现处，`unmarked_structures` 的类型不变、不交位置；
   事实只有一个候选时只读一次（原先读三次，答案相同）；check 拿到的一批末尾附带的位置类型留着，测试保证再准备一次不改变它们。
   引的事实取自展开了 composite name 的那一批（stage −200 的第一个动作，7.3）：其后的展开（写出的结构里绑定了项的变量、是结构的命题）
@@ -2213,6 +2273,21 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   warning 里的 key 照文本的次序列，按各自的 `⌂` 排，第二行同序；没有位置的文本照 `keys` 的次序。交给 TAT 的 `keys` 的次序不变。
   （以上两件：Fable agent 2026-12-25 受作者委托定，`concept_D_open_items_2026-12-15/fable/warning_two_points.md`；作者 2026-12-26 准许写入。）
   上一条的表右列是在 check 里量的；未做：header 的子句与 inductive 的子句在 check 里量；第一个移植过来的库在交互模式下量判断的总时间（14 第 103 条）。
+- 9.5 的 warning 与报错后面的文字的接口，已实现（概念树 b131924，`contrib/concept` 92a53d7；Fable agent 2026-12-26，`concept_D_open_items_2026-12-15/fable/hint_on_error.md`）：
+  Pure 的 `Syntax_Phases.check_terms_marks` 把各个 stage 的运行交给一个 `Hooks` 实例 `Term_Check_Stages`（`src/Pure/hooks.ML`，与同一文件的 `Head_Position`、`Decode_Free` 同法）。
+  hook 拿到各个 stage 拿到的上下文（带着这一批的位置）与那一批（末尾附带位置类型），state 是"跑各个 stage"这个函数，hook 包一层交回；没有 hook 时与原来相同。
+  它不认识 concept，也不认识报错与 warning。
+  D 区登记一个 hook（`say_unmarked_structures`）：上下文不可见时原样跑；否则跑各个 stage，接住 `ERROR`，报错的选项开着时把判断每一项的文字接在消息后面（`cat_lines`）再报，
+  判断没有项时原来的异常原样再抛；跑通之后、warning 的选项开着时报 warning。
+  判断的调用与次序照旧（`unmarked_structures' ctxt [("", 那一批)]`，按事实的位置排）；D 区的 check 开头那一段去掉；`unmarked_structures` 与交给 TAT 的东西不变。
+  只接 `ERROR`：各个 stage 的报错都是它（类型推断、coercion、D 区自己的），异常的种类不变，上层的 `handle ERROR` 与 `cat_error` 照常。
+  判断自己的试读、`parse_term` 对每棵 parse tree 的检查都在不可见的上下文里：只多一次 hook 的调用与一次可见性的检查，判断不会从自己里面再起。
+  包的 hook（`concept_package.ML` 的 `read_clause`，`Clause_Refused`）：D 区登记的函数（`clause_refused`）在上下文可见、报错的选项开着时，
+  把交给检查的命题照 `Syntax.check_props` 约束成 `prop`，调 `unmarked_structures'`，把各项的文字接在消息后面；与 Pure 的 hook 共用出文字的那个函数（`unmarked_texts`）。
+  时间：读通的语句、两个选项都在批构建的默认值时，带 hook 与不带 hook 的检查在测量噪声之内
+  （cslh19 单线程，每次检查的 µs，带 hook 对不带：没有 concept 谓词的一条等式 55.9 对 56.0，五处 211.7 对 210.8，一个标了的结构一处 190.9 对 189.9；
+  `concept_D_open_items_2026-12-15/hint_probe/`）。
+  被拒绝的语句在报错的选项开着时判一次，批构建与 TAT 里也判（原先那里选项关着、不判），数字是上表"判断"一列。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
@@ -2729,20 +2804,27 @@ view 的插入（续）：
     报 warning 的混合语句（标上后每一处都定了）；标上会改读法、又有一处对不上的语句，它读得对、不报，有两种写法：
     块里与块的类型相同的第二个结构的事实没标、旁边在别的类型上写 key（2.3 ms，check 253 µs）；没标的事实写在同类型已标的事实之前、旁边在别的类型上写 key（2.6 ms，check 315 µs）。
     后一类的出路是选项或在 key 上写结构，不是 mark（标上会改语句的意思）。
-    报 warning 的语句多 161 至 1133 µs。批构建里只多查一次选项。这类写法多常见没测过（D 14 写下标的写法加上不带结构的运算、照提示写了下标而没写 mark 的语句也在内）。
+    报 warning 的语句多 161 至 1133 µs。批构建里读通的语句只多一次 hook 的调用与一次选项的查询；被拒绝的语句判一次（9.5）。这类写法多常见没测过（D 14 写下标的写法加上不带结构的运算、照提示写了下标而没写 mark 的语句也在内）。
     第一个移植过来的库在交互模式下量判断的总时间，按本节第一个移植过来的库那一行判，超过 1.2 倍再报作者。
     （作者 2026-12-24：「好吧费用这里我不反对，但我还是期望正确的能被解析的语句是不应该受到太大影响的」；
     读得对的语句的优化即第 13 节的比较，Fable agent 2026-12-24 定，作者 2026-12-25 准许写入。）
-104. 默认在交互模式之外不报没标的结构（批构建、控制台）；没在编辑器里打开过的 theory 要显式打开选项才有（9.5）。
+104. 默认在交互模式之外不报没标的结构的 warning（批构建、控制台）：读通的语句在没在编辑器里打开过的 theory 里要显式打开选项才有；
+    被拒绝的语句的报错处处带那段文字（9.5）。
 105. 没标的结构的判断只看一条语句：concept 事实在上下文里、或读法不准写 mark 的地方不报（9.5）。
-106. 一段有歧义的文本的 parse tree 全部检查失败时，没有没标的结构的 warning（那些检查是试读，9.1）。
+106. 一段有歧义的文本的 parse tree 全部检查失败时，没有没标的结构的 warning，报错后面也不接（那些检查是试读，9.1）。
 107. 在可见的上下文里检查同一条语句两次的命令报两次 warning（与第 82 条一同数）；包里的回退读法（`concept_type.ML` 的 `read_given` 的 `misfit`、`lifted`，
-    `concept_instance` 的 `says_nothing`）也算。
-108. 同一个类型的两个没标的结构各报同样的 key（判断不替用户挑）；被别的原因拒绝的语句也报，那里它仍然属实。
+    `concept_instance` 的 `says_nothing`）也算。包里的回退读法先被拒绝、再读通时，报错里与 warning 里可能各说一次。
+108. 同一个类型的两个没标的结构各报同样的 key（判断不替用户挑）；被别的原因拒绝的语句的报错后面也接，那里它仍然属实。
 109. 打开 coercion 时，没标的结构的每个候选处都只经 coercion 才读成 `K` 的，判断仍给这一项，虽然 9.5 不算这种处、标上也不改读法：
     `R :: int smon` 没标、`n m :: nat` 时，`smon R ⟹ n * m = m * n` 报 `R` 的 `*`；再加一处什么都读不成的就不报（第 13 节的比较去掉它）。
     改它要把比较挪到"全部按 `K` 试读"之前，忘了 mark 的语句就要多读一两遍，没有做。
     （Fable agent 2026-12-24，`concept_D_open_items_2026-12-15/fable/unmarked_judgment_comparison.md` 第 3、7 节；测试在 Marks_Test；作者 2026-12-25 准许写入。）
+110. 检查读通之后包才拒绝的 header 子句（类型变量定不下来或多出来），编辑器里说两次：检查的 warning（带 `⌂`）与包的报错后面的文字
+    （不带 `⌂`，照判断的次序）；判断在这条语句上跑两次。TAT 与批构建里只有报错后面的一次（9.5）。
+    别的在检查读通之后的拒绝报错后面不接：TAT 自己的"变量未声明 / 未使用"，TAT 在那里自己调判断。
+111. 调用方在可见的上下文里拿检查来试（`try (Syntax.check_terms ctxt)`），每次失败判一次、文字被丢掉；试读照 9.1 设成不可见就不判。
+    TAT 里被拒绝的 Theorem 判两次（Isabelle 的检查一次，TAT 自己的调用一次）。
+    （第 110、111 条：Fable agent 2026-12-26，`concept_D_open_items_2026-12-15/fable/hint_on_error.md` 第 5、11 节；作者同日准许写入。）
 
 ## 待定
 
