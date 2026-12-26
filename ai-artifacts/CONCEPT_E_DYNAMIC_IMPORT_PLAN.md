@@ -32,7 +32,11 @@ The owner's standard for replays, 2026-12-20 06:41 UTC: 「原生的 Sledgehamme
 (option C of `x1/P/structured_ruling.txt` section 4: copy names give the expected theorem; generation, cache and naming bring no new replay failure;
 a call counts as proved only with at least one text that replays). It supersedes `x1/P/confirmed_results.md`:35 ("do not commit"). By it X2's
 verdict is "keep" on every row (N-abs 10 → 14, N-tr 54 → 69 of 73; B-L1 48 → 47, O-abs 78 → 78, time ratio 1.0041; the theory attempts +19 on the need
-cohort, no loss). Parts 3 and 4's package side are redone and landed as section 6 says (`concept_E_import/part34_redo_20261225/`). phi
+cohort, no loss). Parts 3 and 4's package side are redone and landed as section 6 says (`concept_E_import/part34_redo_20261225/`).
+The owner approved, 2026-12-26: the three new files `concept_import_cache.ML`, `concept_import_trigger.ML` and
+`tests/Dynamic_Import/Dynamic_Import_Test.thy` (「可以」, with 「批准提交与推送」), and the names: the option `concept_import_cache`, the structures
+`Concept_Import_Cache` and `Concept_Import_Trigger`, the session `Concept_Dynamic_Import_Test`, the trigger name `concept_import`
+(「可以，照原样定下」). phi
 (`concept_E_import/fastforce_impl/phi_decision_20261223/REPORT.md`): the fastforce branch's whole is kept, 12 proof facts stay, and
 "proof, long" goes (rows 13 and 11 of `concept_E_import/fastforce_design_2026-12-18/ruling.md`).
 auto_sledgehammer's fastforce branch is being redesigned: the owner leaves its design to Fable agents, without his approval ("a fast prover by MePo
@@ -462,9 +466,7 @@ reviewed, `part34_redo_20261225/review_plan/judge.json`):
 - No remake of X1's lists, no rerun of X2 or X3, none of the ruling's three builds. Then one code review of the whole landing; fixes, and the
   affected runs again.
 - The landing, in this order:
-  1. Not before the owner's answers to `decision_fable.md` section 6: the three new files; the names (the option `concept_import_cache`, the
-     structures `Concept_Import_Cache` and `Concept_Import_Trigger`, the session `Concept_Dynamic_Import_Test`, the trigger name
-     `concept_import`); the order to move daily.
+  1. Not before the owner's order to move daily (the new files and the names are approved, status lines).
   2. Told before:
      - zone A, which owns `rule_attributes.ML` and `concept_package.ML`;
      - concept B2, whose uncommitted work is in `concept_import.ML`, and to whom word was promised before `of_concept_copy` is exported and the
