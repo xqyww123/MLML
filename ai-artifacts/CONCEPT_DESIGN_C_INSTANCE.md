@@ -614,9 +614,15 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     - 后果：上面那条 `= {x. True}` 之后再写 `zg: group where monoid = zint2  carrier = "UNIV"`，报"值不一致"（16.3）；出路是删掉多余的子句。
 - 左边是一个变量的 major chain 的 view（变量是实例的参数、块的结构 `\<S>`、等式自己的变量），或是一个头上是变量的项的这种 view 时，在声明时报错（16.7），两种模式相同。
   - 例：`concept_instance e: … rewrites "group.monoid K = base K" if K: "'a group"`。
-  - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那一部分，不只是这个实例的；
-    被它改写的 fact 推不出底下那个结构的 concept，表也存不下能替它补回的规则（规则的键会是 schematic 的；B 区文件）。
+  - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那一部分，不只是这个实例的：
+    它是一条关于这个类型的一般的 lemma，不是哪一个结构的等式。
+    - major chain 的 view 带着底下那个结构的 concept（`concept (V t)` 就是 `concept t`）。把这种 view 改写掉的 `rewrites` 等式另登记一条关于 `concept` 的规则，
+      被它改写的 fact 才仍推得出底下那个结构的 concept（B 区文件 3.6 末条）。
+    - 这里那条规则是 `concept (base ?K) ⟹ concept ?K`：结论的 structure term 是变量，没有头常量可以作它的键，它说的是任意结构。
+    - 所以收下它，这个类型上被它改写的每条 fact 都不再给出底下那个结构的 concept，在每个导入它的 theory 里都如此，哪里都不报错。
+    - 报错不拦下什么：关于实例的话一句没有少，同一条定理照下一条写在 `rewrites` 外面。
   - 用户想要这个改写，就在 `rewrites` 外面写成 simp lemma：simp 照样用它，表里的条目不随它改写。
+    要它也进 selector Simpset 的，给这条 lemma 再写 `[concept_import_simp]`（E 区文件 6.6）：那是用户直接改 selector Simpset 的入口，不查这个形状。
   - 这一条在合取那一条与判多余、冲突之前查：报了这个错的等式不再往下查。
   - 读等式时查一次，查的是左边存下的样子（头上那个常量的参数用 selector Simpset 化过）：`group.monoid (marked.group (vm K))` 化成 `group.monoid K` 的也报。
     证完之后再对 attribute 留下、存下的那条等式查一次（`[symmetric]` 掉转左右的、`[THEN eq_reflection]` 写成 `≡` 的也在内），报错的位置是用户写的那条等式。
