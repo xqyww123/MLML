@@ -300,7 +300,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **向前作用的规则**：introduction rule about an arbitrary structure、user-registered entailment 与向前用的规则，合起来说。
 - **向前的那一半**：introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时做的向前的工作。**标准做法**：把一条规则在每条对得上的 fact 上向前用一次、结论照常拆与 activation；它是比功能的标准。
 - **presuppose**：structure term `t` presuppose concept fact `F`：证关于 `t` 的目标时，`F` 算作目标本来带着的要求，不算规则多要的。
-- **selector-normalized form**：一个命题经 selector Simpset 化简之后的样子；intro table 里的规则按它存，搜索在结构位置上按它比。
+- **selector-normalized form**：一个命题或一个项（structure term、值位置上的实参、等式的一边）经 selector Simpset 化简之后的样子（B 区文件第 4 节）；intro table 里的规则按它存，搜索在结构位置上按它比。
 - **结构位置**、**值位置**：一条 concept fact 的 structure term 里，类型是 concept 类型的实参位置是结构位置，其余的是值位置（如 `zmod n` 的 `n`）。
   搜索在结构位置上照字面匹配，值位置上的实参按相等比（B 区文件 5.10）。
 - **assumption destruction**：一条 concept fact 交给包时做的整件事：拆，然后 activation（2.2）。
@@ -581,9 +581,10 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 - AoA 的 agent 用 `Have` 得到并导入 concept fact
   （作者 2026-12-20 08:58:10 UTC：「赞同保留现有 Have 的 schema 不动，自动试证、自动提取、自动导入，不新增 Use_Concept operation」；`CONCEPT_A_MINILANG_PLAN.md` 第 3 节）：
   - 命题照写，如 `group (G.sub H)`。目标整条是 concept fact、没有 schematic 项变量、又没有给证明时，试证一次（5.5），证不完就留下原目标。
-  - 记下的结果只有一条定理、整条命题是 concept fact、没有前提与 schematic 项变量时，以 `Have` 的名字导入；除名字冲突外，效果同 `use_concept K: "…"`。
-  - 名字冲突：副本与已有的 fact 全名相同，使已有的名字改指别的 fact，或 `K` 已被 locale interpretation 用作前缀时，整条 `Have` 失败，`K` 与副本都不留下
-    （Fable agent 2026-12-20 定；`CONCEPT_A_MINILANG_PLAN.md` 3.4）。`use_concept` 在这时盖住原来的名字，不报错（E 区文件第 9 节）。
+  - 记下的结果只有一条定理、整条命题是 concept fact、没有前提与 schematic 项变量时，以 `Have` 的名字导入，效果同 `use_concept K: "…"`。
+  - 名字：不查冲突，照 Isar 遮蔽，与 `use_concept` 一样（E 区文件第 9 节）：副本按名逐个盖住它重新绑定的名字，没被重新绑定的旧名字照旧可用；
+    `Have K` 与 `Interpret_Locale K` 先后都接受，每个名字由后来的那个占。遮蔽只落在这一个证明里
+    （`CONCEPT_A_MINILANG_PLAN.md` 3.4；2026-12-23 取代 Fable agent 2026-12-20 定的"名字冲突时整条 `Have` 失败"）。
 - AoA 的两个配置选项（作者 2026-12-20 08:59:53 UTC：「赞同，照这样写进计划走评审」）：
   - `AoA_enable_locale` 默认开；关掉时 agent 看到的操作里没有 `Interpret_Locale`。
   - `AoA_auto_use_concept`：当前 theory 取得到 5.5 的 record 时默认开，可以关掉；取不到时设成开也不起作用。

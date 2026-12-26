@@ -28,7 +28,7 @@
 - **user-registered entailment**：用户登记的、恰好是 `C ?S ⟹ D ?S`、并且对所有类型成立的引理。它不算 introduction rule about an arbitrary structure。
   单说"entailment"只指 concept fact 之间的这一种，与定义给出的那一种。
 - **`concept_entailment`**：concept 声明时写下的、定义给出的 entailment 的表。user-registered entailment 不在里面。
-- **selector-normalized form**：一个命题经 selector Simpset 化简之后的命题（第 4 节）。
+- **selector-normalized form**：一个命题或一个项（structure term、值位置上的实参、等式的一边）经 selector Simpset 化简之后的样子（第 4 节）。
 - **结构位置**：一条 concept fact `D t` 里 `D` 的实参位置，以及一个 application 里类型是 concept 类型的那些实参位置；
   头是 schematic 变量的 application 整个算一片叶子。**值位置**：一个 application 的其余实参位置，上面的实参整个算，不往里分。
   例：`group (sub G {x ∈ carrier G. P x})` 里 `G` 在结构位置，那个集合在值位置；`group (zmod n)` 里 `n` 在值位置。
@@ -315,7 +315,7 @@
   【作者在 concept B1 会话（B1 转述）2026-12-25 09:14:53 UTC「1. 批准」，答的是"批准 D1（第 1 节的那句规则）吗？"，那句规则就是上面第一句；
   规则出自一个 Fable agent 的决定 `concept_B1_mepo_2026-12-20/simp_search/fable_decision2_2026-12-24.md` 第 3 节】
 - 写明的限制：一条从已经是 selector-normalized form 的目标引回它的另一种写法的规则不起作用，因为它的前提只经 selector-normalized form 试。
-- 跨嵌套的搜索仍按 selector-normalized form 认：每一层记着它正在解的各目标的 selector-normalized form；外面正在解一个同 selector-normalized form 的写法时，嵌套的搜索丢掉这个写出来的目标。
+- 跨嵌套的搜索仍按 selector-normalized form 认：每一层记着它正在解的各目标的 selector-normalized form；外面正在解 selector-normalized form 相同的另一种写法时，嵌套的搜索丢掉这个写出来的目标。
   缓存（第 37 节）的键仍是交给搜索的命题。【待定：selector-normalized form 不带当时成立的假设算；带条件的目标在每一组假设下重解。"只凭 selector-normalized form 认"那一半已定，见下一条】
 - 防递归：认目标的办法换掉。已定，还没有实现（次序与门槛在 38.1）。上面两条说的"selector-normalized form 等于"是今天的做法：
   solver 或一次关条件固定了变量之后，用 `aconv` 比 selector-normalized form。所以一个带着调用里面固定的变量的目标，在自己里面、又新固定了一个变量的地方被问时，
@@ -351,7 +351,7 @@
     第三行是今天的规矩（上一条，第 16 节第 2 项）把"同一个 selector-normalized form"放宽成"至少一样一般的 selector-normalized form"；除了每层今天记着的 selector-normalized form，不向外层要别的。
     方向是：里面问的目标不能与外面正在解的目标一样一般或更一般；更一般的目标一证出，外面那个当即得到，所以剪掉它不比剪掉相同的目标多丢什么。
   - 命中之后照今天的办法：
-    1. 套在里面的搜索告诉的目标，至少与外面某层正在解的目标一样一般时，带着那些层的标记放到一边，与今天同 selector-normalized form 的目标一样；
+    1. 套在里面的搜索告诉的目标，至少与外面某层正在解的目标一样一般时，带着那些层的标记放到一边，与今天 selector-normalized form 相同的目标一样；
        搜索照今天这样结束（有不留条件的解就交回；否则带着标记放弃）。严格更一般的目标与相同的目标同样对待。
     2. 缓存：一条记录的账里有 selector-normalized form 在取用处会被放到一边时，不给也不记，用的是同一个比较（37.1）。
     3. 算目标的 selector-normalized form 或值实参途中的放弃：照今天（分支挂在它自己被点名的最里面那个目标上等，或这个目标不告诉内核）。
@@ -368,7 +368,7 @@
     约 08:50 对"同一个认目标的办法也用在一次搜索之内和表的键上；命中之后照今天的办法放到一边；structure 变大不做专门的探测，由上限兜底"答「Fable 的其余几项决定我无异议」。
     条文照一个 Fable agent 的决定 `concept_B4_recursion_2026-12-25/fable_decision_2026-12-25.md` 2.1、3.1、第 4 节。】
 - 每个被告诉的目标都计数，所以 selector-normalized form 与写法不同的目标数两个。同样的假设与同样的位之下，selector-normalized form 目标是一个键，每个距离进一次；一旦不留条件地解出，各距离都复用。
-- selector-normalized form 是算 selector-normalized form 的不动点；例外是搜索决定的带条件的 `concept _` 改写，那时这个键第一次被告诉时的结果为准。
+- 对 selector-normalized form 再算一次，得到的是它自己；例外是搜索决定的带条件的 `concept _` 改写，那时这个键第一次被告诉时的结果为准。
 - 照写出来的样子查表补得回的，是写在 view 或实例的 structure term 上的目标：
   proof method、attribute、`of_concept` 与由规则前提造出的子目标都照写出来的样子交目标。
   它补不回一开始就已化成 selector-normalized form 的目标（simp 与 auto 交来的都是），所以 activation 时存下 selector-normalized form 与 view 下面的 `concept u` 仍然需要。
@@ -535,9 +535,9 @@
   - 只在一个有几个解法、一个也证不出的目标处，才对带着的"或"分情形，只重走这个目标；
   - 分情形时，第一支下造出的定理不用这一支的假设，就对每一支都成立，直接交回，别的支不走。
   造一条定理时证出的带外层的 concept 前提记下来，再碰到它、它的假设都在手上时直接用。
-- 这一层之下的条件，不论用户把前提写成规则的写法还是显示的写法，都关得掉：第一次运行关不掉、结果里有 form、某条前提的 form 与写法不同时，
-  把前提换成 form 再跑一次；定理还原成用户的前提；每条前提的 form 一次搜索至多算一次。
-  这一条里的 form 指前提读给用户的样子（下一条：selector Simpset 化简之后再去掉空的部分），所以只是去掉了空的部分的前提也算"与写法不同"。
+- 这一层之下的条件，不论用户把前提写成规则的写法还是显示的写法，都关得掉：第一次运行关不掉、结果里有显示的写法与规则的写法不同的地方、某条前提显示的写法与它写出来的不同时，
+  把前提换成显示的写法再跑一次；定理还原成用户的前提；每条前提显示的写法一次搜索至多算一次。
+  显示的写法指读给用户的样子（下一条：selector Simpset 化简之后再去掉空的部分），所以只是去掉了空的部分的前提也算"与写出来的不同"。
 - 条件读给用户时是 selector Simpset 化简之后的样子，连同它自己的前提。关条件先试化简后的写法，关不掉且规则的写法不同时再试规则的写法，关得掉就留那种写法。
   - 化简之后再去掉空的部分，用类型层给的共用的转换 `Concept_Type.meta_true_conv`（T 区文件 8.1）。它不经 simplifier，不计步；
     用的是 HOL 的 `True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`implies_False_swap` 与 Pure 的 `triv_forall_equality`：
@@ -574,7 +574,7 @@
         剩下的约 50 微秒是转换自己，不再改。
   【concept E 2026-12-17 经 concept B1 问；concept B2 同日定：向作者报告，作者可推翻。
   先写的是三条规则、`False` 不在内而随共用的转换走；共用的转换定下来之后照它改：提交的那一份前提链上任何位置的 `False` 都管。
-  "只查"一档本来关得掉、上一条里 form 的意思，是评审的裁定指出后改的】
+  "只查"一档本来关得掉、上一条里"显示的写法"的意思，是评审的裁定指出后改的】
 
 ### 5.10 值位置上的实参
 
@@ -583,7 +583,7 @@
   只有已是自己的 selector-normalized form、带着值位置上的实参的目标才有这一步；没有一步当场关掉目标、键下又有照字面读不到的条目时才造。
 - 每个值位置给一条实参等式 `v = u`（`v` 是目标的实参，`u` 是条目的，代入已经取到的值）。一条等式依次这样比，前一种成了就不看后面的：
   1. 照字面相同；
-  2. `u` 化成 selector-normalized form（selector Simpset）之后与 `v` 照字面相同；
+  2. `u` 化成 selector-normalized form 之后与 `v` 照字面相同；
   3. 拿 `v` 的化简后的写法 `v'` 再照 1、2 各比一次。`v'` 是那一刻的系统的 simpset 化简 `v` 一次得到的，一次搜索里每个不同的实参只算一次，
      用的只是 simplifier 已经假设的前提。simp 交来的顶层目标（solver `concept_fact` 起的搜索的顶层目标、它的 selector-normalized form 目标与它经值位置的那个目标）不做：simp 刚写过它；
   4. 还开着的等式（`v = u`，有 `v'` 时是 `v' = u`）：
@@ -1543,7 +1543,7 @@ concept_extraction_limit_in_nested (default 50)
 1. 深度上限与解法表合起来：一个目标先在深处被问、在那里被剪，解法表记下剪过的结果，浅处再问时证得出的目标失败或多出条件。
    一个目标的各步在它第一次被进入的深度上做，所以丢不丢一条别的分支（如第 12 条不记的并列解法）会改变结果：
    与不丢相比，靠近深度上限时两个方向都有，证得出的证不出，证不出的证得出。
-2. 嵌套的搜索在外面正解一个同 selector-normalized form 的写法时丢掉写出来的目标（5.2）。
+2. 嵌套的搜索在外面正解 selector-normalized form 相同的另一种写法时丢掉写出来的目标（5.2）。
    下面两处使这一项变宽（5.2、38.1；作者 2026-12-25，在 concept B1 会话 09:14:53 UTC 与 B4 会话约 08:50 UTC）；
    第一处已实现（`contrib/concept` 4d34df6），第二处已定、还没有实现：
    - 顶层目标没解出时在每条分支上都算正在解：对顶层目标的 selector-normalized form 的一个嵌套的证明，只靠问它的那个条件多出来的假设才成立时，
@@ -1769,15 +1769,15 @@ assumption destruction：
   - 预测：在那一层里、`u` 之外每个头是常量的子项上问 selector Simpset 会不会在那里改写，全都不会才跳过。
   - "不写着 `concept_instance` 定义出的常量"这个条件只留给快的那一步，对预测放开。
 - 向前用的规则对得上的条（直接或经 entailment）去向不变：快的那一步、闸、item rule 的标记照旧跳过它，不为规则把它化成 selector-normalized form。
-  - 规则在每一条上查，与这两种规则同一处（31.4）：化成 selector-normalized form 的条在它的 selector-normalized form 上；被跳过的条在 activation 为它记下的 selector-normalized form 上
+  - 规则在每一条上查，与这两种规则同一处（31.4），都在它的 selector-normalized form 上：没有被跳过的条用化出来的那个，被跳过的条用 activation 为它记下的那个
     （闸跳过的：标记记着的那一层套在前提记下的 selector-normalized form 上；快的那一步与 item rule 跳过的：这一条在 `t` 上的实例）。
   - 被跳过的条上对上了才造它的定理（31.4），不为它跑 selector Simpset；产物是下一轮要走的 fact，这一批照 31.5 数；这一条本身不数、不存。
   - 闸不跳过的条化成 selector-normalized form 之后才交给规则；selector-normalized form 与写出来的样子不同、规则又对不上 selector-normalized form 时，什么都不做（第 28 节写明的限制）。
   - 闸预测不准的三种情形（12.3）里，规则读的是预测的 selector-normalized form（31.7 第 7 项）。
   【Fable agent 2026-12-15 受作者委托定：向作者报告，作者可推翻。
-  原文是"都不跳过：实例化、化成 form、交给那条规则"（作者 2026-12-06 08:02:45 UTC 确认）。
+  原文是"都不跳过：实例化、化成 form、交给那条规则"（作者 2026-12-06 08:02:45 UTC 确认；原文的 form 即 selector-normalized form）。
   那时被跳过的条上没有定理，规则没法在那里用；向前的那一半做出来之后，被跳过的条上已经在记下的 selector-normalized form 上取规则、要用时才造定理（31.4）。
-  向前用的规则走同一处；与原文相比只在闸预测不准的三种情形里不同，别处产物相同，少化一次 selector-normalized form、少数 1。
+  向前用的规则走同一处；与原文相比只在闸预测不准的三种情形里不同，别处产物相同，selector-normalized form 少算一次、少数 1。
   concept B1 的方案评审 2026-12-15 第 F3 项；决定的全文在 `concept_B1_forward_half_2026-12-10/plan_d_review_2026-12-15/veto_decision_fable.md`】
 - 没有 item rule 的条（第 26 节那三类）照常实例化、在前提下化成 selector-normalized form、补强，新的才存（structure term 的头是 schematic 变量的不存）。
 - 补充的 activation：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做；其中带标记的条在去重之后照样过闸与比较。
@@ -2026,7 +2026,7 @@ assumption destruction：
     先于 concept 声明时，它在这个 concept 的 item rule 上的产物在登记 item rule 时由补全做出（第 26 节）。
   - 角落 `grp (mk ?F) ⟹ grp (?F 0)` 允许向前用。
   - 写明的限制（标准做法也没有；代价已签，第 39 节第 25 项，32.9）：向前用的规则只对着走到的 fact 的 selector-normalized form 匹配；
-    列表里的条也只在它的 selector-normalized form 上交给它：化成 selector-normalized form 的条在化成的 selector-normalized form 上，被跳过的条在为它记下的 selector-normalized form 上（第 25 节）。
+    列表里的条也只在它的 selector-normalized form 上交给它：没有被跳过的条用化出来的那个，被跳过的条用为它记下的那个（第 25 节）。
     第一条前提里有部分的规则（`Fg: monoid (group.monoid ?G) ⟹ Pg ?G`，`comm_group (ring.add ?R) ⟹ q ?R`），
     那个部分在走到的 fact 里被等式改写了的地方对不上，不补。五种等式（33.1）都一样。
     - 例：`assume "group G"`（`G` 是变量）时，条 `monoid (group.monoid G)` 被快的那一步跳过，`Fg` 在为它记下的 selector-normalized form 上给出 `Pg G`。
@@ -2626,7 +2626,7 @@ assumption destruction：
   - 它自己列表里的条、旧规则多出的条只当作通往下面的路：一条只在它的 concept 够得着新规则所记的 concept 时才看；不看的只记一份 selector-normalized form，不造定理；
     看的条做出的若是表里已有的一条（它够得着新规则，这一遍自己也要走它），或这一遍里已经走到过的，就不往下走。
     是路还是新的工作看位置，不看那一条是哪条规则的：新规则的一步之下的全是新的工作，旧规则在那里接着取的也算（31.4）。
-  - 看的条的去向在记下的 selector-normalized form 上由闸重定；闸不跳过的条为取记录重新化一次 selector-normalized form，不计数、不重存。
+  - 看的条的去向在记下的 selector-normalized form 上由闸重定；闸不跳过的条为取记录把 selector-normalized form 重新算一次，不计数、不重存。
   - 做出的照任何登记进 theory；表里已有的不再放。
 - 够得着：对（concept，structure term 的头）这样的对取闭包。
   - 闭包只在这样的对之间走，没有经关系的一步：theory 不存关系 fact，没有东西可走。
