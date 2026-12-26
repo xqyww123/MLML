@@ -580,19 +580,21 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     用户不失去什么：没见过的名字本来就是变量，几条等式用 `and` 隔开。stock 的 `interpretation … rewrites` 也只收等式。
 - 等式在 8.1 的上下文里读，实例的常量的类型是它在 structure term 里的类型，所以多态实例上等式与它的前提说同一个类型；等式上 attribute 的名字也在这里查。
 - 每条等式按整个左边判：不论哪个实例声明它、左边是不是它自己的 view，判法相同。左边取它存下的样子（头上那个常量的各个参数用 selector Simpset 化过，9.4），
-  再用有上限的 selector Simpset 把整个左边化成 form：
+  再用有上限的 selector Simpset 把整个左边化成 selector-normalized form：
   - 化出来与右边整个化出来的是同一个项：多余；
   - 类型层给的等式在左边的头上把它改写成了另一个项：冲突，在声明时报错（16.7），两种模式相同。
     类型层给的等式是 selector simproc 给的四种：实例的 source 的等式、node 的等式、header 的 `where` 映射的 leaf 的等式、selector 在实例上的值。
   - 其余照收；别的 `rewrites` 等式在头上把左边改写成了另一个项的也照收，两条都留着（E 区文件 6.5）。改写成同一个项的按第一条算多余。
+  - 上面三条说的"同一个项""另一个项"都不计 eta 的差别，与第 5 节比较值时相同：
+    `mult = "(+)" (transparent)` 之后的 `monoid.mult e = (λx y. x + y)` 多余，不冲突；`mult = "λx y. x + y" (transparent)` 之后的 `monoid.mult e = (+)` 也一样。
   - "头上"包括头上那个常量连同它的前几个参数（函数值的 field：`monoid.mult X x y` 里的 `monoid.mult X`），与类型层判"可能在头上改写"的读法相同。
   - 合取那一条（下文）先于这里的判断。
   - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
     selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面（不透明的别名的 view 等式不在，3.5）。
   - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
     一条等式多余与否只看 theory 与这条等式自己。
-  - 冲突报错的理由：类型层给出值的项（一个有 source 的 view、`where` 给了值的 component）只有一种 form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
-    这条等式声明之后存下的条目取用户的 form，声明之前存下的条目与照 `where` 子句的值写的目标仍是类型层给的 form，按先后分成两种 form，
+  - 冲突报错的理由：类型层给出值的项（一个有 source 的 view、`where` 给了值的 component）只有一种 selector-normalized form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
+    这条等式声明之后存下的条目取用户的 selector-normalized form，声明之前存下的条目与照 `where` 子句的值写的目标仍是类型层给的 selector-normalized form，按先后分成两种 selector-normalized form，
     写成另一种的目标从这些条目证不出。这与第 5 节一个 field 的两个值化不成同一个项时报错是同一条规则。
     改写函数值的 field 时，simp 先改写头上的 `monoid.mult X`，用户的等式永远不生效。
   - 例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
@@ -797,6 +799,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 留下的等式一律登记为 simp，绑成 fact `rewrites`，存下之前只把左边 head 常量的各参数用 selector Simpset 化一遍；名字、形状与理由在 E 区文件讲 `rewrites` 子句的一节。
   这一遍不带申请，照开关读（3.5），与用户的 simp 一致。
   化的是用户写的改写定理的 attribute 留下的那条等式（8.2），所以掉转了左右的 `[symmetric]` 存下的左边也化过。
+  attribute 留下 `≡` 的也一样；命题之间的 `Trueprop P ≡ Trueprop Q`（`[THEN eq_reflection, THEN Meson.TruepropI]`）head 常量是 `Trueprop`，P 整个化一遍。
   - 不这样化，左边里的 view 先被"view 等于 source"化掉，等式永远不触发。
   - 后果：`int.ring.rewrites` 印出来左边是 `monoid.pow int.monoid x n`，不是用户写的；同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
 - 导出的形状：最前面一条单独的前提 `concept t`（t 是实例的 structure term，参数都成 schematic；不定义常量的成员是 `a.P ?xs`），
@@ -818,7 +821,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   user-registered entailment 与 introduction rule about an arbitrary structure 在 activation 里带来的部分，与它们晚于实例登记时怎样补，在 B 区文件。
 - activation list 里不带标记、有 item rule 的条，声明实例时照 B 区文件的规则处理：多数跳过，由 item rule 在表里替它们；
   在实例上被 selector Simpset 改写的、向前用的规则对得上的照旧存。
-  没有 item rule 的条（B 区文件列的三类）每次照常化成 form、补强，新的才存（structure term 的头是 schematic 变量的不存：表不收这种键）。
+  没有 item rule 的条（B 区文件列的三类）每次照常化成 selector-normalized form、补强，新的才存（structure term 的头是 schematic 变量的不存：表不收这种键）。
 - 实例的 fact 带前提 `concept x`（x 是实例的 structure term）时，被 selector Simpset 改写的条凡带标记的，存成标记它的规则在 x 上的实例，
   不带 `concept x`，不安全；标记它的是 item rule 还是登记在 view 上的规则都一样（B 区文件第 26 节）。
   例：`cond: "int group" where monoid = zint  inv = "uminus" if c: "b ∨ ¬ b" for b` 的部分 `group.monoid (cond b)` 被改写成 `zint`，
@@ -927,7 +930,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
        路径所指的 node 没有自己的常量时总是报错。
        判"给的正是它"：这一项照平常读项那样读（读入与类型检查，D 区的读法在内，不化简），在声明的上下文里读：参数已固定、类型已定，
        这条子句不参与类型推断（第 4 节）。读出的项要正是那个常量作用在本成员的参数上、照所接的成员取参数的样子
-       （参数外面套着通到那个常量的参数类型的 major chain 的 view）。
+       （参数外面套着通到那个常量的参数类型的 major chain 的 view），只差 eta 的也算（`fe.monoid (λx. f x)` 是 `fe.monoid f`）。
        所以 `sub.monoid G H` 与 `sub.monoid (group.monoid G) H`、composite name 的写法（D 区文件 7.3）、
        Isabelle 的 `alias` 给那个常量起的名字、abbreviation、用户给它的 notation 都认得出。
        读不通时报 Isabelle 自己的错：套的 view 与参数的类型对不上（`s.monoid (cmark.monoid G) H`，G 是群）是类型错误，没定义的名字报未定义。
