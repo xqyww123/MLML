@@ -3244,6 +3244,8 @@ assumption destruction：
     - template rules 是一个独立的 feature，concept 这个 feature 依赖它（仓库 `isabelle-template-rules` 已建，还是空的）【2026-12-26 03:35:45 UTC】。
     - concept 交给 template 的：它对交来的一条 fact 做 concept extraction 时放进上下文的 intro table 的每一条，带前提的也交，
       一律按自动的形式（`apply_templates?`）【2026-12-25 06:35:10 UTC「建议始终交但用 `[apply_templates?]`」】。
+      交的是向前的 extraction 放进表里的 concept fact；concept 按需向后证出的不交
+      【B3 照作者 2026-12-26 09:44:52 UTC 的准许自定：「这个我认为你依据我的设计与指示足以自决了」】。
     - 嵌套的运行（simp 的 mksimps handler、`concept_fact` 目标的前提、判 ambient structure 的前提）什么都不交【2026-12-26 03:34:34 UTC 接受】。
       写 theory 的表的地方也交：concept 往一个 theory 的表里加的每一条也交给 template；template 的包在声明一条规则时与合并 theory 的开头补全，
       B 区不另做一遍【2026-12-26 06:19:06 UTC「采纳 theory 补全」；方案 `concept_B3_activation_2026-12-24/completion_fable.md`】。
@@ -3252,6 +3254,19 @@ assumption destruction：
       `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
       【14:47:53「赞同默认 100，名字请你草拟」；15:06:23「1. 批准 forward_app_limit」；15:52:22「要这个缩写 forward_app_limit」】。
+      一次遍历只在开始时读一次上限，concept 的步在这次遍历里用同一个数。
+    - 打开一个块时用更高的上限（template 那一边已定，B3 转述）：开关 `auto_apply_templates_at_context`（默认关）开着时，
+      打开一个 context、一个 concept 的块或一个 instance context 就对它的假设做 `apply_templates?`；
+      在 context 的头部开始的遍历读选项 `forward_app_limit_at_context`（默认 700）而不读 `forward_app_limit`；另有参数 `apply_templates (limit N)`
+      【2026-12-26 10:34:19、10:42:17 UTC「两条是都定下」「高上限的默认值建议 700」「赞同这三个名字」】。
+      【待定，B 区的】concept 自己打开块时（块是 concept 自己打开的，不经原版的 `context … begin`）怎样在这个开关与上限之下把它的公理交出去；
+      计数到 700 时 concept 的步要不要别的东西。
+    - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在 theory 上报错
+      【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 30,000）不看 `forward_app_limit`，
+      整个做完，做不完就在命令处报错【10:32:26「1. 赞同报错」】。
+      【待定，B 区的】concept 的步在这样一次不看上限的遍历里怎样做：这时步看到的计数可以远高于 `forward_app_limit`，
+      照下面"遍历途中交给 concept 的 concept fact"那一条，它身上的规则就都不开始
+      （B3 的设计报告 `concept_B3_activation_2026-12-24/saturated_fable.md` 第 9 节）。
     - 大小：template 那条随大小加价的曲线（`concept_B3_activation_2026-12-24/size_curve_fable.md`）也用于 concept 的步，取代 concept 按大小拒绝的那一条（13.2）；
       遍历的接口要让用户能定自己的计费【14:47:53「赞同。但 BFS 这边的接口要灵活，也许允许用户自己定义自己的计费」】。
       - 它的一个后果：拿掉 concept 按大小拒绝的那一条之后，concept 的步上用什么停住越做越大的规则，交 concept B2 定
