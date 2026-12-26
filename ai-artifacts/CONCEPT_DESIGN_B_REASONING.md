@@ -1182,6 +1182,8 @@
   剩下的代价在文末（第 33 项）。
   一条 `rewrites` 等式的左边只在它可能对得上的项上让闸不再跳过（左边的头是这个常量、类型对得上，
   且把项截到左边的参数个数之后 `Term.could_unify` 说可能；`contrib/concept` 11067d3）：只是时间，结果不变。
+  用 `[concept_import_simp]` 加进来的、左边是一个变量的 view 的等式（`group.monoid ?K = mbase ?K`）在这个 view 之下的每个项上都对得上，
+  所以这个类型的结构上每条 fact 都不再被闸跳过（量到的时间见文末第 39 项；原因从这一条读出，没有单独量）。
 - 向前用的规则不改变带标记的条的去向：它对得上的条，快的那一步、闸与 item rule 照旧跳过；
   规则在 activation 为这一条记下的 selector-normalized form 上作用（第 25 节）。
 
@@ -2843,6 +2845,24 @@ assumption destruction：
     或在 fact 之前加规则（只补得上第一种）。
   【Fable agent 2026-12-17 受作者委托定：接受为代价，不加代码；全文 `concept_B2_selector_rule_changes_2026-12-17/fable_decision_3_views.md`；向作者报告，作者可推翻。
   concept B1 同日都跑了：四条（第一条 view、field、合并各一例）与前两种补救都如所写（测试 `Selector_Rule_Views`）】
+- 同上，左边是一个变量的 view 时（`mbase_eq: group.monoid ?K = mbase ?K`，`mbase` 是用户给这个 view 起的另一个名字）：
+  那条关于 `concept` 的规则不登记（`concept (mbase ?K) ⟹ concept ?K` 的 structure term 是变量，表不按变量存，3.6）；
+  attribute 不查这个形状，声明时什么都不印。于是（都跑过，包的快照 34f8984，
+  `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/DB9/run1.log`）：
+  - 之后交来的、关于这个 view 的 fact 不再给出下面那个结构的 `concept`：
+    `comm_monoid (group.monoid G) ⟹ concept G` 用 `concept_fact` 原来证得出，之后证不出。
+    theory 的规则 `Q y ⟹ comm_monoid (group.monoid (gc y))`：在等式之前登记的仍给出 `Q ?x ⟹ concept (gc ?x)`，之后登记的不给。
+    带条件的实例（`capg n` 在 `Qg n` 下）：条件 `Qg m` 不再被证出，留作子目标。
+  - 这条等式顶掉这个 view 上每个实例的来源：`zg` 声明时 `monoid = zint`，之后 `group.monoid zg` 化成 `mbase zg` 而不是 `zint`
+    （simp 先试规则、后试 selector 的 simproc）；`comm_monoid (group.monoid zg) ⟹ comm_monoid zint` 原来证得出，之后证不出。
+    等式之前与之后登记的条写法不同。
+  - 这个类型的结构上每条 fact 多花约 0.3 到 0.45 毫秒，多存一条（文末第 39 项）。
+  - 补救，只对第一条，先声明后声明都行（跑过）：`lemma [concept_extraction]: "concept (mbase K) ⟹ concept K"`。
+    对它写 `[concept_intro]` 被拒绝，拒绝的那句话本来就叫用户改写 `[concept_extraction]`。第二条没有试出补救。
+  - 换来的：`group G ⟹ monoid (mbase G)` 与 `comm_monoid (group.monoid G) ⟹ comm_monoid (mbase G)` 有这条等式才证得出。
+  【作者 2026-12-26 13:01:37 UTC 把较容易的问题各交一个专门的 Fable agent 代定。本项：接受为代价，不改行为、不加代码，声明时不印 warning，
+  在 E 区文件 6.6 的建议里写一行；全文 `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/DB9/REPORT_fable_2026-12-26.md`。
+  15:01 UTC 已告诉作者，连同他可能想要的另一种做法（声明时印一条指出补救的 warning）；他可以推翻。】
 
 ## 33. 等式的补全
 
@@ -2975,7 +2995,8 @@ assumption destruction：
   - 补出来的只存自己、不拆，与 concept 的声明补出来的同一种存法（32.4）：照登记规则时那样补强，碰得上的向前作用的规则照用，
     也与记录里别的声明的等式一起补全；这样它与在这条规则之后才登记的同一条条目得到的相同，不随先后变。
     规则的前提算用户前提，不放在前面（32.4）。块的层上只进那一层的 selector Simpset，上下文部分不补（32.7）。
-  - 左边的头上是 major chain 的 view 的（`V u = r`），同一次调用里还给 theory 的表登记那条关于 `concept` 的规则，照 3.6 末条，不登记的几种也同；
+  - 左边的头上是 major chain 的 view 的（`V u = r`），同一次调用里还给 theory 的表登记那条关于 `concept` 的规则，照 3.6 末条，不登记的几种也同
+    （`u` 是变量时就不登记；后果与补救见 32.9 的末条）；
     5.1 的不变式靠"放进 selector Simpset 与登记规则是同一次调用"，所以进 selector Simpset 的每一条等式都要。删这条规则时它留着，与存下的别的一样。
     它只保住 `concept u`；view 的规则、field 的规则与 item rule 不从加进来的规则得到值（32.9）。所以关于一个结构的一部分的等式应当写进一个实例的 `rewrites`。
     以后有库用这个 attribute 声明这样的等式时再补，做法是：左边的类型是 concept 类型的规则记成一条等式的声明，代值，像实例的等式那样关上，只存自己。
@@ -4000,6 +4021,14 @@ fact 怎样进来、item rule：
       `rewrites` 是写这种等式的地方，与第 33 项里 `rewrites` 之外的 `[simp]` 等式同样处理。
       在那里代值的价钱量过：声明 0.34 到 1.95 毫秒（不代值、只进 selector Simpset 时 0.02 到 0.09）；不取不是因为时间，是因为一个 attribute 会有两种行为。
     （第二个 Fable agent 2026-12-17 受作者委托定：接受；向作者报告，作者可推翻。）
+    - 左边是一个变量的 view 的规则（32.9 的末条；`group.monoid ?K = mbase ?K`）：不登记关于 `concept` 的规则，顶掉这个 view 上实例的来源，
+      并让这个类型的结构上每条 fact 变慢。
+      量到（2026-12-26，一次运行，机器负载约 10，数字粗；CPU 毫秒，不含 GC，单线程，5 轮各 100 次取最小，跑两遍；
+      对照是没有这条等式的同一个 theory）：
+      用 `[concept_intro]` 登记 `Q y ⟹ group (gc y)`：0.44、0.47 → 0.75、0.89，存 2 条而不是 1 条；
+      `concept_fact` 证 `group G ⟹ monoid (group.monoid G)`：0.90、1.11 → 1.25、1.54；
+      证不出的 `group G ⟹ concept H`：0.69、0.82 → 1.05、1.26。
+      （专门的 Fable agent 2026-12-26 代作者定：接受；已告诉作者，他可以推翻。）
 40. 一条条目从一个声明补出来的条数不设上限（33.2）：v 处各自代值的出现给 2^v − 1 条。
     量到（把一条规则当作 concept 的声明喂进去）：5 处 31 条，10 处 1023 条，每条约 0.55 毫秒。不设上限、不加检查，与 32.3 那一种同样处理；38.3 的线照旧。
     这一条说的是存下的条数。走的组数不再是 2^n − 1："一步按不同的实例各算一次"已提交（33.2 末条，d325747），
