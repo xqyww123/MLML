@@ -1031,6 +1031,15 @@
     另一个没有定的办法（concept A 提，对着上面"接受的后果"）：concept 树的 `concept_default_consumes` 在规则的标记只数了排在前面的 concept 前提
     （没有消耗规则自己的前提）时也放默认值，只对有这种前提的规则；上例的 `memE` 又得到 2，不从形状猜。
     与 stock 的一处不同：先写 `consumes 0` 再写 `pred` 声明的，得到默认值。两个办法改的是同一个函数，同一次 Pure 重建。
+    - 有一个用到它的地方，所以这一项不是可做可不做的：template rule 由引理自己的 attributes 里的一个 attribute 声明（`lemma l [case_names …, template …]`），
+      它排在 `case_names` 之后、存条数的那一步之前，登记的规则没有条数；块的各层上的声明根本没有那一步。
+      规则 `⟦mon ?S; is_e ?S ?x ⟹ ?P; ¬ is_e ?S ?x ⟹ ?P⟧ ⟹ ?P` 带 `case_names is_e not_e` 时，它的 instance 丢了 `is_e` 这个名字
+      （B3 在替身上跑的，`concept_B3_activation_2026-12-24/concept_integration_fable.md` 第 6 节第 1 项；concept A 对着代码核过这个读法）。
+      作者对 template 的要求是 instance 留着它的 case 名（B3 转述，2026-12-25 09:41:02 UTC）。
+    - 补它要两个办法一起：只让 `case_names` 存条数的话，引理自己的 attributes 里的 `[case_names c, cases pred: P]` 今天给出对的数，
+      那时会停在存的那个数上（上面"接受的后果"的那一种）。
+    - 做了之后 concept A 的那一步只为经 `Rule_Cases.save` 来的标记留着（块里重新登记的 fact），或者去掉。
+    - 今天用户的办法（读代码得出，没有跑）：在 `template` 之前写 `consumes 0`。
   - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
     第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
     负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
