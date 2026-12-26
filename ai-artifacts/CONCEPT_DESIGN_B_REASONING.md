@@ -3245,7 +3245,9 @@ assumption destruction：
     - concept 交给 template 的：它对交来的一条 fact 做 concept extraction 时放进上下文的 intro table 的每一条，带前提的也交，
       一律按自动的形式（`apply_templates?`）【2026-12-25 06:35:10 UTC「建议始终交但用 `[apply_templates?]`」】。
     - 嵌套的运行（simp 的 mksimps handler、`concept_fact` 目标的前提、判 ambient structure 的前提）什么都不交【2026-12-26 03:34:34 UTC 接受】。
-      写 theory 的表的地方交不交：没有定。
+      写 theory 的表的地方也交：concept 往一个 theory 的表里加的每一条也交给 template；template 的包在声明一条规则时与合并 theory 的开头补全，
+      B 区不另做一遍【2026-12-26 06:19:06 UTC「采纳 theory 补全」；方案 `concept_B3_activation_2026-12-24/completion_fable.md`】。
+      补全够不够得着交来的 fact 之下的节点：没有定。
     - 接口的其余部分（遍历的 ML 签名、concept 的节点、交出的条在谁的名下、哪些声明之后要重做、"对得上"的规则怎样给）是 B3 的 Fable agent 的决定，等作者：
       `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
