@@ -3263,8 +3263,31 @@ assumption destruction：
       concept 自己向前的 activation 不随它变
       【作者 2026-12-26 12:44:06 UTC 对 B3：「你是特指 template 是吗？若是，我赞同你的建议。但 concept facts 本身的前向激活我觉得还是按我们之前讨论下来的来，最好别动？」】。
       补全给出的与"规则先声明、命令后写"给出的相同【12:00:17 UTC，B3 转述】。
-      【待定，B 区的】只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`）时怎样：不交给 concept、登记而后面什么都不做、
-      还是给距离 0 一个写法（B3 的方案第 12 节第 23 项第二点）。
+      "各得自己的第一层"是对交给 concept 自己的 fact 说的；经一条规则的列表交来的实例见下一项。
+    - 只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`、`concept_intro`）时
+      【作者 2026-12-26 13:01:37 UTC 把较容易的问题各交一个专门的 Fable agent 代定；本项的决定在
+      `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/B3X/REPORT_fable_2026-12-26.md`，14:08 UTC 已告诉作者，他可以推翻】：
+      - 列表照常执行，不为 concept 的 attribute 设例外。
+      - concept 照它在一次遍历进行中接到任何一条 concept fact 那样办：登记，做它的 activation list，计数允许时它自己的规则才开始
+        【作者 2026-12-26 06:21:31、06:26:49 UTC】。作者 12:44:06 的「最好别动」因此不受影响。
+      - "一层"只数 template 的步：concept 为这样一个实例放进表里的条在第一层之后，记为已交出、template 不打开，
+        和不带 `!` 的 chain 规则的实例一样。
+        照字面"concept 加的每一条各得第一层"在 theory 上不会结束（`grp x ⟹ grp (kk x)` 带 `[template [concept_intro]]`）。
+      - 要 template 在这些条上也做：对陈述这一条的定理写 `template_instantiation`；写 `(saturated)`；
+        规则上写 `template_chain!`（只管实例自己）；或在证明里做（按上限）。
+      - 例：规则 `dom_grp [template [concept_intro]]: hom R S f ⟹ grp R`，fact `zh: hom Za Zb red`，concept 的规则 `quo_cg: grp G ⟹ cg (quo G)`。
+        在 theory 上写 `template_instantiation zh` 得到 `zh.dom_grp: grp Za`；之后 `concept_fact` 证得出 `grp Za` 与 `cg (quo Za)`，
+        不管 `quo_cg` 与这条命令谁先谁后（B3 的评审里辩方的运行 c1，在替身上；真的遍历还不存在）。
+      - 代价：每个这样的实例一次 concept extraction（测试里中位数 0.25 ms）；没有这种规则时没有代价。
+      - 接受的代价，一：计数已满时这个实例自己的规则留作被拦下的工作，即 06:26:49 那一条。
+      - 接受的代价，二：三种少见的情形里 template 的实例取决于声明的先后，都要有一条把实例交给 concept 的规则。
+        同一条另写的 `[concept_intro]` lemma：写在命令之后不得第一层，写在之前得。
+        后来一条 fact 的 extraction 走到这一条时：同上。
+        concept 的一条规则在命令之后声明时，补全加的那一条是自己交出的、得第一层；在之前声明则不得。
+        各自的办法：对陈述这一条的定理写 `template_instantiation`。
+        修法已知、没有采用：concept 的步在 theory 上把 extraction 走到的每一条都交出，遍历的记录跳过已打开的；
+        代价是每条声明给 concept 的 fact 每一条多查一次记录（3.0–6.6 µs），没有这种规则时也付。
+      - concept 的代码不为这一项改。
     - 接口的其余部分（遍历的 ML 签名、concept 的节点、交出的条在谁的名下、哪些声明之后要重做、"对得上"的规则怎样给）是 B3 的 Fable agent 的决定，等作者：
       `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
