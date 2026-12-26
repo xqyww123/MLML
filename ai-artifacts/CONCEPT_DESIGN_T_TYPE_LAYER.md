@@ -275,7 +275,8 @@
 - 存的形状与别的 source 相同：`concept (R X) ⟹ concept (N K) ⟹ R X = N K`，两边的 hidden field 都字面上是 `True` 时不带条件（6.4）。
 - 它逐个 leaf 的等式由上一级 source 的逐个 leaf 的等式经 node 的等式带过来，不重读实例的值；所以上一级 source 证得出，它就证得出，不取决于实例各个值的写法。
 - 实例接在 family 的成员上、那一层已有 source 时，那一层的 view 先化成所接的成员，这些 source 不触发：上例的 `X` 接在成员 `Y: monoid_hom` 上时，`monoid_hom X` 先化成 `Y`，`MA Y` 与 `group.monoid K` 仍是同一个 node 的两个名字（第 14 节）。
-- 一个实例的 source 对"换名"与"派生"封闭：一个 source 所在的 node 经 node 的等式另有一个名字时，照那个名字再记一条【未签】。
+- 一个实例的 source 对"换名"与"派生"封闭：一个 source 所在的 node 经 node 的等式另有一个名字时，照那个名字再记一条。
+- 这些 source 先在项上做出、照下面几条挑出要存的，再只证存下的；证它们要用到的、由来的那几条只做逐个 leaf 的等式。
 - 做出来的 source 存不存：
   - 路径还能再换名的不存。
   - 路上（它的路径的一段不空的真前缀上）有一条用户的 simp 用的 source（6.6），而那条 source 的等式在这个实例上不带前提时，不存。
@@ -346,7 +347,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 一个 group_hom 的值存 9 个 leaf 加 hidden field：hom 的 `A.carrier`、`B.carrier`、`f`，以及各层两端没被映射的 `mult`、`one`、`inv` 各两个。
 - 在变量上，node 的等式使每个 node 只有一种写法，在最下面那一层：
   `monoid.Units (group.monoid (group_hom.GA h))` 化成 `monoid.Units (monoid_hom.MA (group_hom.monoid_hom h))`，monoid_hom 的 lemma 直接用得上。
-  实例上一条带条件的 source，条件证不出时，挡住同一位置上的 node 的等式【未签】。
+  实例上也先用 node 的等式化到下层的名字，再取那里的 source（8.2）。
 - view 的 node 的等式在声明时也对派生封闭（第 14 节）。
   - 情形：header 的 node 的等式，它的 node 经过一个自己另有 node 的等式的 view，停在那个 view 的 node 上面。
   - 做法：类型层用实例派生 source 的同一个步骤（6.5），给这个 view 补一条 node 的等式，把这个 node 的两个名字接起来；反复做，直到没有新的。
@@ -374,7 +375,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 
 - 类型层用一个函数列出一个 concept 的等式（node 的等式与映射的 leaf 的等式）。一个 concept 的定义给出的这些等式算一个声明。
 - 用这些等式的有四处。列出来的那个函数只由第一处读；后三处不读它，照 selector simproc 的办法按项去查同样的等式
-  （view 没有 source 的地方的 node 的等式；一个 view 上的 leaf 的值），类型层为此给"这个项里有没有可化的地方"与"把它化掉"两个函数：
+  （node 的等式；一个 view 上的 leaf 的值），类型层为此给"这个项里有没有可化的地方"与"把它化掉"两个函数：
   - intro table 的补全（B 区文件）：表里的 concept intro rule 与这些等式合起来的结果存一次。
   - simp 规则先化成下层的写法（第 14 节）：一条 simp 规则进 simpset 之前，它的左右两边各自化成 simp 在一个项上试规则那一刻这个项已有的样子：
     这一边的每个 proper subterm（除它自己以外的子项，head 只带着前几个参数的那一段也算）照这些等式化到不能再化，这一边里没有 β 可约式，而这些等式不用在整个这一边自己身上；
@@ -393,7 +394,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     - 这一步装在 simp 把 fact 做成改写规则的那一步（mksimps）上，清空 simpset 时不留：`[simp]`、`simp add:` 进来的规则先化；
       `[simp del]`、`simp del:` 删除时也照样先化，删的正是存下的那一条；`simp only:` 清空了 simpset，用写的原样。
       删除与使用一样假设 congruence rules 与声明时相同；不同时删不掉，见第 14 节第 24 项。
-    - 实例直接给出的 node 与 leaf 照写的留着：这一步只用 concept 的等式，不用实例的等式（view 等于 source、leaf 在实例上的值），
+    - 实例直接给出的 node 与 leaf 不化成实例给的值：这一步只用 concept 的等式，不用实例的等式（view 等于 source、leaf 在实例上的值）；
+      写在一个 node 的上层名字上的，只照 node 的等式化成下层的名字。
       simp 却先在目标里把它们化成实例给的值，所以左边写着它们的规则不触发，要写成实例给的值。
       例：`concept_instance mon0: mon where carrier = "UNIV :: nat set" …` 之后，`[simp]` 的 `tag (mon.carrier mon0)` 照写的存下；
       simp 先把目标 `tag (mon.carrier mon0)` 化成 `tag UNIV`，这条规则对不上；写成 `tag (UNIV :: nat set)` 才对得上。
@@ -403,7 +405,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
       每次 simp 调用、每条前提都付这份时间（第 14 节第 18 项）。
   - 块在 concept 自己的结构变量上导入时，挑出要改写的 note（E 区文件）。
   - notation 表的条目存下之前照这些等式化，再做 β、η 化简；不用实例的等式（D 区文件 3.1）。
-- 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全；什么时候打开在 B 区文件。
+- 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全，与 selector simproc 给的相同：
+  项上有 node 的等式的 source 不交，那里 simproc 用 node 的等式（8.2）。什么时候打开在 B 区文件。
 
 ## 8. selector Simpset 与 selector simproc
 
@@ -460,9 +463,12 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 
 - 每个 selector 与每个 view 常量注册一个 simproc，模式是 `c ?x`（`c` 是那个 selector 或 view 常量）；field 的类型是函数类型的另注册带全部参数的模式。数量与 field 数成线性。
 - 触发后看参数的头，现场合成对应的等式（8.1 第 1 至 3 项）；任何一步对不上就立刻返回"不处理"，不做内核操作。
-- view 常量作用的地方，先按 6.6 取"view 等于 source"的等式；取不到才查 node 的等式。
+- view 常量作用的地方，先查 node 的等式；没有才按 6.6 取"view 等于 source"的等式。
+  - node 的等式不带条件，先用它挡不住什么：化到下层的名字之后，那里存着同一条 source（6.5 的封闭）。
   - 没有 source，或这次不读这条 source（如通常改写时别名的子句不透明），都算取不到。
-  - 取到了带条件的等式，条件证不掉时，这一处不改写，也不退到 node 的等式（未签的代价第 8 项）。
+  - 取到了带条件的等式，条件证不掉时，这一处不改写。
+  - 实例命令判 `rewrites` 等式时看左边的第一步（C 区文件），所以左边是一个 node 的上层名字时比的是这条 node 的等式：
+    带条件的实例上，条件证不出的等式写在上层名字上被拒、写在下层名字上照收；冲突的报错第二行说那条改写来自 concept。
 - 有名字的 field 等式在声明实例时生成一次，按 `x.f` 读时移到当前 theory（C 区 6.4）。它不挂 `[simp]`，也不为 field 生成同余定理。
 - selector simproc 同时装在用户的 simpset 与 selector Simpset 里；每个 `simp` 里每个 selector 应用都会先查一次。
 - 谓词 `concept` 不在其列。
@@ -661,7 +667,7 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
 13. node 的等式的后果里留下的（7.1）：按名字用原规则（`rule`、`OF`、`subst`）对 simp 化过的项对不上，要写 `r[xOF …]` 或 `r[of_concept …]`；
     不带任何声明的 lemma 没有副本，只能这样按名字用。
-14. simp 规则先化成下层的写法的几条后果（7.2）：实例直接给出的 node 与 leaf 照写的留着，simp 却在目标里把它们化成实例给的值，左边写着它们的规则不触发，要写成实例给的值；化完两边成了同一个项、左边照上层写的那条规则永不触发；`simp only:` 用写的原样。
+14. simp 规则先化成下层的写法的几条后果（7.2）：实例直接给出的 node 与 leaf 不化成实例给的值（node 只化到下层的名字），simp 却在目标里把它们化成实例给的值，左边写着它们的规则不触发，要写成实例给的值；化完两边成了同一个项、左边照上层写的那条规则永不触发；`simp only:` 用写的原样。
 15. 值以模式开头的 field 的几条后果与不认的几种写法（8.2）。
 16. 声明一个很宽的 concept 花的时间，照现在的样子接受。
 17. 类型是 concept 的 field 的 `where` 把一个 node 交给 hidden field 不是字面上 `True` 的项时（如 `cring` 的 `cm: "'a comm_monoid" where monoid = \<S>`），
@@ -734,17 +740,13 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 
 ## 已知、暂未签收的代价
 
-1. header 的 `where` 用同一个 node 给出一个 view 里的两个 node，而那个 view 的 concept 的 header 自己又是这个形状、一层套一层套 k 层时，
-   通到同一条路径的路线每层翻一倍：实例上做出 2^(k+1)−2 条 node 的等式派生的 source，照 6.5 的过滤只存 k 条；多做出来的在定义实例时证出、再丢掉，代价是这份时间（6.5）。
+1. （删去：改成先在项上挑出要存的、只证存下的，见 6.5；Fable agent 受作者委托定，2026-12-26「费用 1 你交给一个 Fable agent 去决策吧」）
 2. （已接受，见第 14 节第 18 项）
 3. （已接受，见第 14 节第 19 项）
 4. （已接受，见第 14 节第 20 项）
 5. （已接受，见第 14 节第 21 项）
 6. （已接受，见第 14 节第 22 项）
 7. （已接受，见第 14 节第 23 项）
-8. 实例上带条件的 source，条件证不出时，挡住同一位置上的 node 的等式（8.2）。
-   例：`gw` 的实例 `gw.k` 写 `c.v = G`（`G` 是参数）；不知道 `concept G` 时，`ee.v (gw.c (gw.k G H))` 上那条带条件 `concept G` 的 source 用不上，
-   又挡住 gw 的 node 的等式 `ee.v (gw.c ?S) = gw.w ?S`，simp 证不出 `gw.w (gw.k G H) = ee.v (gw.c (gw.k G H))`。
-   所以"一个 node 只有一种写法"只在变量上、以及条件 simp 证得出的实例上成立。
+8. （删去：selector simproc 改成先用 node 的等式，见 8.2；作者 2026-12-26「可以，费用 8 照改」）
 9. （已接受，见第 14 节第 24 项）
 10. （已接受，见第 14 节第 25 项）
