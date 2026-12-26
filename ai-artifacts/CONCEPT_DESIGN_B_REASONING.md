@@ -3335,11 +3335,38 @@ assumption destruction：
       一次遍历只在开始时读一次上限，concept 的步在这次遍历里用同一个数。
     - 打开一个块时用更高的上限（template 那一边已定，B3 转述）：开关 `auto_apply_templates_at_context`（默认关）开着时，
       打开一个 context、一个 concept 的块或一个 instance context 就对它的假设做 `apply_templates?`；
-      在 context 的头部开始的遍历读选项 `forward_app_limit_at_context`（默认 700）而不读 `forward_app_limit`；另有参数 `apply_templates (limit N)`
-      【2026-12-26 10:34:19、10:42:17 UTC「两条是都定下」「高上限的默认值建议 700」「赞同这三个名字」】。
+      在 context 的头部开始的遍历读选项 `forward_app_limit_at_context`（默认 500）而不读 `forward_app_limit`；另有参数 `apply_templates (limit N)`
+      【2026-12-26 10:34:19、10:42:17 UTC「两条是都定下」「高上限的默认值建议 700」「赞同这三个名字」；
+      默认值后来改了：作者 2026-12-26 16:08:46 UTC 对 concept B2「高上限的默认值改为 500」】。
       这个开关之下，头部的 `notes` 的 fact 不自动交【11:59:57 UTC，B3 转述】。
-      【待定，B 区的】concept 自己打开块时（块是 concept 自己打开的，不经原版的 `context … begin`）怎样在这个开关与上限之下把它的公理交出去；
-      计数到 700 时 concept 的步要不要别的东西。
+    - concept 自己打开时（经 `Concept_Package.target`，不经原版的 `context … begin`）在这个开关与上限之下怎样做
+      【一个专门的 Fable agent 定，`concept_simplicity_audit_2026-12-22/shared_walk_check/block_opening/REPORT_fable_2026-12-26.md`
+      与同目录的 `ADDENDUM_fable_2026-12-26.md`；其中哪些打开读高上限由作者定，见下】：
+      - 交出的地方不动：`target` 的 `setup` 照旧以陈述的方式 note 块的 fact，concept 登记在钩子上的函数从那里开始遍历。
+        一条 fact、一条定理、一次遍历。开关关着时什么都不变，遍历读 `forward_app_limit`。
+      - 开关在打开处的 theory 里开着时，`as_statement` 在那次 note 的前后设上、再恢复 template 包的"头部"的记号（两行）；
+        从那里开始的遍历读 `forward_app_limit_at_context`。
+      - 哪些打开读高上限：开关开着时，concept 的每一次打开都读，命令上写的 `(in C)`、`(in x)` 也读
+        【作者 2026-12-26 16:08:46 UTC「我改变主意了，接受 lemma (in group) 享受高上限」；
+        他 13:12:45 UTC 曾问「lemma (in group) 这个不应该算在 `context begin end` 中打开吧？不应该享受高额度吧？」，
+        为此重定的那一版要在 Pure 里改约 12 行来分清"块"与"一条命令"，摆给他之后他改了主意，那一版不取，Pure 不为此改】。
+        于是 `context C begin`、`context x begin`、`concept C = …`（带不带 `begin`）、任何命令上的 `(in C)`，以及块里一条 `(in D)` 命令之后
+        C 的块的重新打开，都是一次读高上限的打开。写在块里的 lemma 与写成 `lemma (in C)` 的同一条 lemma 看到的 fact 相同。
+      - concept 不为实例的 context 另做 `apply_templates?`：它自己的遍历本来就把每一条往下交，是遍历的上限之下的一次 BFS
+        （B3 的方案；补充报告撤回了第一份报告的那一行）。
+      - 计数到高上限时 concept 的步不需要自己的东西：计数、按大小拒绝、循环检测的界都用遍历的那一个数，与今天用一个数一样；
+        遍历里不读 `concept_extraction_limit`。
+      - 选项在 theory 里读：`context C opening b begin` 里由 `b` 打开开关或改上限，对这次打开不起作用（第一份报告的运行 P4b）。
+      - 块里声明的规则在平常的上限下够到块的 fact；块重新打开时用高上限。
+      - 原版的头部（`context … begin` 里的 `assumes`）里由 concept 开始的遍历读高上限，不管开关；concept 自己的打开只在开关开着时读
+        （从作者 10:42:17 与 11:08:55 UTC 的决定得出）。
+      - 代价（开关开着时每一次打开都付）：今天测试里一次打开的中位数 0.29 毫秒，上限高低都一样（1058 次打开没有一次的计数超过 20）。
+        有 template 之后，照 B3 的每个实例 100–280 微秒估，遍历走满时一次打开至多 70–196 毫秒（按 700 估的，没有量过；500 时没有重估），
+        平常上限下 10–28 毫秒；50 条 `lemma (in group)` 是 50 次。
+        规则停不下来时（例子 `rwev`）：一次打开在 100 时 0.06–0.09 秒，在 700 时 4.2–4.5 秒（量过；500 时没有量），每次都印 warning。
+      - 到时要改的：`concept_package.ML` 的 `as_statement` 两行（A 区的文件）；A 区设计 7.2、C 区设计 11.4 各一句（各区自己写）。
+        要告诉 B3 的：停下时的 warning 要说出遍历读的是哪个选项；一步要拿到遍历开始时读到的上限；
+        `C_axiom` 被第二次交出时不该有第二条 warning（请它确认）。
     - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在看得见的 theory 上报错、在看不见的 theory 上什么都不做（11:58:28 UTC，B3 转述）
       【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 100,000：作者 11:17:42 UTC「此外建议默认上限为 100,000」，B3 的方案第 6 节）不看 `forward_app_limit`，
       整个做完，做不完就在命令处报错【10:32:26「1. 赞同报错」】。
