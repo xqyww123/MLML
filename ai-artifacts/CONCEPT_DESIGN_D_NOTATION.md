@@ -421,6 +421,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 符号在同一个 theory 里再绑是允许的；名字不允许（3.7）。
 - 实例的表同样按部分存，同样有身份与取代。printing table、存 mark 的槽、placeholder table 与各种缓存不是 theory 的数据。
 - 两个索引按需算并缓存："key 名 ↦ 表里有它的 concept"、"concept 的类型 ↦ 这个类型上的 concept"。
+- 这些缓存的做法（`contrib/concept` 958d0f2）：每个缓存是 `Theory_Cache` 的一个实例，包着 Pure 的 `Generation_Cache`；
+  一个值在算出它的那份 theory 的数据没变（`pointer_eq`）时有效；缓存分两代，在老的一代里被查到的值抄进新的一代，没人再查的值换两次代后丢掉。
+  上限是调出来的数（一代能存进的值的个数）：按 concept、owner、key 存的四张表 2048，整个 theory 一份的两个值（original constant 的 key、printing table）16。
+  合并 theory 时第二支没有新东西就留第一支的数据原样，菱形的 import 因此不重算。
 
 ## 4. mark 与一个位置上的 implicit structure 列表
 
