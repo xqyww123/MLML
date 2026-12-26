@@ -982,6 +982,10 @@
   可以留条件、照原样得到的是带条件的结果时，它排在最后。
 - 值的出处，各连同它沿 parent 边与 view 给出的：子目标的前提（含 `using` 交进来的）；simplifier 的前提；上下文里的 concept fact（有 mask 的在 mask 成立处）。
   目标处展开 item rule 也给出值（第二部分）。
+  子目标的一条前提自己带 schematic 变量时也算：它与目标在证明状态的变量里做 resolution，像 `assumption` 那样；只有这条前提才有的变量也可以被取值。
+  高阶的前提上可能印 Isabelle 的 "Unification bound exceeded"，与 `assumption` 一样。
+  （代码照这一条做是 `contrib/concept` f7de140 起；包自己假设的前提同时改成在用到它们的上下文里声明为假设（`Thm.assume_hyps`），
+  selector Simpset 里的 procedure 因此可以用 `Goal.prove` 从它们证，这一处没有代价。）
   给目标的变量找值时不读 user-registered entailment（31.7 第 4 项）。
 - 次序：子目标的前提，simplifier 的前提，上下文里的 concept fact；同一出处里经过的 parent 边与 view 少的在前；
   再按位置（子目标的前提从第一条起，simplifier 的前提照它的列表，上下文里的 concept fact 新的在前）。
@@ -994,6 +998,17 @@
 - 几组值都对得上时不发 warning。
 - 后果（第 16 节）：`auto` 的第一段与 `simp_all` 不回溯，原来能过的证明可能失败；
   补救是写出实例、让 `auto` 自己打开存在量词，或 `using r [[concept_fact_solver_in_simp = false]]`。
+  代码照"带 schematic 变量的前提也给值"做之后（f7de140），今天能过而会失败的证明是下面几种，都在手工打开目标（`exI`、`conjI`、`impI`）之后，
+  一条带 schematic 变量的前提沿 parent 边、view 或作为合取的一支给出目标时：
+  - `simp_all`、`auto`：值现在来自前提（`?z := G`），原先来自上下文（`H1`），另一个子目标 `gi_q ?z` 于是留成 `gi_q G`；
+  - `apply simp` 或 `apply concept_fact` 之后接 `rule q`；
+  - `concept_fact` 原先留下一个条件、现在把目标关掉了，下一步没有子目标可做；
+  - 原先没有任何东西给值，用户下一步用 `erule` 自己选；
+  - `(concept_fact | erule r)`，现在第一支成功了。
+  不受影响的：连在一个 method 里的几步、`by`、`fastforce`、`clarsimp`、对整个目标的 `auto`、写出来的值。
+  多常见：库上 4,236 次调用里 0 次，包原先的测试 583 次里 0 次。
+  【作者在 concept B1 会话（B1 转述）2026-12-26 15:47:34 UTC「F1、F3 这一批 签收，可以提交并推送」，
+  摆给他的是 B1 13:38 UTC 的代价与约 15:38 UTC 的说明（这是 8.2 本来就写着的后果）；上面各种情形是 B1 转来的内容。】
 
 ## 9. Sledgehammer 里的文字 `[[concept_fact "P"]]`
 
@@ -1424,6 +1439,7 @@
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 1 instantiation is found: "?G := H1" from the fact "group H1"`
   - `concept_fact: the goal "group ?G" is proved by instantiating its schematic variables; 2 instantiations are found, in this order: "?G := H2" from the fact "group H2"; "?G := H1" from the fact "group H1"`
   - 两组值之间用 `; `，一组里的几个变量之间用 `, `。
+  - 一组值里也印只有前提才有的变量（8.2；f7de140 起）。
 - 关条件（只印结果里的条件）：
   - 每个关掉的条件一条：`a condition was closed by NAME:` 下一行 `  condition: C`；现成的 solver 的 NAME 是 `the simplifier`。
   - 到了上限的化简，同一种上限的条件合成一组印：`the simplification of a condition stopped: it reached its bound of N simplifier steps`，
@@ -1610,6 +1626,7 @@ concept_extraction_limit_in_nested (default 50)
 16. 6.3 列的后果里其余几条；6.4 的三条（新的合取式各部分都在表里时整体不化简；每条到得了表的 fact 付一次化简，选项开着时是钩子处的每条；
     标 `[simp]` 的等式 fact 没有化简后的样子）。
 17. 给目标的 schematic variable 取值带来的：`auto` 的第一段与 `simp_all` 不回溯（8.2）。
+    带 schematic 变量的前提也给值之后会失败的几种证明列在 8.2 末条【作者 2026-12-26 15:47:34 UTC 签收，B1 转述】。
 
 assumption destruction：
 18. activation list 由声明处的上限定，被拦下的部分丢掉；theory 里永不结束的存下的工作被每个碰到它的证明接着做，每次都印上限那一行；
