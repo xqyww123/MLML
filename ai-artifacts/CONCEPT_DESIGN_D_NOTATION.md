@@ -1386,6 +1386,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   用 `[concept_intro]` 登记的 introduction rule about an arbitrary structure 与恰好是 `C ?S ⟹ D ?S` 的引理（user-registered entailment）：
   证明里写报错，各层上印 warning（文案的状态见 B 区文件）。
   这两种形状用 `[concept_extraction]` 登记时，印 `concept_extraction` 自己的那几句。
+- E 区的 `concept_import_too_general`（登记的是 term pattern，不是规则；添加与删除）也在只在 theory 里生效的一组，已定、还没有实现：
+  theory 层、concept 的块、instance context 里作用在 theory 上；locale 或 class 里印 warning；证明里报错。
+  它经 B 区的 `Concept_Reasoner.setup_attribute` 与 `on_theory_as`，句子里说 pattern（12.9）。
+  （名字作者 2026-12-26 定：「可以，用 concept_import_too_general」；E 区的 `CONCEPT_E_DIRECTION_PLAN.md` 2.7 第 8 条。）
 
 ### 11.3 Pure 的一件通用的事实
 
@@ -2174,6 +2178,15 @@ A concept_intro rule about an arbitrary structure⌂ cannot be added to a local 
 
 - `[concept_import_simp]` 用 `[concept_extraction]` 两句的句式，名字换成 concept_import_simp。
 - 最后一句用在恰好是 `C ?S ⟹ D ?S` 的引理上还没有给作者过目（B 区文件"待定"）。
+- `concept_import_too_general`（11.2）用 `[concept_extraction]` 两句的句式，主语换成 pattern：
+
+```
+A concept_import_too_general pattern⌂ cannot be added to a local context; it takes effect only in the theory
+```
+
+```
+A concept_import_too_general pattern⌂ cannot be deleted in a local context; the deletion takes effect only in the theory
+```
 
 证明里用户直接写的：
 
@@ -2194,6 +2207,18 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
 ```
 
 - `[concept_import_simp]` 照同一句式，名字换成 concept_import_simp。
+- `concept_import_too_general` 照同一句式，主语换成 pattern：
+
+```
+Cannot declare a concept_import_too_general pattern inside a proof context
+```
+
+```
+Cannot delete a concept_import_too_general pattern inside a proof context
+```
+
+  （这四句作者 2026-12-26 13:33:16 UTC 在 E 区的会话里批；`del` 一条没声明过的 pattern 的 warning 是 E 区自己的句子，
+  见 `CONCEPT_E_DIRECTION_PLAN.md` 2.7 第 8 条。）
 
 ### 12.10 用户文档里的一段（讲 parent 的那一节）
 
