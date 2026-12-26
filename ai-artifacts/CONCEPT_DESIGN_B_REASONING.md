@@ -3243,7 +3243,9 @@ assumption destruction：
     【作者在 B3 会话（B3 转述）2026-12-25 13:20:43 UTC「赞同，建议重用代码，让 concept 依赖 template」「接受代价」】
     到时 concept 这边要动的几处（`Concept.thy` 里那一行 `ML_file`、`structure Loop`、选哪条规则不用的那一段与报循环的那一段文字要不要也只留一份、模块自己的测试）
     是一个 Fable agent 列的事实与提议，没有定：`concept_B3_activation_2026-12-24/loop_detection_fable.md` 第 4 节。
-  - 已定，还没有实现；设计在 B3 那边（`TEMPLATE_RULE_PLAN.md` 第 6 节），过评审、template 包建成之前 concept 不动：
+  - 已定，还没有实现；设计在 B3 那边（`TEMPLATE_RULE_PLAN.md` 第 6 节）。合成一次遍历的改动要等它过评审、template 包建成，在那之前不在 concept 里做
+    （这句是 B2 的安排，不是作者的话）；下面"交来的 fact 自己身上的步骤总是开始"那一项不在此列，现在就做、单独提交
+    （方案 `CONCEPT_EXTRACTION_OWN_STEPS_PLAN.md`；作者交 Fable agent 代定，2026-12-26）：
     concept 向前的那一半（assumption destruction 与 activation，第 11 至 13 节）与 template 的 application 合成 template 包里的一次遍历，
     各包交出自己的一步，共用一个计数、一个上限、一份循环检测
     【作者在 B3 会话（B3 转述）2026-12-25 14:37:28 UTC「我不反对；交给你自决」】。
