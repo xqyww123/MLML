@@ -3254,13 +3254,19 @@ assumption destruction：
       【14:47:53「赞同默认 100，名字请你草拟」；15:06:23「1. 批准 forward_app_limit」；15:52:22「要这个缩写 forward_app_limit」】。
     - 大小：template 那条随大小加价的曲线（`concept_B3_activation_2026-12-24/size_curve_fable.md`）也用于 concept 的步，取代 concept 按大小拒绝的那一条（13.2）；
       遍历的接口要让用户能定自己的计费【14:47:53「赞同。但 BFS 这边的接口要灵活，也许允许用户自己定义自己的计费」】。
-      - 它的一个后果，还没有报给作者；设计这一阶段时先在 concept 的代码上量：13.5 的"经函数的增长由大小上限结束"靠的是 concept 的这一条
+      - 它的一个后果：拿掉 concept 按大小拒绝的那一条之后，concept 的步上用什么停住越做越大的规则，交 concept B2 定
+        【作者 2026-12-26 06:50:18 UTC「第 4 点你自决好了。我觉得都可以」；摆给他的两种：concept 留着自己按大小拒绝的那一条，
+        或者 concept 的步也用 template 那边给一步做出来的东西设的界】。
+        concept B2 定：现在不动，concept 按大小拒绝的那一条留着；template 那边的界定下来之后（在哪些规则上读、在 fill 之前还是之后读，作者与 B3 还在定），
+        做"大小"这一阶段的方案时先在 concept 的代码上量，由一个 Fable agent 在两种里取一种，随方案过评审，结果连同量到的数报给作者。
+        事实：13.5 的"经函数的增长由大小上限结束"靠的是 concept 的这一条
         （一条规则不作用在比 fact 大出上限个符号以上的命题上，默认 100）；曲线在默认上限下放行到大出 6336 个符号的命题。
         B3 的替身上（不是 concept 的代码）：构造的规则 `M f ⟹ M (λx. f (f (f x)))` 在 fact `M (λx. g2 x x)` 上，照 concept 的读法约 1 毫秒停下；
         照曲线，一步造出 268,435,458 个符号的一条（24 到 80 秒）；`M f ⟹ M (λx. f (g2 (f x) (f (f x))))` 不结束。循环检测看不出这两条。
         （`concept_B3_activation_2026-12-24/step_bound_fable.md` 第 0、1 节与第 4 节第 3 点；concept 的步是否同样，那里是推断。）
-    - 没有定：遍历的次序。作者 14:37:28 提议逐层走（初始 fact 的前向作用全部做完，即使超了预算；还有剩余时取预计花费最小的第一层的产物接着做；
-      第一层都做完再看下一层），一个 Fable agent 在把它做成设计。
+    - 遍历的次序：逐层走；交来的 fact 的前向作用全部做完，即使超了上限；还有剩余时取预计花费最小的第一层的产物接着做；第一层都做完再看下一层
+      【作者 2026-12-25 14:37:28 UTC 提议，16:02:49 对 `concept_B3_activation_2026-12-24/level_walk_fable.md` 的四点作答；设计在 B3 的方案第 6 节】。
+      concept 这一边照下面三条。
     - concept 这一边的次序已定：在这次遍历里，concept 对交来的一条 fact 的 concept extraction 是一整步，不切成每层交出一部分；`traverse` 不改
       【作者 2026-12-25 16:03:41 UTC「接受，请讲下一个」；一个 Fable agent 的决定 `concept_simplicity_audit_2026-12-22/part_per_level/REPORT_fable_2026-12-25.md`】。
       - 逐层的次序在交来的各条 fact 之间成立；一次 extraction 之内照 concept 自己的次序（第一阶段本来就一代一代走，activation 全部做完）。
