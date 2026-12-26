@@ -3268,6 +3268,18 @@ assumption destruction：
       - 没有取的：在 `traverse` 已有的两处接缝切开、状态留在闭包里（约 100 行，其中 25 行在 `traverse` 里；只在证明里做得到；另有五件事要定）。以后可以加。
         "不留状态、被拒的步当下一层的节点"做不到：认"这个命题处理过"的表只活在一次遍历里。
       - 先量再议：第 1 到 3 阶段做完后，在移植的库上数有多少次遍历停在上限、其中多少次是 concept 的一个节点用光的。
+    - 已定，还没有实现：交给 concept 的那条 fact 自己身上的规则不看上限、总是开始，与 template 那边"交来的 fact 不论上限与计数都打开"一致
+      【作者 2026-12-26 06:21:31 UTC「可以」，答"concept 这边也照你的规矩改，交来的 fact 自己身上的规则不看预算、总是开始，可以吗？"；
+      他的理由，03:22:51：「如果一个节点（无论是 concept fact 还是 template）的前向作用分支很多时，如果预算太少，那似乎就永远没有办法把这些分支激活了。
+      对于非 root 的 node，我们可以 note node[apply_template] 或者 note node[concept_intro] 来令其作为 root 来去扩散。
+      但如果这样还不足以作用其所有前向分支，那这些前向分支在此预算下就永远没有办法被作用了」】。
+      - 今天做不到的地方（上限 n ≥ 1）：交来的是 concept fact、1 加上它的 activation list 将要做出的条数的估计到了 n 时，它的实例项不拆；
+        它自己的 activation 里要计数的那一批排在第一阶段之后，第一阶段把计数用完时不开始；上限是 0 时交来的 fact 上的 extraction rule 那一批也不开始。
+        之后这条 fact 记成在 n 到了上限，同一个 n 下再交来什么都不做（13.3），所以这些分支在这个上限下做不出来。
+      - 交来的 fact 之下的节点不受影响：下面有工作被拦下的节点不记成做完，单独交来时是一次新的遍历，有自己的计数，并接着做拦在它名下的工作。
+      - 要改的是三处开始前的检查（extraction rule 的一批、拆实例项、activation 里要计数的一批），只对交来的那条 fact 自己；
+        每条对得上的规则在它上面各作用一次，超出的量有界。交来的 fact 的 activation list 做出的条算它下面的节点，条上的那一批照旧看上限。
+        确切的改法由一个 Fable agent 定，之后才动代码；至少两个测试的预期要重做。
     - concept 这边要动的地方比原方案估的多，各阶段的大小由 B 区来估：碰到的代码与本文件要随之改的节在
       `concept_simplicity_audit_2026-12-22/shared_walk_check/REPORT_2026-12-25.md`。
 - Sledgehammer 的 `concept_fact` trigger（7.5）已提交（`contrib/concept` f81cf15、ba5741a、9f5b980、006d886、ef83925），auto_sledgehammer 取目标的改动也已提交（a1c2afd）。
