@@ -1290,7 +1290,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （只看不写结构的出现处：Fable agent 2026-12-16 受作者委托定；按 mark 判与拒绝时的分工：TAT 的 Fable 定，作者 2026-12-23 14:24:49 UTC 批，
   TAT 的 `CONCEPT_NODE_PLAN.md` D80、`ai-artifacts/review/d65_d78_division_2026-12-23/decision.md`。）
 - Isabelle 自己也说上一条的判断：D 区 stage −200 的 term check 开头，在可见的上下文里、选项 `concept_unmarked_structure_warning` 开着时，
-  对它拿到的一批调同一个判断，每一项报一条 warning（12.2），照文本的次序；读通的与被拒绝的语句都报，不挂在报错上、不改报错。
+  对它拿到的一批调同一个判断，每一项报一条 warning（12.2），照文本的次序，一条里的 key 也照文本的次序；读通的与被拒绝的语句都报，不挂在报错上、不改报错。
   选项默认跟随 Isabelle 的交互模式（与 Pure 的 `show_markup` 同法）：jEdit、VSCode 等编辑器里开，批构建、Isa-REPL、控制台里关；
   明写的值处处算数（批构建里写 `true`，warning 进 `build_log`）；关着时不判、不花时间。
   判断只看一条语句：concept 事实在上下文里（`context … assumes`、`assume`）时不报；读法不准写 mark 的地方（`locale`、`class`、interpretation 的目标）也不报，binder 下的事实除外。
@@ -1543,7 +1543,7 @@ Please write "⊗⇘the structure⇙" to say which structure is meant
 只用于符号；没有 implicit structure 提供的名字照 Isabelle 的读法（2.4）。
 （首行作者 2026-12-24 批：「批准 P1 P2 P3 P4 P5」。）
 
-没标的结构（9.5 的 warning；每个没标的结构一条；key 后的 `⌂` 是它第一个算数的出现处，事实后的 `⌂` 是事实写的地方）：
+没标的结构（9.5 的 warning；每个没标的结构一条；key 后的 `⌂` 是它第一个算数的出现处，key 照这些出现处在文本里的次序列，第二行同序；事实后的 `⌂` 是事实写的地方）：
 
 ```
 The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as an implicit structure
@@ -1566,7 +1566,7 @@ If "G" is meant, please write "group G ⟦structure⟧", or "*⇘group G⇙", "�
 
 结构不是变量时如 `The structure "quotient G N" does not provide "*"⌂ here, as "group (quotient G N)"⌂ is not marked as an implicit structure`，
 第二行 `If "quotient G N" is meant, please write "group (quotient G N) ⟦structure⟧" or "*⇘group (quotient G N)⇙"`。
-事实照写出的样子引；key 用 `quoted` 引（不是中缀的照 12.1）；下标写判断试读过的 `k⇘C K⇙`。
+事实照写出的样子引（其中的 composite name 照 7.3 印成它展开的那串 view）；key 用 `quoted` 引（不是中缀的照 12.1）；下标写判断试读过的 `k⇘C K⇙`。
 只加标记、操作数的类型又定不下来时，接着是 Isabelle 要求标注类型的那一句（5.8）。
 （作者 2026-12-24 批：「批准文案」，此前要求 "as an implicit structure"。）
 
@@ -2173,7 +2173,7 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   （改为"parse 时所在的上下文"、一次一条：Fable agent 2026-12-24 定，`concept_D_open_items_2026-12-15/fable/judging_function_design.md`；作者 2026-12-24 准许写入。）
   从 parse 出发，读通的与被拒绝的语句一次调用都答；不抛异常，读时不报 report；交回一个列表，没找到或判不了时是空的。
   一项有：写出的结构项；它的 concept 带参数的类型（定不了时没有，TAT 印 `...`）；这个结构能不能作前提（项里没有 binder 绑定它的变量）；
-  每个字段的 key（符号与名字），各一次，次序同 9.5 第三条那一句（前提在前，外层先于内层）；只列有 key 的字段。
+  每个字段的 key（符号与名字），各一次，次序同 9.5 第三条那一句（前提在前，外层先于内层；Isabelle 的 warning 不照它，照文本的次序，见下）；只列有 key 的字段。
   做法是 5.9 的试读：给没标的谓词加 structure mark，在一处写 `k⇘C K⇙`（问"读成 `K` 的"）或 `k⇘S⇙`（问"读成那个 implicit structure 的"），看能否读通；读入器不改（出处同上）。
   语句里没有 trigger 或没有 concept 的常量时一次都不读。
   逐处单独试读之前先比较两种读法：给没标的 concept 事实都标上的读法（原来就读）与照写出的读法（多读一遍）。
@@ -2203,10 +2203,15 @@ Cannot declare a concept_intro rule about an arbitrary structure inside a proof 
   没有一处读成结构的语句不论几处都读三遍：全部按 `K` 试读一遍，标上的与照写出的各一遍。
   最坏的是标上会改读法、又有一处对不上的语句：比较之外逐处试读照旧，比不比较多读一遍；它读得对、不报（14 第 103 条）。
   "结构旁有 `nat` 的 `*`"与"忘了 mark，20 处"两行判断都有一项，语句照写出的样子按类型被拒读（待测确认）。
-- 9.5 的 Isabelle 的 warning，已实现（`contrib/concept` 45728e9、605cb59）：D 区的 check 在开头调判断的核心 `unmarked_structures'`；
+- 9.5 的 Isabelle 的 warning，已实现（`contrib/concept` 45728e9、605cb59、7e7a932）：D 区的 check 在开头调判断的核心 `unmarked_structures'`；
   核心另交回事实、事实的位置、下标与每个 key 在文本里第一个算数的出现处，`unmarked_structures` 的类型不变、不交位置；
   事实只有一个候选时只读一次（原先读三次，答案相同）；check 拿到的一批末尾附带的位置类型留着，测试保证再准备一次不改变它们。
-  事实写在复合名字的参数里时，`expand_heads` 把它挪了位置，判断对这条语句不给答案；少见，接受。
+  引的事实取自展开了 composite name 的那一批（stage −200 的第一个动作，7.3）：其后的展开（写出的结构里绑定了项的变量、是结构的命题）
+  与抄 binder 上的类型都不挪动找到的事实，它的路径在那一批里成立。
+  所以事实写在 composite name 的参数里时照常判、照常引；事实里用户写的 composite name 印成它展开的那串 view（第 14 节第 63 条），
+  与同一条 warning 里的结构、下标相同。
+  warning 里的 key 照文本的次序列，按各自的 `⌂` 排，第二行同序；没有位置的文本照 `keys` 的次序。交给 TAT 的 `keys` 的次序不变。
+  （以上两件：Fable agent 2026-12-25 受作者委托定，`concept_D_open_items_2026-12-15/fable/warning_two_points.md`；作者 2026-12-26 准许写入。）
   上一条的表右列是在 check 里量的；未做：header 的子句与 inductive 的子句在 check 里量；第一个移植过来的库在交互模式下量判断的总时间（14 第 103 条）。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
@@ -2460,6 +2465,7 @@ view 的插入（续）：
     默认下这就是 D 区印检查过的同一个结构的样子：`G` 声明成群时，写的 `group.semigroup G` 在报错里、在目标里都印成 `monoid.semigroup G`。
     两处不同的只有：`show_concepts` 开着时；默认下恰好两个 view 的一串、套在单看自己定不下 concept 的结构上时
     （如没有声明类型的变量；检查过的项在那里可以印成 composite name，报错里印那两个 view）。印出的读回去是同一个结构，`⌂` 指着用户写的原文。
+    没标的结构的 warning 引的事实也照此（12.2、第 13 节）。
 
 打印：
 64. 下标里省 view 的判断不等各个运算的写法定下来（8.3）：有行匹配、却没有一种写法读得回来的运算，它的头要的 concept 不算进判断，
