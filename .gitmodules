@@ -98,3 +98,6 @@
 [submodule "contrib/abbrevs_element"]
 	path = contrib/abbrevs_element
 	url = git@github.com:xqyww123/isabelle-abbrevs-element.git
+[submodule "contrib/template_rules"]
+	path = contrib/template_rules
+	url = git@github.com:xqyww123/isabelle-template-rules.git
