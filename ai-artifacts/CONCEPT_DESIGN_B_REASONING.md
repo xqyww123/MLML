@@ -3255,7 +3255,14 @@ assumption destruction：
     - 嵌套的运行（simp 的 mksimps handler、`concept_fact` 目标的前提、判 ambient structure 的前提）什么都不交【2026-12-26 03:34:34 UTC 接受】。
       写 theory 的表的地方也交：concept 往一个 theory 的表里加的每一条也交给 template；template 的包在声明一条规则时与合并 theory 的开头补全，
       B 区不另做一遍【2026-12-26 06:19:06 UTC「采纳 theory 补全」；方案 `concept_B3_activation_2026-12-24/completion_fable.md`】。
-      补全够不够得着交来的 fact 之下的节点：没有定。
+      这样交出的条上，template 的作用走多深（template 那一边已定，B3 转述）：照 `template_instantiation` 的默认写法，
+      只做这条 fact 的第一层，加上 `template_chain!` 在距离 0 带进来的；补全在这样的 fact 上也一样；
+      concept 向前的工作加进表的每一条各自交出、各得自己的第一层；之后写 `template_instantiation (saturated) K` 才把一条 fact 做到底。
+      concept 自己向前的 activation 不随它变
+      【作者 2026-12-26 12:44:06 UTC 对 B3：「你是特指 template 是吗？若是，我赞同你的建议。但 concept facts 本身的前向激活我觉得还是按我们之前讨论下来的来，最好别动？」】。
+      补全给出的与"规则先声明、命令后写"给出的相同【12:00:17 UTC，B3 转述】。
+      【待定，B 区的】只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`）时怎样：不交给 concept、登记而后面什么都不做、
+      还是给距离 0 一个写法（B3 的方案第 12 节第 23 项第二点）。
     - 接口的其余部分（遍历的 ML 签名、concept 的节点、交出的条在谁的名下、哪些声明之后要重做、"对得上"的规则怎样给）是 B3 的 Fable agent 的决定，等作者：
       `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
@@ -3265,9 +3272,10 @@ assumption destruction：
       打开一个 context、一个 concept 的块或一个 instance context 就对它的假设做 `apply_templates?`；
       在 context 的头部开始的遍历读选项 `forward_app_limit_at_context`（默认 700）而不读 `forward_app_limit`；另有参数 `apply_templates (limit N)`
       【2026-12-26 10:34:19、10:42:17 UTC「两条是都定下」「高上限的默认值建议 700」「赞同这三个名字」】。
+      这个开关之下，头部的 `notes` 的 fact 不自动交【11:59:57 UTC，B3 转述】。
       【待定，B 区的】concept 自己打开块时（块是 concept 自己打开的，不经原版的 `context … begin`）怎样在这个开关与上限之下把它的公理交出去；
       计数到 700 时 concept 的步要不要别的东西。
-    - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在 theory 上报错
+    - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在看得见的 theory 上报错、在看不见的 theory 上什么都不做（11:58:28 UTC，B3 转述）
       【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 30,000）不看 `forward_app_limit`，
       整个做完，做不完就在命令处报错【10:32:26「1. 赞同报错」】。
       【待定，B 区的】concept 的步在这样一次不看上限的遍历里怎样做：这时步看到的计数可以远高于 `forward_app_limit`，
