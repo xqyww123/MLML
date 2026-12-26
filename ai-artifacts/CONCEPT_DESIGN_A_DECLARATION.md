@@ -858,6 +858,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 前提的参数是变量（`concept ?S`）时去到变量的类型为止：是 sort `concept` 的类型变量时全部去掉（`?S := t`）；
     是某个 concept 的类型时，填进去的是结构外面套上从它的类型到那个类型的那串 view。
 - xOF 与 `of_concept` 对 concept fact 的行为完全一样；两者都不做 case 分解（导入也不做），用模式写的 field 的值在结果里原样留着。
+- xOF 留着规则的 case 标签，如 Isabelle 的 `of`、`where` 用 `Rule_Cases.save` 留着，按填掉的前提改（作者 2026-12-26：「xOF 和 xwhere 也是」，所提的做法「可以」）：
+  - 填掉 consuming number 数到的一条前提，数减 1；fact 自己的前提留在那个位置上，也算进这个数。
+  - 填掉一个 case 的前提，这个 case 连同它的假设名去掉；fact 自己的前提留在那个位置上，case 名为空（Isabelle 不为空名建 case），后面的 case 名仍对着各自的前提。
+  - 结论读成规则时结果没有前提，不留 case 标签。
+  - 第一条 concept 前提由副本改标签（E 区文件），以后各条沿 parent 边填时照上面改。
 - 填完之后的改写（selector Simpset，含 `rewrites` 等式）调 E 区做副本的函数，不另写。
 - `r[of_concept "P"]`：先用 `concept_fact` 证出 `P`，再照 xOF 的做法用它填 `r` 的第一条 concept 前提。
 - 填不上时：
