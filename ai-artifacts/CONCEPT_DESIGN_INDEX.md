@@ -428,7 +428,10 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - Pure 里的结构名 `Concept`。
   - xOF 用的四个函数：`Concept.is_concept_prop: Proof.context -> term -> bool`；
     `Concept.fill_premise` 与 `Concept.copy_rule`，类型都是 `Concept.fill -> (Concept.fill -> thm -> thm) -> thm -> thm`，
-    其中 `type fill = {context: Proof.context, fact: thm, i: int, pos: Position.T}`；`Concept.iff_premise_count: Proof.context -> thm -> int option`。
+    其中 `type fill = {context: Proof.context, rule: thm, fact: thm, i: int, pos: Position.T}`；`Concept.iff_premise_count: Proof.context -> thm -> int option`。
+    `rule` 是交给 xOF 时的那条规则（带着它的名字，别的位置都还没有填）；正在被填的那条规则仍是钩子的 state。
+    xOF 设这一格；包里登记在 `Concept.Fill_Premise` 与 `Concept.Copy_Rule` 上的函数用 `...` 匹配这条记录，
+    `Copy_Rule` 上的那一个从它读出规则的名字、记下一次使用（E 区的动态导入）。（Isabelle2026/concept 15c18a5 起。）
   - 三个钩子（`Hooks` 的实例）：`Concept.Fill_Premise`、`Concept.Copy_Rule`，arg 是 `fill`、state 是 `thm`；
     `Concept.Iff_Premise_Count`，arg 是 `Proof.context * thm`、state 是 `int option`。没有登记时前两个照 `OF` 填，第三个给 `NONE`。
   - 认出 concept 前提的位置：`Concept.concept_positions: Proof.context -> thm -> int list`；
