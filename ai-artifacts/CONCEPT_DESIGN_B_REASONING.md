@@ -3232,6 +3232,13 @@ assumption destruction：
     concept 向前的那一半（assumption destruction 与 activation，第 11 至 13 节）与 template 的 application 合成 template 包里的一次遍历，
     各包交出自己的一步，共用一个计数、一个上限、一份循环检测
     【作者在 B3 会话（B3 转述）2026-12-25 14:37:28 UTC「我不反对；交给你自决」】。
+    - template rules 是一个独立的 feature，concept 这个 feature 依赖它（仓库 `isabelle-template-rules` 已建，还是空的）【2026-12-26 03:35:45 UTC】。
+    - concept 交给 template 的：它对交来的一条 fact 做 concept extraction 时放进上下文的 intro table 的每一条，带前提的也交，
+      一律按自动的形式（`apply_templates?`）【2026-12-25 06:35:10 UTC「建议始终交但用 `[apply_templates?]`」】。
+    - 嵌套的运行（simp 的 mksimps handler、`concept_fact` 目标的前提、判 ambient structure 的前提）什么都不交【2026-12-26 03:34:34 UTC 接受】。
+      写 theory 的表的地方交不交：没有定。
+    - 接口的其余部分（遍历的 ML 签名、concept 的节点、交出的条在谁的名下、哪些声明之后要重做、"对得上"的规则怎样给）是 B3 的 Fable agent 的决定，等作者：
+      `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
       【14:47:53「赞同默认 100，名字请你草拟」；15:06:23「1. 批准 forward_app_limit」；15:52:22「要这个缩写 forward_app_limit」】。
     - 大小：template 那条随大小加价的曲线（`concept_B3_activation_2026-12-24/size_curve_fable.md`）也用于 concept 的步，取代 concept 按大小拒绝的那一条（13.2）；
