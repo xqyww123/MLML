@@ -300,7 +300,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **向前作用的规则**：introduction rule about an arbitrary structure、user-registered entailment 与向前用的规则，合起来说。
 - **向前的那一半**：introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时做的向前的工作。**标准做法**：把一条规则在每条对得上的 fact 上向前用一次、结论照常拆与 activation；它是比功能的标准。
 - **presuppose**：structure term `t` presuppose concept fact `F`：证关于 `t` 的目标时，`F` 算作目标本来带着的要求，不算规则多要的。
-- **selector-normalized form**（简作 form）：一个命题经 selector Simpset 化简之后的样子；intro table 里的规则按它存，搜索在结构位置上按它比。
+- **selector-normalized form**：一个命题经 selector Simpset 化简之后的样子；intro table 里的规则按它存，搜索在结构位置上按它比。
 - **结构位置**、**值位置**：一条 concept fact 的 structure term 里，类型是 concept 类型的实参位置是结构位置，其余的是值位置（如 `zmod n` 的 `n`）。
   搜索在结构位置上照字面匹配，值位置上的实参按相等比（B 区文件 5.10）。
 - **assumption destruction**：一条 concept fact 交给包时做的整件事：拆，然后 activation（2.2）。
