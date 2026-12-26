@@ -914,14 +914,20 @@
   - MePo 只在候选之间去重；两条都被接受时，这句话占 `max_facts` 的两个名额。
     这是 hook 的设计里作者已接受的后果，去重交给下游（`contrib/sledgehammer_fact_trigger` 的计划 4.3 与第 8 节第 3 条）。
   - 下游：Sledgehammer 合并结果的那一步（`mesh_facts`）按命题（`aconv`）去掉一份，留下 MePo 的次序里靠前的那一份。
+    靠前的通常是候选：候选按当前 theory 的 fact 计，排在从别的 theory 导入的那一份之前，除非那一份的加分高于 0.25
+    （局部 fact 0.55，假设 1.05；`[simp]`、`[intro]` 的 0.15 不够；从 `sledgehammer_mepo.ML` 106–119、578–579 读出）。
+    所以库里的 instance 的证明文字通常引 `[[concept_fact "ring int_ring"]]` 而不是 `int_ring`；局部的假设留局部的名字。两种都能重放。
     只有 MePo 给出结果时（如 `fact_filter = mepo`），空出的名额不补；MaSh 也给出结果时，并起来再取 `max_facts` 条，空出的名额照常由排在后面的补上
     （后一种从代码读出，没有实跑）。只差 schematic 变量的名字的两句话不算同一句。
     不指定 `fact_filter`、MePo 与 MaSh 都给出结果时另给的两份 fact 表 `mepo`、`mash` 不去重（`mepo` 里两份都在）；
-    直接取 MePo 结果的调用方（如 auto_sledgehammer 的 fast_mepo）两份都拿到。
+    MePo 自己的结果里两份都在；auto_sledgehammer 留下的那份表里每句话只留一份
+    （`contrib/auto_sledgehammer/library/sledgehammer_solver.ML` 1659–1675，a38fd1d）。
   - 量到的大小与没有取的做法见文末第 43 项。
   【Fable agent 2026-12-23 定：照现在这样，不改 trigger、不改 MePo
   （本节"名字单独就确定的项"那条的修改引出，`CONCEPT_TRIGGER_NAMED_CONSTANTS_PLAN.md` 第 4 节的 C3）；
-  作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。】
+  作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。
+  2026-12-26 审查后由一个专门的 Fable agent 复查：维持
+  （`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/DB5/REPORT_fable_2026-12-26.md`）。】
 - 搜索抛异常时丢掉这个候选；trigger 自己从不抛异常。
 - Sledgehammer 的 `del:` 只是不让那些 fact 被选上，管不到 concept 的 intro table；
   trigger 的候选可能用到被 `del:` 掉的 `[concept_intro]` 规则，proof method `concept_fact` 本身也一样。要把一条规则排除出 concept 的推理，用 `[concept_intro del]`。
@@ -4027,6 +4033,10 @@ fact 怎样进来、item rule：
     （不存是 E 起的 Fable 讨论的裁决；判断的写法与这一项 concept B2 2026-12-18 定，向作者报告，作者可推翻。）
 43. trigger 的候选与候选池里的 fact 是同一句话时不合并（7.5）：两条都被接受时占两个名额，prover 少拿到排在最后的一条 fact。
     hook 一侧的这条后果作者已接受（`contrib/sledgehammer_fact_trigger` 的计划第 8 节第 3 条）；这里记的是它在 concept 的 trigger 上的大小。
+    "少拿到一条"更确切地说（从 `sledgehammer.ML` 617–628、`sledgehammer_prover.ML` 284–291 读出，没有实跑）：
+    - 合并过的表：Sledgehammer 只选一次，按最大的一片的 51/50 取，每一片取前缀。
+      `max_facts = 256` 时向 MePo 要 261 条，所以 5 对以内每一片仍是满的（被滤掉的 induction 规则没有先用掉这点余量时）。
+    - 不去重的 `mepo`、`mash` 两份表：前缀里两份都在的那一片少一句话，如最小的一片 16 条成了 15 条。
     量到的（2026-12-23；一次 MePo 选择里，被选上的候选中与一条也被选上的候选池 fact 同一句话的条数；
     全部输出在 `concept_simplicity_audit_2026-12-22/trigger_impl/measure/`，表在 `RESULTS.md`）：
     - `Trigger_Cost.thy`（候选池 16464 条）：one structure 64 与 256 各 1 条（`gr base` 对 `given`），其余四行 0 条；7.5"名字单独就确定的项"那条修改之前六行都是 0 条。
@@ -4034,11 +4044,15 @@ fact 怎样进来、item rule：
       256 个名额时 40 条（chained terms）与 39 条（one structure），64 个名额时 0 条与 3 条。
     - 各行里，与被选上的候选同一句话而自己没被选上的候选池 fact 都是 0 条。
     - 真实的库里一次选择有多少条，现在数不出：还没有移植过来的库。
+      预计是常见的情形，不是少见的：concept fact 本身就是候选池里一条存着的 fact 的每个结构各一对，
+      即没有参数的 `concept_instance` 常量（它的 fact 存在 instance 的名字下），与有一条有名字的 `[concept_intro]` fact 的常量或固定变量
+      （Fable agent 2026-12-26 推断，量到的只有 `gr base` 对 `given`）。
     没有取的做法：
     - trigger 不交与已接受的 fact 同一句话的候选：只去得掉"那条 fact 比候选早一轮被接受"的那些，
       上面各行依次各是 1 条里的 1 条、40 条里的 0 条、39 条里的 3 条、3 条里的 3 条（Fable agent 2026-12-23 的探针，改的是量数用的副本）；
       去掉哪些随 MePo 各轮接受的先后而定。
-    - trigger 拿整个候选池去比：候选按当前 theory 的 fact 计分，别的 theory 里的同一句话分数更低，
+    - trigger 拿整个候选池去比：候选按当前 theory 的 fact 计分，别的 theory 里的同一句话分数更低
+      （分数的差只到那个 theory 的一条 fact 被接受为止），
       那条 fact 最后没被选上时这句话就丢了（从 MePo 的代码读出，没有量到实例）；
       每次有候选的调用还要扫一遍候选池，一遍约 2 到 3 毫秒（Fable agent 同日另外的探针，`Main` 的候选池去重后 15078 条，机器负载 8）。
     - 在 MePo 里拿候选去比整个候选池：给这 15078 条做一张按命题查的表 98 毫秒（最小，中位数 106），
