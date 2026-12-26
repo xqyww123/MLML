@@ -226,7 +226,7 @@
   - 只登记在 theory 上，与把 `rewrites` 放进 selector Simpset 是同一次调用；块的层上不再做什么。
     不安全，不起名字，位置是实例的声明处；实例在 concept 里时带 `through_body` 标记。
   - 走 3.5 的"实例声明时"那条路：结论拆一次，连同 activation，在它的前提之下，受 `concept_extraction_limit` 管。
-  - 不登记的几种：`V` 是空的；`u` 是变量或头上是变量（C 区的检查已经拒绝这种等式，只有 ML 走得到）；`u` 的头是 field 的 view；
+  - 不登记的几种：`V` 是空的；`u` 是变量或头上是变量（写在 `rewrites` 里的这种等式 C 区的检查已经拒绝；用 `[concept_import_simp]` 加的与 ML 走得到，33.6）；`u` 的头是 field 的 view；
     `u` 的 hidden field 照字面是 `True`；有一条 concept 前提说的是 view 底下的 `u`；
     有一条 concept 前提带着结论与条件里都没有的变量（8.1：只出现在 concept 前提里的变量留着 schematic）；
     有一条前提写不成 HOL 公式（3.5），不报错，等式照常放进 selector Simpset。
