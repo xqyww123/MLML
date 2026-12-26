@@ -1379,7 +1379,7 @@
 - 实例化的那一行由每一处实例化目标的 schematic variable 的地方印：proof method 与用户 simpset 里的 unsafe solver。
 - 一条 concept 对得上、结构对不上的规则：`concept_fact: the rule ‹规则的命题›‹位置› does not apply to ‹目标›: ‹原因›`；
   原因是 `one of its premises is the goal` 或 `its structure does not match that of the goal`；目标印它自己的命题；concept 不相干的规则不印。
-- selector-normalized form 与写法不同的目标被告诉时，每个目标至多一次：`concept_fact: the goal "‹written›" is also tried in its simplified form "‹form›"`。只经 selector-normalized form 试的目标不印。
+- selector-normalized form 与写法不同的目标被告诉时，每个目标至多一次：`concept_fact: the goal "‹written›" is also tried in its simplified form "‹selector-normalized form›"`。只经 selector-normalized form 试的目标不印。
 - 搜索失败时，从原目标往下：一行 `concept_fact: the goal "G" has no solution`，
   每条没证出的前提一行 `concept_fact: a rule⌂ for "G" needs "P", which was not proved automatically`。
 - 最外层带条件的搜索没有解、有分支被 `concept_fact_max_leaps` 剪掉时：
