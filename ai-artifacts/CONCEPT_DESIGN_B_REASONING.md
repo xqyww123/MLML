@@ -3953,7 +3953,7 @@ fact 怎样进来、item rule：
     作用在参数的 `⋀` 上的规则与 simproc 同样不再试（关条件是进到子目标的参数里面去改写假设与条件的）：
     - HOL 的 `subst_all` 与 `defined_all` 不再在"第一条假设是 `x = t` 或 `t = x`、`x` 是最后一个参数"或"一条假设是含这种等式的合取式"时把参数 `x` 换成 `t`；
       等式只作为 simplifier 由它做出的改写规则起作用。不再出现的参数留着（`triv_forall_equality`），不改变结果。
-    - `by simp` 证得出而留给用户的情形：等式是 `t = x`、`t` 不是常量、条件又要用一条关于 `t` 的 fact；等式是合取式里的一支、条件要用同一条假设的另一支，
+    - `by simp` 证得出而留给用户的情形：等式是 `t = x`、`t` 不是常量、条件又要用一条关于 `t` 的 fact 或 simp 规则；等式是合取式里的一支、条件要用同一条假设的另一支，
       而且条件照原样与那一支对不上（对得上的由查 fact 那一步先关掉，如 `⋀x. A x ∧ x = n ⟹ _` 之下的条件 `A x`；`A (x + 0)` 就留下）；
       要用用户写的作用在 `⋀` 上的规则（如 `split_paired_all` 之于一个 pair 的参数）。
     - 例：`(⋀x. n = x ⟹ qa (qa_f x)) ⟹ qa (qa_w1m n)`、`PA x ⟹ qa (qa_f x)` 与 fact `PA m`：目标 `qa (qa_w1m m)` 原先证得出，
@@ -3962,8 +3962,15 @@ fact 怎样进来、item rule：
     - 给变量取值的运行里，wrapper 的参数前后都是自由变量；条件自己约束的参数上，换过之后的样子给出的值可能取不到
       （属于作者 2026-12-10 16:59:38 UTC 说的可以牺牲的「schematic variables 的实例化顺序/结果」）。
     - 量到的：测试 session 里走这条路的 449 次关条件有 120 次带参数，改写完假设之后没有一次有这种等式（合取式里面的没有数）。
+    - 没有取：在每个位置、两个方向上都把被等式固定的变量换掉。simp 自己不做这件事，那是 classical reasoner 的 `hyp_subst_tac` 的事。
+    - 想要回来的话：改写完子目标的里面之后再试作用在 `⋀` 上的规则；这要 `src/Pure/raw_simplifier.ML` 多导出一个函数（重建 Pure），
+      或每次调用扫一遍 simpset 的规则；时间没有量过。
     【这一段：另一个 Fable agent 2026-12-15 受作者委托定：接受，不设回退；全文
-    `concept_B2_skeleton_matching_2026-12-14/discussion/round8_fable_rules_at_the_binder.md`。】
+    `concept_B2_skeleton_matching_2026-12-14/discussion/round8_fable_rules_at_the_binder.md`。
+    2026-12-26 审查后由一个专门的 Fable agent 复查：维持
+    （`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/DB6/REPORT_fable_2026-12-26.md`）；
+    当面讲给作者（上面的例子、同类的三种、换来的时间、多常见、Isabelle 自己只在一个位置上换），
+    作者 2026-12-26 15:48:18 UTC：「接受」。】
 32. 同上：只用一次的一批前提多一次 simplifier 调用。提交的代码上量到（2026-12-17，cslh19，负载 0.5 到 2；CPU 时间不含 GC；
     基准是没有这项改动的 `contrib/concept` 36facbe，对照 7cc0422，同一棵树 9208487；两种设置的构建交替，各 8 轮，取中位数；
     量的是一次关条件里 solver 自己的那一段，不含搜索为它做的准备；搜索入口处、假设是无关的 `Pc …`；基准 → 之后）：
