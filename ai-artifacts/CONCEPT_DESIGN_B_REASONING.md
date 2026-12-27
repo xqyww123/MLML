@@ -3516,7 +3516,17 @@ assumption destruction：
       - theory 层的 `declare` 或 `lemma`，Isabelle 除了用在 theory 上，还用在 local theory 的几个证明上下文上。
         concept 的交出在这样一个上下文里开始的遍历只走一层、什么都不说，由用在 theory 上的那一次说，所以 concept 那部分的一次停下或一个循环只说一次。
         concept 的步在那里照旧被调用。块、命名的 locale、header 与证明里不变（同一份报告）。
+        `context … begin` 的体里交给 concept 的 fact，在留下来的那个上下文里按上限遍历，与证明里一样（B3 后来改窄的，`impl_decide_sat5_fable.md`）。
         到时在 concept 的代码上要查：concept 的块里，B3 用的判别（`Named_Target.is_theory`，且不在证明体与陈述里）不成立。
+      - concept 的块里（B3 的 Fable agent 定，作者可推翻；`concept_B3_activation_2026-12-24/impl_decide_sat5_fable.md`；B3 2026-12-28 交来）：
+        - concept 为正在走的遍历的一个实例放的条目在 `C.kk.R` 名下，即块将来读这个实例用的名字（原先那一段重复，成了 `C.C.kk.R`）。
+          前缀取自命令上下文的 `Local_Theory.full_name`，所以由 concept 自己给块起名的办法定。
+          到时在 concept 的代码上要查：这样起出的名字与块里的 fact 的那一段相同。
+        - 块里的补全（后声明的 template 规则）不在块的记录里已有的节点上调 concept 的步：在那里加的随上下文丢掉。
+          它在补全做出的实例上调这一步，在遍历里一次，由 note 再一次。theory 上不变：在已记录的节点上照调，加的留下。
+        - 代价：块里 concept 的步停下之后，调高上限、后声明的规则都不能让 concept 在这个块里走得更远；在块里把那个实例交给 concept 自己可以。
+      - 一个命令的两个实例是同一条 fact、两者的列表都把它交给 concept 时：第一次之后的调用算同一次作用再来一次；
+        第二个实例照任何交出的 fact 办，从那里已有的宽度开始。于是计数已满时照作者 2026-12-26 06:21:31 UTC 那一条（交来的 fact 自己的规则总是开始）。
     - 只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`、`concept_intro`）时
       【作者 2026-12-26 13:01:37 UTC 把较容易的问题各交一个专门的 Fable agent 代定；本项的决定在
       `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/B3X/REPORT_fable_2026-12-26.md`，14:08 UTC 已告诉作者，他可以推翻】：
