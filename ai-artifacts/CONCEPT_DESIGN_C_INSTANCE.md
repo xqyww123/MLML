@@ -14,6 +14,7 @@
 - 新实例的 field 值由子句给出：逐个 field 给，或整块取自一个已有的项（`P = t`、`q = t`、`others = t`、`= t`）。
 - 子句后面写了 `(transparent)` 的，它给的值在用户的 simp 里展开；没写的不展开，实例在那里是抽象的（3.5）。实例自己的每个 field 的等式有名字 `x.f`，用来手动展开（6.4）。
 - 命令是 VCG：它只生成 proof obligation；自动的部分全部跑完之后，把剩下的子目标作为一个目标交给用户。
+- 有值相等的 obligation 时（第 5 节），一条声明是两个命令：`concept_instance` 只交这些相等，证完才定义常量；实例的 concept fact 由紧接着写的 `satisfies_concept_axioms` 证（2.1）。
 - 证明结束后，命令绑定实例的 fact、destruction lemma 与 `of_concept`，存下 `rewrites` 等式，登记实例的 intro rule 并对实例的 fact 做 activation；
   是否自动导入，看这条声明让用户的 simp 改写什么，不按参数、条件或声明的位置分（9.6）。
 - 每个实例有一个 instance context：与 concept 的块同一种 named target，不是 locale，证明结束后用 `context x begin … end` 打开。
@@ -81,6 +82,29 @@
   - N 是名字，照 theory 层解析：在 group 的块里也写 `group.sub`，不写 `sub`。
   - 写在块里时的做法与 Isabelle 的 `(in L)` 相同：先离开这个块，在 N 里跑完命令，再重开这个块；
     重开之后，前面只留在块里、没有登记到名下的数据没有了（例：同一个块里前面定义的 `function`，后面不带参数的 `termination` 拿到的目标说的是任意 structure term）。不另报错。
+
+### 2.1 `satisfies_concept_axioms`
+
+- 一条声明有值相等的 obligation（第 5 节）时，`concept_instance` 只交这些相等；它的证明结束时定义常量，声明的其余部分等着 `satisfies_concept_axioms`
+  【作者 2026-12-27 16:16:07 UTC（concept A 会话）提出拆成两个命令；约 16:35 UTC（本会话）「可以取第二个命令，签收代价1 2」；
+  17:16:55 UTC 定名「就 `satisfies_concept_axioms` 好了，长就长点吧，至少可读」】。
+  没有值相等的 obligation 的声明照旧是一个命令，写了 `satisfies_concept_axioms` 也找不到它。
+- 写法：`satisfies_concept_axioms`，不带参数，后面接证明，同 `concept_instance` 用 `by …`、`proof … qed` 或 `.` 收尾。
+  它取同一个 theory、同一个落脚处（theory 层，或同一个 concept 的块；`(in C)` 照它的意思算作 C 的块）里最近一条还等着它的声明，像 `termination` 不带参数时取最近的 `function`（只是 `termination` 还可以写名字，它不能）。
+  证完的那条就不再等着，所以先后有几条等着时，接连写几次就从后往前一条条取到；import 进来的 theory 里等着的不算。
+  - 例：
+    ```
+    concept_instance zr: ring where mult = "(*)"  add = zadd  carrier = "{x. True}"
+      by auto
+    satisfies_concept_axioms
+      by (auto simp: …)
+    ```
+  - 写在别处时与 `concept_instance` 同样报错（第 16 节）；没有等着它的声明时报错（16.5）。
+  - 它在 instance context 里只能带 `(in …)` 写，同 `concept_instance`。
+- 它交的目标就是没有值相等的 obligation 时 `concept_instance` 交的那些（8.3），上下文同 8.1；它的证明结束时做第 9 节的事。
+- 两个命令之间：常量已经定义，`x.f` 的名字已经绑上（6.4），family 的成员表里已有它（10.6），`rewrites` 等式已经读过、判过（8.2）。
+  实例还没有 fact、destruction lemma、`of_concept`，不进 intro table，不导入，不能用 `context x` 打开；后来的声明用到它的 concept fact 的，到证明里才看到证不出的目标。
+  `satisfies_concept_axioms` 一直不写也不报错，实例就停在这里（第 17 节第 22 项）。
 
 ## 3. `where` 子句
 
@@ -289,6 +313,8 @@ concept_instance (in ordered_group) subog: ordered_group
   不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，块里有块的 fact。
   selector Simpset 里有一组固定的 HOL 规则，声明之前的 `[concept_import_simp]` 也往里加、从里删规则（8.4），比较的结果随之而定：`UNIV ∩ A` 与 `A` 比成相同。
   比较的运行申请读所有实例的值，不看开关（3.5）；前面已有一条 `rewrites` 等式改写这个 field 时，比较读到的是它给的写法（规则在 selector simproc 之前试，8.2）。
+  这次运行里用到的规则若有条件 `concept t`，条件照运行化出的样子交给搜索，搜索照开关读（`contrib/concept` `09ca180`，类型层文件第 14 节第 26 项）：
+  只有申请读得到的值帮不上证这种条件。
   用模式写的 field 值隔着两个结构读出来也要比成相同：比较时 selector Simpset 改写两遍，第二遍连以模式开头的值也化开
   （selector simproc 平时不给这种 field 原来的等式，比较里要用上；类型层文件）。
 - 比出来不相同（不同或比不出来）而实例有条件时，在实例的条件之下再比一次，结果以这一次为准：
@@ -310,10 +336,11 @@ concept_instance (in ordered_group) subog: ordered_group
   - 命题是 HOL 的等式，左边是存下的值，右边是这个值。两边各取比较留下的样子：selector Simpset 只做了 beta、eta 的照原样，否则取化简之后的
     （比了两次时是在条件之下那一次化出来的）；比不出来的那一对，两边都照原样。
   - 它在 proof obligation 的上下文里证（8.1）：参数固定，实例的条件已假设。所以"相同"就是"只要实例的条件成立，值就相同"；自动比较只是替用户证掉它证得掉的那些。
-  - 每个没比出相同的值一条，照 field 在 concept 里的先后，同一个 field 的照子句书写的先后；aconv 相同的只留一条。它们排在所有别的目标之前（8.6）。
-  - 声明的其余部分照这些值都相同来做：source、等式、名字、开关与自动比出相同时一样；留给用户的别的目标也一样，不带这些相等作前提。
-    靠这些相等才证得出的 view 等于 source 的等式，命令的自动阶段照常用上（8.4），证明结束时才存成最后的样子（6.2、9.3）。
-  - 不另出提示。写错的值就是排在最前的一条证不出的目标（如 `0 = 1`）；Isabelle 的 `function` 对重叠的等式也只交 compatibility 的目标。
+  - 每个没比出相同的值一条，照 field 在 concept 里的先后，同一个 field 的照子句书写的先后；aconv 相同的只留一条。
+  - 这些相等是 `concept_instance` 交的全部目标；它们不提新实例的常量，所以先证。证明结束时才定义常量，证出的定理交给类型层，
+    与在条件之下比出相同的值一样用（靠它们的 view 等于 source 的等式带前提 `concept X`，6.2）；声明的其余部分由 `satisfies_concept_axioms` 交（2.1）。
+    所以 source、等式、名字、开关都与自动比出相同时一样，`satisfies_concept_axioms` 的目标与用到的规则里不出现这些相等。
+  - 不另出提示。写错的值就是一条证不出的目标（如 `0 = 1`）；Isabelle 的 `function` 对重叠的等式也只交 compatibility 的目标。
   - 从值上认 source（6.1）只看自动比较：还没有证的相等不算对得上，认不出也不为此交目标。
   - 仍不用 theory 的 simpset 或证明方法来比：selector Simpset 里规则的多少只定用户要证几条相等（第 17 节第 15 项末条），不定声明接受与否。
 - 时机：family 里在 10.3 第 4 步的类型检查之后；family 之外同样做，只是没有 inherited value。
@@ -399,10 +426,8 @@ concept_instance (in ordered_group) subog: ordered_group
     view `q` 的 source 只在实例的条件之下才与值对得上（第 5 节）时，source 的条件不留：等式本来就带 `concept X`（下面第二条），蕴含不再添条件（类型层文件 6.4）。
   - 没有这条蕴含时两边各带各的。例：8.4 的 subcg 没写 `if subgroup: "sub H"`，是 `concept (subcg H) ⟹ concept (sub H) ⟹ subcg H = sub H`（类型层文件 6.4，那里标着【未签】）。
   - source 只在实例的条件之下才与值对得上（第 5 节）时，实例那一边总带 `concept X`，view `q` 的等式也带；source 那一边照上面两条。
-  - source 靠值相等的 obligation（第 5 节）才与值对得上时，证明结束之后与上一条相同（X 的 hidden field 字面是 `True` 时没有 `concept X`）。
-    证明结束之前，这条等式另带那几条相等作前提，在假设了它们的上下文里照常生效：命令的自动阶段就在那样的上下文里跑（8.4），判 `rewrites` 多余、冲突时也这样读（8.2）。
-    别处（用户自己的 simp、搜索、给 Sledgehammer 的副本）在证明结束之前要证得出那几条相等才改写这个 view；用户要用时先在证明里用 `have` 证出相等。
-    证明结束时这些前提都消掉（9.3），所以它不列为代价【作者 2026-12-27 约 15:54 UTC「这不是代价吧？因为证明结束后这些前提都会被消除的吧？」】。
+  - source 靠值相等的 obligation（第 5 节）才与值对得上时，与上一条相同（X 的 hidden field 字面是 `True` 时没有 `concept X`）：
+    那几条相等在常量定义之前就已证出（2.1），没有哪条等式带着它们作前提。
   - source 是带名字的 view 的项 `C.q u` 时，`concept (C.q u)` 字面上是 `True`，等式不带条件、总生效（只在实例的条件之下、或靠值相等的 obligation 才对得上的除外：带 `concept X`，上面两条）。
     后果：给一个带条件的实例起别名而不假设那个条件时（`others = zmod_ring n` 而没写 `prime n`），那个 view 成了目标 `monoid (C.q u)`，
     可能比逐个 field 拆出的公理难证；用户要避开时把这个 view 的 field 都明写出来，类型层就不认它的 source。
@@ -609,13 +634,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 它们像 `assume` 引入的 fact 一样可以按命题取到（`by fact`、`‹命题›`），有名字的也可以按名字取。
 - 由类型层交回的本次实例自己的等式 `concept X = …`（X 是本次实例）加这些假设得到 `concept X`，记进上下文，不插进子目标的前提。
 - 这一套假设与 instance context 的（至多一条 `concept t`）不同：这里实例的 fact 正是要证的。
-- 值相等的 obligation（第 5 节）在这个上下文里陈述、证明；那些相等不是这个上下文的假设，用户证别的目标时取不到它们，要用时先用 `have` 证出来。
-  命令的自动阶段另在一个加了这些假设的上下文里跑（8.4）；读 `rewrites` 等式、判多余与冲突的上下文也加这些假设（8.2）。
+- 值相等的 obligation（第 5 节）在这个上下文里陈述、证明，那时常量还没有定义；`satisfies_concept_axioms` 的目标也在这个上下文里（2.1）。
 
 ### 8.2 `rewrites` 等式
 
 - 写法、名字、fact `rewrites` 与存下的形状在 E 区文件；这里只写 proof obligation 这一侧。
 - 在 proof obligation 的上下文里、常量定义之后读，等式里可以写新实例自己；别的没见过的名字是这组等式的变量，不报错。
+  有值相等的 obligation 时，常量在 `concept_instance` 的证明结束时才定义：等式在那时读、判，本节的报错与 warning 也在那时出；它们的 obligation 由 `satisfies_concept_axioms` 交（2.1）。
 - 每一项都必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有）；别的形状在声明时报错（文案在 16.7），先于下面各项检查。
   - 报错的有：写在量词底下（`∀x. …`、`⋀x. …`）、结论是合取（`l = r ∧ …`）、写成 `≡`、不是等式的命题。
   - 理由：命令的其余部分（判多余、左边的检查、存下时化左边、补全读左边的 head 常量）都假定这个形状；
@@ -632,7 +657,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     `mult = "(+)" (transparent)` 之后的 `monoid.mult e = (λx y. x + y)` 多余，不冲突；`mult = "λx y. x + y" (transparent)` 之后的 `monoid.mult e = (+)` 也一样。
   - "头上"包括头上那个常量连同它的前几个参数（函数值的 field：`monoid.mult X x y` 里的 `monoid.mult X`），与类型层判"可能在头上改写"的读法相同。
   - 合取那一条（下文）先于这里的判断。
-  - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含与值相等的 obligation 的那些相等当作假设，只用来比较项，不存；类型层文件），
+  - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
     selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面（不透明的别名的 view 等式不在，3.5）。
   - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
     一条等式多余与否只看 theory 与这条等式自己。
@@ -706,13 +731,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   A 要列为陈述，因为证明结束时要用它做交给类型层的蕴含（9.3）。
 - family 里不定义常量的成员没有 X：假设 `concept (a.P 参数)`（a.P 的 hidden field 是 `True` 时没有这条；它没有名字，只能按命题取），
   目标是 `D (a.P 参数)` 加 `rewrites` 的 obligation。
-- 有值相等的 obligation（第 5 节）时，它们陈述在最前面，一条相等一个命题；后面各条照上文。不定义常量的成员也一样。
+- 有值相等的 obligation（第 5 节）时，`concept_instance` 只陈述它们，一条相等一个命题；上面各条由 `satisfies_concept_axioms` 陈述（2.1）。不定义常量的成员也一样。
 
 ### 8.4 stage one
 
 - stage one 把关于新实例自己的常量的语句照语法拆开，只有下面顶上那一步例外；关于别的 structure 的语句交给搜索（下面"其余 obj"）。
-- 有值相等的 obligation（第 5 节）时，stage one 与 stage two 对 `D X` 那条陈述（陈述了 A 时是 `A ⟹ D X`）在另加假设这些相等的上下文里跑：
-  靠它们才成立的 view 等式在那里照常生效（6.2），取自 source 的 view 不必重证公理。留下的子目标不带这些相等作前提。
 - 顶上的目标取自同类型的 source 时先试一次：新实例定义自己的常量、有同类型 source s 时，
   由 `X = s` 造出 `D s ⟹ D X` 作用在顶上的目标上，再用一次不留条件的搜索证 `D s`，必须一次证完。
   证不出就照下面构造，不留子目标。
@@ -730,6 +753,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - family 是同一个结构一步步建起来的，所以连 family 的各个成员一起读值：`int: cring` 接在 `int.ring` 上时，交换律写在 `int.ring` 的值上，
     不论 `int.ring` 的子句透明与否。
   - stage one 里的搜索不继承这个申请：它的形式照开关读，与 intro table 一致。
+    改写用到的规则的条件 `concept t` 也照运行化出的样子交给这样的搜索（第 5 节）：只有申请读得到的值帮不上证它。
+    例（tc 有 field `tcar`、`tone` 与公理 `tone ∈ tcar`，pr 是 tc 加一个 view `q: "'a tc"`；`yc: tc where tcar = A  tone = "0" if z: "0 ∈ A" for A`）：
+    family `zt` 的 `zt.tc` 的子句都不透明（`tcar = "UNIV :: nat set"`），`zt: pr where q = "yc (tc.tcar zt.tc)"` 里 view `q` 的 source 的条件 `concept (yc (tc.tcar zt.tc))`
+    要 `0 ∈ tc.tcar zt.tc`，搜索读不到 `UNIV`，`q` 照构造拆成公理。出路：写 `q = "yc UNIV"`，或把 `tcar` 的子句写成透明的，或先证一条说 `0 ∈ tc.tcar zt.tc` 的 simp lemma。
 - 对每条 concept 子目标 `P obj` 看 obj：
   - obj 是 X 外面套着一串 projection（major chain 上的 projection 在内）：改写之后仍是这个形式就再对它作用 P 的 construction rule；变成别的 structure term 就照下一条。
   - 其余 obj：有可用的规则就留给 stage two；没有就先用一次不留条件的搜索试，必须一次证完，证不出才构造。
@@ -807,7 +834,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ### 8.6 交给用户
 
-- 先值相等的 obligation（第 5 节），再公理，再祖先实例的条件，最后 `rewrites` 的 obligation；aconv 相同的子目标并成一个
+- 先公理，再祖先实例的条件，最后 `rewrites` 的 obligation；aconv 相同的子目标并成一个
   （从头给出的 cring 实例里，幺半群的公理在 `ring X` 与 `comm_monoid (ring.monoid X)` 之下各构造一次，并掉一次）。
 - 交出之前，每条子目标用类型层的 `meta_true_conv`（类型层文件 8.1）去掉前提 `True` 与不出现的 `⋀`；化成 `True` 的子目标（有前提 `False` 的在内）就此关掉。
   去掉之后相同的子目标再并成一个。
@@ -819,7 +846,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 有自己常量的实例依次：
   1. 做出并绑定 destruction lemma（`ambient` 在内）与 `of_concept`；
-  2. 把蕴含与证出的值相等交给类型层；
+  2. 把蕴含交给类型层；
   3. 绑定裸名上的 fact 或 iff，声明 classical attribute；
   4. 存下 `rewrites` 等式；
   5. 登记实例的 intro rule 并做 activation；
@@ -847,9 +874,6 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 类型层只留说某个 source 的条件的那些；交了之后，view 等式只带实例一个条件。
   例：`concept_instance at_one: "'a pointed" where monoid = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，
   之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K`。
-- 用户证出的值相等（第 5 节）在这一步一并交给类型层，各是 `concept (实例的 structure term) ⟹ 存下的值 = 那个值`，两边照陈述的样子，参数成 schematic。
-  交了之后，靠它们的 source 的等式不再带那几条相等作前提，只带 `concept X`（6.2）。它也要先于存下 `rewrites` 等式与 activation（9.1 的原因）。
-  不定义常量的成员没有要交的：它不存值（10.5）。
 
 ### 9.4 存下 `rewrites` 等式
 
@@ -926,6 +950,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 先说有没有定义新常量，再说证明了哪条 concept fact（文案在第 16 节）。常量那一行照 stock `consts` 输出的格式；
   带前提的实例印出裸名上那条 iff 的完整命题，照 Isabelle 平常的样子印（iff 印成 `=`）；与 Main 的常量同名的谓词印成带 theory 名的长名。
+- 分成两个命令时（2.1），`concept_instance` 的证明结束时印常量那一段，再加一行叫用户写 `satisfies_concept_axioms`；concept fact 那一段由 `satisfies_concept_axioms` 结束时印（16.2）。
 
 ### 9.8 family 里不定义常量的成员
 
@@ -1305,6 +1330,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - 用例子提醒：子句不写 `(transparent)` 时它给的值在用户的 simp 里不展开，要展开时写 `simp add: x.f`；
     想让 simp 处处把实例读成值时每条子句都写（`where carrier = "UNIV" (transparent)  mult = "(+)" (transparent)  one = "0" (transparent)`）。
   - family 的成员从浅到深声明；family 的实例尽量定义在 family 所在的 theory 里，concept 晚于 family 时定义在 concept 的 theory 里。
+  - `concept_instance` 交出的目标是值相等（结束时提示要写 `satisfies_concept_axioms`）时，紧接着写 `satisfies_concept_axioms` 及其证明（2.1）；
+    TAT 的 `concept_instance` 的 node 要容得下这第二个命令。
 - `concept_instance` 的条件是闭命题时 TAT 给 notice（公共文件 7.4）；包这一层照旧接受（3.4）。
 
 ## 16. 用户可见文案
@@ -1351,6 +1378,16 @@ Proved the concept fact
 
 - 第三种只用于 family 里不定义常量的成员。
 - 第二个样例里的 `⟷` 是示意：实际照 Isabelle 平常的样子印，iff 印成 `=`（9.7）。
+- 分成两个命令时（2.1），`concept_instance` 的证明结束时，前两行照上面，第三行（名字是常量，或不定义常量的成员的名字）
+  【作者 2026-12-27 17:17 UTC「批准文案1，2」（批时名字已改成 `satisfies_concept_axioms`）】：
+
+```
+Defined the new constant
+  zr :: "int ring"
+Please prove the concept fact of "zr" with satisfies_concept_axioms
+```
+
+  `satisfies_concept_axioms` 结束时印上面样例的后两行（`Proved the concept fact` 与那条 fact）。
 
 ### 16.3 field 的值
 
@@ -1462,6 +1499,12 @@ Bad syntax⌂. The correct syntax of print_instances_of_family is:
 
 ```
 Unknown family "int"⌂
+```
+
+- `satisfies_concept_axioms` 在同一个 theory、同一个落脚处找不到等着它的声明时（2.1）【同上】：
+
+```
+No concept_instance here is waiting for satisfies_concept_axioms
 ```
 
 - `concept_family x` 而 x 已是普通 global 实例的名字（第一个 `⌂` 是命令里的名字，第二个是那个实例的定义处）：
@@ -1843,15 +1886,19 @@ assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
     实例成了 t 的别名而 `others` 没写 `(transparent)` 时，用户的 simp 不在它上面改写，实例也不自动导入，出路是给 `others` 写 `(transparent)`；
     认出的是比实例浅的 view 时，它以下的 field 没有名字 `x.f`，用户写 t 的名字。
     - 接受的理由：这正是"那条子句直接写成 t 上读出的样子"的声明今天得到的处理；认 source 时不看条件，会让两种写法得到两种结果。
-20. 一个 field 的两个值写得不同（写错了的在内）时不当场报错：用户看到的是排在最前的一条等式目标，没有 field 的名字与子句的位置，也没有提示（第 5 节）
+20. 一个 field 的两个值写得不同（写错了的在内）时不当场报错：用户看到的是一条等式目标，没有 field 的名字与子句的位置，也没有提示（第 5 节）
     【作者 2026-12-27 约 15:54 UTC「好」】。
     - 接受的理由：命令只生成 proof obligation；两个值都写在目标里；Isabelle 的 `function` 对重叠的等式也只交目标。
     - 要证几条相等随 selector Simpset 里的规则而定，与第 15 项末条同一类事。
+21. 一条声明要不要写 `satisfies_concept_axioms`，看自动比较比不比得出相同（2.1）：前面多一条或少一条 `[concept_import_simp]` 规则，
+    同一条声明就可能从两个命令变成一个，或者反过来，写好的证明要跟着改【作者 2026-12-27 约 16:35 UTC「签收代价1 2」】。
+22. `concept_instance` 交出值相等之后，`satisfies_concept_axioms` 一直不写也没有人报错：实例停在只有常量、没有 concept fact 的状态（2.1），
+    毛病到后面用这个实例时才露出来；本来写给公理的 `by auto` 证掉了意外冒出的相等时也是这样，`concept_instance` 结束时那一行提示是唯一的线索【同上】。
 
 ## 18. 还没有实现的部分
 
-- 值相等的 obligation（第 5 节，连同 6.2、8.1 至 8.4、8.6、9.1、9.3、10.3 的 4e、10.4、10.5、16.3 里说它的文字）：
-  代码（`contrib/concept` `59e11e1`）仍在这几处报错，文案是 MLML `ab4c7131` 里 16.3 的那三段。
+- 值相等的 obligation 与 `satisfies_concept_axioms`（2.1、第 5 节，连同 6.2、8.1 至 8.3、9.7、10.3 的 4e、10.4、10.5、15、16.2、16.3、16.5 里说它们的文字）：
+  代码（`contrib/concept` `9f5247e`）仍在这几处报错，文案是 MLML `ab4c7131` 里 16.3 的那三段；还没有 `satisfies_concept_axioms`。
 
 ## 待定
 
