@@ -3505,6 +3505,15 @@ assumption destruction：
       【作者 2026-12-26 12:44:06 UTC 对 B3：「你是特指 template 是吗？若是，我赞同你的建议。但 concept facts 本身的前向激活我觉得还是按我们之前讨论下来的来，最好别动？」】。
       补全给出的与"规则先声明、命令后写"给出的相同【12:00:17 UTC，B3 转述】。
       "各得自己的第一层"是对交给 concept 自己的 fact 说的；经一条规则的列表交来的实例见下一项。
+      - 补全碰得到 concept 在 theory 上交出的每一条：交给 concept 的 fact 开始的遍历里，concept 的步往下交的每个 template 节点是一个条目，
+        记成交给 template 的 fact；所以后声明的规则与合并给出的，与先声明的规则给出的相同。
+        concept 不为此改，照旧在它的步里用 `hand_on` 往下交。经列表交给 concept 的实例，在只走一层的遍历里的条目照旧不打开（下一项）。
+        【B3 的 Fable agent 定，作者可推翻，照作者 2026-12-26 12:44:06 UTC 那一条做；`concept_B3_activation_2026-12-24/impl_decide_sat4_fable.md`；
+        B3 2026-12-27 交来：原先这样的条 B3 的包补全不到，是包的毛病，不是方案的】
+      - theory 层的 `declare` 或 `lemma`，Isabelle 除了用在 theory 上，还用在 local theory 的几个证明上下文上。
+        concept 的交出在这样一个上下文里开始的遍历只走一层、什么都不说，由用在 theory 上的那一次说，所以 concept 那部分的一次停下或一个循环只说一次。
+        concept 的步在那里照旧被调用。块、命名的 locale、header 与证明里不变（同一份报告）。
+        到时在 concept 的代码上要查：concept 的块里，B3 用的判别（`Named_Target.is_theory`，且不在证明体与陈述里）不成立。
     - 只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`、`concept_intro`）时
       【作者 2026-12-26 13:01:37 UTC 把较容易的问题各交一个专门的 Fable agent 代定；本项的决定在
       `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/B3X/REPORT_fable_2026-12-26.md`，14:08 UTC 已告诉作者，他可以推翻】：
