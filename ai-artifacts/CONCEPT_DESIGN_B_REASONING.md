@@ -256,7 +256,7 @@
 - 只有一个函数算 selector-normalized form。selector-normalized form 与键是在一处封起来的抽象类型；每一步测试、作键、比较、存放 concept fact 都拿这个抽象值，所以跳过算 selector-normalized form 的那一步编译不过。
   结构位置上的比较都用 selector-normalized form；值位置上的实参另有几种比法，selector-normalized form 是其中一种（5.10）。
 - selector-normalized form 保证是 β-η 范式；登记的定理先 β-η 规范化。
-- 化成 selector-normalized form 的地方：规则进表时（连同它的前提）；交给用户的条件；目标不先化，目标照写出来的样子查表，selector-normalized form 是搜索里的一步（5.2）。
+- 化成 selector-normalized form 的地方：规则进表时（连同它的前提）；交给用户的条件；目标不先化，取它的 β-η 范式、照写出来的样子查表，selector-normalized form 是搜索里的一步（5.2）。
 - selector Simpset 的一次运行以步数为界，不以时间为界：用户选项 `concept_selector_simp_step_limit`，默认 150。
 - 一步是项真的改变一次：一条规则的实例真的用上，或一条改变了项的 congruence rule 或 congproc；一个 simproc 的结果算 1 步，不加权；
   没有改变项的尝试、运行的开始、β 步不算。
@@ -299,6 +299,11 @@
 
 ### 5.2 照写出来的样子查表，与 selector-normalized form 的那一步
 
+- 交给搜索的目标先取到 β 与 η：搜的是它的 β-η 范式。本文件里"照写出来的样子"都指这个范式；目标写在哪个 projection、哪个实例上不变。
+  顶层目标之下的每个目标本来就是 β-η 范式。搜到的证明经两者的等式多一步证出原样交来的目标；这一步在内核之外：不告诉内核任何目标，
+  不计入任何上限，缓存里也不记它（`contrib/concept` cd413f6）。
+  【作者在 concept B1 会话（B1 转述）2026-12-27「批准把"目标里写 λx. f x 和写 f 算同一个目标"这一项提交并推送」；设计交 B1「ok 这个交给你自决」；
+  内容出自 `concept_B1_mepo_2026-12-20/eta_final/REPORT2_2026-12-27.md` 第 6 节】
 - 目标照写出来的样子作键、匹配。它的 selector-normalized form 与写法不同时，多一步：一个系统步，leap 0，唯一的前提是 selector-normalized form 目标。所以每个写出来的目标都通向同一个 selector-normalized form 目标。
 - 这一步是由等式 `W ≡ F` 惰性造出的规则 `F ⟹ W`；前提保持距离；它是内核里的一步，所以深度上限早一步到；它排在表里的规则给出的各步之后。
 - 字面的一步与经 selector-normalized form 目标的一路可能都在生效距离 0 上，两者用"或"合起来。
@@ -316,7 +321,7 @@
   规则出自一个 Fable agent 的决定 `concept_B1_mepo_2026-12-20/simp_search/fable_decision2_2026-12-24.md` 第 3 节】
 - 写明的限制：一条从已经是 selector-normalized form 的目标引回它的另一种写法的规则不起作用，因为它的前提只经 selector-normalized form 试。
 - 跨嵌套的搜索仍按 selector-normalized form 认：每一层记着它正在解的各目标的 selector-normalized form；外面正在解 selector-normalized form 相同的另一种写法时，嵌套的搜索丢掉这个写出来的目标。
-  缓存（第 37 节）的键仍是交给搜索的命题。【待定：selector-normalized form 不带当时成立的假设算；带条件的目标在每一组假设下重解。"只凭 selector-normalized form 认"那一半已定，见下一条】
+  缓存（第 37 节）的键仍是交给搜索的命题，取它的 β-η 范式（cd413f6）。【待定：selector-normalized form 不带当时成立的假设算；带条件的目标在每一组假设下重解。"只凭 selector-normalized form 认"那一半已定，见下一条】
 - 防递归：认目标的办法换掉。已定，还没有实现（次序与门槛在 38.1）。上面两条说的"selector-normalized form 等于"是今天的做法：
   solver 或一次关条件固定了变量之后，用 `aconv` 比 selector-normalized form。所以一个带着调用里面固定的变量的目标，在自己里面、又新固定了一个变量的地方被问时，
   每一层都是新的 selector-normalized form，认不出来。
@@ -372,7 +377,7 @@
 - 对 selector-normalized form 再算一次，得到的是它自己；例外是搜索决定的带条件的 `concept _` 改写，那时这个键第一次被告诉时的结果为准。
 - 照写出来的样子查表补得回的，是写在 view 或实例的 structure term 上的目标：
   proof method、attribute、`of_concept` 与由规则前提造出的子目标都照写出来的样子交目标。
-  它补不回一开始就已化成 selector-normalized form 的目标（simp 与 auto 交来的都是），所以 activation 时存下 selector-normalized form 与 view 下面的 `concept u` 仍然需要。
+  它补不回一开始就已化成 selector-normalized form 的目标（simp 与 auto 交来的都是，只差 η：移植的库里有的交来时是 η 展开的），所以 activation 时存下 selector-normalized form 与 view 下面的 `concept u` 仍然需要。
 - 不为把 simp 里的目标照写出来的样子交给搜索而加 congruence simproc。
 
 ### 5.3 距离
@@ -878,6 +883,7 @@
 - 还剩条件时不报错，交回 `conditions ⟹ P`：只有一个方案时每条条件是一条前提；几个方案时共有的条件各是一条前提，每个"或"是一条前提。
   每条剩下的条件都带着 P 的前提。
 - P 先化成 HHF 再证，证完结论换回 P 的样子；"结论不是 concept fact"按 HHF 最里面的结论判。剩下的条件以 HHF 的样子交回。
+  结论换回 P 的样子，对 P 里的 η 与 β redex 也成立（cd413f6）。
 - P 总在 schematic 模式下读，不论上下文的模式。P 里写的 `?thesis` 与 `let` 绑的变量指上下文里绑的项。
 - 系统的 reader 与包自己的 reader（第 9 节）都读不了 P 时，放出系统 reader 自己的报错，不另写文字。
 - attribute 与 proof method 都把前提交给同一个 solver 消条件（6.7），搜索之后不另拿剩下的条件与前提照字面比。
@@ -899,7 +905,7 @@
   【C 区 2026-12-15，`contrib/concept` 343dd48：Fable agent 受作者委托定，C 区文件第 17 节第 15 项；原文是"不先试 `concept_fact`"；细则在 C 区文件】。
 - stage two 对每个剩下的 concept 子目标分别调 `concept_fact`；证不出的留着不动；结果可以带"或"。
 - stage one 问"这条子目标有没有可用的规则"：一条规则照写出来的样子或经 selector-normalized form 那一步对得上、并且实例化后的前提都不在"正在构造的目标"里（按 selector-normalized form 比，不带假设），就算有。
-  补全用实例的等式代值补出来的规则（32.3 关上的）不算。
+  补全用实例的等式代值补出来的规则（32.3 关上的）不算。这个问题问的是子目标的 β-η 范式（cd413f6）。
   introduction rule about an arbitrary structure 只算写了 `!`、并且 concept 距离是 0 的（规则的 concept 就是 obligation 的 concept，
   或是它的项 presuppose 的那一个，5.3）；距离更大时不算，obligation 照上面先搜索一次、证不出才拆成定义的公理。规则的 concept 给不给出 obligation 的 concept，照搜索读 entailment，
   user-registered entailment 在内（第 30 节）。不在构造路径上、证不出的前提仍算；stage two 把它留给用户。（细则在 C 区文件。）
@@ -988,7 +994,7 @@
 - 实参等式（5.10）同样：两边都含变量的那种由 closing 当场去证，规则在值位置上的变量由此取值，值仍只来自 fact；
   关不上时这一步不成，等式不会作为条件留给用户。
 - 什么时候做：变量出现在某条 concept 前提里的那几组在匹配时做，因为它们的值决定提出哪些目标；别的组在惰性的"试条件"里做（5.6）。
-- 再取下一个解，只要它给出 concept 前提的另一个实例；只有上限让它停。到上限时，已经取到的解留着。
+- 再取下一个解，只要它给出 concept 前提的另一个实例（只差 η 的不算另一个，cd413f6）；只有上限让它停。到上限时，已经取到的解留着。
 - 取了值的 concept 前提必须不留条件地解出；"必须不留条件"这一位是目标的键的一部分。
 - 选项 `concept_fact_instantiate_rule_variables`（默认开）由最外层的搜索读一次。
 - 每取一个解、每一步取值各算一个目标。
@@ -1014,7 +1020,8 @@
 - 次序：子目标的前提，simplifier 的前提，上下文里的 concept fact；同一出处里经过的 parent 边与 view 少的在前；
   再按位置（子目标的前提从第一条起，simplifier 的前提照它的列表，上下文里的 concept fact 新的在前）。
   目标的写法与 selector-normalized form 不同时，每个候选先照写法试、再经 selector-normalized form 试。
-- 候选与子目标做 resolution；只采用直接关掉目标的那组值；不为候选起搜索。两个出处给出的相同证明状态只出现一次。
+- 候选与子目标做 resolution；只采用直接关掉目标的那组值；不为候选起搜索。两个出处给出的相同证明状态只出现一次，只差 η 的也算相同（cd413f6）。
+  为目标的变量取值不经过 `run`：仍先照写出来的样子试目标，再经它的 selector-normalized form 试。
   后续的结果供回溯（`back`、`,`、`by`、simp 规则条件里的 `DEPTH_SOLVE`、`auto` 的主循环）。
 - 上下文里的 concept fact 按 concept 存，一行一个定理；写法与 selector-normalized form 不同时写法那一行在 selector-normalized form 那一行前面；
   用户陈述过的（进过 assumption destruction 的 fact、它的一部分或两者的 selector-normalized form）在拆出来的前面。
@@ -1486,7 +1493,8 @@
 - 关条件的那几行由每一次最外层的搜索印，包括用户 simp 里 solver `concept_fact` 起的与包化简一条交来的 fact 时起的。
 - 实例化的那一行由每一处实例化目标的 schematic variable 的地方印：proof method 与用户 simpset 里的 unsafe solver。
 - 一条 concept 对得上、结构对不上的规则：`concept_fact: the rule ‹规则的命题›‹位置› does not apply to ‹目标›: ‹原因›`；
-  原因是 `one of its premises is the goal` 或 `its structure does not match that of the goal`；目标印它自己的命题；concept 不相干的规则不印。
+  原因是 `one of its premises is the goal` 或 `its structure does not match that of the goal`；目标印它自己的命题，顶层目标印它的 β-η 范式（cd413f6）；
+  concept 不相干的规则不印。
 - selector-normalized form 与写法不同的目标被告诉时，每个目标至多一次：`concept_fact: the goal "‹written›" is also tried in its simplified form "‹selector-normalized form›"`。只经 selector-normalized form 试的目标不印。
 - 搜索失败时，从原目标往下：一行 `concept_fact: the goal "G" has no solution`，
   每条没证出的前提一行 `concept_fact: a rule⌂ for "G" needs "P", which was not proved automatically`。
@@ -1779,6 +1787,19 @@ assumption destruction：
     第 1、3、7、10 项里标着 c3f3ea1 的几处连同本项，是作者 2026-12-27 在 concept B1 会话签收的代价 A 到 F（B1 转述「那就签收吧」）；
     各情形的全表在 `concept_B1_mepo_2026-12-20/s1_v_review/p1/REVIEW_2026-12-26.md` 第 5 节。
     这些情形里，改之前证出目标都只是另一条分支在另一个距离上又进了一次的副产品；两条分支在同一个距离上碰到目标时，改之前自己也丢。
+
+目标取 β-η 范式（5.2，`contrib/concept` cd413f6）：
+31. 带来的五处（concept B1 的报告 `concept_B1_mepo_2026-12-20/eta_final/REPORT2_2026-12-27.md` 第 5 节第 4、6、11、12、14 点）：
+    - `of_concept` 在一个写成 η 展开的项上做出的副本，与在 η 收起的项上做出的是两个命题，`simp del` 照此区分。
+      用户不写任何 η 展开的东西也会碰到：Isabelle 把 `case_prod ff` 印成 `λ(x, y). ff x y`，把 `Collect (case_prod gR)` 印成 `{(x, y). gR x y}`，
+      两者读回来都是 η 展开的。照项用 `r[of_concept "…"]` 声明、再用 Isabelle 印出的文字删：改之前规则没了，改之后还在（B1 跑过）。
+      一个导入的位置拿着这个副本时，两种写法都找得到。这是 Isabelle 自己的 `simp del` 的比法（`Thm.eq_thm_prop`，按 `aconv`）。
+    - `concept_instance` 在一个写成 η 展开的值上可以留下 3 个子目标，改之前 2 个。
+    - trace 里关于顶层目标的那几行印它的范式（15.2）。
+    - 只对 ML 调用方：唯一的规则要的就是目标本身时，`has_applicable_rule` 答 false，改之前对 η 展开的目标答 true。
+    - 只对 ML 调用方：一个带 β redex、只有一阶匹配才解得开的目标不再找得到。
+    【作者把这个改动的设计交给 concept B1（B1 转述「ok 这个交给你自决」），2026-12-27 批准提交（「批准把"目标里写 λx. f x 和写 f 算同一个目标"这一项提交并推送」）；
+    第一点在请批时告诉了作者（B1 转述）】
 
 ## 17. 引擎假设用户的配置满足的条件
 
@@ -3393,7 +3414,7 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
      - trace 类选项。
      - 只给测试用、没有 attribute、只能由 ML 设的 `concept_fact_cache`。
      - `concept_pattern_values` 只在声明实例时比较字段的值（`define_instance`）里设为真，那里没有表跨过它的变化：那次比较里的每次 simp 调用、每次最外层搜索各开各的表。
-  2. 目标照它写的样子，按 `aconv` 比；可以有 schematic 变量；不推广，不取 selector-normalized form；
+  2. 目标的 β-η 范式（cd413f6），按 `aconv` 比；可以有 schematic 变量；不推广，不取 selector-normalized form；前提仍照写的样子比（第 3 项）；
   3. 入口处三个前提列表，按有序的列表比：包自己记的前提、simplifier 的前提、simplifier 假设的前提；
   4. 这次调用的 closing：solver 按 `Simplifier.eq_solver` 比，步数上限按值比；
   5. 这次调用的 simpset 的前提，作为列表；
@@ -3450,7 +3471,7 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
     这样，检查计时不会因命中搜索时留下的记录而偏短。检查和 proof store 在下次调用里的重放都从空表开始，不保证耗时相同。
     `hasty` 不检查、不记时间。AoA 经 `Minilang.APPLY` 重放时没有外面的共用表，各入口各开一份。
   - 时间在缓存开着时量。重放的线程 CPU 时限为所记时间的 1.5 倍，proof store 再加 1 秒，AoA 的内嵌证明再加 3 秒；墙钟时限为所记墙钟时间的 2 倍加 3 秒。
-- 已知的限制：只共享写法相同的目标；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享（Poly/ML 并行的垃圾回收偶尔把同一个值复制成两份，这时也不共享，只多一次真搜）；不记的那几种搜索总是真做；
+- 已知的限制：只共享写法相同的目标（只差 β 与 η 的算相同）；前提不同的不共享；内容相同而不是同一个值的 simpset 不共享（Poly/ML 并行的垃圾回收偶尔把同一个值复制成两份，这时也不共享，只多一次真搜）；不记的那几种搜索总是真做；
   两次包起来的调用不共享；没有人包的 Isar 方法每次 simp 调用（或每个 tactic 入口）一份。
   一份表还留在 Isar 为 `back` 存着的那一步的其余结果里，同任何回溯的 tactic 的搜索状态一样，与那一步的状态同存亡；别的调用用不到它。
 
