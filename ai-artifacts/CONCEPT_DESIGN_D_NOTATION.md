@@ -813,6 +813,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.6 类型已定时挑哪个
 
 - 取最靠前、有 entry 匹配出现处的类型 τ 的那一条 implicit structure。
+- 整条命题的位置上照 5.10 包着的两个候选之间，entry 与出现处的类型都照没包着时算（5.10）。
 - 同一条的一个 concept 里，符号的匹配的 pattern 中最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
   名字的两条不按具体程度排（3.3 第 2 条）。
 - 一条里不同 concept 的 entry 不比较，读法不同是歧义；一个 concept 没有一条 entry 对得上 τ 时，它没有读法，不算进歧义。
@@ -847,7 +848,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 仍未定的 placeholder 一律报错，每个一段，按位置排，文句由剩下的候选定（12.2）：没有候选对得上（含写了结构、结构的类型未定的变体与 `k⇩∅` 的变体）；
   no concept with the type；各种歧义（按类型读出两个意思、同一条 implicit structure 的几个 concept、同一张表里几条符号都对得上、两支 theory 各绑一次、实例的表）；
-  类型未定；mark 的结构里那部分类型未定。嵌套的 placeholder 只报里面的。
+  类型未定；mark 的结构里那部分类型未定；整条命题的位置上包着的候选给出的结构的类型不同（5.10）。嵌套的 placeholder 只报里面的。
 - 后果：借用 stock 的符号（`+`、`*`）的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型；
   要选 original constant 也可写 `x +⇩∅ y`，要选块的结构或 mark 的结构的写 `x +⇘\<S>⇙ y`、`x +⇘G⇙ y`。用自己的符号（`⊗`）的不受影响。
 - 引擎的报错里，D 区把 placeholder 印成用户写的样子（带结构；`k⇩∅` 印回 `k⇩∅`）。
@@ -872,6 +873,17 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   就包成 `λas. C (t as)`；之后由类型挑。`C` 是定义那个常量的 `concept_instance` 写的 concept；view 的 projection 取它通到的 concept
   （`Trueprop (group.monoid G)` 读成 `monoid (group.monoid G)`）。
   头写了结构（`k⇘r⇙ as`）时候选照 5.3 (c) 取。例：`G :: 'a group`、此处没有 implicit structure 时，`Trueprop (sub⇘G⇙ K)` 按类型读成 `group (group.sub G K)`。
+- 两个都这样包着的候选之间，类型照没包着时那样分，与写出来的 `C e` 相同：比的是各自给出的结构的类型（`t as` 的类型），不是包了之后的 `bool`。
+  所以 5.6 的先后只在靠前的那个的 entry 也匹配靠后的那个在此处给出的结构的类型时才起作用；
+  给出的结构的类型不同、操作数又分不开它们时报歧义（12.2），不按先后取。
+  包着的候选与没包着的候选之间不变，照 5.6：两者在这里都是命题。
+  例（`A :: 'a wp1`、`A2 :: 'b wp1` 都标了；`wsame` 是没有操作数的实例，`wp1.wsame :: 'a wp1 ⇒ 'a wp1`）：
+  整条命题 `wsame` 报歧义，不读成先写的那个 mark 的，与写出来的 `wp1 wsame` 一样；要 `A2` 的写 `wsame⇘A2⇙`，或写 `wp1 (wsame :: 'b wp1)`。
+  `A`、`A2` 类型相同时，或实例的类型不随结构的类型变时（`wp1.wfull :: 'a wp1 ⇒ 'c wp1`），是 key 重合（4.7），照旧读成先写的那个 mark 的（第 14 节第 56 条）。
+  concept 不同的两条 implicit structure 各提供一个同名的实例、操作数的类型相同时也报这一段。
+  （Fable agent 2026-12-27 定，`concept_D_open_items_2026-12-15/fable/wrapped_no_operand.md`；改之前在 cf866db 上量过，
+  `concept_D_open_items_2026-12-15/wrap_probe/results4.txt`：`… ⟹ wsame` 不出声地读成先写的那个 mark 的，`… ⟹ P wsame` 报歧义。
+  作者 2026-12-27 06:57:31 UTC「准许这两件」准许写入；实现于 contrib/concept 4489498。）
 - `e` 的头是写明的常量（长名：`group.sub G H`、`int.group`、`X.G \<S>`），是 `concept_instance` 定义出的常量或 view 的 projection 的完整应用时，
   在 stage −200 读 mark 与记号之前就换成 `C e`，`C` 同上，此后处处与写出来的 `C e` 一样，写在 `e` 后面的 mark 也是（C 区文件第 12 节）。
   例：`group.sub G K ⟦structure⟧ ⟹ twice x = y` 与 `group (group.sub G K) ⟦structure⟧ ⟹ twice x = y` 读法相同，`assumes "group.sub G K" (structure)` 同样。
@@ -882,6 +894,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 头是 trigger shape：本节第一条那一步（候选包成 `λas. C (t as)`）只在 trigger shape 连同它的参数就是整个 `e` 时做。两者之间隔着写的类型时不做，
     这个出现处与别处的一样按写的类型读（5.3）：`(sub⇘G⇙ K :: 'a group)` 读成 `(group.sub G K :: 'a group)`，作命题是 Isabelle 的类型错误；
     后面写了 mark 时报 12.4 的 "must be a concept fact"。要写 `C e`（`group (sub⇘G⇙ K :: 'a group)`），或把类型写在参数或结构上。
+    12.2 类型未定的那一段因此在列出照本节包成 `λas. C (t as)` 的候选时不请用户给名字标类型，请他标操作数。
   （Fable agent 2026-12-16 受作者委托定。）
 - 照本节读成 `C e` 的命题不添 implicit structure（要添就写 `⟦structure⟧`）；在 header 里例外：整条假设 `q: "quotient N"` 照此读成 `C K` 时
   （写长名的 `q: "group.sub M N"` 同样），与写出来的 `C K` 一样给 notation（第 6 节）。
@@ -906,6 +919,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 要按实例的 concept 以外的 concept 读时（它的祖先或一个 refinement），mark 不报错地取实例的 concept，要写 `C e ⟦structure⟧`。
   - 不是 concept fact 的候选在 mark 下选不到：不带 mark 时读成它的命题，带了 mark 是类型错误。
   - 头是 trigger shape、`e` 上写了类型而没有 mark 时是 Isabelle 的类型错误，报错不提要写 `C e`；同一个结构写成长名时读得出。
+  - 两条 implicit structure 给出的结构的类型不同、包了之后类型相同的实例名，在整条命题的位置上不带结构总报歧义，那里没有类型可标（第 14 节第 112 条）。
 
 ## 6. 读 concept 的 header
 
@@ -1310,15 +1324,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   条件相同（上下文可见、选项 `concept_unmarked_structure_hint` 开着）。
   包在这个拒绝上留一个 hook（`Concept_Package.Clause_Refused`：arg 是子句检查用的上下文与交给检查的命题，state 是消息），D 区登记，对这些命题调同一个判断。
   这段文字不带 `⌂`、照判断的次序：判断在检查之外调，同 TAT 的调用（第 13 节"没有位置的文本"）。
-  那次检查已经读通，warning 的选项开着时 warning 照报：编辑器里这条语句有 warning，包的报错后面又有这段文字；TAT 与批构建里只有报错后面的一次。
+  那次检查已经读通，warning 的选项开着时 warning 照报：编辑器里这条语句有 warning，包的报错后面又有这段文字；批构建里只有报错后面的一次。
   （这一处：Fable agent 2026-12-26 定，`hint_on_error.md` 第 11 节；A 区的 hook 经 concept A 评审。）
   warning 的选项默认跟随 Isabelle 的交互模式（与 Pure 的 `show_markup` 同法）：jEdit、VSCode 等编辑器里开，批构建、Isa-REPL、控制台里关；
   明写的值处处算数（批构建里写 `true`，warning 进 `build_log`）。报错的选项默认处处开。
   两个选项各管一样，关着的那一样不判、不花时间；读通的语句只在 warning 的选项开着时判。
   判断只看一条语句：concept 事实在上下文里（`context … assumes`、`assume`）时不报；读法不准写 mark 的地方（`locale`、`class`、interpretation 的目标）也不报，binder 下的事实除外。
-  TAT 在自己的 theory 里把 warning 的选项设成 false（它的每个 transition 都在交互模式下跑），报错的选项留着开：
-  notice 与句子照旧出自它自己对判断函数的调用；它自己说了句子的地方去掉报错后面这段文字，
-  重读不了的地方（包拒绝的 `concept` 声明）把这段文字改写成它的用语（格式见 12.2）。
+  TAT 在自己的 theory 里把两个选项都设成 false（它的每个 transition 都在交互模式下跑）：notice 与句子都出自它自己对判断函数的调用，
+  Isabelle 的 warning 与报错后面的文字它那里都没有（TAT d4129d2；作者 2026-12-27 09:23:22 UTC「1. 可以」，TAT concept 的会话）。
   AoA 在它的上下文里把两个选项都设成 false。
   分工：D 区给判断、Isabelle 的 warning 与报错后面的文字；TAT 给它的 notice 与句子（D65、D78、D80）。
   （作者 2026-12-24：「让写 Isabelle 的人也看到这提示」，AoA 可以用选项关掉；warning 的文案、选项名、默认值与时间都由作者批；
@@ -1499,7 +1512,7 @@ Please annotate an operand with its type
 
 - 符号的末行：几个操作数共用这个类型时如上；一个操作数 `Please annotate the operand with its type`；没有操作数 `Please annotate it with its type`；
   操作数的类型各不相同 `Please annotate its operands`。
-- 名字的末行一律引这个名字：
+- 名字的末行引这个名字，下一条的情形除外：
 
 ```
 Ambiguous name "inv"⌂
@@ -1508,6 +1521,23 @@ Candidates:
   Hilbert_Choice.inv  : (?'a ⇒ ?'b) ⇒ ?'b ⇒ ?'a  (without a structure)
 Please annotate "inv" with its type
 ```
+
+- 名字的候选里列出了照 5.10 包成 `λas. C (t as)` 的时，末行照符号的规则（按操作数的个数与类型），不引名字：
+
+```
+Ambiguous name "sub"⌂
+Candidates:
+  λx0. group (group.sub G x0)   : 'a set ⇒ bool    (from "group G"⌂)
+  λx0. group (group.sub G2 x0)  : 'b set ⇒ bool    (from "group G2"⌂)
+Please annotate the operand with its type
+```
+
+  那里名字上写了类型，5.10 那一步就不做：候选行上印的类型（`(sub :: 'b set ⇒ bool) K`）与实例自己的类型
+  （`(sub :: 'b set ⇒ 'b group) K`）写上去都是 Isabelle 的类型错误；类型写在操作数上读得通（`sub (K :: 'b set)`）。
+  列出的候选里有一个是这样的就照此，其余的不是也一样：标操作数对每一行都管用。
+  一个都没有时照旧引名字；不在整条命题的位置上的名字没有这样的候选。
+  （Fable agent 2026-12-27 定，`concept_D_open_items_2026-12-15/fable/wrapped_hint.md`；同日在 cf866db 上量过，
+  `concept_D_open_items_2026-12-15/wrap_probe/results.txt`；作者 2026-12-27 06:57:31 UTC「准许这两件」准许写入；实现于 contrib/concept 4489498。）
 
 - 默认结构的候选：
 
@@ -1643,7 +1673,7 @@ The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as
 If "G" is meant, please write "group G ⟦structure⟧" or "*⇘group G⇙"
 ```
 
-认这段文字（TAT 改写或去掉它时）：一个结构的第一行以 `The structure "` 开头、以 ` is not marked as an implicit structure` 结尾，下一行以 `If "` 开头。
+认这段文字（调用方改写或去掉它时）：一个结构的第一行以 `The structure "` 开头、以 ` is not marked as an implicit structure` 结尾，下一行以 `If "` 开头。
 它紧跟检查的报错，不一定在整条消息的末尾：命令可以在后面接自己的话（顶层的 `At command "lemma"⌂`，`cat_error`）。
 接在包的报错后面时（9.5 的例外）格式相同，只是没有 `⌂`。
 
@@ -1733,6 +1763,29 @@ Candidates:
   times         : nat ⇒ nat ⇒ nat    (without a structure)
 Please annotate "S"⌂ with its type
 ```
+
+整条命题的位置上，几条 implicit structure 各给一个照 5.10 包着的候选，都对得上出现处的类型、给出的结构的类型不同（5.10）：
+
+```
+Ambiguous name "wsame"⌂
+Candidates:
+  wp1 (wp1.wsame A)   : bool    (from "wp1 A"⌂)
+  wp1 (wp1.wsame A2)  : bool    (from "wp1 A2"⌂)
+Please write one of the above terms
+```
+
+- 候选行照上一段的印法（叫用户照抄的候选行，12.1），行末写它出自哪里，没有 `if K :: T`；有操作数的候选是 λ 项
+  （`λx0. wp1 (wp1.wnat A x0)  : nat ⇒ bool`）。列出全部剩下的候选，没包着的也在内。
+  每行印的类型是出现处读成这一行的候选时的类型。对得上出现处的类型的候选印的就是出现处的类型，与上一段相同；
+  出现处的类型未定、候选对不上它时，印的是出现处的类型与这个候选的类型合一之后的样子。
+  例（`A :: 'a wp1`、`A2 :: 'b wp1`、`E :: 'c wp5` 都标了；`wp1.wany :: 'a wp1 ⇒ 'd ⇒ 'a wp1`，`wp5` 有 field `wany :: nat ⇒ bool`）：
+  `… ⟹ wany y`、`y` 没有类型时，包着的两行印 `?'a ⇒ bool`，第三行是 `wp5.wany E  : nat ⇒ bool`。
+  用于符号时首行 `Ambiguous notation "k"⌂`。
+- 末行只有这一句：这里没有类型可标（`e` 上写了类型，5.10 那一步就不做）；哪一行怎样写都读不回时也不换。
+- 上一段的情形同时出现时，两种行列在同一段里。
+- （Fable agent 2026-12-27 定，`concept_D_open_items_2026-12-15/fable/wrapped_no_operand.md`，作者 2026-12-27 06:57:31 UTC「准许这两件」准许写入；
+  每行的类型：Fable agent 同日定，`fable/wrapped_rows_type.md`，改之前第三行印成 `?'a ⇒ bool`（`wrap_probe/results_after_change.txt` 的 G 段），
+  作者 2026-12-27 09:27:39 UTC「准许」准许写入；实现于 contrib/concept 4489498。）
 
 没有写结构、同一个结构的几个 concept 把这个 key 绑到不同的项（或一张表里一个 key 留着几个 concept 带来的几个项）：
 
@@ -2325,7 +2378,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   时间：读通的语句、两个选项都在批构建的默认值时，带 hook 与不带 hook 的检查在测量噪声之内
   （cslh19 单线程，每次检查的 µs，带 hook 对不带：没有 concept 谓词的一条等式 55.9 对 56.0，五处 211.7 对 210.8，一个标了的结构一处 190.9 对 189.9；
   `concept_D_open_items_2026-12-15/hint_probe/`）。
-  被拒绝的语句在报错的选项开着时判一次，批构建与 TAT 里也判（原先那里选项关着、不判），数字是上表"判断"一列。
+  被拒绝的语句在报错的选项开着时判一次，批构建里也判（原先那里选项关着、不判），数字是上表"判断"一列；TAT 把这个选项关了，不判（9.5）。
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
@@ -2429,6 +2482,7 @@ mark 与读入（续）：
     - 头是 trigger shape 时，`e` 上写的类型（整个 `e` 外面的、头上的）使这一步不做：不带 mark 是 Isabelle 的类型错误，带 mark 报 "must be a concept fact"，
       都不说要写 `C e`；头是写明的常量时同样的类型不妨碍，所以同一个结构的两种写法一个读得出、一个报错
       （`(group.sub G K :: 'a group)` 与 `(sub⇘G⇙ K :: 'a group)`）；
+      报错的候选行上印的类型（`'b set ⇒ bool`）写在名字上也是这个类型错误；12.2 类型未定那一段的末行因此请用户标操作数；
     - 要按实例的 concept 以外的 concept 读时不报错，要写 `C e ⟦structure⟧`；
     - 不是 concept fact 的候选在 mark 下选不到。
 36. clause 的封闭与 `obtains`、`consider` 的分支的量词不定先后（4.3、4.4、4.5、4.8）：说到 clause 或分支自己的变量的 mark 不因此排在前面。
@@ -2858,11 +2912,17 @@ projection 的插入（续）：
     改它要把比较挪到"全部按 `K` 试读"之前，忘了 mark 的语句就要多读一两遍，没有做。
     （Fable agent 2026-12-24，`concept_D_open_items_2026-12-15/fable/unmarked_judgment_comparison.md` 第 3、7 节；测试在 Marks_Test；作者 2026-12-25 准许写入。）
 110. 检查读通之后包才拒绝的 header 子句（类型变量定不下来或多出来），编辑器里说两次：检查的 warning（带 `⌂`）与包的报错后面的文字
-    （不带 `⌂`，照判断的次序）；判断在这条语句上跑两次。TAT 与批构建里只有报错后面的一次（9.5）。
+    （不带 `⌂`，照判断的次序）；判断在这条语句上跑两次。批构建里只有报错后面的一次；TAT 把两个选项都关了，一次也没有（9.5）。
     别的在检查读通之后的拒绝报错后面不接：TAT 自己的"变量未声明 / 未使用"，TAT 在那里自己调判断。
 111. 调用方在可见的上下文里拿检查来试（`try (Syntax.check_terms ctxt)`），每次失败判一次、文字被丢掉；试读照 9.1 设成不可见就不判。
-    TAT 里被拒绝的 Theorem 判两次（Isabelle 的检查一次，TAT 自己的调用一次）。
+    打开报错的选项的调用方，被拒绝的语句若再自己调判断，就判两次（Isabelle 的检查一次，自己的调用一次）；TAT 把这个选项关了（9.5），只判它自己调的一次。
     （第 110、111 条：Fable agent 2026-12-26，`concept_D_open_items_2026-12-15/fable/hint_on_error.md` 第 5、11 节；作者同日准许写入。）
+112. 整条命题的位置上，两条 implicit structure 给出的结构的类型不同、而包了之后类型相同的实例名（没有操作数的，或操作数的类型不随结构的类型变的；
+     concept 不同而操作数的类型相同的也是），不带结构总报歧义（5.10、12.2）：那里没有类型可标（`e` 上写了类型，5.10 那一步就不做），
+     要写结构（`wsame⇘A2⇙`）、写 `C e` 并在里面标类型（`wp1 (wsame :: 'b wp1)`）或照抄候选行。
+     候选行里结构的变量被内层同名的 binder 遮住时那一行读不回，末行不换。
+    （第 112 条：Fable agent 2026-12-27 定这件事时接受，`concept_D_open_items_2026-12-15/fable/wrapped_no_operand.md`；
+    作者 2026-12-27 06:57:31 UTC「准许这两件」准许写入。）
 
 ## 待定
 
