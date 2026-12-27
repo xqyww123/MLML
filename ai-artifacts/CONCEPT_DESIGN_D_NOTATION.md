@@ -1399,7 +1399,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   用 `[concept_intro]` 登记的 introduction rule about an arbitrary structure 与恰好是 `C ?S ⟹ D ?S` 的引理（user-registered entailment）：
   证明里写报错，各层上印 warning（文案的状态见 B 区文件）。
   这两种形状用 `[concept_extraction]` 登记时，印 `concept_extraction` 自己的那几句。
-- E 区的 `concept_import_too_general`（登记的是 term pattern，不是规则；添加与删除）也在只在 theory 里生效的一组，已定、还没有实现：
+- E 区的 `concept_import_too_general`（登记的是 term pattern，不是规则；添加与删除）也在只在 theory 里生效的一组，已经实现（`contrib/concept` 92e8c2b，测试在 `tests/Reasoner/Local_Context_Warn_Test.thy`）：
   theory 层、concept 的块、instance context 里作用在 theory 上；locale 或 class 里印 warning；证明里报错。
   它经 B 区的 `Concept_Reasoner.setup_attribute` 与 `on_theory_as`，句子里说 pattern（12.9）。
   （名字作者 2026-12-26 定：「可以，用 concept_import_too_general」；E 区的 `CONCEPT_E_DIRECTION_PLAN.md` 2.7 第 8 条。）
