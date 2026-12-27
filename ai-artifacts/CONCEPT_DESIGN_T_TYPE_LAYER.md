@@ -207,7 +207,11 @@
 - `concept_instance` 定义出的常量定义成它的规范项：每个 field 各有一个值，hidden field 是它 premise list 的合取。
 - 祖先拥有的 field 在后代的值上读时，先套上到那个祖先的那串 projection。
 - 一个 field 经几条路得到值时（直接给的、经映射的、source 给的、family 沿用来的），都与存下的值比较；相同接受，不同报错（规则与文案在 C 区文件）。
+  - 先照原样比；比不出相同、声明又有条件时（每条 `if`、块的 fact、不定义常量的成员假设的 `concept (a.P 参数)`），在假设这些条件的上下文里再比一次，以这一次为准，
+    比出不同时报错印的也是这一次化出的值。"值相同"指实例的条件成立时都相同（C 区文件第 5 节）。
+  - 【作者 2026-12-27「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」；`contrib/concept` 59e11e1】
 - 比较时得到的写法不同而相等的值，存成实例记录里的等式；证"view 等于 source"的等式时，某个 field 读出的写法与存下的值不同，用它们接上。
+  只在条件下才相等的，这条等式里的假设换成 `concept X`（6.4）。
 - 类型层定义实例的入口收到的参数都已带类型；没写类型的参数由实例命令连同 `where` 的各条一起推断。
 
 ### 6.2 view 由一个项整个给出
@@ -230,6 +234,7 @@
 - 从 `others = t`（或 concept 后面的 `= t`）认出 source：实例在 major chain 上没有别的 source、`others` 至少补上了一个 field 时，
   类型层沿 major chain 从实例的 concept 自己起往祖先找，取第一个这样的 view Q：Q 里面每个 field 存下的值都与在 `t` 上读出的相同（即离实例最近、最大的那个），
   把 `t` 的对应于 Q 的那个 view 记作 Q 的 source。
+  这里与下面两条的"相同"都照 6.1 比：在实例的条件下相同也算，所以认出的 view 可以比不假设条件时大，直到整个实例（后果与出路在 C 区文件 6.1）。
 - 实例在 major chain 上已有别的 source（只沿 major chain 走的子句 `P = t'`，或所接的成员）、`others = t`（或 `= t`）至少补上了一个 field 时，
   `t` 套上到实例类型的 projection 之后正好是实例的类型（记作 `V t`）、实例每个 field 存下的值都与在 `V t` 上读出的相同（对不上或比不出就不认，不报错），
   则 `t` 不算 source；实例的记录另存一条 `concept X ⟹ concept (V t) ⟹ X = V t`（`whole_equation`），只给这条声明的 proof obligation 用（C 区文件 6.1、8.4），
@@ -249,7 +254,10 @@
   - 哪一边的 hidden field 字面上是 `True`，那一边的条件当场消掉；两边都是时不带条件；带名字的 view 那一边总是 `True`。
   - 存着"实例成立则 source 成立"的蕴含、用它去掉 source 的条件不添条件时，只带实例的条件：
     `concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`（第 14 节）。
-  - "不添条件"指：等式左边本来就要 `concept X`，或 `X` 的 hidden field 字面上是 `True`。
+  - "不添条件"指：等式左边本来就要 `concept X`，或 `X` 的 hidden field 字面上是 `True`，或 source 靠只在实例的条件下才相同的值成立（下一条）。
+  - source 靠只在实例的条件下才相同的值成立时（6.1；由它做出的 source 同样），等式带 `concept X`；带名字的 view 只在这种情形多这一个条件。
+    蕴含给得出 source 的条件时只带它：`if K: "'a group" and P: "group (pickg K)"` 的 `wk` 得 `concept (wk ?K) ⟹ wrapg.G (wk ?K) = pickg ?K`。
+    【concept A 交 Fable 定，`concept_A_audit_2026-12-25/review_insimp/choice_a_fable_report.md`】
   - 其余两边各带各的：`concept X ⟹ concept s ⟹ …`（第 14 节）。
   - source 的条件写在 source 头上的 major chain 上的 projection 下面：nested concept instance 写 `group = \<S>` 时 source 是 `ordered_group.group \<S>`，条件写成 `concept \<S>`；
     命令交来的蕴含 `concept (实例的 structure term) ⟹ concept S` 由此对得上。
@@ -445,6 +453,10 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   5. 各实例的 `rewrites` 等式（8.4）。
   6. concept 的 mksimps handler（把 simp 的局部假设交给 assumption destruction），手工装进来。
   7. `concept_condition`：一个不安全的 solver，用 `concept_fact` 的搜索证 `concept _` 条件；搜索里可以用带条件的规则。
+- 它的 subgoaler：规则的条件是不带 schematic 变量的 `concept t` 时，simplifier 手边有一条前提正是它就用那条前提证掉，否则照原样交给 solver，
+  不先用 selector Simpset 改写（搜索自己把目标化成 selector-normalized form）；别的条件照 HOL 的 `asm_simp_tac`。所以 `simp_depth_limit` 不管这种条件。
+  用户的 simpset 不变。代价在第 14 节第 26 项。
+  【Fable agent 定，作者把代价交 Fable agent 逐项判：「先让 Fable subagents 看一下…否则就让 subagents 自决吧」；`contrib/concept` 09ca180】
 - 不在里面的：source 与实例同类型时的 `X = s`；把 simp 规则先化成下层写法的那一步（7.2）；
   用户的 simpset 里那个把 concept fact 当条件去证的 solver `concept_fact`（selector Simpset 里只有 `concept_condition`，只证 `concept _`）。
 - 类型层自己放进去的等式只带 `concept _` 条件；`rewrites` 等式带着实例的 concept fact 与用户写的前提。
@@ -492,7 +504,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 有名字的 field 等式在声明实例时生成一次，按 `x.f` 读时移到当前 theory（C 区 6.4）。它不挂 `[simp]`，也不为 field 生成同余定理。
 - selector simproc 同时装在用户的 simpset 与 selector Simpset 里；每个 `simp` 里每个 selector 应用都会先查一次。
 - 谓词 `concept` 不在其列。
-- 合成出带 `concept _` 前提的等式时，原样交给 simplifier 作带条件的改写；条件由 simplifier 的 solver 去证
+- 合成出带 `concept _` 前提的等式时，原样交给 simplifier 作带条件的改写；条件由 simplifier 的 solver 照原样去证（selector Simpset 里经 8.1 的 subgoaler）
   （selector Simpset 里是 `concept_condition`，用户的 simpset 里是 `concept_fact`）；证不掉时这一处不改写。这是尽力而为，没有完备性保证。
 - 值"以模式开头"的 field：simproc 不给原样的等式；参数是显式元组、个数正好是这个 field 声明的参数个数时，给化开之后的结果。
   - 怎样判"以模式开头"：设这个 field 在结构之后取 n 个参数。把值的 head 作用在 n 个变量上往下走：做 β；
@@ -753,6 +765,19 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     作用在整个 view 上的常量在两者上 simp 不接起来。不只 family 的成员：路径的一段真前缀上有一条用户的 simp 用的、不带前提的 source 时都一样
     （如 family 之外的子句 `monoid_hom = Y`，或在这个 view 之上整个给出的带名字的 view）；那条 source 带前提时，派生的 source 照存，前提证不出时由它接上。
     办法是声明 `Y` 时给出 `MA = K`，或自己证一次 `monoid_hom.MA Y = group.monoid K` 并标 `[simp]`。
+26. selector Simpset 的 subgoaler 把条件 `concept t` 照原样交给搜索（8.1）带来的，都只在包自己的化简里（比较值、导入的副本、request、stage one、算 selector-normalized form）：
+    - 用户经 `rewrites` 或 `[concept_import_simp]` 放进去的、左边是 `concept _` 的规则（包自己的 `concept (C.P t) = concept t` 除外），与 ML 层放进去的 extended rule，
+      只改写命题里写着的 concept fact，不再帮着证这种条件；这样的规则先改写了一个前提时，以这个前提的原样为条件的规则在那里用不上，导入的副本里也是。
+      例：selector Simpset 里有 `concept (w x) = concept (u x)` 与 `concept (w x) ⟹ l x = r x` 时，`concept (w T) ⟹ P (l T)` 的副本原来是 `concept (u T) ⟹ P (r T)`，现在是 `concept (u T) ⟹ P (l T)`。
+      出路：把蕴含 `concept (u x) ⟹ concept (w x)` 声明成 `[concept_intro]`，这样的等式不放进 selector Simpset。
+    - 只为一次调用加的规则、这次运行途中假设的前提变成的规则、生效的 request 读出的值，都不再作用在这种条件上：条件照运行做出的样子交给搜索，搜索照开关读。
+      前提字面上就是这个条件时仍由它证掉。stage one 为一次调用加的 `X = s` 不因此少证什么：
+      条件里会出现 `X` 的只有类型层自己的等式，它们的条件 `concept X` 照原样由 proof obligation 的上下文证掉，source 的条件里没有 `X`。
+      request 的出路：把值写进子句，或给子句标 `(transparent)`，或把要的 fact 照条件的写法写出来。
+    - 写法不是 selector-normalized form、表里的规则又不能照原样证掉的条件，多一个目标：证不出时约 0.03 毫秒，只照 selector-normalized form 证得出时约 0.10–0.14 毫秒
+      （一次 `selector_conv`，关缓存，9 轮各 1 万次的中位数）；照原样证得掉时不多。
+    - 【作者把这些代价交 Fable agent 逐项判，不需要他看的由它们定：「先让 Fable subagents 看一下…否则就让 subagents 自决吧」；
+      判断与实测在 `concept_A_audit_2026-12-25/subgoaler/`（`cost1_fable_v2_report.md` 至 `cost7_fable_report.md`、`measure2_report.md`、`sg_fin5_report.md`）】
 
 第 18 至 25 项原是"已知、暂未签收的代价"第 2 至 7、9、10 项：作者 2026-12-26 接受（第 20 项「接受」；其余经 Fable agent 逐项判为合理后「可以，7 项写进设计 T」）。
 
