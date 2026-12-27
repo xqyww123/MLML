@@ -933,6 +933,8 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
   - 丢的一处，在为此新造的世界里：写出那种样子的 simp 规则在登记之后被 `[simp del]`，手上的 fact 用原来的写法讲这条等式，
     乙′ 与丙′ 证不出（只查与 simplifier 两档都是），甲与乙证得出。"化简后的那一条关不掉再试原来那一条"补得上它，但证不出的目标上等式又回到 101 次，不取。
     手上的 fact 用原来的写法讲等式、simp 规则还在时不丢：查找表里那条 fact 也有化简后的样子。
+    After the `[simp del]`, registering the rule again does not repair this (the record still names the earlier simplified shape);
+    `[concept_intro del]` on the rule and registering it again does (the decision AR4, 2026-12-26; design B 5.10 and cost 41).
   - 新加 6 个世界的目标之后一共 25 个：甲 23，乙 25，丙 21，乙′ 23，丙′ 19。甲丢的 2 个是手上的 fact 照化简后的写法讲等式的。
   - m = 1000、不关等式时的 12 毫秒：读结构位置对得上的条目并排次序 3.7 毫秒（这种查法用不上索引，读出 2002 条），
     逐条对结构位置、造等式、比 form 5.5 毫秒，其余是搜索里每个候选的零头。丁的那一次调用 0.19 毫秒。
@@ -955,6 +957,9 @@ cslh19，空闲的机器，中位数。基准是没有这个改动的 `contrib/c
   - concept 前提不化简，只化简结论；同一个来源在第 3 种比法里只试化简后的那一种样子（11.3 量的）。
     代码评审之后改成（K5）：一个来源有哪一种写法照字面对上了目标，经值位置就不再试它，两种写法都不试；
     其余的来源，form 关不完等式的让给它的化简后的样子。原来的写法下，照字面对上的来源还会经化简后的样子再走一遍同一步，多数几个目标。
+    An entry written under two simpsets: its earlier simplified shape stays in the table as a row of the source that wrote it;
+    the record names the shape written last, the entry gives way to that one alone, and the earlier shape is tried as any entry
+    without a simplified shape (the decision AR4, 2026-12-26; design B 5.10).
   - 第 3 点写成"两边化成同一种写法再照字面比"，不写成一条条情形：用固定的几条规则，不用系统的 simpset，也不用调用处的。
     收哪些写法的准则：同一个值有两种写法，而 simp 两种都留着（`Suc (Suc 0)` 对 `2`）；simp 自己会算掉的（`2 ^ 3` 对 `8`）不收。
     先做自然数与整数的数字加 `Suc`；别的写法找到了只报告，不做。
