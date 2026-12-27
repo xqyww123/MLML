@@ -206,12 +206,16 @@
 
 - `concept_instance` 定义出的常量定义成它的规范项：每个 field 各有一个值，hidden field 是它 premise list 的合取。
 - 祖先拥有的 field 在后代的值上读时，先套上到那个祖先的那串 projection。
-- 一个 field 经几条路得到值时（直接给的、经映射的、source 给的、family 沿用来的），都与存下的值比较；相同接受，不同报错（规则与文案在 C 区文件）。
-  - 先照原样比；比不出相同、声明又有条件时（每条 `if`、块的 fact、不定义常量的成员假设的 `concept (a.P 参数)`），在假设这些条件的上下文里再比一次，以这一次为准，
-    比出不同时报错印的也是这一次化出的值。"值相同"指实例的条件成立时都相同（C 区文件第 5 节）。
+- 一个 field 经几条路得到值时（直接给的、经映射的、source 给的、family 沿用来的），都与存下的值比较；相同接受，比不出相同的（比出不同或比不出）交用户证（C 区文件第 5 节）。
+  - 先照原样比；比不出相同、声明又有条件时（每条 `if`、块的 fact、不定义常量的成员假设的 `concept (a.P 参数)`），在假设这些条件的上下文里再比一次，以这一次为准。
+    "值相同"指实例的条件成立时都相同（C 区文件第 5 节）。
   - 【作者 2026-12-27「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」；`contrib/concept` 59e11e1】
+  - 交用户证的是一条条相等"存下的值 = 给的值"：每边在 selector Simpset 只做 β-η 的地方照原样写，否则写化出的值；比不出时两边都照原样。
+    field 按次序，一个 field 里按子句的次序，`aconv` 的重复只留一条；不定义常量的成员也交，证出的定理不用。
+  - 类型层定义实例的入口分两步：第一步读 theory、不改它，交出这些相等；第二步收到它们的定理，做其余的事（C 区文件 2.1 的两个命令）。
+  - 【作者在 C 区会话 2026-12-27 签：不报错，改交用户证；分成两个命令；`contrib/concept` 5256cd0】
 - 比较时得到的写法不同而相等的值，存成实例记录里的等式；证"view 等于 source"的等式时，某个 field 读出的写法与存下的值不同，用它们接上。
-  只在条件下才相等的，这条等式里的假设换成 `concept X`（6.4）。
+  只在条件下才相等的，这条等式里的假设换成 `concept X`（6.4）。用户证出的相等也这样用，算作在条件下才相等的，不论证明用没用条件。
 - 类型层定义实例的入口收到的参数都已带类型；没写类型的参数由实例命令连同 `where` 的各条一起推断。
 
 ### 6.2 view 由一个项整个给出
@@ -234,7 +238,8 @@
 - 从 `others = t`（或 concept 后面的 `= t`）认出 source：实例在 major chain 上没有别的 source、`others` 至少补上了一个 field 时，
   类型层沿 major chain 从实例的 concept 自己起往祖先找，取第一个这样的 view Q：Q 里面每个 field 存下的值都与在 `t` 上读出的相同（即离实例最近、最大的那个），
   把 `t` 的对应于 Q 的那个 view 记作 Q 的 source。
-  这里与下面两条的"相同"都照 6.1 比：在实例的条件下相同也算，所以认出的 view 可以比不假设条件时大，直到整个实例（后果与出路在 C 区文件 6.1）。
+  这里与下面两条的"相同"都照 6.1 比：在实例的条件下相同也算，所以认出的 view 可以比不假设条件时大，直到整个实例（后果与出路在 C 区文件 6.1）；
+  只认自动比出的相同，用户证的相等不算。
 - 实例在 major chain 上已有别的 source（只沿 major chain 走的子句 `P = t'`，或所接的成员）、`others = t`（或 `= t`）至少补上了一个 field 时，
   `t` 套上到实例类型的 projection 之后正好是实例的类型（记作 `V t`）、实例每个 field 存下的值都与在 `V t` 上读出的相同（对不上或比不出就不认，不报错），
   则 `t` 不算 source；实例的记录另存一条 `concept X ⟹ concept (V t) ⟹ X = V t`（`whole_equation`），只给这条声明的 proof obligation 用（C 区文件 6.1、8.4），
@@ -255,7 +260,7 @@
   - 存着"实例成立则 source 成立"的蕴含、用它去掉 source 的条件不添条件时，只带实例的条件：
     `concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`（第 14 节）。
   - "不添条件"指：等式左边本来就要 `concept X`，或 `X` 的 hidden field 字面上是 `True`，或 source 靠只在实例的条件下才相同的值成立（下一条）。
-  - source 靠只在实例的条件下才相同的值成立时（6.1；由它做出的 source 同样），等式带 `concept X`；带名字的 view 只在这种情形多这一个条件。
+  - source 靠只在实例的条件下才相同的值成立时（6.1，用户证出的相等在内；由它做出的 source 同样），等式带 `concept X`；带名字的 view 只在这种情形多这一个条件。
     蕴含给得出 source 的条件时只带它：`if K: "'a group" and P: "group (pickg K)"` 的 `wk` 得 `concept (wk ?K) ⟹ wrapg.G (wk ?K) = pickg ?K`。
     【concept A 交 Fable 定，`concept_A_audit_2026-12-25/review_insimp/choice_a_fable_report.md`】
   - 其余两边各带各的：`concept X ⟹ concept s ⟹ …`（第 14 节）。
@@ -715,10 +720,11 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 21. "view 等于 source"的等式留着条件时（6.4 只带实例的条件的、两边各带各的），要起搜索才用得上；条件证不出时那一处不改写，
     extended cong 也只在条件证得出处把两种写法上的关系当作同一个。如 hidden field 不是 `True` 的成员、source 里有结构变量的成员。
     - 比较值（C 区文件第 5 节）里也是这样。比较假设正在声明的实例自己的条件；这些条件给不出所需的 `concept K` 时，
-      同一个 component 的两种写法若经不同的 view 到达、外面套着作用在整个 view 上的常量，就比成不同、报"值不一致"，哪怕两个值相等。
+      同一个 component 的两种写法若经不同的 view 到达、外面套着作用在整个 view 上的常量，就比不出相同，哪怕两个值相等；
+      交用户证的那条相等也因缺 `concept K` 而证不出（6.1）。
       例：`x3` 写 `G = K (transparent)  others = "y2 K L"  for K L`（`y2` 的 G 也是 `K`）；后一个声明只写 `for K :: "'a group"`、没写 `if K: "'a group"`，
       把 S 写成 `F (c.G (x3 K L))` 与 `F (group_hom.GA (c.h (x3 K L)))`：前者停在 `F (c.G (x3 K L))`，后者到 `F (c.G (y2 K L))`；
-      两个 view 由同一组 field 拼成，本来相等。值里只读 field（如 carrier）时两种写法读出的相同，不报错。出路：只用一种写法写这个 component，或删掉多余的子句。
+      两个 view 由同一组 field 拼成，本来相等。值里只读 field（如 carrier）时两种写法读出的相同，比得出。出路：写上 `if`，或只用一种写法写这个 component，或删掉多余的子句。
       这种声明少写了必要的 `if`，在 concept 假设用户的配置满足的条件（工况）之外（公共文件 3.6 第 9 条）。
       【作者 2026-12-27 签：「签，第 2 条代价写进设计 T 第 21 项」；比较假设实例的条件：「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」】
 22. view 的由 projection 的定义式读出的等式在声明时补出来（7.1）带来的：
