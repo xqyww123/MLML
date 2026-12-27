@@ -1897,8 +1897,7 @@ assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
 
 ## 18. 还没有实现的部分
 
-- 值相等的 obligation 与 `satisfies_concept_axioms`（2.1、第 5 节，连同 6.2、8.1 至 8.3、9.7、10.3 的 4e、10.4、10.5、15、16.2、16.3、16.5 里说它们的文字）：
-  代码（`contrib/concept` `9f5247e`）仍在这几处报错，文案是 MLML `ab4c7131` 里 16.3 的那三段；还没有 `satisfies_concept_axioms`。
+现在没有。值相等的 obligation 与 `satisfies_concept_axioms` 已实现（`contrib/concept` `5256cd0`）。
 
 ## 待定
 
