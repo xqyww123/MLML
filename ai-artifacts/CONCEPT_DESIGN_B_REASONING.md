@@ -3087,7 +3087,7 @@ assumption destruction：
   - 补出来的不拆开，与 source 的等式相同；以导入那边重跑对照检查为准。
   - 补全不存的一种（不只是 selector 的值，补全的每一种产物都这样判）：有一条 concept 前提带着结论与条件里都没有的变量（项变量或类型变量）的条目。
     例：带参数的实例上，field 的值没有提到全部参数，`concept (hg.N ?G ?H) ⟹ b0 (wrapc ?H)`。
-    - 判断与 3.6 给 `rewrites` 等式登记规则时用的是同一个，同一个函数；E 区的 handler 给 `[concept_export]` 的规则做副本时也用它。
+    - 判断与 3.6 给 `rewrites` 等式登记规则时用的是同一个，同一个函数。
     - 理由：搜索不给这种变量取值（8.1）。它在那条前提的目标里是固定的，手上关于某一个值的 fact 关不掉那个目标，所以这种条目多半只花时间。
       条件里提到的变量不在此列：那条条件从 fact 给它值（8.1），`concept (cz ?n) ⟹ Pc (group.monoid (cz ?n)) ⟹ comm_monoid zm` 照存。
     - 量到的（concept B1 2026-12-18，`concept_B1_forward_half_2026-12-10/depth_t3_2026-12-18/results.md`；
