@@ -1,8 +1,8 @@
 # Plan: which declarations import withholds — the direction check and the pattern test
 
 By concept E2 (a fork of concept E). Begun 2026-12-24, rewritten 2026-12-26. All times are UTC.
-Not implemented in `contrib/concept`. A candidate of part 1 exists in scratch, on the package's f5b6714, reviewed (`W/impl`; section 8);
-trial variants before it.
+Part 1 is implemented: `contrib/concept` 92e8c2b, 2026-12-27; the test sessions pass (section 7, "Order"). Part 2 is not.
+The candidate before it was written on the package's f5b6714 (`W/impl`; section 8) and carried over to 4489498 (`W/port2`); trial variants before it.
 Design E has both tests and what becomes of a withheld declaration, in English, written by the list of 4.6 on 2026-12-26 (committed together with this plan;
 proofread by two Fable agents, their findings applied); since 2026-12-27 it has `generals` and step 2 following the note's way back (3.2, 3.3).
 
@@ -772,7 +772,16 @@ For the pattern test and what goes to the host:
      These figures are of the chain with homomorphisms as concepts; if the chain is moved to the library's new form before the code lands,
      today's package and the trial are measured on the new chain first, and the gate takes those figures.
    - No time condition.
+
+   Done, 92e8c2b, by the owner's order of 2026-12-27 (「同意，构建并在全部通过后提交推送」). The gate as it came out:
+   - `Concept` and the 14 test sessions pass on concept's tree at 033dd4e;
+   - the 24 lines go and none comes, on ee26232, whose `concept_import.ML` and `tests/Import` are those of 4489498; no test added since 9b14435 turned;
+   - the chain in its form `lib_now`, by the no-build loader on 4489498: 106 declared copies at 24 sites (before: 150), 626 fact names (641), the nine steps (none);
+     the lists of copies and of failing steps are those of the runs of section 8.
+   - The attributes inside `[concept_export [A…]]` (`CONCEPT_EXPORT_INNER_ATTRIBUTES_PLAN.md`, in the package since ee26232) are asked neither test, in any call,
+     also in `use_concept` without a name, where a declaration beside the mark is judged; tests in `Inner_Attribute_Test`.
 4. Notice to B4, concept migration, B1, B3, concept E and zone C: what the default simpset and claset lose (6.1), the names (6.7), the nine steps, the attribute of 2.8.
+   Sent on 2026-12-27.
 5. Part 2, when its conditions hold (section 9).
 
 ## 8. What was run
@@ -1252,10 +1261,10 @@ Each hands a fact over in a proof and reads the simpset:
    and one goal there that takes the copy by its name); he did not object.
    The alternative that keeps both rules there: step 2 on the original rule alone (section 10).
    On the ported library the choice changes nothing (section 8).
-2. The order for the session build when the candidate is carried onto the package's head (section 7).
+2. When part 2 is to begin (section 9): it needs B3's mechanism first.
 
 **For other zones:**
-- Zone D: when the attribute is implemented, the commit, so that design D 11.2 no longer says "not implemented yet" (4.6).
+- Zone D: design D 11.2 still says "not implemented yet" of the attribute (4.6); concept D has the commit, 92e8c2b.
 - Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);
   the question is the owner's alone, and they bring it to him.
 - Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` has no such argument today.
@@ -1264,4 +1273,4 @@ Each hands a fact over in a proof and reads the simpset:
 - B1: one quiet-machine timing of a product equation at a view that keeps the host's writing, with and without the unit-group copy (6.5).
 - B3: the registrations of section 9 as they are decided
   (the figures at the homomorphism sites that it was told on 2026-12-26 are of the measured form of the library).
-- B4: when the code is committed (status).
+- Concept migration: the nine proof steps of the ported library (6.1; section 7, "Order").

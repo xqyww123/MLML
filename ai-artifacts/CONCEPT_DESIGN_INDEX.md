@@ -151,7 +151,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   concept 前提里有变量的副本，还要匹配时定得下这些变量、并看得见一个结构，才挂。
   A copy that is too general is not declared: at an instance that gives a field as a bare parameter, a copy whose matched part
   has that parameter on its own, such as the closure rules on a subgroup
-  (the direction check and the pattern test, E 区文件第 5 节; not implemented yet).
+  (the direction check and the pattern test, E 区文件第 5 节).
 - 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
   标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的声明重挂到副本上。
   其中 `[concept_intro]` 只在副本通过 B 区文件 33.1 的变量检查时才重挂；证明里显式写 `use_concept` 不做这项检查。

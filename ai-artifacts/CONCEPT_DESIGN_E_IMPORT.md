@@ -1039,7 +1039,7 @@
 - 名字：证出的 fact 像 `have` 的结果一样留在上下文里；写了前缀 `K` 时它叫 `K`，有名字的副本照 3.2 绑在 `K` 下，与 theory 层的 import site 相同：
   哪些 fact 起名照 3.2（标了 `[concept_export]` 的不看判据，与标记一起写的声明全挂），叫 `K.foo`。在同一个证明里再写一次 `K` 时，后一次的盖住前一次的，与 `have` 一样。
   按处理到的组绑：被跳过的组里的 lemma 不绑，一组都没有处理时只绑 `K`。
-  不写前缀时什么都不起名，`[concept_export]` 的 lemma 与别的规则一样看判据；要按名字引用一条副本写 `r[of_concept "P"]`。
+  不写前缀时什么都不起名，`[concept_export]` 的 lemma 与别的规则一样看判据，写在标记参数里的 attribute 仍照写的挂（3.2）；要按名字引用一条副本写 `r[of_concept "P"]`。
   - 例外：这次调用照常搬了某条 note、而 theory 层的那个 import site 也存着同一条规则的副本时，`r[of_concept …]` 交回的是那一处存着的副本，不是这次调用声明的那条。
     这出在四种情形：这条 note 有几条声明而那一处只声明了其中几条；那一处声明的是这条规则的另一条 note；这条 note 带删除；带前缀的调用里有名字的 note。
 - 例：`use_concept K1: "group (G.sub H)"` 之后写 `use_concept K2: "comm_group (G.sub H)"`，group 的 lemma `foo` 的副本叫 `K1.foo`，没有 `K2.foo`。
@@ -1375,14 +1375,10 @@ _ ∈ ?var_X
 14. 声明 source 参数里的值随副本走（4.6）：已经实现（`contrib/concept` e55deb3，concept B2 做；计划 `CONCEPT_IMPORT_ARGUMENT_MORPHISM_PLAN.md`）。
     `concept_package.ML` 里把值统一成 index 0 变量的那一步归 A 区文件。代价在第 15 节第 48 至 56 项。
 15. The two tests of section 5, the direction check and the pattern test, with the attribute `concept_import_too_general`
-    (what follows from them is in 2.3, 3.2, 3.4, 3.5, 3.9, 4.1, 8.5, section 9, 10.4, 13.1 and INDEX 2.3): not implemented yet.
+    (what follows from them is in 2.3, 3.2, 3.4, 3.5, 3.9, 4.1, 8.5, section 9, 10.4, 13.1 and INDEX 2.3): implemented (`contrib/concept` 92e8c2b, 2026-12-27).
     The author adopted the direction check on 2026-12-24 and proposed the patterns on 2026-12-25;
-    plan `CONCEPT_E_DIRECTION_PLAN.md` (four reviews; the trials and measurements in its section 8).
-    Today's package still declares the copies of the closure rules at places such as `group.sub`.
-    The code lands after concept B2's uncommitted work on `concept_import.ML` and after the dynamic import, or together with them.
-    Gate (plan section 7): the test sessions pass with the new tests; the declared copies of `tests/Import` differ before and after only by
-    the withheld ones, each named in the report; one run of the chain of the first ported library, with the declared copies and the failing steps
-    of the trial and no others; no time condition.
+    plan `CONCEPT_E_DIRECTION_PLAN.md` (the reviews in its status, the trials and measurements in its section 8, the gate and its outcome in section 7).
+    Not implemented: a withheld declaration as a template rule ("待定" item 7).
     The costs are section 15 item 57.
 
 ## 15. 已接受的代价
@@ -1561,7 +1557,7 @@ _ ∈ ?var_X
     - 带一个定理参数的 note（300 条都引同一条一条前提的定理）：每条每处约多 48 µs（86.0 → 101.6 ms），nested concept instance 处约 77 µs。
     - 证明里：第 9 项的材料上量不出差别，那份材料的 note 都没有这样的参数；带这样的参数的 note 在证明里没有量。
       参数那一遍或定理参数的副本启动了这次调用的第一次搜索时，这次调用失去第 9 节末省下的那一步，那条副本做两遍。
-57. The two tests of section 5 (not implemented yet: section 14 item 15). At an instance with a bare parameter, nested or global,
+57. The two tests of section 5 (section 14 item 15). At an instance with a bare parameter, nested or global,
     the default simpset and claset lose the declarations that the tests withhold, until they come back as template rules ("待定" item 7).
     Each cost below was judged natural by a Fable agent on the author's order of 2026-12-26 (plan `CONCEPT_E_DIRECTION_PLAN.md` section 6, with the runs).
     Figures of the first ported library are of its form with homomorphisms as concepts;
