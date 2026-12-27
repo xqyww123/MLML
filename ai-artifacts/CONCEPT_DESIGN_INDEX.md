@@ -11,10 +11,10 @@
 | 区 | 文件 | 管什么 |
 |---|---|---|
 | A 区 | `CONCEPT_DESIGN_A_DECLARATION.md` | `concept` 命令与 header、声明的生成物、名字的规则、concept 的块、lookup chain、块里的定理怎样存、填 concept 前提、隐藏已有的 locale |
-| 类型层 | `CONCEPT_DESIGN_T_TYPE_LAYER.md` | concept 的类型与值、view、node 与 leaf、source、selector simproc 与 selector Simpset、`C.equality` |
+| 类型层 | `CONCEPT_DESIGN_T_TYPE_LAYER.md` | concept 的类型与值、view 的 projection、view 与 field、source、selector simproc 与 selector Simpset、`C.equality` |
 | B 区 | `CONCEPT_DESIGN_B_REASONING.md` | `concept_fact` 的搜索、intro table、条件的关闭、assumption destruction 与 activation、item rule、各种规则怎样进表、补全、缓存 |
 | C 区 | `CONCEPT_DESIGN_C_INSTANCE.md` | `concept_instance`、instance context、family |
-| D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、view 的自动插入、类型的短名（块里声明的类型照 Isabelle；短名经 lookup chain）、局部上下文里的 warning |
+| D 区 | `CONCEPT_DESIGN_D_NOTATION.md` | notation、mark 与 implicit structure、projection 的自动插入、类型的短名（块里声明的类型照 Isabelle；短名经 lookup chain）、局部上下文里的 warning |
 | E 区 | `CONCEPT_DESIGN_E_IMPORT.md` | 导入：import site 与自动导入、`use_concept`、`of_concept`、`[concept_export]` |
 | 关系的 entailment | `CONCEPT_DESIGN_R_RELATION_ENTAILMENT.md` | feature `extended_cong` 里关系之间的 entailment 的引擎（不属于 concept 包，concept 建在它上面） |
 
@@ -26,7 +26,7 @@
   块里只有一个固定的变量 `\<S>`，就是这个值。
 - concept predicate `C` 只收这一个值；`C t` 读作"`t` 是一个 `C`"。
 - 所以导出的 lemma 里，concept 的机制引入的 schematic 变量只有 `?\<S>`（连同它的类型里的类型变量），
-  而 `?\<S>` 只出现在常量的参数的位置（selector、view、块里定义的常量、concept predicate），从不在项的头上。
+  而 `?\<S>` 只出现在常量的参数的位置（selector、view 的 projection、块里定义的常量、concept predicate），从不在项的头上。
   - 例：结合律导出为 `monoid ?\<S> ⟹ monoid.mult ?\<S> (monoid.mult ?\<S> ?x ?y) ?z = monoid.mult ?\<S> ?x (monoid.mult ?\<S> ?y ?z)`，
     左边的头是常量 `monoid.mult`，不是 schematic 变量。
   - 导出的 lemma 都是 first-order 的，可以放心挂 `simp`、`intro`、`elim`；消掉前提 `C ?\<S>` 是 first-order 的匹配。
@@ -37,9 +37,9 @@
 ### 1.2 值从哪里来
 
 - 用户只用 `concept_instance` 造实例；构造子与 `Abs` 对用户封死。
-- 带具体内容的值只有两个来历：`concept_instance` 定义出的常量（及其应用），与 view。
+- 带具体内容的值只有两个来历：`concept_instance` 定义出的常量（及其应用），与 projection 取出的 view。
 - 用户的文本里的 structure term 可以是任何类型为 concept 的类型的项（变量、实例、view 的项、`if`、`SOME`、用户的函数的值），但它们的值都来自上面两处。
-- `concept_fact` 只处理变量、`concept_instance` 定义出的常量及其应用、view 这几种形状；其余的形状由用户自己证。
+- `concept_fact` 只处理变量、`concept_instance` 定义出的常量及其应用、projection 取出的 view 这几种形状；其余的形状由用户自己证。
 - notation 与结构分开：notation 只按用户写出的 mark 与所在的块读到具体的结构（3.2，D 区文件）。
 - proof method 不猜结构：没有一个 proof method 自己消掉 concept 前提，也没有一个自己实例化结构变量；
   `rule`、`erule`、`drule`、`frule`、`OF` 把规则的每条 concept 前提都留成新的子目标。
@@ -48,10 +48,10 @@
 ### 1.3 类型
 
 - 除了 concept 本身，没有 record extension。
-- 每个拥有类型的 concept（存新 leaf 的、没有 major parent 的、或写了 `concept (no_type_reuse)` 的）有自己的类型构造子，是 type class `concept` 的实例；
+- 每个拥有类型的 concept（存新 field 的、没有 major parent 的、或写了 `concept (no_type_reuse)` 的）有自己的类型构造子，是 type class `concept` 的实例；
   这个 class 唯一的运算是谓词 `concept`，它读的是值里的 hidden field。
-- refinement 是不拥有类型的 concept：没写 `(no_type_reuse)`、又不存新 leaf 的（只加假设，或它的 field 全由 `where` 给出）；它与它的 major parent 共用类型。
-- 结构的各部分经 view 取：major parent 的 view 用 parent 的名字（`group.monoid`）；类型是 concept 的 field 的 view 用 field 的名字（`ordered_group.ord`）。
+- refinement 是不拥有类型的 concept：没写 `(no_type_reuse)`、又不存新 field 的（只加假设，或它的 view 全由 `where` 给出）；它与它的 major parent 共用类型。
+- 结构里的 view 经 projection 取：major view 的 projection 用 parent 的名字（`group.monoid`）；header 里带名字的 view 的 projection 用这个 view 的名字（`ordered_group.ord`）。
 - 每个拥有类型的 concept 绑一条 `C.equality`（各 component 相等则结构相等），挂 `[intro?]`。
 - 细节在类型层文件。
 
@@ -94,8 +94,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - 不复制任何 fact。
 - lookup chain 由 target 打开时放上：
   - concept 的块（声明时的块与重开的块相同）：这个 concept，然后是沿 parent 边到得了的各个 concept
-    （major parent，与形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view）；次序与前缀在 A 区文件。
-  - 类型是 concept 的 field 的名字：在 `ring` 的块里写 `add.x`，照这条链读成 `ring.add.x`；不读成这个 field 的 concept 的 `comm_group.x`，
+    （major parent，与形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 上的 projection）；次序与前缀在 A 区文件。
+  - view 的名字：在 `ring` 的块里写 `add.x`，照这条链读成 `ring.add.x`；不读成这个 view 的 concept 的 `comm_group.x`，
     要那个 concept 的 lemma 就写它自己的名字（A 区文件 7.4）。
   - instance context：实例自己的在前，后面排上：
     global concept instance 排所声明的 concept 的 lookup chain（`context int.group` 是 `[int.group, group, monoid, …]`）；
@@ -109,7 +109,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - assumption destruction 不绑任何名字。要某一条拆出的条件时写全局的 destruction lemma，
   如 `group.sub.closed[xOF s]`、`group.sub.closed[of_concept "group (group.sub G H)"]`。
 - activation 从不打开名字空间；user-registered entailment 不改变任何短名。
-- 项里的短名（field、块里定义的常量、类型是 concept 的 field 的名字、实例名）不是 fact 的名字：它们是 D 区的 static notation table 里的名字类 key。
+- 项里的短名（field、块里定义的常量、view 的名字、实例名）不是 fact 的名字：它们是 D 区的 static notation table 里的名字类 key。
   同一个常量上可以挂几张实例的表（family 里不定义常量的成员用它所接的成员的常量，如 `int.comm_monoid` 用 `int.monoid`）：
   在 instance context 里照这个上下文的 lookup chain 的先后，第一张有这个 key 的表胜出；
   instance context 之外两张表给出不同的项时，在用到处报歧义，要写全名（D 区文件）。
@@ -133,8 +133,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 2.3 导入
 
 - 导入把一个 concept 的规则在一个 import site 上做成副本，并用 selector Simpset（含各实例的 `rewrites` 等式）改写成用户在那里写的样子。
-- import site：类型是 concept 的 field 的 view（major parent 的 view 不是）；用户的 simp 在它上面改写得了东西的实例，声明时自动导入。
-  改写得了东西指：有标了记的组，或有取自另一个结构的部分，或带 `rewrites`；带不带参数、带不带条件、是不是多态、是不是 nested 都一样。
+- import site：header 里带名字的 view（major view 不是）；用户的 simp 在它上面改写得了东西的实例，声明时自动导入。
+  改写得了东西指：有标了记的组，或有取自另一个结构的 view（实例自己不算），或带 `rewrites`；带不带参数、带不带条件、是不是多态、是不是 nested 都一样。
   不定义常量的 family 成员随它所接的成员；同类型的条件 refinement 成员总是 import site。
 - 用户的 simp 什么都不改写的实例不是 import site：要用它上面的规则时写 `foo[xOF …]` 或 `foo[of_concept "…"]`，
   或在证明里用 `use_concept K: "D t"`（它不留 import site）。
@@ -148,6 +148,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   Calculation 的 `trans`、`sym`（`contrib/concept` bdd70a7），连同它们带 `!`、`?` 的写法；别的包可以为自己的 attribute 登记 handler。副本只在不导入就用不上时才挂声明；
   `trans`、`sym` 的副本另在 Calculation 已有能推出它的规则时不挂（E 区文件 4.4）；
   concept 前提里有变量的副本，还要匹配时定得下这些变量、并看得见一个结构，才挂。
+  A copy that is too general is not declared: at an instance that gives a field as a bare parameter, a copy whose matched part
+  has that parameter on its own, such as the closure rules on a subgroup
+  (the direction check and the pattern test, E 区文件第 5 节; not implemented yet).
 - 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
   标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的声明重挂到副本上。
   其中 `[concept_intro]` 只在副本通过 B 区文件 33.1 的变量检查时才重挂；证明里显式写 `use_concept` 不做这项检查。
@@ -157,7 +160,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 2.4 补全
 
 - intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
-  会改变它的声明：五种等式（node 的等式、header 的 `where` 映射的 leaf 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
+  会改变它的声明：五种等式（由 projection 的定义式读出的等式、header 的 `where` 映射的 field 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
   selector 在实例上的值喂进补全，由导入那边在实例处的对照检查定（B 区文件 33.1）：实例带条件时，每条值前面带这个实例的 `concept` 前提，与它的 `rewrites` 等式一样。
 - 只加，不重做：不重做已做过的 activation，activation list 不变，搜索不倒着用等式。证明里不补。
 - 补出来的规则怎样进表，按等式的种类分：实例的 `rewrites` 等式补出来的，照登记的规矩拆、做 activation；
@@ -205,7 +208,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - flex mode（默认）下，下面几种情形给 warning、照旧收下；strict mode 下报错、拒绝：
   - 不该标 `[concept_extraction]` 的引理标了（B 区文件）。
   - 后来的 theory 里重开的块里，lemma 或 nested concept instance 的名字盖住这个 concept 声明时造出的 fact
-    （parent rule、field 的规则、`equality`、header 里用户写的假设；A 区文件）。
+    （parent rule、view 的规则、`equality`、header 里用户写的假设；A 区文件）。
   - `rewrites` 等式的前提是合取、其中一支是 concept fact（C 区文件）。
   - header 的一条假设把 concept fact 写在合取里面（D 区文件）。
   - import 了 `Concept` 的 theory 里新写 Isabelle 原有的三种写法：不是 concept 的类型的变量上写 `(structure)`；新声明带 `\<index>` 的 mixfix；
@@ -216,7 +219,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 ### 3.5 structure term 写在命题的位置
 
-- 命题的位置上写的项，头是 `concept_instance` 定义出的常量或 view 的常量时，读作它的 concept fact：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`。
+- 命题的位置上写的项，头是 `concept_instance` 定义出的常量或 view 的 projection 时，读作它的 concept fact：`assumes "group.sub G H"` 读作 `assumes "group (group.sub G H)"`。
   只看头，变量不读（`assumes "K"` 要写 `group K`）。`if subgroup: "sub H"` 带上的条件因此是 `sub H` 的 concept fact。
 - 这一步是 D 区读入时的一步（D 区文件 5.10）：头是 trigger shape 的写法（`sub H`、`sub⇘G⇙ H`）与写出长名的（上面的 `group.sub G H`）都这样读
   （`contrib/concept` f8c5da4、0a87675；C 区文件第 12 节）。
@@ -232,7 +235,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **concept fact**：形如 `C t` 的命题，`C` 是 concept predicate 或谓词 `concept`。
 - **structure term**：类型是某个 concept 的类型的项；写出它不需要任何 concept fact。
 - **concept instance**：concept 的具体实例，不按来历限定：`concept_instance` 定义的、view、上下文里有 concept fact 的 structure term 都是。
-- **`concept_instance` 定义出的常量、view 的常量**：不设术语，就这样直说。
+- **`concept_instance` 定义出的常量、view 的 projection**：不设术语，就这样直说。
 - **parameterized concept instance**：参数表不空的实例；`for` 的变量与 `if x: "类型"` 引入的参数都算，nested concept instance 都算。
 - **nested concept instance**：在 concept `C` 的块里（或用 `(in C)`）定义的；常量是 `C.x`，第一个参数是 ambient structure。
 - **global concept instance**：在 theory 层定义、不属于任何 concept 的块的。
@@ -251,16 +254,26 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 4.2 header 与 view
 
 - **parent**：只指 major parent，即 header 里第一个不带名字的项；每个 concept 至多一个。**major chain**：沿 major parent 一路往上的那串 concept。
-- **parent 边**：major parent，以及形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 的 view。
-- **field**：header 里带名字的项，不论类型是普通的类型（`norm :: "'a ⇒ real"`）还是 concept（`ord: "'a order" where …`）。
-  单指后一种时说"类型是 concept 的 field"。用户可见的文字里这个词是 component（第 6 节）。
-- **view**：内部的词，指 major parent 或类型是 concept 的 field 的投影常量（`group.monoid`、`ordered_group.ord`）；用户可见的文字里不出现。
-- **selector**：带名字的 leaf 的 accessor（`monoid.mult`）；view 不是 selector（类型层文件）。
-- **composite name**：major chain 上两个及以上 view 连成的一个名字（`group.semigroup`）。
-- **node**：一个结构里对应某个 parent 或某个类型是 concept 的 field 的那一部分，一层层往下也算，整个结构自己也算。
-- **leaf**：结构里存着的一项数据。
-- **mapping**：`where` 里的一条 `路径 = 项`，把一个 node 或 leaf 等同于那个项；被映射的部分不另存。
-- **source**：实例的一个 node 整个取自一个已有的项时，这个项是那个 node 的 source。
+- **parent 边**：major parent，以及形如 `D u` 的 header 假设，`u` 是 `\<S>` 外面套着零个或多个 major chain 上的 projection。
+- **field**：concept record 的字段：atomic 的、单个的，通常直接存着（group 的 `carrier`、`mult`、`one`、`inv`）。
+  header 里类型是普通类型的带名字的项是带名字的 field（`norm :: "'a ⇒ real"`）；
+  view 里没有被 `where` 给出的 field 在这个 concept 里没有名字，叫匿名的 field。
+- **view**：一个或多个 field 组合成的 concept record，所以叫视图。header 里类型是 concept 的带名字的项是一个 view（`ord: "'a order" where …`）；
+  major parent 那一项给出 major view（refinement 的 major view 就是结构自己，没有 projection 取它）。
+  结构 `X` 的 view `q` 指 `C.q X` 这个结构，可以一层层往里（`group.monoid (ring.add R)`）；结构自己也是它自己的一个 view：空路径上的那一个，不经 projection（作者 2026-12-27「算」）。
+  header 的 `where` 让两处 view 是同一个结构时，同一个 view 有几种写法。用户可见的文字里不出现。
+- **projection**：取出一个 field 或 view 的函数。带名字的 field 的 projection 也叫 selector（`monoid.mult`）；
+  view 的 projection 有两种：major view 的 `C.P`（`group.monoid :: 'a group ⇒ 'a monoid`）与 header 里带名字的 view `q` 的 `C.q`（`ordered_group.ord`）。
+  用户可见的文字里不出现。
+- **component**：用户可见的文字里对 header 里带名字的项的叫法，field 与 view 都算（第 6 节）。
+- **由 projection 的定义式读出的等式**：header 的 `where` 把一个 view 整个交给一个 hidden field 字面上是 `True` 的项时，这个 view 本身的、不带条件的等式
+  （`concept ('a, 'b) c = G: "'a group" + h: "('a, 'b) group_hom" where GA = G + …` 的 `group_hom.GA (c.h ?S) = c.G ?S`）；
+  以及声明时由它们派生补出的等式（类型层文件第 7 节、7.1）。
+- 作者 2026-12-27 定了 field、view、projection 的叫法；代码的标识符与注释里的叫法还没有跟着改。
+- **selector**：带名字的 field 的 accessor（`monoid.mult`）；view 的 projection 不是 selector（类型层文件）。
+- **composite name**：major chain 上两个及以上 projection 连成的一个名字（`group.semigroup`）。
+- **mapping**：`where` 里的一条 `路径 = 项`，把一个 view 或 field 等同于那个项；被映射的 view 或 field 不另存。
+- **source**：实例的一个 view（实例自己也算）整个取自一个已有的项时，这个项是那个 view 的 source。
 - **mark**：用户写出的"把 structure term `K` 按 concept `C` 读"的声明。**implicit structure**：mark 或所在的块给出的、不写下标时可用的结构。
 
 ### 4.3 规则与表
@@ -269,17 +282,17 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **intro table**：`concept_fact` 的搜索去匹配目标的那张表，里面存的全是 concept intro rule；分 static part（theory 的数据）与 contextual part（证明上下文的数据）。
   表里另有只给 activation 读的规则，存在只给 activation 读的键下（concept 名下；第一条前提是关系的规则在关系谓词名下），搜索不读这些键（B 区文件 31.6）。
 - **concept intro rule**：结论是 concept fact 的规则，前提可以是零条（表里的一条 concept fact 也是）。
-  有四个来历：实例自己的规则；声明 concept 时生成的规则（parent rule、field 的规则、header 假设的规则、`C.q.concept`、item rule）；
+  有四个来历：实例自己的规则；声明 concept 时生成的规则（parent rule、view 的规则、header 假设的规则、`C.q.concept`、item rule）；
   用户用 `[concept_intro]` 登记的规则，以及用 `[concept_extraction]` 登记的 introduction rule about an arbitrary structure；
   activation、补强、补全与导入放进来的。
-  另有一种：实例的 `rewrites` 等式的左边是 major chain 的 view 时，声明实例时登记的那条关于 `concept` 的规则（B 区文件 3.6）。
+  另有一种：实例的 `rewrites` 等式的左边是经 major chain 上的 projection 取出的 view 时，声明实例时登记的那条关于 `concept` 的规则（B 区文件 3.6）。
   - 系统在声明时生成的都有名字，`rewrites` 等式登记的那一条除外；每个 concept 通往谓词 `concept` 的那一行是 `concept_entailment` 的行，不在这几种之内，不起名（A 区文件 4.2）；用户的可以没有名字；
     activation、补强、补全得到的不起名；导入的副本不起名，`[concept_export]` 的副本除外（2.3）。
   - 实例的裸名上绑一条 fact：没有前提的实例绑它的规则本身（`int.group : group int.group`）；有前提的实例绑它的 iff 的形式
     （`group.sub : group (group.sub ?G ?H) ⟷ …`），分开前提的那条只在 intro table 里。没有 `.intro`、`.iff`。
 - **construction rule**：由 concept predicate 的定义式得到的 intro 方向的规则，不绑名字，只用于证明新实例满足 concept。
 - **parent rule**：只指 major parent 的那条，名字是 `C.⟨parent 的 concept 名⟩`（`ordered_group.group`）。
-  类型是 concept 的 field 的那条叫"field `q` 的规则"，名字 `C.q`。是 parent 边的 header 假设的规则用假设的名字。不绑 `.axioms`。
+  view `q` 的那条叫"view `q` 的规则"，名字 `C.q`。是 parent 边的 header 假设的规则用假设的名字。不绑 `.axioms`。
 - **用 `[concept_intro]` 登记的规则**；`[concept_intro!]` 登记的是安全的（对它自己的结论是当且仅当）。
   标记定这条规则的 leap，所以它影响 `concept_fact` 在几个解里取哪个、在距离与 leap 的上限之内找不找得到解，
   也影响 `concept_instance` 的 stage two 用不用它；对 introduction rule about an arbitrary structure，还决定 stage one 认不认它
@@ -288,12 +301,12 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - **普通的 extraction rule**：第一条前提不是 concept fact、又不是 introduction rule about an arbitrary structure 的（`mp`、`bspec`、`sub C G H ⟹ C G`）；拆 fact 时用。
   - **向前用的规则**：第一条前提是 concept fact、又不能后向用的（`pg: group (prod ?G ?H) ⟹ group ?G`）。
 - **introduction rule about an arbitrary structure**：结论是裸的结构变量上的 concept fact `D ?S`、并且 concept 前提写在结构本身上
-  （某条前提是同一个变量上的 `C ?S`），或都写在它的部分上（`?S` 的 view，或带别的参数的 field 作用在 `?S` 上取出的部分，如 `graded.comp ?S i`）的用户规则，不论用哪个 attribute 登记都这样叫；
+  （某条前提是同一个变量上的 `C ?S`），或都写在从它取出的结构上（`?S` 的 view，或带别的参数的 field 的 projection 作用在 `?S` 上取出的结构，如 `graded.comp ?S i`）的用户规则，不论用哪个 attribute 登记都这样叫；
   恰好是 `C ?S ⟹ D ?S`、对所有类型成立的除外；把构造拆开的（`pg`）不算（B 区文件）。
 - **user-registered entailment**：恰好是 `C ?S ⟹ D ?S`、对所有类型成立的引理，用 `[concept_intro]` 或 `[concept_extraction]` 登记；只在 theory 里收。
   - 单说 entailment，只指 concept fact 之间的：定义给出的（refinement 到它的 major parent、同类型的 header 假设、每个 concept 到谓词 `concept`）与 user-registered 的。
     关系之间的蕴含（`normal N G ⟹ subgroup N G`）不是 entailment；extended cong 那边的叫 entailment rule（关系的 entailment 的文件）。
-  - 搜索沿两种 entailment 走；xOF 与 `of_concept` 填 concept 前提时也沿两种走，跨类型时还经 major parent 的 view（A 区文件第 8 节）；
+  - 搜索沿两种 entailment 走；xOF 与 `of_concept` 填 concept 前提时也沿两种走，跨类型时还经 major view 的 projection（A 区文件第 8 节）；
     导入读哪些表、怎样分组，与短名一样，只沿 parent 边（lookup chain，2.1），不随 user-registered entailment 走；
     导入判断一条规则要不要做副本时靠搜索，搜索随两种 entailment 走（B 区文件第 30 节）。
 - **`concept_entailment`**：concept 声明时写下的、定义给出的 entailment 的表；user-registered entailment 不在里面（B 区文件）。
@@ -309,11 +322,11 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - **activation list**：每个 concept 在声明时算好的一个定理的列表，元素形如 `C ?S ⟹ D (…?S…)`，有的另带别的前提（B 区文件第 27 节）；元素叫"activation list 里的一条"。
 - **带标记的条、闸**：列表里能由一条声明时登记的规则倒着够到的条带标记；闸决定一次 activation 里它跳不跳过（B 区文件）。
 - **item rule**：声明 concept 时由 activation list 里不带标记的条登记成的后向的规则；与某条 header 假设陈述相同的叫 `C.a`，其余合成一个 fact `C.item_rules`。
-- **补强**：一条结论为 `C (V u)` 的规则进表（`V` 是零层或几层 major chain 的 view，`u` 是按 `D` 声明的实例的 structure term），
+- **补强**：一条结论为 `C (V u)` 的规则进表（`V` 是零层或几层 major chain 上的 projection，`u` 是按 `D` 声明的实例的 structure term），
   而 `C (V u)` 沿 parent 边给不出 `D u` 时，表里另放一条前提相同、结论为 `D u` 的规则；它何时顶替原规则在 B 区文件。
   例：`P ?H ⟹ monoid (group.monoid (group.sub G ?H))` 进表时成为 `P ?H ⟹ group (group.sub G ?H)`（新规则顶替原规则，B 区文件 3.6）。
 - **补全**：给表里已经存下的规则补做一遍，只往表里加，不重做 activation（2.4）。
-  **concept 的等式**：node 的等式与映射的 leaf 的等式。**实例的等式**：source 的等式、selector 在实例上的值、`rewrites` 等式。
+  **concept 的等式**：由 projection 的定义式读出的等式与映射的 field 的等式。**实例的等式**：source 的等式、selector 在实例上的值、`rewrites` 等式。
 - **查找表**：证明上下文里记着已交来的 fact、供关条件时查的那张表（B 区文件）。
 - **strict mode、flex mode**：3.4。
 
@@ -332,14 +345,14 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   每个有自己常量的实例另存定理 `x.of_concept : concept (x…) ⟹ D (x…)`（family 里不定义常量的成员没有）；`of_concept` 也是 `if` 子句的保留名。
 - **`use_concept`**：证明里的导入命令，`use_concept K: "D t"`，`K` 是可省的前缀。
 - **`rewrites`**：每个实例把 `rewrites` 子句里留下的等式（多余的被忽略，C 区文件）绑成的 fact（`int.group.rewrites`），这些等式都登记为 `simp`；`rewrites` 是实例的名字空间里的保留名。
-- **selector simproc、`concept_selector`**：每个 selector 与每个 view 常量各一个 simproc，按参数的头现场合成"它作用在一个结构上等于什么"的等式；
+- **selector simproc、`concept_selector`**：每个 selector 与每个 view 的 projection 各一个 simproc，按参数的头现场合成"它作用在一个结构上等于什么"的等式；
   有字段等式 `x.f` 且 `concept_selector` 不给等式或给的是同一条定理时，交给 Sledgehammer 的名字用 `x.f`，否则用 `[[concept_selector "t"]]`。
   用户还可以写挂在 fact 上的 `h[concept_selector f]`（类型层文件 8.3）。
 - **selector Simpset**：类型层维护的内部的 simpset：selector simproc、关 `concept _` 条件的 solver `concept_condition`、各实例的 `rewrites` 等式、
   一组固定的 HOL 规则（51 条，去掉值带来的 `UNIV` 与由此留下的 `True`、`False`；类型层文件 8.1，清单在 E 区文件 6.6）。
   它没有用户可见的名字；用户只经 `[concept_import_simp]` 往里加、从里删规则，固定规则与实例的等式也删得掉（E 区文件 6.6）。
   导入、assumption destruction、`concept_instance` 都只用它。
-  notation table 的规范化不用它：只用 concept 的等式（node 的等式与映射的 leaf 的等式），不用实例的等式，entry 里的实例的 structure term 因此保持写出来的样子（D 区文件 3.1）。
+  notation table 的规范化不用它：只用 concept 的等式（由 projection 的定义式读出的等式与映射的 field 的等式），不用实例的等式，entry 里的实例的 structure term 因此保持写出来的样子（D 区文件 3.1）。
 - **family**：`concept_family a` 声明的 qualifier；其下 `concept_instance a: D` 定义 `a.D`（C 区文件）。
   新成员 `a.C` 有可接的成员时，接在 family 里已有的一个成员 `a.P` 上（`a.P` 叫它所接的成员），沿用 `a.P` 的 field；
   `C` 是 refinement、新成员不带条件时，它不定义自己的常量，用 `a.P` 的；带条件的 refinement 成员定义自己的常量（C 区文件）。
@@ -415,7 +428,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     加载了 session `Concept` 时位置的个数由 concept 给：实例的 iff 照它的 premise list，`C_def` 照 concept 的声明的条数；把每个合取都拆开只是没有 concept 时的做法。
   - 拆出合取的各支之后，把里面的 `∀`、`⟶` 变成 `⋀`、`⟹`。
   - 填 concept 前提时接受任何推得出它的 concept fact：只走后代填祖先这一个方向，沿定义给出的 entailment 与 user-registered entailment；
-    跨类型时沿 major parent 的 view 填（`monoid.assoc[xOF g]`，`g: group G`，填进 `?S := group.monoid G`）；
+    跨类型时沿 major view 的 projection 填（`monoid.assoc[xOF g]`，`g: group G`，填进 `?S := group.monoid G`）；
     前提的谓词是变量（`?C ?G`）时照 `OF` 合一。
   - 填上 concept fact 之后照 E 区做副本的函数改写一次（不做 case 分解）；几条 fact 一起给时，别的先照 `OF` 填，最左边一个 concept 的位置最后填。
     所以只给一条 concept fact 时 `r[xOF th]` 与 `r[of_concept "P"]` 是同一条定理。
@@ -507,7 +520,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - 叫用户去做什么的那一句以 "Please" 开头，后面的动词小写，如 `Please annotate "G" with its type`。
 - 对用户，parent 只指第一个不带名字的那一项；header 里带名字的项一律叫 component（复数 components），报错、warning 与打印里都这样说。
 - 给 component 写值，说 assign，不说 give（`… but the assigned value …`）。
-- 内部的词不进用户可见的文字：view、mapping、leaf、index、subscript、implicit structure。对用户说 parent、component、structure；带下标的写法说 write the structure。
+- 内部的词不进用户可见的文字：view、projection、mapping、field、index、subscript、implicit structure。对用户说 parent、component、structure；带下标的写法说 write the structure。
 - concept 的命令自己的语法出错报 `Bad syntax`，并给出正确写法的例子；Isabelle 自己的子语法（mixfix 的标注、sort、attribute 的参数、`(is …)`、`for` 之后的变量表（其中的 `and`、`::` 与 mixfix 在内））内部出的错保留 Isabelle 的报错。
 - 不猜用户想用哪个结构或哪个项，只说事实与写法。
 - 一段文案里不重复给信息；但可读性先于紧凑，不为短而压得让人看不懂。

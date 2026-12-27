@@ -16,12 +16,20 @@
 - 一般形式：notes 里存的那条 note 本身，它第一条 concept 前提里的 structure term 是变量。concept 自己的规则的一般形式是它记成 note 时的样子：
   块里的就是它的 global form，theory 层写的是把 concept 前提挪到最前的那一条（3.7），块里照 theory 层办的 fact（3.3）也是；
   theory 层给已经是 note 的规则再记的 note，就是那条规则本身（3.7）；view 或 nested concept instance 处做出的 note，一般形式是那条 note，不是最初的那条规则（那条叫原规则）。
+  Which rule stands as the general form where the copy of such a note is judged: section 5, "Which rule stands as the general form".
 - 一次调用：导入的一次工作，即一次自动导入、一次处理块里存下的 fact（含 theory 层记 note 的一条命令）、合并 theory 开头的一次补齐、
   一次 `use_concept`、一次 `of_concept` 或 xOF。
 - header note：包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 在 C 的 notes 里的那条 note。
 - handler：一个 attribute 在导入时怎样处理的一组 ML 函数（第 4 节）。
 - 判据：判一条声明在一处要不要副本的规则（第 5 节）。
-- 所在的 concept：view `C.q` 与 nested concept instance `C.x` 所在的 concept 都是 `C`。
+- The direction check（方向检查）: one of the two tests of section 5 for a copy that is too general.
+  A declaration is not declared where a rule that the tool makes of the copy is more general than a rule that the tool has.
+- The pattern test: the other of the two. A declaration is not declared where a pattern that was declared as too general
+  (attribute `concept_import_too_general`) matches a subterm of what a match of a rule made of the copy binds,
+  or where the built-in clause (b) of section 5 applies.
+- Withheld: not declared on account of one of these two tests.
+- 所在的 concept：view `q`（projection `C.q`）与 nested concept instance `C.x` 所在的 concept 都是 `C`。
+  The English passages call it *the host* of the view or of the nested concept instance.
 - 副本带不带前提 q：一个 import site 的副本开头要么都没有加上的前提，要么都加上同一条前提 q（6.2）；规则自己的前提照留。
 - view 是内部的词；用户可见的文字说 component。
 
@@ -52,16 +60,16 @@
 ## 2. import site 与触发
 
 ### 2.1 view
-- 类型是 concept 的 field `q` 的 view `C.q`：`concept C` 声明时自动导入，structure term 是 `C.q ?S`，副本的前提是 `C ?S`。
+- view `q`（projection `C.q`）：`concept C` 声明时自动导入，structure term 是 `C.q ?S`，副本的前提是 `C ?S`。
 - 这样做出的副本是 C 的一部分（记进 C 的 notes，3.4），C 被导入到别处时一并带上。
-- major parent 的 view 不是 import site：它没有被映射的 leaf，改写什么也不改。
+- major view 不是 import site：它没有被映射的 field，改写什么也不改。
 
 ### 2.2 实例声明时自动导入
 - `concept_instance` 的证明结束时，存下 `rewrites` 等式、登记实例的 fact 之后，凡是这条声明让用户的 simp 能改写实例上的项的，就在这里导入并保持最新（第 8 节）。
   带不带参数、带不带 `if`、是不是多态、是不是 nested，判法一样。副本带不带前提另看 6.2。
 - 定义常量的实例有下面任意一项就是 import site：
-  - 有 leaf 按给出它的子句的 `(transparent)` 标记展开；
-  - simp 把实例的某一部分改写为它取自的结构。例如 `ring.monoid zr` 改写为 `zm`，即使没有子句标 `(transparent)` 也一样。
+  - 有 field 按给出它的子句的 `(transparent)` 标记展开；
+  - simp 把实例的某个 view 改写为它取自的结构。例如 `ring.monoid zr` 改写为 `zm`，即使没有子句标 `(transparent)` 也一样。
     同类型的别名不因有 source 就算在内：整个实例等于该 source 的等式不是 simp 规则；
   - 有至少一条保留下来的 `rewrites` 等式，匿名也算（第 12 节）。
 - 前两项由 `Concept_Type.rewritten_by_simp` 判；最后一项由 `Concept_Instance.Declared` 交来的 `has_rewrites` 给出，不查 fact 名字。
@@ -71,6 +79,13 @@
 - 参数在 import site 的 structure term 里是 schematic 变量。nested concept instance 的第一项参数是 ambient structure 的变量，如 `group.sub ?G ?H`。
 - 它在所在 concept 的 notes 里留下哪些副本见 3.5。`group.sub int.group ?H` 与子群的子群本身没有另一个 import site；instance context 也不另设 import site。
 - 规则改写后，工具用来匹配的那一部分可能不再提到结构。这样的声明受第 5 节的限制，证明里要时用 `use_concept`（第 9 节）。
+- At an instance that gives a field as a bare parameter (`carrier = "H"`), what a match of a copy binds often has that parameter on its own (`… ∈ ?H`).
+  Such a copy is too general, and its declaration is withheld (section 5): by the direction check where the tool has a rule in the copy's constants,
+  and by the pattern test also where it has none (an instance written in the host's own constants).
+  The closure rules on a subgroup are of this kind.
+  The same holds in the instance context of the nested concept instance: opening it sets no import site, and closure on `H` is no default simp rule in it.
+  Import makes no declaration of its own for that place: what is declared in an instance context takes effect in the whole theory (C 区文件 11.2),
+  so a declaration there would put the copy that is too general into the theory. (The costs: section 15 item 57.)
 
 ### 2.4 不定义常量的 family 成员
 - 它所接的成员是 import site，或它自己有保留下来的 `rewrites` 等式，它就是 import site。
@@ -93,9 +108,15 @@
   1. 有 handler 在那里判它的一条声明，所以副本本来就要做；
   2. 变了样；经 view 或 nested concept instance 来的，还要不是原规则的重述（第 5 节）；
   3. 这些声明里至少有一条过得了第 5 节"看得出结构"的两条。判据要不要这条声明不论。
+     Neither of the two tests of section 5 is looked at either.
   - 例：`unitsI [intro]` 在 `int.group` 上结论没变、只少了前提 `x ∈ UNIV`，不挂，但有名字 `int.group.unitsI`。
-  - 例：整数的子群上的 `0 ∈ ?H` 不挂，也不起名；抽象的群上 `group.sub.one_in: concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H` 挂，也有名字。
+  - Example: on an abstract group, `group.sub.one_in: concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H` has its name and is not declared:
+    its declaration is withheld (section 5), and the name does not look at that.
+    At `group.cut` of 3.5, `𝟭⇘?G⇙ ∈ ?K ∩ carrier ?G` is declared and named; on the integers it has become `0 ∈ ?K`, neither declared nor named.
   - 一个 fact 有几条定理时，没变样的那几条也一起绑，`foo(1)` 才不会指错。
+    The numbers count the copies bound at that site: a theorem of the fact that has no copy there
+    (its copy is trivial or empty, or at an import site of a host it made no note of the host, 3.4 and 3.5)
+    is left out and the later ones move up, so `foo(1)` there may be `foo(2)` of the view or of the lemma.
 - "变了样"指副本的陈述不是一般形式的实例，两边都去掉全部 concept 前提。比法与第 5 节相同（单向匹配，连类型），但比整条陈述，不只比判据里被匹配的那一部分。
   只换了 structure term 写法的不算：取在 `group.monoid int.group` 上、化成 `int.monoid` 的副本仍是一般形式的实例。
 - fact 的名字：它的 binding；header 假设取 header 里写的名字。binding 为空时（事后的 `declare foo [simp]`）取定理名字的最后一节，只在这个名字指的正是这个 fact 时：
@@ -106,7 +127,7 @@
 - 只有名字、没有声明的副本不存在 import site 里：`of_concept` 照所问的结构现做（10.1）。import site 记着它绑过哪些名字、各是哪些副本的。
 - 平凡的与空的副本不绑名字：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）。命题不拿来比：两条 lemma 的副本命题相同时各有各的名字。
 - 标了 `[concept_export]` 的 lemma 在每个 import site 都绑一个名字，不看判据，副本没有变样也绑（平凡的与空的照样不绑）；与标记一起写的声明照旧挂到副本上，也不看判据。
-  别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明，那里原规则本来就管用。
+  别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明。
 - 声明照书写的先后挂：有 handler 的经它的 `declare`、不问它的 `needed`；没有 handler 的把 attribute 本身挂上。
   参数里的项、类型与定理都换成 import site 的写法，经不经 handler 都一样（4.6）；删除的参数照原文（4.6）。
 - 挂到副本上的每一次施加（经 handler 的 `declare` 或 attribute 本身；theory 上、开着的块的每一层上、证明里）都在设成不可见的上下文上做
@@ -162,9 +183,16 @@
 - item rule 是声明 concept 时系统登记的 concept intro rule，不是 note，导入不复制它。
 
 ### 3.4 view 处的副本进 notes
-- view `C.q` 处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
+- view `q`（projection `C.q`）处做出的副本，不论在 view 处通没通过判据，都记进 C 的 notes；判据只管这条 note 在 view 处声明不声明。
   平凡的与空的副本（第 5 节）不记：它的陈述到了哪个实例上都还是平凡的。nested concept instance 处（3.5）同样。
   被匹配的前提全被删掉、因而在这一处不挂的 `elim`、`dest`、`intro`、`trans`、`sym` 声明（第 5 节），也不随这条 note 带走：前提已经删掉，到了哪个实例上都一样不该挂。
+- Two exceptions to "recorded whether or not the criterion passed":
+  - a declaration that the two tests of section 5 withhold at the view goes along with the note only where the tests,
+    asked with the structure variable of C left out, do not withhold it; otherwise it stays at the view (the rule and its reasons: 3.5).
+    A declaration that stayed is not in the note; where the copy has no other declaration that goes along, there is no note of it,
+    and the import sites of C have neither the copy nor its name;
+  - a declaration that is not declared because the place has its own copy
+    (section 5, step 2 of the order of the judgement) is not passed on either.
 - 这条 note 存的声明的 source，参数里的值是随它的规则换过写法的那一份（4.6），定理参数取进 notes 的形式（3.5）；nested concept instance 处（3.5）同样。
   实例读这条 note 时再换一次，两步自然接上。
 - 例：order 的 `le_refl [simp]`（结论 `le ?O x x`）在 ordered_group 的 view `ord` 上是 `le (ordered_group.ord ?S) x x`，原规则对得上，view 处不声明，但记进 ordered_group 的 notes。
@@ -180,14 +208,44 @@
   - nested concept instance 的 field 是照 ambient structure 的 field 与参数定的：在它那里没变的规则到了所在 concept 的实例上，
     被匹配的部分要么落在 ambient structure 的 field 上（`inv ?G x`），这个实例上直接做的那一条就管它；要么仍写着 nested concept instance 的项，原规则照样对得上。
   - 都记的话，每个实例上会多出带着 `concept (…)` 前提的重复规则，`blast` 会去试它。
+  - A fourth kind goes into the notes beside these three: a copy with a withheld declaration that goes on.
+    A declaration that the two tests of section 5 withhold goes to the host with the note, as the declaration it is,
+    exactly where the two tests, asked with the structure variable of the host left out (section 5), do not withhold it;
+    otherwise it stays at its site. This holds at a nested concept instance and at a view (3.4) alike.
+    Each import site of the host puts its own structure term for that variable and judges its copy anew.
+    - It goes on: the unit group of a monoid (`concept_instance (in monoid) units: group where carrier = "Units 𝒮" …`), an instance without parameters
+      whose concept has the host among its ancestors. Its cancellation rule `concept (monoid.units ?S) ⟹ … ⟹ (x ⊗⇘?S⇙ y = x ⊗⇘?S⇙ z) = (y = z)`
+      is withheld there (the direction check, `?S := group.monoid ?G`); at a global monoid the copy is written in that monoid's constants,
+      and it is declared and named.
+    - It stays: closure at `group.sub`, where `?H` is as open once the host's variable has a structure.
+      No import site of a host puts anything for another variable (6.4 resolves the first premise of the note only),
+      so a later judgement could only repeat the verdict of the first site, or miss it where the check has no rule and no pattern names the place:
+      a rule `P ?H 𝟭⇘?G⇙` about the bare parameter would be declared at ring's view `add`, which writes the unit as ring's own `zero`.
+    - A pattern with several variables named `?var_…` or `?bare_var_…`: the declaration goes on where one of them got the host's variable
+      and nothing else withholds. At a site of the host that puts a structure there the pattern no longer fits, so the copy is declared,
+      also where another of these variables had got a parameter; an author who means the parameter alone writes `_` for the structure.
+    - What a pattern without such a variable withholds always stays: it is never lifted (section 5).
+    - A declaration that is not declared because the place has its own copy (section 5, step 2 of the order) is not passed on.
+    - Nothing is carried on a note: no verdict and no kind of withholding.
+    - This keeps back what a later site would declare wrongly; it does not promise that some site declares what goes on.
+      Where a match leaves a parameter open none does, and the note is then as for a declaration that only shows no structure.
+    - For what stayed, the import sites of the host have neither the copy nor its name
+      (where the copy has no other declaration that goes along and no `[concept_export]`): a name alone makes no note.
+      To use it: `r[of_concept "…"]` or `use_concept`.
 - 进 notes 的形式在开头加上 C 的谓词前提。规则上非负的 `consumes` 加一。
-  例：`group.sub` 的 carrier、乘法等按声明展开时，nested concept instance 处声明的是 `concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`，
-  进 group 的 notes 的是 `group ?G ⟹ concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`。
+  Example: the nested concept instance `group.cut` has the carrier `K ∩ carrier` and takes the product and the rest from the ambient structure,
+  all unfolded as declared.
+  Declared there: `concept (group.cut ?G ?K) ⟹ x ∈ ?K ∩ carrier ?G ⟹ y ∈ ?K ∩ carrier ?G ⟹ x ⊗⇘?G⇙ y ∈ ?K ∩ carrier ?G`.
+  Among group's notes: `group ?G ⟹ concept (group.cut ?G ?K) ⟹ x ∈ ?K ∩ carrier ?G ⟹ y ∈ ?K ∩ carrier ?G ⟹ x ⊗⇘?G⇙ y ∈ ?K ∩ carrier ?G`.
+  At `group.sub`, whose carrier is the bare parameter `H`, the copy `… ⟹ x ⊗⇘?G⇙ y ∈ ?H` of this rule is withheld (section 5) and stays there:
+  it is not among group's notes.
 - 这种 note 带一个标记 `through_body`，意思是"这条规则经过了一个 nested concept instance"；由它经 view 再做出的 note 继承这个标记。
 - 带这个标记的 note 不再导入到任何 nested concept instance 上。这保证保持最新停得下来。"子群的子群"上的规则要用时写 `use_concept`。
-- 例：`int.group` 导入 group 时读到上面那条 note，用 `group int.group` 填掉开头的前提，得到 `concept (group.sub int.group ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x + y ∈ ?H`。
-  这不使 `group.sub int.group ?H` 成为 import site。即使做出了这份副本，第 5 节的判据仍会挡住在 `x + y ∈ ?H` 上看不出结构的声明。
-  证明里要在具体的 `H` 上用它，写 `use_concept`。
+- Example: `int.group`, importing group, reads the note above and fills its first premise with `group int.group`:
+  `concept (group.cut int.group ?K) ⟹ x ∈ ?K ⟹ y ∈ ?K ⟹ x + y ∈ ?K` (`?K ∩ UNIV` becomes `?K` by the fixed rules of 6.6).
+  This does not make `group.cut int.group ?K` an import site. The copy is made, but its declaration is withheld:
+  on `x + y ∈ ?K` the pattern test fires (section 5).
+  In a proof, for a particular `K`: `use_concept`.
 
 ### 3.6 header note
 - 包替 header 假设加的 simp 规则 `C ?S ⟹ A ≡ True` 是 C 的一条 note，note 上的声明是 `simp`。包已在一般形式上声明过它，导入不再声明一般形式。
@@ -216,7 +274,7 @@
   - 这条前提在哪个位置都行：记 note 时把它挪到最前，规则上非负的 `consumes` 加一。
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
-    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 form（4.3），
+    `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 selector-normalized form（4.3），
     `trans` 是它自己的头两条前提，`sym` 是它自己的第一条前提。
 - 已经是 note 的规则不问形状的前两条：规则的第一条前提是 `C ?x`（`C` 不是 base concept）、命题与 C 自己的一条 note 相同时，theory 层给它的添加与 `[concept_export]` 照原样记成 C 的一条 note，前提不挪。
   第三条与"重复"照常。
@@ -277,7 +335,7 @@
 
 ### 3.9 块在 concept 自己的结构变量上导入
 - 是什么：concept 自己的 notes（块里存下的、header 假设、theory 层写的形状合适的规则，3.7）里的规则，在 concept 自己的结构变量上再声明一份用 concept 的等式
-  （node 的等式、`where` 映射的 leaf 的等式）改写过的副本，
+  （由 projection 的定义式读出的等式、`where` 映射的 field 的等式）改写过的副本，
   给没有入口先化规则的工具用。
 - 例：`ghom` 这样的 concept 的块里写的 `[intro]` 规则提到 `group.monoid (GA h)`，用户的目标经 simp 成了 `MA (monoid_hom h)`；
   classical reasoner 不化简规则，没有这份副本时 `auto` 用原规则不声不响地失败。
@@ -288,6 +346,7 @@
   - 它不是一种 import site，而是记完 note 之后的一步，只看这条命令刚记下的 concept 自己的 notes；所以只在记下 note 的那条命令里花时间。
     块里存下的 fact、concept 声明时的 header 假设、theory 层写的规则（3.7）记完 note 之后都做这一步；theory 层的删除因此也删到这些副本。
   - 每个 concept 准备一次 `C ?S ⟹ C ?S`，用做副本的那一个函数（6.1）做副本，各 handler 的 `needed` 照常判。
+    Neither of the two tests of section 5 is asked there: such a copy is the author's own declaration in the other writing of the same structure.
   - 副本照 `use_concept` 的做法现做：`C ?S ⟹ C ?S` 照 view 处那样准备，假设出来的 `C S` 先不拆，做副本时一旦有一条规则的改写要启动搜索才拆
     （第 9 节末的做法；那里"没有前提、没有 schematic 变量"的条件对这一步不适用）。
   - 副本按 concept 存在 theory 数据里（合并 theory 时取并），不起名，不进 import site 的记录；删除经存着的副本做。
@@ -309,7 +368,7 @@
     默认是把 attribute 本身挂在副本上，与 stock 的 locale 重放一样；删除也走它，挂的是带 `del` 的 attribute。
 - 登记时还注明：
   - 工具拿规则的哪一部分去匹配：theory 层的钩子（3.7）只为那一部分含结构变量的声明记 note。
-  - 工具由一条定理做出哪些规则，每条规则的前提、匹配时定下来的项：第 5 节"看得出结构"的两条照它判。写成没有规则时，这两条对它的声明总算满足；
+  - 工具由一条定理做出哪些规则，每条规则的前提、匹配时定下来的项：第 5 节的两项检查（the direction check and the pattern test）与"看得出结构"的两条照它判。写成没有规则时，这几条对它的声明总算满足；
     内置的只有 `[concept_intro]`（匹配定不下来的变量由 reasoner 自己处理，B 区文件 8.1）与只管删除的 `rule`。
   - 工具凭哪些命题认一条规则：删除凭它找 note（3.7 的"删除"），规则按记成 note 时的样子（concept 前提在最前）。`simp` 是 simplifier 由它做出的 rewrite rule；`iff` 是这些加规则本身；`[concept_intro]` 是规则本身、变量名不计；别的是规则本身。
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
@@ -335,7 +394,7 @@
   更深的组合只在用户要时做：证明里用 `use_concept`，单条规则用 `declare r[of_concept "…", concept_intro]`，或在规则上标 `[concept_export]`。
 - 自动导入带标记的 note 时，先用 B 33.1 的 `Concept_Reasoner.leaves_variable_without_value` 检查副本：
   若某条 concept 前提有结论与条件都没有的项变量或类型变量，不登记这条 `[concept_intro]`，仍按标记起名。其余的经 `declare` 登记。
-- `use_concept` 在证明上下文里登记，不作这项变量检查。未标记的规则按第 5 节判，比较的是结论的 form；没有 form 时比原结论。
+- `use_concept` 在证明上下文里登记，不作这项变量检查。未标记的规则按第 5 节判，比较的是结论的 selector-normalized form；结论不是 concept fact 时比原结论。
   例如一般形式的结论 `tq (wrap ?S)` 化为 `tq (norm ?S)`，就已能匹配 `tq (norm (tpp 5))`，无须再登记一条。
 - 这个 handler 攒一批。
 - 它的 `declare`：
@@ -387,7 +446,7 @@
   - extended cong 化简一个子项时只用一条规则（最具体的；一样具体的取最后声明的），规则之间没有冲突的 warning。
     所以同一个 head 上一样具体的两个副本，后声明的那个被选中。
   - 跳过不丢东西，要条件求解知道"nested concept instance 的元素也是 ambient structure 的 carrier 的元素"（由 `concept (G.sub H)` 与 `if` 子句得出）；这归 B 区。
-- 带下标前提的 cong 规则：下标前提是规则里让结构或它的一个 field 这个参数也能变的那条前提，如 `?S = ?G'`、`xc.carrier ?S = ?A'`。
+- 带下标前提的 cong 规则：下标前提是规则里让结构或它的一个 field 或 view 这个参数也能变的那条前提，如 `?S = ?G'`、`xc.carrier ?S = ?A'`。
   这种规则的副本取下面三种样子里第一种读得成 extended cong 规则的；三种都读不成时取第一种，它不导入。
   - （一）照每条规则一样填完、改写，前提照一般形式留着。
   - （二）把下标前提换成等式：前提 `a = ?X` 让参数 `a` 变、`a` 由 import site 填成时，`?X` 取成 `a` 把其中 import site 的变量换了名字的样子，
@@ -397,7 +456,7 @@
   - （三）把（二）的等式全用自反消掉：改写把参数放进了复合的参数里时（如 `op = "opw (Suc k)"`），下标在这条副本里不再化简。
   - 先后的理由：（一）带着一般形式的全部前提；（二）在（三）前，因为只代入会让参数在这条规则里不再化简，是一处功能上的损失。
   - 【待定】库里怎样写这条前提。extended cong 只把"左边的一个参数与右边同一位置上的变量"之间的前提读成那个参数的改写；
-    读得成的两种写法是前提写在整个参数上（`group.monoid S = M'`），或在声明这个 field 的 concept 的块里写（`G = G'`）。
+    读得成的两种写法是前提写在整个参数上（`group.monoid S = M'`），或在声明这个 field 或 view 的 concept 的块里写（`G = G'`）。
 
 ### 4.5 不导入的 cong 规则
 - 普通的 `[cong]`（不带关系）：simplifier 里一个运算只有一条普通 cong 规则，后登记的顶掉先前的。group 里关于 `mult` 的一条导入到 `int.group` 上就会顶掉 `+` 原有的。
@@ -442,20 +501,21 @@
     这条检查不改 3.2 里与一般形式比的那一步。
 - 拿这条 note 的一般形式（structure term 是变量的那一条；view 处做出的 note 就是存着的那条 note）去对做完的副本，只对下面说的那一部分：
   副本的那一部分不是一般形式那一部分的实例（单向匹配，连类型）时，原规则在这一处用不了，需要副本。
+  (For a note made at a view or a nested concept instance the rule taken is that of "Which rule stands as the general form" below.)
 - 不用"不相等"来判：只代入了 import site 的 structure term 的左边（如 `Units int.group`）与一般形式不相等，却仍是它的实例，不该导入。
 - 比哪一部分，看这种声明的工具自己不会去改写哪一部分：
   - `simp`：simplifier 从这条定理做出的每条 rewrite rule 的左边。这些规则有两种：等式，与登记过的关系的陈述 `l R r`（左边是 `l`，照 simplifier 自己的读法读出）。
-  - `[concept_intro]`：结论的 form（4.3）。
+  - `[concept_intro]`：结论的 selector-normalized form（4.3）。
   - `intro`、`elim`、`dest`、`iff`：只看匹配位置。`intro` 看结论；结论是裸的 schematic 变量时看被消耗的前提（`consumes n` 的前 n 条，没有标时第一条），
     所以 `elim` 看主前提；`dest` 看第一条前提；`iff` 看左边。
   - `trans`：规则自己的头两条前提；`sym`：规则自己的第一条前提（4.4）。
   - 数前提时 concept 前提不占位置，note 与副本都这样数。
 - 对上了还要看对到的是不是这一处的结构：
-  - 一般形式第一条 concept 前提 `C ?S` 里的 structure term 是变量时，副本的那一部分对上一般形式的那一部分，要再看匹配给 `?S` 的是什么。
+  - 一般形式第一条 concept 前提 `C ?S` 里的 structure term 是变量 `?S`。副本的那一部分对上一般形式的那一部分时，要再看匹配给 `?S` 的是什么。
   - 是这一处填进去的那个 fact 的 structure term，或那一部分不提 `?S`，算对上；是别的项 `w` 时，`C w` 在这一处证得出（不留条件）才算对上。
   - 副本的每一部分都要有一个算对上的一般形式的部分，否则需要副本。
   - 例：`concept 'a cl = "'a monoid" + assumes …`，`concept 'a rl = "'a monoid" + v: "'a cl" where carrier = carrier`，cl 的块里 `cs [simp]: "fz carrier = one"`。
-    view `rl.v` 上的副本 `rl ?S ⟹ fz (carrier (rl.monoid ?S)) = one (rl.v ?S)` 的左边对上原规则的左边时，结构变量对到 `rl.monoid ?S`，
+    view `v`（projection `rl.v`）上的副本 `rl ?S ⟹ fz (carrier (rl.monoid ?S)) = one (rl.v ?S)` 的左边对上原规则的左边时，结构变量对到 `rl.monoid ?S`，
     `cl (rl.monoid ?S)` 证不出，所以声明副本。
   - 相近而不声明的：nested concept instance 沿用 ambient structure 的运算（`monoid.sub ?S ?H` 只把 carrier 换成 `?H`），
     规则被匹配的部分只提这些运算时对到的是 `?S`，`monoid ?S` 证得出，原规则用得上。
@@ -469,33 +529,177 @@
   - 这一处的前提，与它们和这一处的 fact 沿 lookup chain 给出的 concept fact，直接算证得出、不搜；一处之内同一个目标只搜一次。
 - 下面几种副本即使通过也不挂这种声明：
   - 会把目标原样交还的：rewrite rule 两边相同（如改写成了 `() = ()`）；`intro`、`dest`、`trans`、`sym` 规则有一条前提与结论相同（Calculation 自己也把这种结果当作空的）。
-  - 平凡的副本：结论成了 `True`、`t = t` 或 `t ≡ t`（如 carrier 是 `UNIV` 时的闭包规则；header note 的副本 `True ≡ True`）。空的副本：有一条前提成了 `False`。这两种什么声明都不挂，也不起名（3.2）。
+  - 平凡的副本：结论成了 `True`、`t = t` 或 `t ≡ t`（如 carrier 是 `UNIV` 时的封闭性规则；header note 的副本 `True ≡ True`）。空的副本：有一条前提成了 `False`。这两种什么声明都不挂，也不起名（3.2）。
   - `elim`、`dest` 的副本没有前提。
   - `elim`、`dest` 的被匹配的前提（标了 `consumes n` 时前 n 条，没标时第一条）全部成了 `True`、被删掉的（6.4 第 3 步）：
     删掉之前它对不上任何假设，删掉之后它对每个目标都去试。结论是裸 schematic 变量的 `intro` 同样；`trans` 的头两条、`sym` 的第一条前提全被删掉的也同样（第 15 节第 44 项）。
     只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样存下、照样起名，删完之后一条前提都不剩的也一样（上一条只管声明）。
     标了 `[concept_export]` 的照字面挂的声明也这样跳过（3.2）。
   - `simp`、`iff` 的副本带着不是 concept 前提的前提，而那些前提里有左边没有的 schematic 变量（项的或类型的；对关系的陈述，关系那一项里的变量也算左边的）。
-    concept 前提里的变量归下一条管。
+    concept 前提里的变量归下两条管。
+  - Too general: the direction check and the pattern test. Such a declaration is *withheld* (section 0). 【Not implemented yet: section 14 item 15.】
+    Import puts a declaration into the writing of a place; it does not widen where the rule is tried.
+    A copy that is too general is a rule about the parameters of an instance (the set of a substructure, the map of a homomorphism);
+    it takes effect where a fact about one particular substructure is handed over: by `use_concept`.
+    - Both tests are asked of every declaration that gets this far, of each rule that the tool makes of the copy (4.1).
+      One rule that is too general by either test is enough; a declaration is not split.
+    - `B` is what a match of such a rule binds: the parts that condition 1 of 「看不出结构的」 below lists,
+      the several terms of one rule together, under one substitution.
+      `V` is the set of the schematic term variables of the rule's concept premises. "Instance" is by one-way matching, with types.
+    - **The direction check**（方向检查）: the rule is more general than a rule that the tool has.
+      - The tool has the general form and, for a note made at a view or a nested concept instance, also the original rule,
+        on which the declaration was written. The copy is compared with each of the two by itself.
+      - A rule `t` that the tool makes of the copy is more general than one of these two when both hold:
+        1. `B` of `t` is an instance of `B` of no rule that the tool makes of that one (the general form, or the original rule);
+        2. `B` of some rule that the tool makes of that one is an instance of `B` of `t`,
+           by a match that gives a term that is no variable to a variable of `V` (`?H := carrier ?S`).
+           That rule is taken once as it is, and once on each structure that `t` writes: the structure variable `?S` of its first concept premise
+           replaced by a subterm of `B` of `t` that has no loose bound variable and whose type is an instance of the type of `?S`.
+      - The tool would try such a copy on every goal of that rule and search for a concept fact about a value that nobody wrote:
+        on the goal `x ⊗⇘G⇙ y ∈ carrier G` for `concept (group.sub G (carrier G))`.
+        The search fails, or it succeeds and gives what that rule gives already.
+      - The structures that the copy writes are tried for the rules of an ancestor: `?S` of `monoid.m_closed` is a monoid,
+        and the copy at `group.sub` writes `group.monoid ?G` at that position, which no match takes to a variable.
+        The original rule is compared for a note that came through a view: a concept has a view `source_monoid`, and group has a nested concept instance of it;
+        there the note writes `mult (source_monoid ?𝒮) x y` and the copy `mult (group.monoid ?G) x y ∈ ?H`,
+        and only `monoid.m_closed` itself, on the structure that the copy writes, is an instance of the copy.
+      - Withheld by it: `concept (group.sub ?G ?H) ⟹ x ∈ ?H ⟹ y ∈ ?H ⟹ x ⊗⇘?G⇙ y ∈ ?H`
+        (the left side `x ⊗⇘?G⇙ y ∈ carrier ?G` of the original rule is an instance of its left side, `?H := carrier ?G`);
+        `concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H`; `concept (group.sub ?G ?H) ⟹ ?H ≠ {}`;
+        at a global concept instance `mhom` with a map as a parameter, `concept (mhom ?M ?K ?f) ⟹ ?f 𝟭⇘?M⇙ = 𝟭⇘?K⇙`
+        (the original rule is `η ?S 𝟭⇘msource ?S⇙ = 𝟭⇘mtarget ?S⇙`, `η` the field of the map; `?f := η ?S`).
+      - Not withheld by it:
+        - a copy that writes the term of the nested concept instance, `concept (group.sub ?G ?H) ⟹ … ⟹ 𝔯⇘group.sub ?G ?H⇙ N x ∈ ?H`
+          (`𝔯⇘G⇙ N x` a representative of the coset of `x`; the original rule is `… ⟹ 𝔯⇘?S⇙ N x ∈ carrier ?S`):
+          on `group.sub ?G ?H` the rule's part ends in `carrier (group.sub ?G ?H)`, which is no instance of `… ∈ ?H` with the same `?H`;
+        - another constant for the operation (the product of a quotient), or another relation
+          (a rule under `nrel ?S ?N` whose original rule is under `rel ?S`);
+        - more general on the place's own structure only: a field given as `λx. x` disappears from the copy, and the match gives the parameter itself
+          (`concept (x ?n) ⟹ 0 ≤ mult (x ?n) a b` at an instance `x ?n` with `norm = λx. x`, the original rule `0 ≤ mult ?S (norm ?S a) (norm ?S b)`:
+          on `x ?n` it is an instance of the copy, and the match gives `?n` itself to `?n`). That is the writing of the place.
+      - It reads terms only: whether the concept of that rule holds on the structure put for `?S` is not asked, and import does not search for it.
+      - It needs a rule of the tool that is written in the copy's constants. It does not see a copy that is too general
+        where that rule's part cannot be put on any structure that the copy writes. Three kinds, which the pattern test sees:
+        - the instance is written in the host's own constants (in ring, `where carrier = I mult = plus`, with ring's selector `plus`);
+        - the instance's concept has an operation that the host lacks, given by a constant of the host
+          (`concept_instance (in monoid) subgroup: group where … inv = m_inv`; its copies about `mult` and `one` are withheld all the same);
+        - a rule of an ancestor, where the copy writes no structure of the ancestor's type.
+    - **The pattern test**: a pattern that was declared as too general matches a subterm of `B`, or clause (b) below applies.
+      It reads the copy alone.
+      - Patterns are declared with the attribute `concept_import_too_general` (below). The package declares one: `_ ∈ ?bare_var_X`.
+      - Only variables of `V` count, and only `B` is read. A variable in no concept premise never counts: no fact could give it a value.
+      - A declared pattern *fits* a subterm of `B` by one-way matching (`Pattern.match`, with types, up to eta), the bound variables of `B` taken as fixed,
+        where every variable of the pattern named `?var_…` or `?bare_var_…`, if it has any, gets a variable of `V`.
+      - An occurrence of a schematic variable in `B` is *at a place that a pattern names* where
+        - (a) a declared pattern fits a subterm of `B` and the occurrence is what one of these variables of the pattern got.
+          What `_` and the other variables of the pattern got is read on like the rest of `B`.
+          Every declared pattern that fits counts, whether or not it also matches;
+        - (b) built in: it is the head of an application of a variable of `V` whose arguments are not distinct bound variables
+          (outside Isabelle's higher-order patterns), or an argument of such an application that is itself a schematic variable.
+          The other arguments are read on.
+      - A variable is *bare* in `B` when it occurs in `B` and every occurrence of it is at such a place:
+        `?H` is bare in `x ∈ ?H ∧ y ∈ ?H`; it is not bare in `𝔯⇘group.sub ?G ?H⇙ N x ∈ ?H`, where it also stands inside the structure term.
+      - A declared pattern *matches* a subterm of `B` where it fits and every variable of it named `?bare_var_…` got a variable that is bare in `B`.
+        So `?var_X` asks for a schematic variable of the concept premises, and `?bare_var_X` for one that is bare.
+      - The rule is too general where a declared pattern matches a subterm of `B`,
+        or where a variable of `V` that has an occurrence at a place of (b) is bare in `B`.
+      - A pattern may have several variables named so, or none. With several it matches only where every one meets its condition:
+        `sp3 ?var_A ?bare_var_B _` does not match `sp3 ?K ?J t` where `?J` is not bare.
+        With none it matches wherever it fits, also on a copy whose concept premises have no schematic variable.
+      - Clause (b) is Isabelle's own line: a term whose head is a variable is indexed as a variable, and a left side that is no pattern
+        is matched first-order, so `?f ?x` fits any application.
+      - Under the shipped pattern alone:
+        - too general: `x ⊗⇘?G⇙ y ∈ ?H`; at an instance in ring `where carrier = I mult = plus`, `plus ?S x y ∈ ?I`, `plus ?S x x ∉ ?I`
+          and `{x ∈ ?I. plus ?S x x = x}`, which the direction check does not see; `?f 𝟭⇘?M⇙ = 𝟭⇘?K⇙` and `?f ?x`, by clause (b) at `?f`;
+        - not too general: `𝔯⇘group.sub ?G ?H⇙ N x ∈ ?H` (it is, once a user declares `_ ∈ ?var_X`);
+          `λx. P (?f x)` (the direction check still withholds such a copy where it has a rule, `?f := η ?S`);
+          `?P ?a` where `?P` is in no concept premise.
+    - **Asking the two tests with variables left out.** Both tests read `V`. To ask them with some variables left out is to ask them with `V` less those variables.
+      It says whether the declaration would still be withheld once terms that are no variables have been put for those variables,
+      the copy otherwise as it is written. Neither what stands inside such a term nor what a site's rewriting then makes of the copy is asked.
+      - The check is lifted when every variable that got a term that is no variable is left out;
+        a pattern with several variables named `?var_…` or `?bare_var_…` as soon as one of them is left out, as it then no longer fits;
+        a pattern with none is never lifted, as it does not read `V`.
+      - It decides what goes to the host (3.4, 3.5).
+    - The order of the judgement, and where the two tests stand in it, for a declaration whose handler names its rules,
+      on a copy at an import site or at a fact in a proof:
+      1. as before: a deletion; a handler that does not declare at import sites (`at_sites = false`, 4.1), on a note without the mark;
+         the matched premises all pruned; `[concept_intro]` that leaves a variable.
+         A declaration written together with `[concept_export]` is applied as written and asked no test, where the mark is read (3.2, section 9);
+      2. the place has its own copy of a rule that the note's own site compared the note's rule with.
+         The note was made at a view or a nested concept instance; that rule is the general form that its site took (below) or the original rule;
+         the lookup chain of the place (an import site, or the fact of `use_concept`) has the concept that the rule belongs to
+         (for a note, the concept whose note it is); and the note's rule is more general than that rule (the direction check).
+         Not declared and not passed on; the copy keeps its name.
+         This is asked of the note's rule, not of the copy, so it also takes copies whose concept premises have no variable:
+         a global group does not get the cancellation rules of a monoid's unit group beside its own rule with the same left side,
+         and neither does a global instance of a concept that has its cancellation through a view of its own;
+      3. as before: a restatement of the original rule; `needed`;
+      4. withheld, where either test fires;
+      5. as before: 「看得出结构」, so declared; otherwise not declared and passed on as before (3.4, 3.5).
+    - What the two tests leave alone:
+      - a copy whose concept premises have no schematic term variable is withheld only by a pattern without a variable named `?var_…` or `?bare_var_…`
+        (「看不出结构的」 below also counts type variables; the two tests count term variables only).
+        So under the shipped pattern `use_concept` at a fixed substructure declares the closure rules on it;
+      - the copies of a concept's own rules at its own structure variable (3.9): neither test is asked;
+      - a handler that names no rules (4.1) is not asked.
+    - Which rule stands as the general form, for "需不需要", "变没变样" and the direction check:
+      the last rule on the note's way that a site could declare.
+      - A note made at a view or a nested concept instance was made from a rule of the concept or from a note of an earlier import site.
+        For a rule of the concept, the general form is the rule itself.
+        For such a note it is the note's rule, if that rule shows its structure and neither test withholds it against the two rules
+        that its own site compared it with: the general form of what it was made from, found in the same way, and the original rule.
+        Otherwise it is the general form of what the note was made from.
+      - The direction check compares with the original rule as well in either case.
+      - Nothing is recorded on a note for this: the tests are asked again along the way, with the patterns now in force.
+      - The reason is that of the last item of 「看不出结构的」: a rule that its own site does not declare says nothing
+        about which rule of the tool reaches this place.
+      - Not asked is whether a `simp` or `iff` rule has a variable in a premise of its own that its left side lacks (the item on `simp`, `iff` above).
+        A view does not declare such a rule but passes the declaration on (3.4), and the rule counts here as one that the view could declare.
+        At an import site of the host that prunes this premise and keeps the host's writing of the left side, the copy is named and not declared.
+    - A withheld declaration gives no warning, as one that the criterion does not need. The name of the copy looks at neither test (3.2).
+      What goes to the host: 3.4, 3.5. In a proof: section 9. The costs: section 15 item 57.
+    - The attribute `concept_import_too_general` takes one term pattern: `declare [[concept_import_too_general "_ ∈ ?var_X"]]`;
+      `del` before the pattern removes it, and `add` may be written before it, as with the package's other attributes; neither takes a colon.
+      - A pattern is an Isabelle term pattern (`Args.term_pattern`): `?x` schematic, a plain name fixed, type variables schematic, `_` anonymous —
+        also under a binder, where it stands for any term, with the bound variable or without: `∑x∈?bare_var_A. _`.
+      - Neither a pattern without a variable named `?var_…` or `?bare_var_…` nor one with several is an error.
+      - Theory data, merged by union: the two tests are asked in the theory's own context (4.1), `use_concept` in a proof included.
+        The attribute takes effect in the theory only (D 区文件 11.2, 12.9): at theory level, in a concept's block and in an instance context it acts on the theory;
+        in a locale or class it gives the warning; in a proof it is an error.
+        A pattern written in a concept's block reaches the theory with what the block fixes generalised: the block's structure becomes
+        a schematic variable without a prefix, so `P carrier _` written in the block of monoid is the pattern `P (carrier ?S) _`, on every structure of monoid.
+      - Patterns are compared up to the names of their variables, the prefix kept.
+        `del` of a pattern that is not declared gives a warning (13.1), as `simp del` does.
+      - A pattern acts on judgements made after it; an import site is not judged again (8.5).
+        A library declares and deletes its patterns before its instances.
+        `del` gives nothing back: what was withheld while the pattern was declared stays undeclared,
+        and an import site judged after the `del` is judged as if the pattern had never been declared (section 15 item 57).
   - 看不出结构的。副本的 concept 前提里有 schematic 变量（项的或类型的）时，工具由它做出的每条规则都要满足两条，才挂这种声明：
     1. 各条 concept 前提里的每个 schematic 变量，匹配之后都定得下来。匹配定下来的是：`simp`、`iff`、`cong` 的左边，连同关系那一项；`intro`、`elim`、`dest` 的匹配位置；
        `trans`、`sym` 被比的那几条前提（`also`、`symmetric` 填完之后）；
     2. 匹配定下来的部分里至少有一个类型属于某个 concept 的子项，看得出规则在讲一个结构。
-    - 挂：`concept (group.sub ?G ?H) ⟹ 𝟭⇘?G⇙ ∈ ?H`。不挂：整数上的 `concept (group.sub int.group ?H) ⟹ 0 ∈ ?H`（第 2 条：`0 ∈ 任何集合` 都会去试）；
-      `concept (group.sub ?G ?H) ⟹ ?H ≠ {}`（第 1 条：`?G` 定不下来）；`concept (mn ?n) ⟹ P {0..?n}`（第 2 条）。
+    - Declared: at `group.cut` of 3.5, `concept (group.cut ?G ?K) ⟹ 𝟭⇘?G⇙ ∈ ?K ∩ carrier ?G`.
+      Not declared: at a nested concept instance whose carrier is an image, ``concept (group.im ?G ?f ?H) ⟹ ?f ` ?H ≠ {}`` (condition 1: no match binds `?G`);
+      `concept (mn ?n) ⟹ P {0..?n}` (condition 2).
+      These do not get as far as the two conditions, as they are withheld (the item above):
+      on the integers `concept (group.cut int.group ?K) ⟹ 0 ∈ ?K`;
+      at `group.sub`, whose carrier is a bare parameter, `𝟭⇘?G⇙ ∈ ?H` and `?H ≠ {}`.
     - concept 前提里没有 schematic 变量的不受影响：没有前提 q 的副本；不带参数、带 `if` 的实例（`concept cnd ⟹ ?x + 0 = ?x`），它的前提每次问的是同一件事。
     - 在这里不挂的，在证明里用 `use_concept` 挂上。
     - view 处与 nested concept instance 处因这两条没挂的声明，照样随 note 到所在的 concept：到了全局实例上，concept 前提里可能已经没有变量。
       例：carrier 是 `UNIV` 的 nested concept instance `nall` 上 `concept (ngm.nall ?S) ⟹ ngv UNIV` 不挂，到 `nzi` 上 `concept (ngm.nall nzi) ⟹ ngv UNIV` 挂。
-      那里判"需不需要"与"变没变样"时，拿来比的一般形式是 concept 的原规则，因为 note 的规则哪里都没有声明过。
+      那里判"需不需要"、"变没变样"与方向检查时，拿来比的一般形式是 concept 的原规则，因为 note 的规则哪里都没有声明过。
+      (For a note that came through an earlier import site: the last rule before it on its way that a site could declare;
+      "Which rule stands as the general form" above.)
 - 例（`int.group`：`carrier = UNIV`、`mult = (+)`、`one = 0`、`inv = uminus`）：
   - `inv_inv [simp]`：左边 `inv int.group (inv int.group ?x)` 变成 `- (- ?x)`，导入。
   - `Units_carrier [simp]: Units ?G = carrier ?G`，实例没有关于 `Units` 的 `rewrites` 等式：左边 `Units int.group` 没变，不导入；一般形式在 `Units int.group` 上照常触发。
   - `unitsI [intro]: x ∈ carrier ?G ⟹ x ∈ Units ?G`：结论没变，只有前提变了（`x ∈ UNIV` 成了 `True`、被删掉），不挂 `intro`；
     副本与一般形式不同，有名字 `int.group.unitsI: x ∈ Units int.group`（3.2）。
-- 判据读做完的副本，不另外维护"哪些 field、常量会被改写"的清单，判之前也不做预检。
+- 判据读做完的副本，不另外维护"哪些 field 与 view、常量会被改写"的清单，判之前也不做预检。
 - 已知不导入的两种：左边不含结构变量的 simp 规则（块里的 lemma `x ∈ carrier \<S> ⟹ f x = g x`，`f`、`g` 与结构无关；极少见，不另设规则）；
-  结论的 form 没有变的 `[concept_intro]` 规则。
+  结论的 selector-normalized form 没有变的 `[concept_intro]` 规则。
 - 同一组不重复做：一组 note 经几条路径（读这一组的那一处与它从哪个 concept 的 notes 读，8.6）到达同一处时，在这次导入里处理过的、在副本要进的那个 concept 的 notes 里已有的、在 lookup chain 各 concept 的 notes 里已有的跳过；
   不比 theory 里别的 import site（后声明的 family 成员要照自己的 `rewrites` 等式重做祖先的 note）。
   - 比较之前把 structure term 用 selector Simpset 改写一次，写法不同而 structure term 相同的路径也认得出；这只用来判跳不跳，存着的副本的键不变。
@@ -512,7 +716,7 @@
   给出 concept fact 的那条定理：import site 的是 `[q ⟹] D t`，至多一条前提 `q`；交来的 concept fact 可以带几条前提（6.2 末）。
 - 它交回副本，一条定理；声明与名字都挂在它上面。
 - 它也收随规则走的项与类型（声明 source 参数里的值，4.6），在副本旁边交回换过写法的那一份；没有这些项时与只做副本相同。
-- `selector_simplify` 不请求额外展开字段。实例的字段按声明时的 `(transparent)` 读；不展开的字段在副本里仍保留 selector，部分与 source 的关系见 2.2。
+- `selector_simplify` 不请求额外展开字段。实例的字段按声明时的 `(transparent)` 读；不展开的字段在副本里仍保留 selector，view 与 source 的关系见 2.2。
   事后 `declare x.f [simp]` 改的是用户的 simpset，不是导入用的 selector Simpset。
 - 结果只由规则、import site、调用开始时的 theory 决定：它读 theory 里的 selector Simpset（连同 6.6 的固定规则、到那时为止声明的 `rewrites` 等式与 `[concept_import_simp]` 的增删）、
   intro table 的 static part、Config 值与步数上限；不依赖调用处的上下文，也不依赖一次调用里各条规则的先后。
@@ -529,7 +733,7 @@
 | nested concept instance `group.sub` | `group.sub ?G ?H` | `group.sub.of_concept` | `concept (group.sub ?G ?H)` |
 | 不定义常量的成员 `int.comm_monoid` | `int.monoid` | 它的 fact `comm_monoid int.monoid` | 没有 |
 | 同上、所接的成员带 `if` 子句 `frac.field` | `frac.ring ?D` | 它的 fact | `concept (frac.ring ?D)` |
-| view `ring.add` | `ring.add ?S` | `ring.add : ring ?S ⟹ comm_group (ring.add ?S)` | `ring ?S` |
+| view `add`（projection `ring.add`） | `ring.add ?S` | `ring.add : ring ?S ⟹ comm_group (ring.add ?S)` | `ring ?S` |
 
 - q 怎样定：
   - 实例的 structure term `t` 的 hidden field 是字面的 `True` 时，实例自己的 fact 消掉 concept 前提，副本没有前提；
@@ -560,7 +764,7 @@
 ### 6.4 每条规则
 1. 用 `D t` 去填规则的第一条 concept 前提，把它消掉。这一步是匹配：concept 的规则的前提是 `group ?S` 时得出 `?S` 是 `t`；
    祖先的规则的前提是 `monoid ?S` 时得出 `?S` 是 `group.monoid t`；destruction lemma 的前提是 `concept (group.sub ?G ?H)` 时得出 `?G`、`?H`。
-   - 同一个 structure term 上的沿 concept 的定义走；祖先的经 major parent 的 view 的规则（`group ?S ⟹ monoid (group.monoid ?S)`）；`concept (…)` 前提经 `concept (V t) == concept t`。
+   - 同一个 structure term 上的沿 concept 的定义走；祖先的经 major view 的规则（`group ?S ⟹ monoid (group.monoid ?S)`）；`concept (…)` 前提经 `concept (V t) == concept t`。
    - view 处做出的 note，第一条 concept 前提是所在 concept 的（`ring ?S`），同样由 `D t` 填。
 2. 固定规则自己的变量，连类型变量。
 3. 用 selector Simpset（初值里有 6.6 的固定规则）改写一遍：依次假设每条前提、再改写后面的部分。
@@ -596,8 +800,8 @@
   - 一个项在它自己改写的结果里又出现（`dh x = dk (dh x)`）算错，这一遍交回规则原样。
   - 不成环、越改越大的改写（`dg x n = dg x (Suc n)`）不在探测之内，走满步数上限后交回规则原样（第 15 节第 24 项）。
 - view 由已有实例填时（`where add = int_add.group`）不需要另设规则：那个实例的等式已在 selector Simpset 里。
-- view 的值经 `others = t` 给出、`others` 补上了它的 leaf 时，view 从值上认 source，与写了 `q = "C.q t"` 一样（类型层文件、C 区文件）；
-  family 里所接的成员是它那个 node 的 source，被这个 source 盖住的 view 不从值上认，它的等式由那个 node 的等式经同余得出（类型层文件）。
+- view 的值经 `others = t` 给出、`others` 补上了它的 field 时，view 从值上认 source，与写了 `q = "C.q t"` 一样（类型层文件、C 区文件）；
+  family 里所接的成员是它的一个 view 的 source，被这个 source 盖住的 view 不从值上认，它的等式由这条 source 的等式经同余得出（类型层文件）。
 
 ### 6.6 selector Simpset 里的固定规则
 - 要解决的：实例把 field 给成 `UNIV` 时，改写后的陈述里留下平凡的片段（`x ∈ UNIV`、`A ⊆ UNIV`、`∀x∈UNIV. P x`），化掉它们又在公式里留下 `True`、`False`。
@@ -622,7 +826,7 @@
     - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
     - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
     - 不要加右边是一个裸的结构变量的规则：intro table 里条目的 selector-normalized form 会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
-    - 不要拿它加关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`），这种等式写进实例的 `rewrites`。
+    - 不要拿它加关于一个结构的某个 view 的等式（如 `group.monoid (gc y) = mc y`），这种等式写进实例的 `rewrites`。
       用 attribute 加时，先前已有的关于 `gc y` 的 fact 不会补出关于 `mc y` 的那一条（B 区文件 32.9）。
     - 一条规则改写得了 intro table 里的 N 个条目，就给它添 N 个条目（量过：306 个里改写了 300 个，B 区文件 33.6）。
 - 名单，三组：
@@ -652,33 +856,33 @@
 - 导入不自动给出按分量写的副本；要时把规则的变量实例化成 tuple：`mult_closed[where x = "(a, b)" and y = "(c, d)", of_concept "group (prod G H)"]`。
 - 哪些 field 值算"以模式开头"由类型层判（类型层文件）。
 
-### 6.8 祖先的 note 取在 major parent 的 view 上
-- major parent 是一个 view 常量（`group.monoid`），但不是 import site。
-- 导入 `D` 于 structure term `t` 时，lookup chain 上 concept `A` 的 note 取在 `A` 在这条 lookup chain 上所在的项 `V t` 上：`V` 是套在 `t` 外面的零个或几个 major chain 的 view，
-  经 major parent 到 `A` 时是从 `D` 到 `A` 的那一串 major parent 的 view，经形如 `A u` 的 header 假设到 `A` 时照 `u` 里套在 `\<S>` 外面的那一串（公共文件）；
+### 6.8 祖先的 note 取在 major view 上
+- major view 不是 import site，有 projection（`group.monoid`）时也不是。
+- 导入 `D` 于 structure term `t` 时，lookup chain 上 concept `A` 的 note 取在 `A` 在这条 lookup chain 上所在的项 `V t` 上：`V` 是套在 `t` 外面的零个或几个 major chain 上的 projection，
+  经 major parent 到 `A` 时是从 `D` 到 `A` 的那一串 major view 的 projection，经形如 `A u` 的 header 假设到 `A` 时照 `u` 里套在 `\<S>` 外面的那一串（公共文件）；
   selector Simpset 把它化成 source 或各 field 的值。例：`int.group` 上 monoid 的 note 取在 `group.monoid int.group` 上，化成 `int.monoid`。
 - 存着的副本的键与 `of_concept` 查的 structure term 随之是 `V t`。
-- 已知的损失（第 15 节第 25 项）：parameterized concept instance 上，副本里带着作用在参数上的 view（如 `group.monoid ?a`）；参数换成一个有 source 的实例之后：
+- 已知的损失（第 15 节第 25 项）：parameterized concept instance 上，副本里带着作用在参数上的 projection（如 `group.monoid ?a`）；参数换成一个有 source 的实例之后：
   - `[concept_intro]` 的副本，目标照 view 或实例的项写、交给 `concept_fact` 时碰得到，写在 source 上或已经化简过就碰不到；
   - simp 的副本碰不到，因为 simp 先把目标里的 view 化成 source。
 
 ### 6.9 两处排除
 两种情形下一部分 note 不导入：原规则或别处保持最新的副本已经管得到。
 - `where P = t` 被命令留下（不是下面第三小条那种被丢掉的子句；`P` 是新实例 major chain 上一个 concept 的名字，如 `int.ring` 写的 `monoid = int_mult.monoid`），
-  用户的 simp 把这一部分改写到 `t`，且 `t` 化去 major parent 的 view 之后是不带参数、hidden field 是字面 `True` 的 global concept instance 时：
+  用户的 simp 把 `P` 那个 view 改写到 `t`，且 `t` 化去 major view 的 projection 之后是不带参数、hidden field 是字面 `True` 的 global concept instance 时：
   从 `P` 在 `t` 上的 lookup chain 上各 concept 的 notes 读来的 note 不导入，连同这些 concept 从它们自己的 view 处与 nested concept instance 处得到的 note；
   与 `P` 类型相同的 refinement（如 comm_monoid 对 monoid）照导入。
-  - 理由：`t` 是 import site 时，它自己的副本不带前提 q，且保持最新；不是时，用户的 simp 在 `t` 上什么也不改，一般形式就管用。node 的等式在有新实例的 concept fact 的地方就用得上。
+  - 理由：`t` 是 import site 时，它自己的副本不带前提 q，且保持最新；不是时，用户的 simp 在 `t` 上什么也不改，一般形式就管用。这个 view 等于 `t` 的等式在有新实例的 concept fact 的地方就用得上。
   - 别的 `t`（带参数、带 `if` 子句、任意 structure term）照常导入，不因此给 `t` 另设 import site。
-  - `t` 就是这个 node 自己的 family 常量、作用在这个成员自己的参数上时，命令丢掉这条子句，等于没写。这个成员若是 import site，照常导入整条 lookup chain。
-- header 的 `where` 整个给出一个 node、因此有 node 的等式的 view 处
+  - `t` 就是这个 view 自己的 family 常量、作用在这个成员自己的参数上时，命令丢掉这条子句，等于没写。这个成员若是 import site，照常导入整条 lookup chain。
+- header 的 `where` 整个给出这个 view 的一个 view（它自己也算）、因此有由 projection 的定义式读出的等式的 view 处
   （如 `group_hom.GA`，等式 `group.monoid (group_hom.GA ?h) = monoid_hom.MA (group_hom.monoid_hom ?h)`）：
-  只在那个 node 及其以下各层上（连同这些层经 view 得到的 note）不导入，右边那个 view 处的副本已管得到；
-  view 自己的 concept、它与 node 之间的各层、它在 node 上的 refinement、node 之外的各处照旧导入；没有 node 的等式的子句照旧全导入。
-  view 的 node 的等式在声明时对派生封闭（类型层文件）：补出的 node 上同样不导入，右边那个 view 处的副本管得到；
-  补出的 node 的路径与写出来的 node 的一样记。
-- 不导入的 note 按它从哪个 concept 的 notes 来判，不按它的项的样子：路径上只有 major parent 的 view 时，是从 node 的 concept 在 node 的项上的 lookup chain 上各 concept 的 notes 读来的 note
-  （连同这些 concept 从 view 处与 nested concept instance 处得到的）；路径经过类型是 concept 的 field 的 view 时，是依次在这些 view 处做出、最初读自那样一个 concept 的 notes 的 note。
+  只在被给出的那个 view 及其以下各层上（连同这些层经 view 得到的 note）不导入，右边那个 view 处的副本已管得到；
+  view 自己的 concept、它与被给出的 view 之间的各层、它在被给出的 view 上的 refinement、被给出的 view 之外的各处照旧导入；没有这种等式的子句照旧全导入。
+  view 的这种等式在声明时对派生封闭（类型层文件）：补出的等式左边的那个 view 上同样不导入，右边那个 view 处的副本管得到；
+  补出的那个 view 的路径与写出来的那个 view 的一样记。
+- 不导入的 note 按它从哪个 concept 的 notes 来判，不按它的项的样子：路径上只有 major view 的 projection 时，是从被排除的那个 view 的 concept 在那个 view 的项上的 lookup chain 上各 concept 的 notes 读来的 note
+  （连同这些 concept 从 view 处与 nested concept instance 处得到的）；路径经过带名字的 view 的 projection 时，是依次在这些 view 处做出、最初读自那样一个 concept 的 notes 的 note。
 - 例：`cring = "'a ring" + cm: "'a comm_monoid" where monoid = \<S>`，实例 `r: "int cring" where ring = int.ring`：
   ring 及其祖先的 note 不导入；cring 自己的 note 与 view `cm` 上的 note 照旧导入。
 - 用户看得到的（第 15 节第 26 项）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有，用 `t` 处或右边 view 处的。
@@ -789,12 +993,13 @@
 
 ### 8.5 不重判
 - 每条 note 在每个 import site 只判一次，判为不需要的以后不再判；selector Simpset 以后多了等式、`[concept_import_simp]` 以后增删了规则，已有的副本都不重做。
+  A pattern declared or removed later with `concept_import_too_general` (section 5) causes no new judgement either.
 - 后果：等式出现之后才变得需要的副本没有（写 `r[of_concept "P"]` 拿得到它现在的形式）；已经存着的副本停在早先的形式。
 - 它发生在两种写法上：
   - 一个实例的等式，左边写的是另一个不相干的实例；
-  - 同一个 family 里后声明的成员的等式，左边写的是它与先声明的成员共用的那个 node
+  - 同一个 family 里后声明的成员的等式，左边写的是它与先声明的成员共用的那个 view
     （如 `rewrites "Units int.monoid = …"` 写在后声明的 `int.comm_monoid` 上，先声明的 `int.group` 处的副本不跟着变）。
-    补救是把带等式的那个成员声明在用到这个 node 的成员之前。
+    补救是把带等式的那个成员声明在用到这个 view 的成员之前。
 
 ### 8.6 记什么
 - 块里存下的 fact 每一次记成 note，按一般形式第一条前提的 concept 归档；记下时得到一个序号作身份。
@@ -848,7 +1053,9 @@
     `"group (G.sub H)"` 之后再写 `"comm_group (G.sub H)"`，group 与 monoid 的规则不重搬。
 - 除此之外 lookup chain 各 concept 的 notes 全部搬，带 `through_body` 的 note 也搬，structure term 是 nested concept instance 的项时同样。
   例：`group.sub` 是 import site 时，`use_concept "group (G.sub H)"` 除了 group 的规则在 `G.sub H` 上的形式，
-  还搬来讲 `G.sub H` 的子群的那些规则（前提是 `concept (group.sub (G.sub H) ?K)`），与一个 global 的 group 实例得到的一样。
+  还搬来讲 `G.sub H` 的子群的那些规则（前提是 `concept (group.sub (G.sub H) ?K)`），与一个 global 的 group 实例得到的一样；
+  What is withheld at `group.sub` and stays there (3.5) is no note of group and is not among them:
+  for closure on `K`, `use_concept "group (group.sub (G.sub H) K)"`.
 - 声明都挂完之后做一次 assumption destruction，让证明里 `[concept_intro]` 拆出的东西进查找表；不为此把副本记成 fact。
 - 一次 `use_concept` 里拆 fact 的几处：做副本的上下文里（6.3 第 4 步；只在需要时才拆，本节末）；
   判据在证明的上下文里问时（第 5 节，上限是 `concept_extraction_limit_in_nested`）；`[extract_concepts]` 与挂完声明之后的那一次（上限归 B 区文件）。
@@ -914,17 +1121,18 @@
   - 写出的 structure term 对得上几个存着的 structure term（只发生在副本不带前提 q 的 import site 上）：取最具体的那一个，即它的 structure term 是其余各个的实例；没有这样的一个时现做。
   - 合并 theory 之后同一个 import site、同一条规则有两条不同的副本：两条都保持声明，取回的是合并时排在前面的那个 theory 的。
 - 没有存着的（判据没通过、规则不是那几种、这一处没导入过）：用做副本的函数现做，取当前 theory，不经判据，不报错。
-  对它写 `simp del:` 得到 stock 的 warning `Rewrite rule not in simpset`，`[rule del]` 得到 `Undeclared classical rule`：这一处生效的是一般形式。
+  对它写 `simp del:` 得到 stock 的 warning `Rewrite rule not in simpset`，`[rule del]` 得到 `Undeclared classical rule`：这一处没有声明过它。
 - 存着的副本是早先做的，取回的也是早先的形式；`of_concept` 给出"现在的形式"只在这一处没有存着的副本时。
 - 从不把存着的那一条代入之后交回：那样的一条既不是声明过的，也不如现做的准确。
 - 块在 concept 自己的结构变量上做的副本（3.9）不在 import site 的记录里，这里查不到它。
 
 ### 10.4 用处
-- 删掉声明过的副本：`simp del: group.inv_inv[of_concept "group int.group"]`、`declare monoid.m_closed[of_concept "monoid int.monoid"] [rule del]`。
+- 删掉声明过的副本：`simp del: group.inv_inv[of_concept "group int.group"]`、`declare group.foo[of_concept "group int.group", rule del]`
+  （`group.foo` 代表一条在所写的那一处的副本挂了声明的规则）。
   simplifier 与 classical reasoner 按命题删，取回的正是声明的那一条。
 - 副本带前提 q 的 import site 上，`simp del: r[of_concept "…"]` 一般删不掉声明过的那条（得到 stock 的 warning）；要删它写 `r[xOF 那一处自己的定理]`：
-  `monoid.r_one[xOF ring.add]`、`group.one_closed[xOF group.sub.of_concept]`、`field.foo[xOF f.of_concept]`；
-  nested concept instance 处做出的 note 在 `int.group` 上的副本写 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]`。
+  `monoid.r_one[xOF ring.add]`、`group.foo[xOF group.sub.of_concept]`、`field.foo[xOF f.of_concept]`；
+  nested concept instance 处做出的 note 在 `int.group` 上的副本写 `group.foo[xOF group.sub.of_concept[where G = int.group]]`。
 - 经 view 到达的副本，直接写出那个 structure term：ring 实例 `M` 上 group 的 `inv_inv` 写 `group.inv_inv[of_concept "group (ring.add M)"]`；
   monoid 的 `r_one` 在 `M` 上的两条是 `monoid.r_one[of_concept "ring M"]`（乘法那条）与 `monoid.r_one[of_concept "comm_group (ring.add M)"]`（经加法 view 来的）。
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
@@ -995,9 +1203,9 @@
 - 每一项必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有），别的形状在声明时报错：规矩在 C 区文件 8.2，文案在 C 区文件 16.7。
 - 每条等式按整个左边判，规矩在 C 区文件 8.2，文案在 C 区文件 16.7，flex mode 与 strict mode 相同：
   - 多余的给 warning、被忽略（本节开头）；
-  - 实例的 source 的等式或 node 的等式在左边的头上把它改写成别的项时，冲突，在声明时报错；
-  - 左边是一个变量的 major chain 的 view 时，在声明时报错；
-  - 其余照收：左边是实例的 structure term 外面套着 major chain 的 view 的等式不另设限制。
+  - 实例的 source 的等式或由 projection 的定义式读出的等式在左边的头上把它改写成别的项时，冲突，在声明时报错；
+  - 左边是一个变量经 major chain 上的 projection 取出的 view 时，在声明时报错；
+  - 其余照收：左边是实例的 structure term 外面套着 major chain 上的 projection 的等式不另设限制。
 - view 没有 `rewrites`。没有事后追加：已有的副本不变，同名 fact 不能再声明；事后证出的等式只是普通 lemma，不回溯。
 
 ## 13. 用户可见文案
@@ -1089,6 +1297,17 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 …, on the premises of the goal of concept_fact, and on a fact that use_concept proves, with its premises, when it decides which rules of the concept need a copy there.
 ```
 
+`del` of a `concept_import_too_general` pattern that is not declared (section 5); the pattern is printed on a line of its own, without quotes.
+It is printed as it was read, as Isabelle prints a term pattern (as `find_theorems` prints its patterns), not as it is stored:
+`_` under a binder shows with the bound variable, `∀x∈?var_A. _ x`.
+The same application of the attribute reaching the visible theory a second time gives no second warning, as with `concept_intro del`.
+The four sentences of this attribute in a local context and in a proof are in D 区文件 12.9. (Not implemented yet: section 14 item 15.)
+
+```
+Not a declared concept_import_too_general pattern:
+_ ∈ ?var_X
+```
+
 写进用户文档的两句（合并 theory 时一个分支上的删除；副本被试的先后）。第一句讲写在块里的与写在 theory 层的删除：
 
 - "When one of two theories that do not import each other deletes a declaration of a rule of a concept, for example by `declare (in m) foo [simp del]` in the context of the concept or by `declare m.foo [simp del]` at the top level of the theory, the deletion is not reliable in a theory that imports both: as with any deletion in Isabelle, the declaration comes back from the other theory, here on the rule and on some of its copies and not on others. Write the deletion or the declaration again in the importing theory, whichever is wanted; it then holds for the rule and all its copies."
@@ -1099,9 +1318,9 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 ## 14. 还没有实现的部分与施工次序
 
 下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
-第 5 项的对照检查做过了，两步都通过；第 11 项、第 12 项的第 1、2、3 小项、第 13、14 项已经实现；第 6、7、9 项与第 12 项的其余还没有做。
+第 5 项的对照检查做过了，两步都通过；第 11 项、第 12 项的第 1、2、3 小项、第 13、14 项已经实现；第 6、7、9 项、第 12 项的其余与第 15 项还没有做。
 
-1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在 node 的等式喂进补全之前交出。
+1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在由 projection 的定义式读出的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
    - 扫 notes 超过约 10 ms 时先给每个 import site 加一个游标，或加"concept 到读它的 notes 的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
    - 做副本的时间：改为自动导入前，三个带参数的 import site 上每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
@@ -1114,7 +1333,7 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
    量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
 4. `[concept_intro]` 的 handler 在所有 import site 上都不为未标记的规则登记副本（4.3）：已经实现。
    - view 与全局实例的对照检查见第 5 项。nested concept instance 处也不登记，理由与代价见 B 32.3、33.3。
-     view 处照做 note；`use_concept` 仍按结论的 form 判。
+     view 处照做 note；`use_concept` 仍按结论的 selector-normalized form 判。
    - theory 层的 `[concept_intro]` 规则与它们的删除照 3.7 由 theory target 的钩子记成 note，与别的声明一样；标了 `[concept_export]` 的规则上的 `[concept_intro]` 在标记的 note 上。
 5. 对照检查（concept E 做）。它比的是证得出的目标，不比 notes 里有哪些规则。
    - 第一步的结果：通过。handler 在 view 处关掉的那一遍，测试材料里 intro table 少的只有 handler 在 view 处做的副本，`concept_fact` 都证得出；
@@ -1129,14 +1348,14 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
    4. 材料里要有"selector 在实例上的值"的情形，如 `int.monoid` 上的 `{monoid.one ?M}`。
    5. 条数与重复只报告，不定什么。另报出与今天相比的净时间（handler 省下的做副本与登记的时间，补全加上的时间）。
    6. 丢了目标时：
-      - 丢的是"selector 在实例上的值"的情形：B 区把这种值也喂进补全，然后再做第二步；没丢就不喂，那种 leaf 列为例外（B 区文件）。
+      - 丢的是"selector 在实例上的值"的情形：B 区把这种值也喂进补全，然后再做第二步；没丢就不喂，那种 field 列为例外（B 区文件）。
       - 丢了别的目标：那一种 import site 照旧由导入做副本（view 处丢的，导入继续在所在 concept 的各处、view 在内做这些副本）。
-      - 都不行时的退路：node 的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
+      - 都不行时的退路：由 projection 的定义式读出的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
 6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的并符号由 D 区在实例声明时做，与导入无关。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
 8. 取回存着的副本（10.3）：第一版已经实现，只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
    nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本也在"别的"之内：
-   这时 10.4 的 `group.one_closed[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
+   这时 10.4 的 `group.foo[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
 10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：已经实现。cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
@@ -1155,6 +1374,16 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     `also`、`finally` 按 B 10 处理 concept 前提（那份计划的 Part B）另做，归 B 区文件。
 14. 声明 source 参数里的值随副本走（4.6）：已经实现（`contrib/concept` e55deb3，concept B2 做；计划 `CONCEPT_IMPORT_ARGUMENT_MORPHISM_PLAN.md`）。
     `concept_package.ML` 里把值统一成 index 0 变量的那一步归 A 区文件。代价在第 15 节第 48 至 56 项。
+15. The two tests of section 5, the direction check and the pattern test, with the attribute `concept_import_too_general`
+    (what follows from them is in 2.3, 3.2, 3.4, 3.5, 3.9, 4.1, 8.5, section 9, 10.4, 13.1 and INDEX 2.3): not implemented yet.
+    The author adopted the direction check on 2026-12-24 and proposed the patterns on 2026-12-25;
+    plan `CONCEPT_E_DIRECTION_PLAN.md` (four reviews; the trials and measurements in its section 8).
+    Today's package still declares the copies of the closure rules at places such as `group.sub`.
+    The code lands after concept B2's uncommitted work on `concept_import.ML` and after the dynamic import, or together with them.
+    Gate (plan section 7): the test sessions pass with the new tests; the declared copies of `tests/Import` differ before and after only by
+    the withheld ones, each named in the report; one run of the chain of the first ported library, with the declared copies and the failing steps
+    of the trial and no others; no time condition.
+    The costs are section 15 item 57.
 
 ## 15. 已接受的代价
 
@@ -1201,7 +1430,7 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     - 不成环、越改越大的改写，每次碰到那个项都走满一遍步数上限，副本是规则原样；
     - 一个项在自己改写的结果里又出现时，副本是规则原样。
     - 做一条副本的时间（合成的规则，cslh19，负载 2 至 3，21 次的中位数）：不改写 0.03 至 0.06 ms；成环 0.21 至 0.40 ms；走满步数上限（150 步）0.74 ms；项在结果里又出现 0.04 ms。
-25. 祖先的 note 取在 major parent 的 view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 view，参数换成有 source 的实例之后，
+25. 祖先的 note 取在 major view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 projection，参数换成有 source 的实例之后，
     `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。移植库时查这种情形多不多（第 14 节第 9 项）。
 26. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
 27. header 假设是等式、否定、合取时，对假设本身写 `[simp del]` 关不掉它的 header note（删的是另一条规则），要写 `[THEN eqTrueI, simp del]`（3.6）；写 `[THEN Eq_TrueI, simp del]` 也对不上。
@@ -1257,7 +1486,8 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     `trans`、`sym` 的 handler 不注明"删除只交给这一处挂过它的添加的键"（4.1），所以交给这条副本的删除，在 Calculation 里有一条命题相同（变量名与类型都相同）的规则时删掉那一条，与 `simp del` 现在一样（8.4 末条）。
 40. 第 2 项（工具按它匹配的那一部分判，不按它给出的判）也管 `trans`、`sym`：结论不比，它由 `also`、`symmetric` 给出。
 41. `trans`、`sym` 的副本在 Calculation 已有能推出它的规则时不挂（4.4）；这一步单向，只在声明挂上的那一刻、对着当时 Calculation 里的规则判一次，以后不重判。
-    - 后来才有能推出它的规则时，已挂的副本不收回；那条规则后来被删掉时，当时没挂的副本不补挂。比先有的规则更一般的副本照挂，两条并存。
+    - 后来才有能推出它的规则时，已挂的副本不收回；那条规则后来被删掉时，当时没挂的副本不补挂。比 Calculation 里先有的规则更一般的副本照挂，两条并存
+      (a copy more general than its own general form or original rule is for the direction check of section 5)。
     - 所以同一个关系最后挂着哪几条，随 note 与 import site 到来的先后变（4.2）。import site 存着哪些副本、哪些有名字不随先后变：没挂的副本照样存下、照样起名。
     - 并存的两条 `sym` 规则的第一条前提都对得上同一条 fact 时，`symmetric` 在这个关系上报 `symmetric: multiple unifiers`。
       例：`r_sym [sym]: r x y ⟹ x ∈ carrier ⟹ r y x`；实例 `a1`（`carrier = {0}`、`r = myr`）先声明，`a2`（`carrier = UNIV`、`r = myr`）后声明，两条副本都挂；次序反过来，`a1` 的不挂。
@@ -1301,7 +1531,7 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     - 内置的删除都不读参数里的值：extended cong 的删除从副本读关系，其余只有 `del`。
     - 别的包的 handler，删除要用这一处的项时从副本读；要换，每条删除在每个存着副本的地方得多做一条副本，等有 handler 读删除的参数时再加。
 51. 参数里的定理换成它在这一处的副本，不分它本意讲哪个结构（4.6）：第一条 concept 前提由这条 note 所在的组的 fact 照 xOF 的填法（10.1）填得上的都换，
-    沿 concept 的定义、user-registered entailment、major parent 的 view 与 `concept` 前提填上的在内（这几种都读代码所得，未测）；填不上的、没有 concept 前提的原样留着。
+    沿 concept 的定义、user-registered entailment、major view 与 `concept` 前提填上的在内（这几种都读代码所得，未测）；填不上的、没有 concept 前提的原样留着。
     - 块里的 fact 只有 global form，写进参数之后与讲任意一个结构的定理分不开：本意讲另一个结构的定理（如 group 的 note 的参数里的 `group ?K ⟹ …`）也成了这一处的。
       stock 的 interpretation 只换 locale 里的 fact，theory 层的定理不换。
     - 补救：把这条定理作为改定理的 attribute 先用在 lemma 上（`declare foo [OF bar, …]`），不放进声明的参数里。
@@ -1331,6 +1561,83 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
     - 带一个定理参数的 note（300 条都引同一条一条前提的定理）：每条每处约多 48 µs（86.0 → 101.6 ms），nested concept instance 处约 77 µs。
     - 证明里：第 9 项的材料上量不出差别，那份材料的 note 都没有这样的参数；带这样的参数的 note 在证明里没有量。
       参数那一遍或定理参数的副本启动了这次调用的第一次搜索时，这次调用失去第 9 节末省下的那一步，那条副本做两遍。
+57. The two tests of section 5 (not implemented yet: section 14 item 15). At an instance with a bare parameter, nested or global,
+    the default simpset and claset lose the declarations that the tests withhold, until they come back as template rules ("待定" item 7).
+    Each cost below was judged natural by a Fable agent on the author's order of 2026-12-26 (plan `CONCEPT_E_DIRECTION_PLAN.md` section 6, with the runs).
+    Figures of the first ported library are of its form with homomorphisms as concepts;
+    of its import sites the library to come keeps the four nested concept instances.
+    - What goes. Mostly closure rules: product, unit, inverse; on rings and modules also sum, zero, negation, scalar multiple.
+      On the ported library 44 of 150 declared copies: 19 at the four nested concept instances
+      (`group.subgroup`, `monoid.submonoid`, `ring.subring`, `module.submodule`), which remain in the library to come;
+      20 at the views of the homomorphisms and five laws of a map at their global concept instances.
+      Nine proof steps of that library fail; the fact that each needs is stated in its context.
+    - It holds wherever the substructure is known from: a premise of the goal, a fact in the proof, only a rule that the search for q uses
+      (`x * y ∈ kernel G K f`), and the substructure's own instance context: in `context group.sub`, closure on `H` is not proved by `simp` alone (2.3).
+      HOL-Algebra has no such default rules outside the locale either and has them after `interpret`, to which `use_concept` corresponds;
+      the difference is inside `locale subgroup`, where `m_closed` is a simp rule.
+    - To use a withheld rule:
+      - in a proof, `use_concept` at the fact declares the rules of the place
+        (on the ported library 9 ms at a subgroup fact, 22 ms at a subring, 40 ms at a submodule).
+        It does not bring what a pattern without a variable named `?var_…` or `?bare_var_…` withholds,
+        nor a rule with a further concept premise, which stays withheld on account of that premise's variable: for it `simp add: r[of_concept "…"]`;
+      - one rule at the structure: `r[of_concept "…"]`; in the instance context `simp add: m_closed[of_concept _]`, the `m_closed` of `locale subgroup`;
+      - the copy by its name (`simp add: group.sub.m_closed`; in the instance context `m_closed`), where the goal writes the operation as the copy does;
+      - in the instance context, a bundle of the copies written once at theory level (`bundle b = group.sub.m_closed [simp] …`)
+        and opened with it (`context group.sub opening b begin … end`), or `include b` in one proof (bundles in a block: A 区文件 7.6).
+        The cost of the copy that is too general then comes back in that context only; such a block cannot hold commands with `(in …)`.
+    - No remedies, as each puts the copy that is too general back into the whole theory: `declare m_closed[of_concept _, simp]` in the instance context;
+      a lemma restated there with `[simp]`, whose global form is that copy; the mark `[simp, concept_export]`.
+    - Silent: a withheld declaration gives no warning.
+    - The unit-group kind (3.5): a nested concept instance without parameters whose concept has the host among its ancestors and a type of its own.
+      Its rules that are written in the host's fields alone are withheld at its site and go to the host.
+      Cancellation on units by `simp` alone is then proved at a global instance of the host that is no group,
+      and at a concept that has the host as a view in fields of its own (ring's multiplication).
+      It is left at an abstract host (`monoid M`), also with a further condition, and at a place that is itself a group (section 5, step 2 of the order),
+      where the group's own rule proves it once the memberships are written in the carrier.
+      Where it is left, the fact of the unit group must be in the context: `use_concept "group (monoid.units M)"`.
+      The author accepted this outcome (2026-12-25, 「这不是我们所期望的吗？这不是好事吗？」).
+      An author who wants unit cancellation as a default at every monoid states it as a lemma of the host's block,
+      which puts the search at every product equation back by his own choice.
+      Where the instance's concept adds only assumptions (an `abelian_group` in `group`) nothing is withheld.
+      The copy that went to the host is declared again at a global instance of the host, at its views, and by `use_concept` at a structure of the host
+      that is no variable; at a view that keeps the host's writing it starts one search per product equation there.
+    - Step 2 of the order (section 5) also holds where the place's own copy is of a rule on the note's way and not of the original rule:
+      a global instance of a concept that has the cancellation through a view of its own gets no second rule with that left side
+      from a nested concept instance of another concept, whether its fields are transparent or not.
+      The copy keeps its name there, and a goal with the memberships in the units takes it by that name.
+    - The shipped pattern withholds a membership in a bare set parameter whatever stands left of `∈`, whether or not a rule of the host overlaps it:
+      also at an instance in the host's own constants, for an operation that the host lacks, and for a parameter that a view lays bare.
+    - The limit that remains: a parameter at a place that no pattern names stays declared where the direction check has no rule, without a word.
+      It is today's behaviour. The remedy is one pattern, declared before the instances; an earlier import site is not judged again.
+    - A copy withheld at a global concept instance: `use_concept` at a fact on the instance, for a parameter of the instance;
+      `r[of_concept "…"]` for a rule with a further concept premise; the copy's name where it shows a structure.
+    - Names: for what stayed (3.5) the host's import sites have neither copy nor name (the numbers of a fact of several theorems: 3.2).
+      At the end of the ported library's last theory 626 fact names against 641, the 15 at the views of the homomorphisms.
+    - A copy that names its substructure and its parameter both (`𝔯⇘group.sub ?G ?H⇙ N x ∈ ?H`) stays declared under the shipped pattern, as today;
+      it is tried only where the goal writes that substructure. `_ ∈ ?var_X` is the user's way to withhold such copies.
+    - The view of a host without a field of its own (`concept dh = "dm" + v: "dg" where carrier = carrier one = one inv = "λx. x"`): no exemption.
+      The copy `dh ?S ⟹ dfz (carrier ?S) = one ?S`, the only writing of that rule at `dh`, is withheld (`?S := dg.dm ?G`):
+      with an exemption the simplifier would ask at every such equation whether the structure is of the view's concept.
+      To use it: `use_concept "dg (dh.v M)"`, the rule with `[of_concept "dg (dh.v M)"]`, or the copy's name at the view;
+      `use_concept "dh M"` imports nothing, as its structure term is a variable (section 9).
+    - The direction check reads terms only: a copy more general than the rule on a structure where the rule's concept does not hold is withheld as well.
+      The tool chooses a rule by its terms before it solves any premise.
+    - A pattern acts on judgements made after it (8.5): a pattern declared between two import sites on a note's way leaves the copy of the earlier one declared.
+    - A pattern deleted gives nothing back (8.5): what an import site withheld while it was declared stays undeclared there,
+      and what stayed at that site (3.5) is still no note of the host.
+      An import site judged after the `del` is judged as if the pattern had never been declared. So where the withheld declaration went to the host
+      with the note (3.5), a later import site of the host takes the note's rule as declared at the earlier site (section 5):
+      a copy that is an instance of it, as at a site that keeps the host's writing, is neither declared nor named there,
+      while the host's import sites judged before the `del` have theirs.
+      It takes a pattern with a variable named `?var_…` or `?bare_var_…` that got the host's structure variable.
+      A user who deleted the pattern because the copy is not too general declares the earlier site's copy by its name;
+      that rule then proves the goal at the later site as well.
+    - A lemma written by hand with a declaration in a block or an instance context is not judged by import:
+      its declaration stays for the whole theory as written. Its copies are judged like any others.
+    - A pattern without a variable named `?var_…` or `?bare_var_…` withholds wherever it fits, also where the concept premises have no variable
+      (the author, 2026-12-26). A user who declares `_ ∈ _` has no closure rule declared at a view, at a nested concept instance,
+      at a global concept instance, or after `use_concept` at a fixed substructure. What it withholds never goes to a host.
+      The package ships no such pattern.
 
 ## 待定
 
@@ -1339,6 +1646,12 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
 6. 第一个移植的库上 `trans`、`sym` 的 note 与副本的条数（第 14 节第 13 项；第 15 节第 46、47 项）。
+7. A withheld declaration is registered as a template rule and takes effect where a fact is handed over (B3's `TEMPLATE_RULE_PLAN.md`):
+   to be done (the author, 2026-12-24, 「最后 B3 E2 都要做的」); it waits for B3's mechanism and for the author's word. The two tests land first.
+   Which withheld declarations are registered, which import site registers, the trigger premise, the name of the instances and the interface:
+   plan `CONCEPT_E_DIRECTION_PLAN.md` section 9. It gives the withheld rules in the instance context without anything written by the user:
+   the axiom handed over at the opening of a block or an instance context is applied to the templates.
+8. Once the two tests of section 5 are implemented, "已知、暂未签收的代价" item 3 is measured again, with zone B's changes to the search.
 
 ## 已知、暂未签收的代价
 
@@ -1346,7 +1659,7 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
    用 `where P = t` 接上一层的实例不重做（6.9）。
 2. `[concept_import_simp]` 加进来的规则不给 intro table 条目的变量取值（6.6）：条目 `sfm (sfp {x. x ∈ ?S})` 不会由 `Pow_iff` 多出 `sfm (sfp {x. x ⊆ ?B})`（B 区文件 32.9）。
    补救：把实例上的那条陈述写出来、声明成 `[concept_intro]`；关于一个实例、要给出值的等式写进那个实例的 `rewrites`。
-   关于一个结构的某个部分的等式（如 `group.monoid (gc y) = mc y`）也是这样，补救见 B 区文件 32.9。
+   关于一个结构的某个 view 的等式（如 `group.monoid (gc y) = mc y`）也是这样，补救见 B 区文件 32.9。
 3. 副本开头的 q 证不出时，simp 每次先为它做一次失败的搜索（6.4），在 instance context 里写的 lemma 也一样。
    例：group 的块里，`A ⊆ carrier ⟹ x ∈ A ⟹ y ∈ A ⟹ x * y ∈ A`（`A` 不知道是子群）在 `group.subgroup` 处的副本上不成功，要 0.12–0.17 秒；
    换成像集 ``f ` A`` 要 0.6–1.2 秒；q 放在后面时是 0.02–0.07 秒、0.10–0.14 秒。
@@ -1354,3 +1667,5 @@ The above error occurred while importing the rule "ghom.b1"⌂ into concept "gho
    从 0.007–0.019 秒变成 0.21–0.24 秒。九个目标在两种次序下证出与否相同。
    实测与决定：`concept_E_import/e1_premise_order_20261224/decision_fable.md`（Fable，2026-12-24；concept migration 提出的 E-1）。
    消除它属于 B 区（这次失败的搜索的代价；simp 试 concept 条件的次序），由 B 区去问作者。
+   Once the two tests of section 5 are implemented, the copies of this item's examples are no longer declared, and the cost remains only
+   at the copies that are still declared; it is then measured again, with zone B's changes to the search, and this item rewritten. 【待定：结果】
