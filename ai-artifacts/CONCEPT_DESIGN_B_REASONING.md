@@ -3518,7 +3518,7 @@ assumption destruction：
         concept 的步在那里照旧被调用。块、命名的 locale、header 与证明里不变（同一份报告）。
         `context … begin` 的体里交给 concept 的 fact，在留下来的那个上下文里按上限遍历，与证明里一样（B3 后来改窄的，`impl_decide_sat5_fable.md`）。
         到时在 concept 的代码上要查：concept 的块里，B3 用的判别（`Named_Target.is_theory`，且不在证明体与陈述里）不成立。
-      - concept 的块里（B3 的 Fable agent 定，作者可推翻；`concept_B3_activation_2026-12-24/impl_decide_sat5_fable.md`；B3 2026-12-28 交来）：
+      - concept 的块里（B3 的 Fable agent 定，作者可推翻；`concept_B3_activation_2026-12-24/impl_decide_sat5_fable.md`；B3 2026-12-27 交来）：
         - concept 为正在走的遍历的一个实例放的条目在 `C.kk.R` 名下，即块将来读这个实例用的名字（原先那一段重复，成了 `C.C.kk.R`）。
           前缀取自命令上下文的 `Local_Theory.full_name`，所以由 concept 自己给块起名的办法定。
           到时在 concept 的代码上要查：这样起出的名字与块里的 fact 的那一段相同。
