@@ -575,8 +575,8 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
 - 不同结构之间（sub、quotient、product）的 entailment rule，两个 end 的 parameter 要写成到了 instance 上 simp 也不再改写的样子：
   结构变量本身，或 `sub.monoid ?M ?H` 这样的项，如 `x =⇘sub.monoid ?M ?H⇙ y ⟹ x =⇘?M⇙ y`、`x =⇘?M⇙ y ⟹ x =⇘quot ?M ?N⇙ y`；
   这样嵌套几层也答得出（论证，没有测）。
-- 不写成变量上的 view（如 `x =⇘group.monoid (sub.group ?G ?H)⇙ y ⟹ x =⇘group.monoid ?G⇙ y`）：声明时 view 作用在变量上，simp 不改它；
-  到了 instance 上，question 里的 relation 已被 simp 化掉 view（`group.monoid int.group` 成了 `int.monoid`），规则的 end 对不上。
+- 不写成变量经 projection 取出的 view（如 `x =⇘group.monoid (sub.group ?G ?H)⇙ y ⟹ x =⇘group.monoid ?G⇙ y`）：声明时 projection 作用在变量上，simp 不改它；
+  到了 instance 上，question 里的 relation 已被 simp 化掉 projection（`group.monoid int.group` 成了 `int.monoid`），规则的 end 对不上。
 - 用 `[cong "R"]` 登记的 relation 的 reflexivity，与 `[trans]` 里它的 transitivity 规则，都要对整个类型成立：concept 库里带下标的相等在 carrier 之外也要自反、传递。
 - relation 的 reflexivity 定理与 transitivity 规则的 condition，系统的 simplifier 与 cong rule 的 condition 一样证（`EXTENDED_CONG_PLAN.md` 5.1）：
   solver slot 里有一项接受它，就交给那一项；没有一项接受，先在根上改写一步，不成再交给 simplifier 的 prover。
