@@ -1463,6 +1463,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     （项有读得回来的名字时如 `cmult⇘G⇙`），没有就印名字，运算单独出现时印成 section；这样的行行末不带括号。
   - 靠类型区分时（类型未定；没有候选对得上），按 stock 的形式印（关掉 D 区的折回，与符号列表同一个函数），隐藏 view 照常；
     短名是此处有 implicit structure 提供的名字类 key 时印限定的名字。
+  - 照 5.10 包成 `λas. C (t as)` 的候选印成这个 λ 项，binder 用普通的名字 `x0`、`x1`……，不印内部的名字；
+    与项里的变量重名时取 Isabelle 给的不重名的名字（`x0a`）。例：`λx0. group (group.sub G2 x0)`。这样的行读得回去，可以照抄。
+    （Fable agent 2026-12-26 定，`concept_D_open_items_2026-12-15/fable/audit_two_messages.md`；作者 2026-12-27 准许写入。）
 - 靠类型区分的候选行末的括号说它出自哪里：mark 的写 `(from "C K"⌂)`（`fixes R :: "'a ring" (structure)` 也引成 `(from "ring R"⌂)`）；
   块的结构不带 `⌂`（`(from "ring \<S>")`、`(from "group int.group")`）；header 的引那条假设；按类型读的写 `(if G :: nat monoid)`；
   默认结构的写 `(from the structure "G")`；类型自带的那一条写 `(without a structure)`；两样同在时写 `(from "grp G"⌂, if G :: 'a grp)`。
@@ -1528,7 +1531,7 @@ Candidates:
 ```
 
 - 名字的首行 `The name "inv"⌂ cannot be resolved: no candidate fits its type "int ⇒ ?'c"`，末行加 `If "inv" is meant as a variable, please fix it first`。
-- 带下标按类型读（不是写成 `k⇘C K⇙` 的）、读的时候结构还没有类型的变体：
+- 带下标按类型读（不是写成 `k⇘C K⇙` 的）、读的时候结构的类型还没有全知道的变体（没有类型，或只知道一部分，如 `G::_ om`，5.4）：
 
 ```
 Notation "⊙⇘G⇙"⌂ cannot be resolved: no candidate fits its type "real ⇒ real ⇒ real"
@@ -1540,9 +1543,12 @@ Please annotate "G" with its type
 
   最后的检查里，结构的类型没有 type constructor、或没有候选的结构的类型与它相合、而它的 type constructor 是某个候选的结构的类型也有的时候用它，
   即使文本在别处定了 `G` 的类型（`x ⊖⇘G⇙ y ∧ G = (H :: bool om)`）。
+  读的时候类型只知道一部分的结构同样：最后没有候选的结构的类型与它相合时用这个变体，列出全部候选（`(x::bool) ⊖⇘G::_ om⇙ y`）。
+  这个变体的候选行与末行里，结构不带写在它外面的类型（`(if G :: nat om)`、`Please annotate "G" with its type`）；首行照写出来的形式。
+  （这一处：代码审计看到列表为空，Fable agent 2026-12-26 定，`concept_D_open_items_2026-12-15/fable/audit_two_messages.md`；作者 2026-12-27 准许写入。）
   没有一个候选的结构的类型有那个 type constructor 时不用这个变体，用下面"带下标、结构的类型上没有这个 key"那一段。
   名字的首行 `The name "inv⇘G⇙"⌂ cannot be resolved: no candidate fits its type …`。
-  读的时候 `G` 的类型已经知道，或最后有候选的结构的类型与它相合时，照原句，只列结构的类型与它相合的候选，不加括号与末行。
+  读的时候 `G` 的类型已经全知道，或最后有候选的结构的类型与它相合时，照原句，只列结构的类型与它相合的候选，不加括号与末行。
 - `k⇩∅` 的变体：
 
 ```
