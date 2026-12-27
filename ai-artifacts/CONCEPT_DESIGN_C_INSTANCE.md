@@ -686,7 +686,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - obj 是 X 外面套着一串 projection（major chain 上的 projection 在内）：改写之后仍是这个形式就再对它作用 P 的 construction rule；变成别的 structure term 就照下一条。
   - 其余 obj：有可用的规则就留给 stage two；没有就先用一次不留条件的搜索试，必须一次证完，证不出才构造。
   - 化简之后剩下的裸的 `P X` 照"X 外面套着 projection"处理：构造，不查表。
-- "可用的规则"就是搜索在这条子目标上能用的规则，照写出来的样子或 selector-normalized form 对得上：
+- "可用的规则"就是搜索在这条子目标上能用的规则，照写出来的样子或 selector-normalized form 对得上（写出来的样子指子目标的 β-η 范式，与搜索相同，B 区文件 5.2）：
   - intro table 里的 introduction rule about an arbitrary structure（结论是 `D ?S`）只有登记成安全的（写了 `!`）、
     并且 concept 距离为 0（规则的 concept 就是子目标的 concept，或是子目标的项 presuppose 的 concept；B 区文件 5.3）时才算，对得上即算，不另查。
     距离大于 0 时 stage two 只在它的前提全部关掉时用得上（8.5），所以不算，照"其余 obj"先搜索，证不出才拆成公理；
@@ -697,7 +697,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - refinement 的 parent rule（如 `acg ?S ⟹ comm_group ?S`）不在 intro table 里，不算；
     refinement 的 concept 上的子目标，只在它的项自己有一条更强的 concept 的 fact 时才有可用的规则（有 `acg s` 时 `comm_group s` 有）。
     所以没有用 `[concept_intro!]` 登记的那种引理时，多数"把已有实例加强成更强的 concept"的声明里，顶上那一步的 `D s` 没有可用的规则。
-  - 规则的某条 concept 前提正是此刻正在构造的目标时，这条规则不算可用。
+  - 规则的某条 concept 前提正是此刻正在构造的目标时，这条规则不算可用。值写成 `λn. F n` 而不是 `F` 时也是这样：比的是 β-η 范式。
     "正在构造的目标"指顶上的目标，以及从它到这条子目标一路上构造的各个目标；有同类型 source 时，source 上自己没有可用规则的 `D s` 也算。
   - 补全补出来的规则里，深度记录已经关上的不算（B 区文件 32.3：补出它的某一步用一个实例的等式给规则的变量代了值；拆这样一条规则得到的同此）。
     顶上那一步证不出时，同类型 source 的 `D s` 算不算正在构造的目标，看的也是这个"可用的规则"，同此。
