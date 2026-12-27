@@ -3458,9 +3458,26 @@ assumption destruction：
     - 在 theory 与 local theory 上留下结果的是命令 `template_instantiation`；attribute `apply_templates` 只用于证明与块的头部，写在看得见的 theory 上报错、在看不见的 theory 上什么都不做（11:58:28 UTC，B3 转述）
       【2026-12-26 09:07:08、09:28:29、09:33:24 UTC】。`template_instantiation (saturated N) K`（默认 100,000：作者 11:17:42 UTC「此外建议默认上限为 100,000」，B3 的方案第 6 节）不看 `forward_app_limit`，
       整个做完，做不完就在命令处报错【10:32:26「1. 赞同报错」】。
-      【待定，B 区的】concept 的步在这样一次不看上限的遍历里怎样做：这时步看到的计数可以远高于 `forward_app_limit`，
-      照下面"遍历途中交给 concept 的 concept fact"那一条，它身上的规则就都不开始
-      （B3 的设计报告 `concept_B3_activation_2026-12-24/saturated_fable.md` 第 9 节）。
+      concept 的步在这样一次遍历里照平常做，没有为 saturated 设的特殊处理（作者 2026-12-27 定）：
+      - 上限：遍历每碰到一条 concept fact，concept 在它上面最多再花 min(N 还剩的，平常的上限) 个计数；
+        平常的上限是不写 `(saturated)` 的遍历在那里会读到的上限。所以遍历的计数远高于 `forward_app_limit` 时，这条 fact 身上的规则照样开始。
+      - 循环：concept 的循环探测照平常工作，一圈后切断并给 warning（13.5）。
+      - concept 在这个上限处停下：照平常，印 concept 平常的那条 warning，被上限拦下的工作留着（13.3、第 34 节），命令照常结束，不算命令的报错。
+        N 用完时照上面那一句，是命令的报错。
+      - 所以 `(saturated)` 把 template 的规则做到底；concept 这部分不承诺做到底。要一条 concept fact 做得更远，照平常调 `concept_extraction_limit`，
+        或用 `extract_concepts` 陈述它。
+      - 量到的（concept 自己的代码，12 个测试目录，19,971 次 concept extraction，其中 16,078 次把上限换成 30,000 重做；template 包还不存在，没有在遍历上跑过）：
+        做得完的 14,073 次计数最多 27、中位数 1，14,072 次结果相同（另一次是测试自己的计数器）；撞到默认上限 100 的 56 次在 30,000 下也没有一次做完；
+        循环探测停住的 352 次去掉探测后没有一次自己结束。所以把 concept 的上限放大到 N，测试里一条 fact 也不多得到。
+        不结束的规则在今天的计数方式下 3,200 个计数用 38 秒。
+        （`concept_simplicity_audit_2026-12-22/shared_walk_check/saturated/REPORT_fable_2026-12-26.md`，
+        `concept_simplicity_audit_2026-12-22/held_runs_2026-12-26/ADDENDUM_saturated_opus_2026-12-26.md`）
+      - 【作者 2026-12-27 06:24:47 UTC「为何不一圈后切断呢？」；06:25:45「concept 这部分用 min(剩余 N, concept 前向激活时原本的上限) 会好吗？」；
+        06:26:44「建议改成 一圈后切断并给 warning」；06:28:06「用 min 这个做法」；06:28:21「子：照平常」
+        （"子"是摆给他的两种里的一种：concept 在这个上限处停下时照平常；另一种是算命令的报错）。
+        它取代一个 Fable agent 替他定的做法（concept 的步用遍历的 N，在 concept 里超过 N 是命令的报错，不问循环探测；上面那份报告的第 1 节），
+        那个做法没有写进本文件。循环那一条说的是 concept 的规则；template 的规则在 `(saturated)` 里碰到循环仍是上面的报错，归 B3。
+        遍历交给 concept 的步的上限怎样给，是 B3 的接口，已告诉 B3。】
     - 大小：template 那条随大小加价的曲线（`concept_B3_activation_2026-12-24/size_curve_fable.md`）也用于 concept 的步，取代 concept 按大小拒绝的那一条（13.2）；
       遍历的接口要让用户能定自己的计费【14:47:53「赞同。但 BFS 这边的接口要灵活，也许允许用户自己定义自己的计费」】。
       - 它的一个后果：拿掉 concept 按大小拒绝的那一条之后，concept 的步上用什么停住越做越大的规则，交 concept B2 定
