@@ -268,6 +268,8 @@
 - 运行之内不固定 `simp_depth_limit`。
 - 在用户的 simp 里嵌套的 selector Simpset 化简带着外层的前提；所有用处走类型层同一族有界的入口。这个入口不带外层的 simp 深度。
 - selector simproc 从不调搜索；它交回带 `concept _` 条件的等式，条件由用户 simp 里的 solver `concept_fact` 或 selector Simpset 里的 solver `concept_condition` 去证。
+  - selector Simpset 里，不带 schematic 变量的条件 `concept t` 由它的 subgoaler 处理：simplifier 手边有一条前提正是它就用那条前提证掉，
+    否则照原样交给 solver，不先用 selector Simpset 改写；`simp_depth_limit` 不管这种条件（类型层文件 8.1；`contrib/concept` 09ca180）。
 
 ## 5. 搜索
 
@@ -870,6 +872,7 @@
   - 带 schematic 变量的前提也假设下来（stock 的 simp 跳过这种前提；证出的只多不少）。
   - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
 - selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `concept t`；见到带 schematic 变量的条件就不证，从不实例化。
+  条件照原样到它这里：selector Simpset 的 subgoaler 不先改写它（第 4 节）。
 - 这两个 solver 不产出带条件的改写，因此有三种损失（第一种作者已接受，第 16 节；后两种 Fable agent 2026-12-15 接受，文末第 3 项）：
   - 目标是含 concept fact 的 HOL 组合（如 `(grp K ⟶ cgrp (center K)) ∧ …`）时单用 `simp` 证不出，先打开连接词；
   - 交来的 fact 里 concept fact 作蕴含的前件时，查找表里没有那个后件的样子；
@@ -4069,6 +4072,8 @@ fact 怎样进来、item rule：
     一个目标的 selector-normalized form 不带当时成立的假设算；带条件的目标在每一组假设下重解（5.2）；
     外层假设里有 concept fact 的前提第一版算作条件（5.9）：去掉它的办法（每个目标带自己的上下文）设计了，没有评审。
 11. 成立的假设是等式时 intro table 一侧的规范化（假设 `a = b`、intro table 里有 `grp a`、条件 `mon a`；6.3）：没有设计。
+    selector Simpset 这一侧现在照写出的样子关条件：运行里假设的前提不再改写条件 `concept t`（第 4 节；
+    `concept_A_audit_2026-12-25/subgoaler/cost3_fable_report.md`）。
 12. （已定，不再开着：放宽，取受限的那一种，6.1；作者在 B4 会话 2026-12-25 约 08:07 与 08:43 UTC。还没有实现，次序与门槛在 38.1。）
 13. activation list 里被补强顶替的条的候选筛选：若取，要作者批。
 
