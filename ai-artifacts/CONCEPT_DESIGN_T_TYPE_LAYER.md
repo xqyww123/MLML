@@ -702,6 +702,13 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     它带的是 source 的 hidden field，不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败（化之前填得上）。
 21. "view 等于 source"的等式留着条件时（6.4 只带实例的条件的、两边各带各的），要起搜索才用得上；条件证不出时那一处不改写，
     extended cong 也只在条件证得出处把两种写法上的关系当作同一个。如 hidden field 不是 `True` 的成员、source 里有结构变量的成员。
+    - 比较值（C 区文件第 5 节）里也是这样。比较假设正在声明的实例自己的条件；这些条件给不出所需的 `concept K` 时，
+      同一个 component 的两种写法若经不同的 view 到达、外面套着作用在整个 view 上的常量，就比成不同、报"值不一致"，哪怕两个值相等。
+      例：`x3` 写 `G = K (transparent)  others = "y2 K L"  for K L`（`y2` 的 G 也是 `K`）；后一个声明只写 `for K :: "'a group"`、没写 `if K: "'a group"`，
+      把 S 写成 `F (c.G (x3 K L))` 与 `F (group_hom.GA (c.h (x3 K L)))`：前者停在 `F (c.G (x3 K L))`，后者到 `F (c.G (y2 K L))`；
+      两个 view 由同一组 field 拼成，本来相等。值里只读 field（如 carrier）时两种写法读出的相同，不报错。出路：只用一种写法写这个 component，或删掉多余的子句。
+      这种声明少写了必要的 `if`，在 concept 假设用户的配置满足的条件（工况）之外（公共文件 3.6 第 9 条）。
+      【作者 2026-12-27 签：「签，第 2 条代价写进设计 T 第 21 项」；比较假设实例的条件：「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」】
 22. view 的由 projection 的定义式读出的等式在声明时补出来（7.1）带来的：
     - 这类 view 化简后是补出的等式右边的写法（`group.monoid (D.G S)`）；写在下层的同态写法上的 lemma 只经导入与补全的副本对得上，
       按名字用要写 `r[xOF …]` 或 `r[of_concept …]`。
