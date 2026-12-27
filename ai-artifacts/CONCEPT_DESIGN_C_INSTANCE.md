@@ -219,8 +219,9 @@ concept_instance (in ordered_group) subog: ordered_group
 - source 带条件而 simplifier 消不掉时，那条等式不生效，写下的值在 x 上照它自己的开关读；不另设规则（沿用的 field 照第 1 条，不在此列）。
 - 碰不到任何 field 的 `(transparent)` 照收，不报错、不警告。
 - 透明的子句给的值只是一个类型不是 concept 类型的参数时（子群的 `carrier = H`）也不警告：
-  这样写成值的目标（整数上的 `a + b ∈ H`）找不到 theory 层的规则，但这与透明与否无关；这个条件也对不准哪些规则受影响，而这种声明很常见。
-  用户在证明里用 `use_concept`、`r[of_concept …]`。
+  这样写成值的目标（整数上的 `a + b ∈ H`）找不到 theory 层的规则；抽象的 `a ⊗⇘G⇙ b ∈ H` 也找不到：import 不给子群处太一般的副本挂声明，副本只留名字（E 区文件第 5 节）。
+  但这与透明与否无关；这个条件也对不准哪些规则受影响，而这种声明很常见。
+  用户在证明里用 `use_concept`（用在固定的子结构上时为那个集合声明这些规则）、有名字的副本、`r[of_concept …]`。
 - 开关只在声明时定。之后的 `declare x.f [simp]` 只改用户的 simp，不改开关。
   `declare x.f [simp del]`、`simp del: x.f` 对展开的 field 不起作用：名字是动态 fact，从不在 simpset 里，Isabelle 报 `Rewrite rule not in simpset:`；
   展开的 field 在用户的 simp 里收不回（第 17 节）。
@@ -284,16 +285,24 @@ concept_instance (in ordered_group) subog: ordered_group
 - 其余凡是一个 field 有两个及以上的值，每个值都与"存下的值"比较：
   两条子句直接给同一个 field、同一条路径写了两次、view 与它自己存的 field 各给一次，都在内。hidden field 不比较。
 - "相同"：两个值都取类型检查之后、在实例最终类型上的形式；先比 aconv；不同就各自用 selector Simpset 化简、做 beta-eta 之后再比 aconv，类型也算在内。
-  不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，什么都不假设。
+  不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，块里有块的 fact。
   selector Simpset 里有一组固定的 HOL 规则，声明之前的 `[concept_import_simp]` 也往里加、从里删规则（8.4），比较的结果随之而定：`UNIV ∩ A` 与 `A` 比成相同。
   比较的运行申请读所有实例的值，不看开关（3.5）；前面已有一条 `rewrites` 等式改写这个 field 时，比较读到的是它给的写法（规则在 selector simproc 之前试，8.2）。
   用模式写的 field 值隔着两个结构读出来也要比成相同：比较时 selector Simpset 改写两遍，第二遍连以模式开头的值也化开
   （selector simproc 平时不给这种 field 原来的等式，比较里要用上；类型层文件）。
+- 比出来不相同（不同或比不出来）而实例有条件时，在实例的条件之下再比一次，结果以这一次为准：
+  - 实例的条件就是 proof obligation 也假设的那些（8.1）：每条 `if`；不定义常量的成员是 8.3 假设的 `concept (a.P 参数)`，所接成员的 hidden field 字面是 `True` 时没有。合起来正是 `concept X` 给的。
+  - 参数的类型不给条件：只写 `for K :: "'a group"`、没写 `if` 的，什么也不假设。
+  - 条件 `concept _` 由 selector Simpset 已有的 solver `concept_condition` 从这个上下文消掉，不另加改写。
+  - 所以"相同"是：只要实例的条件成立，值就相同【作者 2026-12-27 09:06:12 UTC（concept A 会话）「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」】。
+  - 漏写了必要的 `if` 时，经两个 view 写的相等的两个值仍可能比成不同（类型层文件第 14 节第 21 项）；这样的声明在 concept 的工况之外（公共文件 3.6.1 第 9 项）。
 - 结果有三种：
   - 相同：接受。本文件说的等式这时都证得出（view 等于 source 的等式，`q = t` 给出的在内）；只靠展开定义证不到时，类型层用比较得到的那条定理。
+    只在实例的条件之下才相同时，那条定理带着这些条件，靠它证出的 view 等于 source 的等式带前提 `concept X`（6.2）。
   - 不同：报错，不变成 proof obligation，也不只警告。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 与 `{x. True}`：固定规则不把 `{x. True}` 化成 `UNIV`）。
     用户的出路：把值写成印出来的样子，或删掉多余的子句。
   - 比不出来：比较时 selector Simpset 的一次调用到达步数上限。报"比不出来"那一句，不报"值不一致"。
+  - 比了两次时，结果是在条件之下那一次的；报错里印化简之后的值的，印的也是那一次化出来的（16.3）。
 - 一个 field 有三个及以上的值、有的比出不同、有的比不出来时，报"值不一致"，只列比出不同的那几个值；"比不出来"只在没有任何一对比出不同时报。
 - 时机：family 里在 10.3 第 4 步的类型检查之后；family 之外同样做，只是没有 inherited value。
 - 存下的值（定义里用的那个）依次取：inherited value；路径只沿 major chain 走的子句给的值；别的直接给的值里书写在先的那个；
@@ -339,6 +348,19 @@ concept_instance (in ordered_group) subog: ordered_group
     header 里把某个 field 写成定值的 view（这种 view 也不能写 `q = t`）；view 里面嵌套的 view。
   - 例：ring（major parent 是乘法 monoid，加法群是 view `add`）的反环 `rop: ring where mult = "λx y. mult y x"  others = R`：
     实例在 major chain 上的 view 没有哪一个的 field 都相同；view `add` 的 field 都相同，`ring.add R` 是它的 source，加法群的公理不用重证。
+- 上面几处从值上认，用的都是第 5 节的比较，连同它在实例的条件之下的那一次：只在条件之下才对得上的也认，这时 source 的等式带前提 `concept X`（6.2）。
+  - 所以声明里有 `others = t` 与条件、某条子句写的值只在条件之下才与 t 上读出的相同时，这条声明照"那条子句直接写成 t 上读出的样子"的声明处理：
+    认出的是在条件之下每个 field 都与 t 相同的那个最大的 view，可以大到整个实例
+    【concept A 定：接受，认 source 时照样看条件；作者 2026-12-27 14:36:30 UTC（concept A 会话）交它自决：「那就你自决吧」】。
+  - 认出的是整个实例时，实例是 t 的别名，跟着 `others` 的开关走（3.5）：没写 `(transparent)` 时用户的 simp 不在它上面改写，`others` 给的 field 不展开，
+    实例也不自动导入（9.6）；每个 field 都有名字 `x.f`（6.4）。
+  - 认出的是比实例浅的 view 时，这个 view 以下的 field 没有名字 `x.f`（6.4）；在 `concept X` 之下，用户的 simp 把这个 view 化成 t 的 view。
+  - 认出的 view 的公理不再是要证的目标。
+  - 例（pb 是 pa 加一个 field `T`，pa 只有 field `S`；`b0: "'a pb" where S = "sxf K" (transparent)  T = "sxf K" (transparent)  for K :: "'a group"`）：
+    `xr: "'a pb" where T = "sxf (wrapg.G (idw K))"  others = "b0 K"  if K: "'a group"` 里 `wrapg.G (idw K)` 在 K 是群时就是 K，
+    所以 xr 是 `b0 K` 的别名，simp 证不出 `pa.S (pb.pa (xr K)) = sxf K`。
+    用户写 `simp add: xr.S`，或写 `others = "b0 K" (transparent)`：那时 simp 证得出这一条，实例也自动导入。
+  - 没有采用的：认 source 时不看条件。那样直接写 `q = "C.q t"` 与让 `others = t` 补出同一个值会得到两种结果，"相同"也有了两种意思。
 
 ### 6.2 等式
 
@@ -361,8 +383,10 @@ concept_instance (in ordered_group) subog: ordered_group
     `concept K ⟹ group_hom.H (id_hom K) = K`。
     例：`concept (sub.group G H) ⟹ group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`；
     3.2 的 subog 是 `concept (subog H) ⟹ ordered_group.group (subog H) = sub H`，3.1 的 normal 是 `concept (normal N) ⟹ normal N = sub N`。
+    view `q` 的 source 只在实例的条件之下才与值对得上（第 5 节）时，source 的条件不留：等式本来就带 `concept X`（下面第二条），蕴含不再添条件（类型层文件 6.4）。
   - 没有这条蕴含时两边各带各的。例：8.4 的 subcg 没写 `if subgroup: "sub H"`，是 `concept (subcg H) ⟹ concept (sub H) ⟹ subcg H = sub H`（类型层文件 6.4，那里标着【未签】）。
-  - source 是带名字的 view 的项 `C.q u` 时，`concept (C.q u)` 字面上是 `True`，等式不带条件、总生效。
+  - source 只在实例的条件之下才与值对得上（第 5 节）时，实例那一边总带 `concept X`，view `q` 的等式也带；source 那一边照上面两条。
+  - source 是带名字的 view 的项 `C.q u` 时，`concept (C.q u)` 字面上是 `True`，等式不带条件、总生效（只在实例的条件之下才对得上的除外：带 `concept X`，上一条）。
     后果：给一个带条件的实例起别名而不假设那个条件时（`others = zmod_ring n` 而没写 `prime n`），那个 view 成了目标 `monoid (C.q u)`，
     可能比逐个 field 拆出的公理难证；用户要避开时把这个 view 的 field 都明写出来，类型层就不认它的 source。
 - 要保住的性质：把新实例的一个 view 改写成别的 structure term t 的等式，只在 `concept t` 成立时生效：
@@ -1308,7 +1332,7 @@ Proved the concept fact
 The component "carrier" of "int.group" has been defined as "UNIV", but here you specified a different value "{x. True}"
 ```
 
-  - `has been defined as` 后面的 inherited value：selector Simpset 改了它（不只是 beta、eta 化）时印化简之后的样子，否则照成员存着的样子印；
+  - `has been defined as` 后面的 inherited value：selector Simpset 改了它（不只是 beta、eta 化）时印化简之后的样子（比了两次时是在实例的条件之下那一次化出来的，第 5 节），否则照成员存着的样子印；
     化简到达上限时也照存着的样子印。`of` 后面是正在定义的新成员。
     例：成员是用 `ord = int.order` 定义的，印的是 `"(≤)"`，不是 `"order.le int.order"`；成员存着 `{x. 0 ≤ x}` 时印 `"{x. 0 ≤ x}"`，不是 eta 化之后的 `"Collect ((≤) 0)"`。
     照存着的样子印只对有打印翻译的写法起作用（如 `{x. …}`）；没有打印翻译的 λ 由 Isabelle 的打印器自己缩写，`f (λx. 0 ≤ x)` 总是印成 `f ((≤) 0)`。
@@ -1834,6 +1858,10 @@ assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
 18. selector simproc 没有名字，`[[simproc del: …]]` 关不掉它；展开的 field 在用户的 simp 里收不回，`[simp del]` 不起作用（3.5）。
     只能用 `simp only:`（从清空的 simpset 起步、不带 simproc，`Pure/raw_simplifier.ML` 的 `clear_simpset`），或对写出的项用 `unfolding`、`subst`、`rule`；
     一个证明里也可以 `subst x.f[symmetric]` 折回。
+19. 声明里有 `others = t` 与条件时，从 t 认出的 view 照条件之下的比较定，可以大到整个实例（6.1）：
+    实例成了 t 的别名而 `others` 没写 `(transparent)` 时，用户的 simp 不在它上面改写，实例也不自动导入，出路是给 `others` 写 `(transparent)`；
+    认出的是比实例浅的 view 时，它以下的 field 没有名字 `x.f`，用户写 t 的名字。
+    - 接受的理由：这正是"那条子句直接写成 t 上读出的样子"的声明今天得到的处理；认 source 时不看条件，会让两种写法得到两种结果。
 
 ## 18. 还没有实现的部分
 
