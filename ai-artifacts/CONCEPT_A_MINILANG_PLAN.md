@@ -17,7 +17,7 @@
   另一条（review4 correctness-2）：被重装的步骤若自己开了块，块里的证明会因重装时 `_first_time` 置真而丢；Fable 决定保留已执行过的状态，作者 2026-12-24 批准，已实现（3.6 末条）。
   新 stock 用例 `CaseSplit_MapCaseKeepsBlocks`（夹具 `Test_CaseSplit_MapCaseKeepsBlocks.thy`）：撤掉修复时两块被清空、有丢弃提示、未完成数 2。
   `Concept_TwoPremises` 的 `base` 改由开两块的 `c_in` 证（夹具里 `base` 的目标换成常量 `c`：原来的 `e⇘S⇙ ∈ car⇘S⇙` 在 `mon S` 进上下文后被化简成 `True`）；撤掉修复时第一次搬动就丢两块。
-  回归：stock 全量 366/370，四个失败都与本改动无关（`Obvious_partial_solve` 原有；`DeclaredExperience`、`GoalHints_Minilang` 是别的会话在改的用例对上了 REPL 里的旧 ML，重启 REPL 后通过；`Hammer_ProveInTime` 是 sledgehammer 在高负载下超时，撤掉本改动同样失败）；三个 pytest 文件与 concept 树上 `Concept_HaveImport`、`Concept_InductPremises` 通过。
+  回归：stock 全量 366/370，四个失败都与本改动无关（`Obvious_partial_solve` 原有；`DeclaredExperience`、`GoalHints_Minilang` 是别的会话在改的用例对上了 REPL 里的旧 ML，重启 REPL 后通过；`Hammer_ProveInTime` 是 sledgehammer 在高负载下超时，撤掉本改动同样失败，负载降到 7 左右后重跑通过）；三个 pytest 文件与 concept 树上 `Concept_HaveImport`、`Concept_InductPremises` 通过。
   两个 golden（`CaseSplit_MapCaseKeepsBlocks`、`Concept_TwoPremises`）作者 2026-12-24「批准更新这两个 golden」，已落；`Concept_TwoPremises` 通过后装配回放执行成功（19 条命令）。
   已提交（作者 2026-12-24 批准九个新增文件与三次提交）：Isa-Mini cd146db（测试夹具换临时语义库时关掉嵌入缓存）、3f80d40（被重装的步骤保留已执行过的状态）、05c0050（concept 的部分）。
   联测 session、探针、日志与评审记录留在 Isa-Mini 的 `ai-artifacts/concept_minilang/`，不提交。
@@ -49,11 +49,10 @@
   1. 交 fact（INDEX 7.3、B 区文件第 22 节）：第 2 节；
   2. AoA 的 `Have` 自动试证、提取与具名导入；`CASE_SPLIT`、`INDUCT` 全证 concept 前提：第 3 节；
   3. xOF 在有 `Concept` 的 theory 里用 `Rule_Attributes`（INDEX 5.4）：第 4 节。
+  4. AoA 把 concept 的下标写法告诉 agent：第 8 节。
 - 不在本计划：
   - 改名 `IMPORT`：不改（作者 12-17：「我建议别改名。要改名的话可能是 AoA 那边的工作」）；
-  - AoA 的符号表工具（INDEX 7.2）；
-    连同"AoA 怎样把 concept 的下标写法告诉 agent"，作者 2026-12-24 交本会话讨论（经 TAT concept 转来），未定：
-    实测、Fable 的方案、文案草稿与要作者定的四点在 `CONCEPT_AOA_SYNTAX_DISCUSSION.md`，作者嘱 compact 后讨论；
+  - AoA 的符号表工具（INDEX 7.2）：作者 2026-12-26 定为不给，见第 8 节；
   - AoA 不经 TAT 单独跑时怎样打开 strict mode（INDEX 7.4【待定】）；
   - `CASE_SPLIT`、`INDUCT` 碰到 schematic 的 `?S`（B 区计划里"另立项"）；
   - 语义检索（INDEX 第 8 节）；
@@ -282,8 +281,8 @@
 - concept 的做法照旧经 Pure 的三个钩子、按 theory 起作用（INDEX 5.4 末）：钩子的登记在 session `Concept` 的 theory 数据里。
 - 照用、不另拟：给 concept 前提一条够不着它的 concept fact 时，concept 的钩子报 concept 已批的拒绝文字（`Concept_Package.refuse_fill`，`concept_package.ML` 1199–1214），
   agent 看到的是它；这时 SPECIALIZE 不再试 `prove_premise`（钩子在退到 `prove_premise` 之前报错）。这是第 4 节要的 concept 做法本身（复查 C2）。
-- 数据没设时（没有 `Concept` 的 theory；stock Isabelle），两处照旧用 `Minilang_Aux.xOF`，不改它。
-- 不复制 `rule_attributes.ML`，不搬它；它留在 `contrib/concept`，归 A 区。
+- 数据没设时（没有 `Concept` 的 theory；stock Isabelle），两处照旧用 `Minilang_Aux.xOF`；它只按 4.4 改。
+- 不复制 `rule_attributes.ML`，不搬它；它留在 `contrib/concept`，归 A 区。例外只有 4.4 的 `keep_cases`。
 
 ### 4.2 同名的 attribute
 
@@ -305,6 +304,27 @@
   - B2：同 concept 或后代的 fact 得到经 selector 化简的副本，透明实例可能化简成 `True`（如 `grp.inv_e[OF gz]`）。
   - 两边相同的旧现象：开 `prove_discharge` 时 `order_trans [1<2, 2<3]` 两边都得到无关的 `length (remdups (remdups ?xs)) ≤ length ?xs`。
 - 作者 2026-12-24 裁定：照现状接受；A2 在没有 Concept 的 stock 路径上仍在，另开题（见第 1 节）。
+
+### 4.4 Minilang 自己的 xOF 保留 case 标记
+
+- 作者 2026-12-26（concept B2 会话）：「of_concept 应该 preserve case names and update the consuming number」「xOF 和 xwhere 也是」；
+  本会话问 Minilang 自己的 xOF 是否也照此，作者同日答「要」。4.1 的"不改它""不复制"在这一项上解除。
+- 规则不另写：与 `Rule_Attributes.keep_cases` 相同（设计 A 第 8 节），去掉 concept 前提的部分。
+- 做法：`library/aux.ML` 里 xOF 所在的 `local` 块加一个不导出的 `keep_cases`，只用 stock 的 `Rule_Cases`（`save`、`get`、`put_consumes`、`cases_hyp_names`）。
+  一次 `OF` 填完后调一次；逐个填时每步调一次。结论当规则读时规则已无标记，结果也不带（同 concept）。
+- 不放进 Performant_Isabelle_ML 两边共用（Fable 2026-12-26）：要动第三个仓库并发版，还要把函数搬出 `rule_attributes.ML`。
+- 没管到的一种：结果存进 theory（`lemmas r = rule[xOF f]`）而 fact 留下 schematic variable 时，存下的定理没有标记（2026-12-27 实测，这份与 concept 的都如此）。
+  原因在 Isabelle：存的时候 `Goal.norm_result` 把变量下标归零，下标不为 0 时 `Thm.instantiate` 造出的定理不带标记。不存、直接用的结果不受影响，AoA 的 `rule` 就是直接用。
+  不改：concept A 提过的改法（xOF 末尾自己把下标归零并把标记放回）被作者否决，存时丢标记是 Isabelle 自己的行为，不在包里绕开（concept A 2026-12-27 转告）。这份与 concept 的一致，也不改。
+- `xwhere` 已用 `Rule_Cases.save` 保留标记，不改。
+- 两份保持一致的办法：联测 session 里，对不含 concept 前提的规则比较两份 xOF 结果的标记。
+- 测试：
+  - `Test/xOF_Case_Tags_Test.thy`：concept 的 `Xof_Test`"Case tags"一节里不含 concept 前提的各行。
+    "结论当规则读"一行用不带 ∀ 的结论；带 ∀ 的在这份 xOF 上抛 `Subscript`，即 4.3 的 A2。
+  - AoA 用例：`Induction` 的 `rule` 带 `discharge`，填掉两个被 consume 的前提之一；分支名保留，另一个仍是前提块。
+- concept 的 xOF 另有两处这份不跟进（Fable 2026-12-26）：结论里的 `Ball` 当规则读（`contrib/concept` 5cb9cb2）；
+  `All`、`Ball` 的体不是 λ 抽象时也当规则读（f2eeb0a）。
+  这份的 `count_prems` 与 `rulify` 都只认体为 λ 抽象的 `All`，彼此一致；它的 atomize 规则集有意不含 `atomize_ball`（`Minilang.thy` 里 `iso_atomize_rules` 处的注释）。与 4.3 的 A1 同类。
 
 ## 5. 测试
 
@@ -368,3 +388,46 @@
 
 - 接入前与各维护方核实 2.2、3.4 的提供方登记、可用版本与切换时机；旧包无登记时照 2.2。变更依赖另需授权。
 - 新增 agent 可见文字实现时拟、逐字批。
+
+## 8. AoA 把 concept 的下标写法告诉 agent
+
+- 来历：TAT concept 转来；作者在那边：「交给 concept Minilang 来讨论，需要 instruction 之类的，也许在最初打印 the proof goal 的时候就要把语法打印出来」。
+  实测与文案草稿在 `CONCEPT_AOA_SYNTAX_DISCUSSION.md`。
+- 作者 2026-12-26 定的四点：
+  1. AoA 不给打印符号列表的工具：「赞同AoA 不给「打印符号列表」的工具，因为符号语法不会发生变化，只要在每个 agent 开头都列出就够了」。
+     D 区 9.5 与 INDEX 7.2 的条文由 D 区改。
+  2. 列表带名字：「赞同 列表里带名字（car、e、op），不只列符号 ⊙」。
+  3. 加误读提醒：「赞同加误读提醒」。
+  4. 说明进每个取得到 Concept 接口的 theory：「赞同说明进每个用得上 Concept 的 theory」。同日被下面的第 4 点取代。
+- 作者 2026-12-26 讨论文案时定的（说明与列表合成一段）：
+  1. 不提 concept：「建议不要提及 Concept 因为 concept 是我们自己搞出来的非标准东西，LLM 应该不认识」；
+     「就只说一些 operators/symbols 会 parameterized by structures」。标题 `## Structure-indexed syntax`（级别 `##`：「赞同你的建议」）。
+  2. 列表进系统提示，目标处不再印：「我们直接把符号表给在 system prompt 里之后 printing goals 的时候就不用重复了」。
+  3. 位置在系统提示最后：「我觉得最后比较好？」
+  4. 列表为空的证明整段不出现：「那还费这口舌干嘛？可以直接不说」。
+  5. 例子用列表里真实的符号：「不要用写死的，而是用符号列表中有的，尽可能常见的（硬编码 *+-/ 等一些符号为常见的）没有的话就随便取一个」。
+  6. `⇩∅` 一句按需显示，符号用真实的：「最后一句 *⇩∅ 要留，但仅当真的有这种需求/可能时」；「这里的 * 最好也替换成真实的」。
+  7. 称 default structure，不称 implicit structure：「我觉得 default 好一点？」
+- 这一段：
+  - 由 Session 接在系统提示的最后，在 tactic 清单（`Session._tactic_prompt_block`）之后；没有系统提示的 task 接在开场消息的最后（同 tactic 清单）。
+    主 agent 与每个 worker 都有；自定义 task 也带得上。`Task.system_prompt` 的约定不受影响：列表整场证明不变。
+  - 条件：列表不为空。不看 `AoA_auto_use_concept`。
+  - 列表取 `Concept_Notation.notation_lines ctxt {names = true}`，去掉行里的 markup。
+    在 `by aoa` 的上下文取一次，各 agent 共用：AoA 的操作都带不进 implicit structure（`Interpret_Locale` 也不行，concept 拒绝在 `locale` 里做标记）。
+  - 例子的符号：列表的中缀符号里按 `*`、`+`、`-`、`/`、`⊗`、`⊕`、`∘`、`≤`、`<` 的次序取第一个有的；没有就取列表里第一个中缀符号；
+    没有中缀符号就取第一个名字，句子用另一版。
+  - `⇩∅` 一句的条件：列出的某个 key 有类型自己的读法作候选（`notations` 给的候选里 `#concept` 为 `NONE`）；符号取那个 key 的。
+  - 例子里的结构写死 `H`（作者）还是取例子符号第一个候选的结构：【待作者定】。读者测试里两人指出写死的 `H` 会撞上证明里真有的 `H`。
+  - 第二句的收尾（作者问 `into the following structure:`；我建议 `to that of a default structure:`）：【待作者定】。
+- 误读提醒（文案 C）：
+  - 判断用 D 区的 `Concept_Notation.unmarked_structures`；候选是作用域里不带标记的 concept fact。
+    调用：`unmarked_structures ctxt [("context", facts), (字段路径, [陈述])]`。
+    `facts` 是上下文里不带标记的 concept fact，用上下文里已检查的项，不必印出再读；陈述是在该上下文里 `Syntax.parse_prop` 的结果。
+    只传陈述时结果恒为空。前置的一项不产生 key，所以结果里的 key 只带 agent 的字段路径（D 区 2026-12-26 实测）。
+  - key 是内部的（符号是它的 syntax constant，如 `_infix_odot`）；给 agent 看的写法照 `TAT_Theorem.ML` 印一项的做法。
+  - Isabelle 自己的检查只看陈述、看不到上下文的 fact：AoA 把 `concept_unmarked_structure_warning` 与 `concept_unmarked_structure_hint` 都设为 false，提醒只出自这次调用。
+  - 陈述被接受时进该 node 的 `notice:`（`Node.warnings`）；被拒绝时同一句跟在报错后面。
+- 不加的：`show_concepts` 保持关；普通下标 `⇩H`、ASCII、长名、`⊙⇘mon H⇙`、`car⇩∅`、未声明的结构都不另写说明；schema 的描述不动。
+- 接口：`Concept.minilang` 加两项（符号列表：行，连同例子符号与 `⇩∅` 一句要用的东西；误读的判断）。加之前通知各会话，登记归 concept B2。
+  具体要 D 区给什么，文案批下来后向 D 区提。ML 每次调用多传一项可选的值，`None` 表示没有接口或列表为空。
+- 这一段的文字与文案 C 是 agent 可见文字：【待作者逐字批】。文案 C 等 TAT 那句「写下标」的新句子定了再拟。
