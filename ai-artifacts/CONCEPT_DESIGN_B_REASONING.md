@@ -1790,9 +1790,11 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
 ### 17.1 条件
 
 1. 规则连同它的前提写在 selector-normalized form 上；目标可以照写出来的样子给（第 4 节、第 24 节；第 16 节第 2 项里作者 2026-12-25 的话与那里的补救）。
-   - 判法（作者 2026-12-27 新定）：一条规则只在这种时候算没有写在 selector-normalized form 上：登记它时，在它自己的前提之下、变量任意，
+   - 判法（作者 2026-12-27 新定）：一条规则只在这种时候算没有写在 selector-normalized form 上：登记它时，变量任意，
      selector Simpset 改写了它的一个项。也就是有一条不带前提的等式（`wr G = tp G`，规则写在 `wr G` 上），
      或一条 `concept _` 前提对每个对象都成立的等式。
+     登记时结论在规则自己的前提之下化，每条前提单独化、不靠别的前提，所以判的时候也这样（concept B1 2026-12-27 跑过）：
+     等式 `concept (rp x) ⟹ rw x = rv x` 旁边的规则 `concept (rp x) ⟹ concept (rw x) ⟹ concept (ra x)` 照写出来的样子存下，是合乎条件的。
    - 规则的项只在某个具体的对象上才变得可以改写（靠关于那个对象的一条 fact，或靠代入）时，规则是合乎条件的，引擎在那里要管用。
      合乎条件的例：等式 `concept (comm_group G) ⟹ center G = G` 旁边的规则 `concept (group G) ⟹ concept (subgroup (center G) G)`；
      只有 `sel (mk S)` 上的等式时写在 `sel X` 上的规则。
@@ -1943,7 +1945,8 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
   - 规则自己的那一条不再导出，所以用户的 `[concept_intro]` 规则永远不被抬成系统给的安全。
 - 实例上从 parent 推出的结论由实例自己的 activation（带标记的条）存，不另写代码。
 - 两条规则只在整个命题相同时算一样：`P ⟹ C t`、`Q ⟹ C t`、`C t` 是三条。
-- 进表前，规则在自己的前提成立的假设下化成 selector-normalized form（6.4）；前提里的 concept fact 只告诉搜索，不拆。
+- 进表前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提单独化、不靠别的前提（17.1 第 1 条）；
+  前提里的 concept fact 只告诉搜索，不拆。
 - 安全标记：不带前提的是系统给的安全；带前提的在证明里不安全；theory 里存下的取声明时的判断；带前提的不加 `[intro!]`。
 - activation list 在 concept 声明时写一次，之后不变：后来声明的规则、合并、这两种规则都不改它；这些规则走到的条也不并进任何列表。
 - 后来的声明不重做早先 fact 的 activation。表里因此缺的，由补全补上（第 32 节）。
