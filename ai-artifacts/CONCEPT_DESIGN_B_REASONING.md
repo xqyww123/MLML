@@ -3553,7 +3553,7 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
       `concept_B3_activation_2026-12-24/` 下的 `callers_fable.md`、`walk_record_fable.md`、`registries_fable.md`、`reconcile_fable.md`。
     - 遍历的那一个选项叫 `forward_app_limit`，默认 100，在 template 包里声明
       【14:47:53「赞同默认 100，名字请你草拟」；15:06:23「1. 批准 forward_app_limit」；15:52:22「要这个缩写 forward_app_limit」】。
-      一次遍历只在开始时读一次上限，concept 的步在这次遍历里用同一个数。
+      一次遍历只在开始时读一次上限，concept 的步在这次遍历里用同一个数；`(saturated)` 里不是这样，见下面 saturated 那一项。
     - 打开一个块时用更高的上限（template 那一边已定，B3 转述）：开关 `auto_apply_templates_at_context`（默认关）开着时，
       打开一个 context、一个 concept 的块或一个 instance context 就对它的假设做 `apply_templates?`；
       在 context 的头部开始的遍历读选项 `forward_app_limit_at_context`（默认 500）而不读 `forward_app_limit`；另有参数 `apply_templates (limit N)`
@@ -3595,10 +3595,26 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
       - 上限：遍历每碰到一条 concept fact，concept 在它上面最多再花 min(N 还剩的，平常的上限) 个计数；
         平常的上限是不写 `(saturated)` 的遍历在那里会读到的上限。所以遍历的计数远高于 `forward_app_limit` 时，这条 fact 身上的规则照样开始。
       - 循环：concept 的循环探测照平常工作，一圈后切断并给 warning（13.5）。
-      - concept 在这个上限处停下：照平常，印 concept 平常的那条 warning，被上限拦下的工作留着（13.3、第 34 节），命令照常结束，不算命令的报错。
+      - concept 在这个上限处停下：照平常，印平常停在上限的那条 warning，被上限拦下的工作留着（13.3、第 34 节），命令照常结束，不算命令的报错。
         N 用完时照上面那一句，是命令的报错。
-      - 所以 `(saturated)` 把 template 的规则做到底；concept 这部分不承诺做到底。要一条 concept fact 做得更远，照平常调 `concept_extraction_limit`，
-        或用 `extract_concepts` 陈述它。
+      - 所以 `(saturated)` 把 template 的规则做到底；concept 这部分不承诺做到底。要一条 concept fact 做得更远，照平常调遍历的上限
+        （与这条 fact 一起写的 `(limit N)`，否则 `forward_app_limit`；遍历里不读 `concept_extraction_limit`，见上），
+        或把这条 fact 交给 concept 自己（如用 `extract_concepts` 陈述它）。
+      - 遍历怎样照上面三条把计数与上限交给 concept 的步（B3 的 Fable agent 定，等作者，作者可推翻；
+        `concept_B3_activation_2026-12-24/impl_decide_sat_fable.md` 的 B、C 两部分与"For concept B2"；B3 2026-12-27 交来）：
+        - 接口不加新的项。concept 的步在每个节点开始时读 `limit` 与 `count`，所以 `(saturated)` 里各节点的数不同。
+        - `count` 从这个节点自己那条 fact 的宽度开始（与交来的 fact 的计数一样）；`limit` 是不写 `(saturated)` 时这次遍历会读的上限，
+          N 剩的更少时是这一步开始时的计数加上 N 剩的。同一个上限下再写一次命令，这一步没有余地，什么都不加；上限调高后接着做。
+        - 计数已满时照作者 2026-12-26 06:26:49 UTC 那一条（上面"遍历途中交给 concept 的 concept fact"）：登记、做完它的列表、它身上的规则记成被拦下的工作。
+        - concept 的步照常说 `left`；只在这一步开始时 N 是两者中较小的那个时，遍历把它读成 N 用完（命令的报错），否则读成停在上限，由遍历替交来的 fact 说。
+          concept 在遍历里自己不印东西。
+        - `loop_at` 回答 concept 的步与在上限之下的遍历里一样，在命令的每种写法里都如此；循环的 warning 由遍历给。
+        - concept 按大小拒绝与循环探测的界读这一步的上限，不读 N。
+        - 要 concept 的步做到的，照旧：之前被拒、还留着的工作也要说 `left`；没做出新东西时重复调用什么都不加。还没有设计：没有遍历时 `hand_on` 记下什么。
+        - 到时在 concept 的代码上要查的：theory 上命令把一个实例的列表用两次（在遍历里一次，由它的 note 再一次，留下结果的是 note 那一次，从计数 0 开始），
+          concept 的步在 note 那一次给出的要与在遍历里给出的相同。
+          同一次停下由命令说两遍（一遍替交来的 fact、一遍替实例）是遍历的 warning，归 B3，B3 那边还没有定。
+        - 默认写法里 concept 的步仍对交来的 fact 的计数，`(saturated)` 里从节点的宽度开始，两种写法在这里不同；B3 的 agent 注意到、没有定。
       - 量到的（concept 自己的代码，12 个测试目录，19,971 次 concept extraction，其中 16,078 次把上限换成 30,000 重做；template 包还不存在，没有在遍历上跑过）：
         做得完的 14,073 次计数最多 27、中位数 1，14,072 次结果相同（另一次是测试自己的计数器）；撞到默认上限 100 的 56 次在 30,000 下也没有一次做完；
         循环探测停住的 352 次去掉探测后没有一次自己结束。所以把 concept 的上限放大到 N，测试里一条 fact 也不多得到。
