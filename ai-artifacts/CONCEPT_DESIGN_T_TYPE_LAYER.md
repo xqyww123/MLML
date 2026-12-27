@@ -294,7 +294,17 @@
   实例 `x` 写 `m2 = M (transparent)  others = "y M"`；view G 上做出 `group_hom.GA (c.k (y M))`（由从 `others` 认出的 view k，simp 不用）与
   `group_hom.GA (hw.h M)`（由子句 `m2 = M`），存后一条，`c.G (x M)` 化成 `group_hom.GA (hw.h M)`；
   存前一条时 simp 没有等式可用，`c.G (x M)` 不动（`contrib/concept` 3e9ba01；作者 2026-12-27 问是不是 bug，交 concept A 自决：「所以你确定这是一个 bug 是吗？若是，交给你自决了」）。
-  "第一条"按做出的先后：子句给的 source 照书写先后在前，由它们做出的随后，照所由来的子句的先后；所以只在几条项都带条件、或都不带条件时，由子句的次序定。
+  理由在用户的 simp 上：子句给出的 view 总改写成它的 source，派生的 source 跟着原来的 source（6.6）；存了 simp 不用的那条，这个 view 就停在原地，
+  而它经 h 的写法化到子句的项上，simp 自底向上，两种写法得到两个结果。直接写 `G = K` 的实例本来就这样存。
+- 下面说的别名那一类 source，指 6.6 里只在子句透明时用户的 simp 才用的那几种：别名的 source，与从同一条 `others = t`、`= t` 认出的 view 的 source；
+  这一类按来历定，不论子句透明不透明。
+- 同一条路径、同一个项，既由子句给出的或所接的成员的 source 做出、又由别名那一类 source 做出时，算作由前者做出，两项标记都照前者（6.6 的"派生的 source 跟着原来的 source"）。
+  例：`x` 写 `m2.h = "c.k (y M)" (transparent)  others = "y M"` 时，view G 上的 `group_hom.GA (c.k (y M))` 既由子句、又由从 `others` 认出的 view k 做出，算作由子句做出，simp 用它。
+  "第一条"按做出的先后：子句给的 source 照书写先后在前；做出的一层层往下做，步数少的在前，步数相同时照所由来的 source 的先后；
+  由别名那一类 source 做出的，排在其余全部之后。所以只在几条项都带条件、或都不带条件时，由这个先后定。
+  `others` 透明时 simp 两条都用，这个先后只定存哪一条，以及那个 view 的 field 有没有自己的名字（C 区文件 6.4，不看开关）；
+  不往后排的话，同一个意思写成 `h = …` 还是 `m2.h = …`，G 的 field 有没有名字就不一样。
+  例：`x` 写 `m2 = M (transparent)  others = "y M" (transparent)` 时，G 存 `group_hom.GA (hw.h M)`，G 的 field 没有自己的名字，与 `others` 不透明时相同。
   理由：simp 自底向上，在这个 view 的另一种写法上先把里面那一段用路径较短的那条子句的 source 化掉，得到的就是这一条
   （第 14 节第 23 项的例：`ee.v (gw.c X)` 里的 `gw.c X` 先由不带前提的 `c = ee.lf G H` 化成 `ee.lf G H`，得到 `ee.v (ee.lf G H)`）；改存另一条，这个 view 就有两种化简的结果。
 - header 的由 projection 的定义式读出的等式停在一个自己另有这种等式的 view 上的情形，由 7.1 的"view 的由 projection 的定义式读出的等式在声明时也对派生封闭"一条管。
