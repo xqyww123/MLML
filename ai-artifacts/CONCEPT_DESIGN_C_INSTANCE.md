@@ -1151,6 +1151,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     要指声明过的那条副本时写 `r[xOF group.sub.of_concept]`（`f` 的是 `r[xOF f.of_concept]`）。
 - r 是没有 concept 前提的规则时，或在副本不加 `concept t` 前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），`r[of_concept _]` 原样交回 r（E 区文件 10.5）。
   对原规则用 `of_concept _` 查回的正是这条有名字的副本时，短名 `foo` 指原规则还是指副本，`foo[of_concept _]` 得到的相同。
+  lemma 在 `concept_export` 里写了改动命题的 attribute 时（`lemma (in group) foo [concept_export [symmetric]]`），实例上的名字绑的是这些 attribute 留下的那条，不是副本：
+  `context int.group` 里 `foo`、`group.foo`、`int.group.foo` 是同一条，`foo[of_concept _]` 原样交回它；
+  副本本身写带 theory 名的规则名 `Thy.group.foo[of_concept _]`，context 外是 `group.foo[of_concept "group int.group"]`。
   有名字不等于存下了副本（E 区文件 3.2）：只绑了名字、没有存下时，对原规则用 `of_concept _` 是现做，不保证与按名字取到的相同。
   写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 r 上照旧报错。
 - 要指别的 structure term 时写那条 concept fact：`group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF：`group.sub.closed[xOF s]`。
@@ -1822,6 +1825,7 @@ assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
       - attribute 若在存下的定理上算，就会碰到前提 `concept (c ?xs)` 与化过的左边，参数里也读不到实例的参数与块的 `\<S>`；
       - 第二条只换了写的地方（`x.e[where n = 1]`）。
 17. `context X` 里，带 concept 名的 `E.fact` 在 X 有这条 fact 的有名字的副本时指副本（11.5）：要 E 自己的那条，得写带 theory 名的名字。
+    lemma 在 `concept_export` 里写了改动命题的 attribute 时，指那些 attribute 留下的那条（11.6）。
     以后给 E 的一条 lemma 加上 `[concept_export]` 或别的声明，使它在 X 上的副本有了名字，可能改变已写好的证明中 `E.fact` 的意思（E 区文件第 15 节第 34 项）。
     - 接受的理由：
       - 这是 lookup chain 逐个试前缀的规则本身，Isabelle 的上下文里 fact 遮蔽同名的全局 fact 也是这样；
