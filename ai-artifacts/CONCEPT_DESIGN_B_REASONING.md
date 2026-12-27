@@ -3527,6 +3527,14 @@ assumption destruction：
         - 代价：块里 concept 的步停下之后，调高上限、后声明的规则都不能让 concept 在这个块里走得更远；在块里把那个实例交给 concept 自己可以。
       - 一个命令的两个实例是同一条 fact、两者的列表都把它交给 concept 时：第一次之后的调用算同一次作用再来一次；
         第二个实例照任何交出的 fact 办，从那里已有的宽度开始。于是计数已满时照作者 2026-12-26 06:21:31 UTC 那一条（交来的 fact 自己的规则总是开始）。
+      - `hand_on` 带一个 `qualifier`，往下交的条目做出的实例的名字里带上它；`Binding.empty` 是原来的样子（B3 2026-12-27 改的接口）。
+        concept 交条目经过的 view 或嵌套实例的那一段，实例的名字就是 E 区 9.10 作者批过的那种：`K.add.closed` 与 `K.closed`；不带时是 `K.closed` 与 `K.closed'`。
+        - 怎样知道那一段（E2 读代码，没有跑）：经 view 来的条目，取 activation list 那一项的 `over` 里 view 的 projection 常量的短名，外层的在前，
+          major parent 的 view 跳过；concept 自己那一段（E）不放进去；经嵌套实例来的，取那个位置的路径；用户登记的规则给出的条目给空的。
+        - 【待定】经实例的条件来的条目（`subring S` 的条件 `subgroup⇘add⇙ S`），`over` 说不出 `add`；经 view `ring.add` 也到同一个命题，名字要照 view 的才对得上。
+          concept 的步是否也碰到 view 那一条、哪一条先到，实现时在 `subring S` 上列出条目与它们的 `over` 跑一次再定。
+          取不到那一段时给空的：代价只是 `K.closed'` 这样的名字，实例不丢。
+        【B3 的问题与 E2 的回答，2026-12-27；`concept_B3_activation_2026-12-24/equal_propositions_fable.md` 第 5、7 节】
     - 只做一层的地方，一个实例被它的规则的列表交给 concept（`extract_concepts`、`concept_intro`）时
       【作者 2026-12-26 13:01:37 UTC 把较容易的问题各交一个专门的 Fable agent 代定；本项的决定在
       `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/B3X/REPORT_fable_2026-12-26.md`，14:08 UTC 已告诉作者，他可以推翻】：
