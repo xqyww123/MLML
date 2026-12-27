@@ -272,7 +272,8 @@ concept_instance (in ordered_group) subog: ordered_group
 
 ## 5. 同一个 field 经几条路给到时
 
-- 本质：一个 field 不论经几条路得到几个值，都相同就接受，有不同就报错。两条子句直接给同一个 field 也是这样。
+- 本质：一个 field 不论经几条路得到几个值，这些值必须相同。自动比较比出相同的就此接受；比不出相同的，相等作为 proof obligation 交给用户证。
+  两条子句直接给同一个 field 也是这样。
 - 各种子句怎样给值：
   - `f = v` 直接给它那个 field，不论路径怎么写：`carrier`、`ord.carrier`（ordered_group 把它映射到 `carrier`）、`group.carrier` 说的是同一个 field。
   - `q = t` 直接给这个 view 自己存的每个 field，值是在 t 上读出的那个 field（如 `order.le int.order`）；
@@ -284,7 +285,7 @@ concept_instance (in ordered_group) subog: ordered_group
 - family 里本条命令写的、路径只沿 major chain 走的子句与 inherited value 之间不比较，归 10.3 的 4b。
 - 其余凡是一个 field 有两个及以上的值，每个值都与"存下的值"比较：
   两条子句直接给同一个 field、同一条路径写了两次、view 与它自己存的 field 各给一次，都在内。hidden field 不比较。
-- "相同"：两个值都取类型检查之后、在实例最终类型上的形式；先比 aconv；不同就各自用 selector Simpset 化简、做 beta-eta 之后再比 aconv，类型也算在内。
+- 自动比较：两个值都取类型检查之后、在实例最终类型上的形式；先比 aconv；不同就各自用 selector Simpset 化简、做 beta-eta 之后再比 aconv，类型也算在内。
   不用 theory 的 simpset，不用任何证明方法；上下文是定义这个常量时的，参数（ambient structure 在内）固定，块里有块的 fact。
   selector Simpset 里有一组固定的 HOL 规则，声明之前的 `[concept_import_simp]` 也往里加、从里删规则（8.4），比较的结果随之而定：`UNIV ∩ A` 与 `A` 比成相同。
   比较的运行申请读所有实例的值，不看开关（3.5）；前面已有一条 `rewrites` 等式改写这个 field 时，比较读到的是它给的写法（规则在 selector simproc 之前试，8.2）。
@@ -295,25 +296,37 @@ concept_instance (in ordered_group) subog: ordered_group
   - 参数的类型不给条件：只写 `for K :: "'a group"`、没写 `if` 的，什么也不假设。
   - 条件 `concept _` 由 selector Simpset 已有的 solver `concept_condition` 从这个上下文消掉，不另加改写。
   - 所以"相同"是：只要实例的条件成立，值就相同【作者 2026-12-27 09:06:12 UTC（concept A 会话）「赞同 "值相同"的意思变成"只要实例的条件成立，值就相同"」】。
-  - 漏写了必要的 `if` 时，经两个 view 写的相等的两个值仍可能比成不同（类型层文件第 14 节第 21 项）；这样的声明在 concept 的工况之外（公共文件 3.6.1 第 9 项）。
-- 结果有三种：
+  - 漏写了必要的 `if` 时，经两个 view 写的相等的两个值仍可能比不出相同，那时相等成了要证的目标（类型层文件第 14 节第 21 项）；
+    这样的声明在 concept 的工况之外（公共文件 3.6.1 第 9 项）。
+- 自动比较的结果有三种：
   - 相同：接受。本文件说的等式这时都证得出（view 等于 source 的等式，`q = t` 给出的在内）；只靠展开定义证不到时，类型层用比较得到的那条定理。
     只在实例的条件之下才相同时，那条定理带着这些条件，靠它证出的 view 等于 source 的等式带前提 `concept X`（6.2）。
-  - 不同：报错，不变成 proof obligation，也不只警告。HOL 里相等、而 selector Simpset 化不成同一个项的两个值也算不同（`UNIV` 与 `{x. True}`：固定规则不把 `{x. True}` 化成 `UNIV`）。
-    用户的出路：把值写成印出来的样子，或删掉多余的子句。
-  - 比不出来：比较时 selector Simpset 的一次调用到达步数上限。报"比不出来"那一句，不报"值不一致"。
-  - 比了两次时，结果是在条件之下那一次的；报错里印化简之后的值的，印的也是那一次化出来的（16.3）。
-- 一个 field 有三个及以上的值、有的比出不同、有的比不出来时，报"值不一致"，只列比出不同的那几个值；"比不出来"只在没有任何一对比出不同时报。
+  - 不同：两边化成了两个项。HOL 里相等、而 selector Simpset 化不成同一个项的两个值就是这样（`UNIV` 与 `{x. True}`：固定规则不把 `{x. True}` 化成 `UNIV`）。
+  - 比不出来：比较时 selector Simpset 的一次调用到达步数上限。
+  - 比了两次时，结果是在条件之下那一次的。
+- 不同与比不出来都不报错：命令把"存下的值 = 这个值"作为值相等的 obligation 交给用户
+  【作者 2026-12-27 14:38:11 UTC（concept A 会话）「在 concept_instance 中如果自动检查发现一个 field 的多个来源无法自动证明相等时，能否给用户生成 proof obligations 让用户去证明？」；
+  方案 concept C 定，作者 2026-12-27 约 15:54 UTC（concept C 会话）签】：
+  - 命题是 HOL 的等式，左边是存下的值，右边是这个值。两边各取比较留下的样子：selector Simpset 只做了 beta、eta 的照原样，否则取化简之后的
+    （比了两次时是在条件之下那一次化出来的）；比不出来的那一对，两边都照原样。
+  - 它在 proof obligation 的上下文里证（8.1）：参数固定，实例的条件已假设。所以"相同"就是"只要实例的条件成立，值就相同"；自动比较只是替用户证掉它证得掉的那些。
+  - 每个没比出相同的值一条，照 field 在 concept 里的先后，同一个 field 的照子句书写的先后；aconv 相同的只留一条。它们排在所有别的目标之前（8.6）。
+  - 声明的其余部分照这些值都相同来做：source、等式、名字、开关与自动比出相同时一样；留给用户的别的目标也一样，不带这些相等作前提。
+    靠这些相等才证得出的 view 等于 source 的等式，命令的自动阶段照常用上（8.4），证明结束时才存成最后的样子（6.2、9.3）。
+  - 不另出提示。写错的值就是排在最前的一条证不出的目标（如 `0 = 1`）；Isabelle 的 `function` 对重叠的等式也只交 compatibility 的目标。
+  - 从值上认 source（6.1）只看自动比较：还没有证的相等不算对得上，认不出也不为此交目标。
+  - 仍不用 theory 的 simpset 或证明方法来比：selector Simpset 里规则的多少只定用户要证几条相等（第 17 节第 15 项末条），不定声明接受与否。
 - 时机：family 里在 10.3 第 4 步的类型检查之后；family 之外同样做，只是没有 inherited value。
 - 存下的值（定义里用的那个）依次取：inherited value；路径只沿 major chain 走的子句给的值；别的直接给的值里书写在先的那个；
   经映射来的第一个值（照书写的先后）；`others` 的值。
 - 几条路径只沿 major chain 走的子句值相同时，记作 source 的是沿 major chain 走的步数最少的那条，与书写的先后无关；
   步数相同（`monoid = t` 与 `group.monoid = t`）时取先写的，另一条只拿来比较。从一个 concept 到它的 major parent 算一步，那个 concept 是 refinement 时也算。
   例：`ordered_group` 的结构上 `group = int.group` 先于 `monoid = int.monoid`。
-- 同一个比较函数也用在：family 里不定义常量的成员"写了的 field 要与 `a.P` 的一致"；从值上认 source（6.1）。
+- 同一个比较函数也用在：family 里不定义常量的成员写了的 field 与 `a.P` 的值之间，没比出相同的同样成为值相等的 obligation（10.5）；
+  从值上认 source（6.1），只看自动的结果。
 - 例：
   - `int: ordered_group where carrier = "UNIV" … ord = int.order`：carrier 直接得 `UNIV`，经 ord 的映射得 `order.carrier int.order`，化简成 `UNIV`，接受，存下 `UNIV`。
-  - `carrier = "UNIV" … ord.carrier = "UNIV"` 接受；写成 `ord.carrier = "{x. True}"` 报值不一致。
+  - `carrier = "UNIV" … ord.carrier = "UNIV"` 接受；写成 `ord.carrier = "{x. True}"` 时存下 `UNIV`，第一条目标是 `UNIV = {x. True}`。
   - `ord = int.order  ord.le = "(≤)"`：`order.le int.order` 化简成 `(≤)`，接受。
   - family `int` 里已有 `int.monoid`，再写 `int: ring where add = int_add.group …`：inherited 的 `UNIV` 与 `int_add.group` 的 carrier 比较，接受。
   - `int: ring where others = int_mult.monoid  add = int_add.group`（family 之外）：carrier 已由 `add` 经映射给到，`others` 只补 mult 与 one，不比较；
@@ -386,7 +399,11 @@ concept_instance (in ordered_group) subog: ordered_group
     view `q` 的 source 只在实例的条件之下才与值对得上（第 5 节）时，source 的条件不留：等式本来就带 `concept X`（下面第二条），蕴含不再添条件（类型层文件 6.4）。
   - 没有这条蕴含时两边各带各的。例：8.4 的 subcg 没写 `if subgroup: "sub H"`，是 `concept (subcg H) ⟹ concept (sub H) ⟹ subcg H = sub H`（类型层文件 6.4，那里标着【未签】）。
   - source 只在实例的条件之下才与值对得上（第 5 节）时，实例那一边总带 `concept X`，view `q` 的等式也带；source 那一边照上面两条。
-  - source 是带名字的 view 的项 `C.q u` 时，`concept (C.q u)` 字面上是 `True`，等式不带条件、总生效（只在实例的条件之下才对得上的除外：带 `concept X`，上一条）。
+  - source 靠值相等的 obligation（第 5 节）才与值对得上时，证明结束之后与上一条相同（X 的 hidden field 字面是 `True` 时没有 `concept X`）。
+    证明结束之前，这条等式另带那几条相等作前提，在假设了它们的上下文里照常生效：命令的自动阶段就在那样的上下文里跑（8.4），判 `rewrites` 多余、冲突时也这样读（8.2）。
+    别处（用户自己的 simp、搜索、给 Sledgehammer 的副本）在证明结束之前要证得出那几条相等才改写这个 view；用户要用时先在证明里用 `have` 证出相等。
+    证明结束时这些前提都消掉（9.3），所以它不列为代价【作者 2026-12-27 约 15:54 UTC「这不是代价吧？因为证明结束后这些前提都会被消除的吧？」】。
+  - source 是带名字的 view 的项 `C.q u` 时，`concept (C.q u)` 字面上是 `True`，等式不带条件、总生效（只在实例的条件之下、或靠值相等的 obligation 才对得上的除外：带 `concept X`，上面两条）。
     后果：给一个带条件的实例起别名而不假设那个条件时（`others = zmod_ring n` 而没写 `prime n`），那个 view 成了目标 `monoid (C.q u)`，
     可能比逐个 field 拆出的公理难证；用户要避开时把这个 view 的 field 都明写出来，类型层就不认它的 source。
 - 要保住的性质：把新实例的一个 view 改写成别的 structure term t 的等式，只在 `concept t` 成立时生效：
@@ -592,6 +609,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 它们像 `assume` 引入的 fact 一样可以按命题取到（`by fact`、`‹命题›`），有名字的也可以按名字取。
 - 由类型层交回的本次实例自己的等式 `concept X = …`（X 是本次实例）加这些假设得到 `concept X`，记进上下文，不插进子目标的前提。
 - 这一套假设与 instance context 的（至多一条 `concept t`）不同：这里实例的 fact 正是要证的。
+- 值相等的 obligation（第 5 节）在这个上下文里陈述、证明；那些相等不是这个上下文的假设，用户证别的目标时取不到它们，要用时先用 `have` 证出来。
+  命令的自动阶段另在一个加了这些假设的上下文里跑（8.4）；读 `rewrites` 等式、判多余与冲突的上下文也加这些假设（8.2）。
 
 ### 8.2 `rewrites` 等式
 
@@ -613,13 +632,14 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     `mult = "(+)" (transparent)` 之后的 `monoid.mult e = (λx y. x + y)` 多余，不冲突；`mult = "λx y. x + y" (transparent)` 之后的 `monoid.mult e = (+)` 也一样。
   - "头上"包括头上那个常量连同它的前几个参数（函数值的 field：`monoid.mult X x y` 里的 `monoid.mult X`），与类型层判"可能在头上改写"的读法相同。
   - 合取那一条（下文）先于这里的判断。
-  - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含当作假设，只用来比较项，不存；类型层文件），
+  - 化的时候 view 等式取证明结束之后的那种形式（6.2）（读的时候把 9.3 将要交给类型层的蕴含与值相等的 obligation 的那些相等当作假设，只用来比较项，不存；类型层文件），
     selector Simpset 取加进本实例自己的 `rewrites` 之前的，正在声明的实例自己的 source 已经在里面（不透明的别名的 view 等式不在，3.5）。
   - 每条多余的等式在它的位置上发一条 warning，并忽略：没有 obligation，不登记 simp，不进 `x.rewrites`，用户给它起的名字也不绑。
     一条等式多余与否只看 theory 与这条等式自己。
   - 冲突报错的理由：类型层给出值的项（一个有 source 的 view、`where` 给了值的 component）只有一种 selector-normalized form。用户的等式若把它改写成另一个项，simp 先试用户的规则，
     这条等式声明之后存下的条目取用户的 selector-normalized form，声明之前存下的条目与照 `where` 子句的值写的目标仍是类型层给的 selector-normalized form，按先后分成两种 selector-normalized form，
-    写成另一种的目标从这些条目证不出。这与第 5 节一个 field 的两个值化不成同一个项时报错是同一条规则。
+    写成另一种的目标从这些条目证不出。这里不像第 5 节那样把相等交给用户证：两个值证出相等之后只存下一个，selector-normalized form 仍只有一种；
+    这条等式证出来之后仍是 simp 里的一条规则，两种都留着。
     改写函数值的 field 时，simp 先改写头上的 `monoid.mult X`，用户的等式永远不生效。
   - 例：family `int` 里 `int.ring` 接在 `int.monoid` 上，`rewrites "Units int.ring = Units int.monoid"` 的左边读成 `monoid.Units (ring.monoid int.ring)`，
     头上那个常量的参数用 selector Simpset 化过是 `int.monoid`，两边相同：多余。
@@ -628,14 +648,15 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     `rewrites "group.monoid (f int.x) = foo"` 的左边没有东西改写，照收。
   - 例：`zint2: "int monoid" where carrier = "UNIV" (transparent)  mult = "(+)" (transparent)  one = "0" (transparent)` 上
     `rewrites "monoid.carrier zint2 = {x. True}"` 冲突；`= UNIV` 多余。
-    用户的出路与第 5 节相同：改 `where` 的值，或删掉这条等式；改写别的实例的 component、或带前提时，写成 `rewrites` 外面的 simp lemma。
+    用户的出路：改 `where` 的值，或删掉这条等式；改写别的实例的 component、或带前提时，写成 `rewrites` 外面的 simp lemma。
   - 判多余、冲突用不带申请的 selector Simpset，照开关读（3.5）。所以不展开的 field 上：
     - 重述值的等式（子句都不透明的 zint2 上 `rewrites "monoid.carrier zint2 = UNIV"`）不多余：留下，有 obligation，登记 simp，进 `x.rewrites`；
     - 给另一个值的等式（`= {x. True}`）不冲突：照收，有 obligation；之后用户的 simp 把这个 field 写成用户选的样子。
     - 不透明的别名上 major chain 的 view（`rewrites "group.monoid X = M"`）同此：照收，不判多余、不判冲突。
     - 理由：不展开的 field 在用户的 simp 里没有别的写法，`rewrites` 给的就是唯一的一种。收下的等式是规则，规则在 selector simproc 之前试
       （`Pure/raw_simplifier.ML` 4010-4011），所以读值的那些运行（第 5 节的比较、stage one）读到的也是用户的写法。
-    - 后果：上面那条 `= {x. True}` 之后再写 `zg: group where monoid = zint2  carrier = "UNIV"`，报"值不一致"（16.3）；出路是删掉多余的子句。
+    - 后果：上面那条 `= {x. True}` 之后再写 `zg: group where monoid = zint2  carrier = "UNIV"`，多出一条目标 `{x. True} = UNIV`（第 5 节）；
+      不想证它就删掉多余的子句。
 - 左边是一个变量经 major chain 上的 projection 取出的 view（变量是实例的参数、块的结构 `\<S>`、等式自己的变量），或是一个头上是变量的项的这种 view 时，在声明时报错（16.7），两种模式相同。
   - 例：`concept_instance e: … rewrites "group.monoid K = base K" if K: "'a group"`。
   - 理由：存下之后 K 成了 schematic variable，这条等式改写的是这个类型上每一个结构的那个 view，不只是这个实例的：
@@ -685,10 +706,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   A 要列为陈述，因为证明结束时要用它做交给类型层的蕴含（9.3）。
 - family 里不定义常量的成员没有 X：假设 `concept (a.P 参数)`（a.P 的 hidden field 是 `True` 时没有这条；它没有名字，只能按命题取），
   目标是 `D (a.P 参数)` 加 `rewrites` 的 obligation。
+- 有值相等的 obligation（第 5 节）时，它们陈述在最前面，一条相等一个命题；后面各条照上文。不定义常量的成员也一样。
 
 ### 8.4 stage one
 
 - stage one 把关于新实例自己的常量的语句照语法拆开，只有下面顶上那一步例外；关于别的 structure 的语句交给搜索（下面"其余 obj"）。
+- 有值相等的 obligation（第 5 节）时，stage one 与 stage two 对 `D X` 那条陈述（陈述了 A 时是 `A ⟹ D X`）在另加假设这些相等的上下文里跑：
+  靠它们才成立的 view 等式在那里照常生效（6.2），取自 source 的 view 不必重证公理。留下的子目标不带这些相等作前提。
 - 顶上的目标取自同类型的 source 时先试一次：新实例定义自己的常量、有同类型 source s 时，
   由 `X = s` 造出 `D s ⟹ D X` 作用在顶上的目标上，再用一次不留条件的搜索证 `D s`，必须一次证完。
   证不出就照下面构造，不留子目标。
@@ -783,7 +807,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ### 8.6 交给用户
 
-- 先公理，再祖先实例的条件，最后 `rewrites` 的 obligation；aconv 相同的子目标并成一个
+- 先值相等的 obligation（第 5 节），再公理，再祖先实例的条件，最后 `rewrites` 的 obligation；aconv 相同的子目标并成一个
   （从头给出的 cring 实例里，幺半群的公理在 `ring X` 与 `comm_monoid (ring.monoid X)` 之下各构造一次，并掉一次）。
 - 交出之前，每条子目标用类型层的 `meta_true_conv`（类型层文件 8.1）去掉前提 `True` 与不出现的 `⋀`；化成 `True` 的子目标（有前提 `False` 的在内）就此关掉。
   去掉之后相同的子目标再并成一个。
@@ -795,7 +819,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 有自己常量的实例依次：
   1. 做出并绑定 destruction lemma（`ambient` 在内）与 `of_concept`；
-  2. 把蕴含交给类型层；
+  2. 把蕴含与证出的值相等交给类型层；
   3. 绑定裸名上的 fact 或 iff，声明 classical attribute；
   4. 存下 `rewrites` 等式；
   5. 登记实例的 intro rule 并做 activation；
@@ -823,6 +847,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 类型层只留说某个 source 的条件的那些；交了之后，view 等式只带实例一个条件。
   例：`concept_instance at_one: "'a pointed" where monoid = K  pt = "monoid.one K" if K: "'a monoid"` 交 `concept (at_one ?K) ⟹ concept ?K`，
   之后 `concept (at_one K) ⟹ pointed.monoid (at_one K) = K`。
+- 用户证出的值相等（第 5 节）在这一步一并交给类型层，各是 `concept (实例的 structure term) ⟹ 存下的值 = 那个值`，两边照陈述的样子，参数成 schematic。
+  交了之后，靠它们的 source 的等式不再带那几条相等作前提，只带 `concept X`（6.2）。它也要先于存下 `rewrites` 等式与 activation（9.1 的原因）。
+  不定义常量的成员没有要交的：它不存值（10.5）。
 
 ### 9.4 存下 `rewrites` 等式
 
@@ -967,7 +994,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
        那个常量的名字恒带着 family 的 qualifier（`sub.monoid`，成员只定义在 theory 层，7.1）；头写成裸写的短名时读出的不是它：
        读得通就报 16.6 的那一句（那一句里写着该写的项），读不通报 Isabelle 自己的错。
      - 4d. 类型：隐含的 `P = a.P 参数` 通得过类型检查（10.4）。
-     - 4e. 每个有两个及以上值的 field，各个值相同（第 5 节）。
+     - 4e. 每个有两个及以上值的 field 的各个值照第 5 节比较。这一项不报错：没比出相同的成为值相等的 obligation。
   5. L 还没有任何成员（只有 refinement 的成员走到这一步）：报"family 里还没有 `a.P`"。
   6. L 是别的成员用路径只沿 major chain 走的子句（路径所指的那个 view 是 L 或在 L 之上）从别处拿来的：报"那个 view 是另一个成员从别处拿来的"两行，
      印那条子句照写的样子。那个成员经 `others = t`、`= t` 得来的走第 7 步。
@@ -1001,9 +1028,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   （结构参数是套上 projection 之后的）。接在哪个成员上先按 concept 与 family 定，不看类型；定了之后类型对不上就报错，不换成员。
 - 两边对参数说的 concept 不比较；`a.P` 对参数的条件照样到用户面前
   （"祖先实例成立"那条 obligation 里的条件，或不定义常量的成员的前提 `concept (a.P 参数)`），新成员的条件推不出它时，用户在证明里看到一条证不出的目标。
-- field：L 及以下各个 view 的 field 与 `a.P` 的一致（第 5 节），没给的沿用；hidden field 不比较。
+- field：L 及以下各个 view 的 field 写了的要与 `a.P` 的相同（第 5 节：自动比不出相同的，相等交给用户证），没给的沿用；hidden field 不比较。
   沿用的 field 在用户的 simp 里读到 `a.P` 上，再照 `a.P` 的开关；本条命令里重述它的子句写不写 `(transparent)` 都一样（3.5 第 1 条）。
-  例：已有 `int.monoid`（`mult = "(+)"`）与 `int.group`，再写 `int: ring where … mult = "(*)" …` 报"field 值不一致"；
+  例：已有 `int.monoid`（`mult = "(+)"`）与 `int.group`，再写 `int: ring where … mult = "(*)" …`，第一条目标是 `(+) = (*)`，证不出；
   不写那几个 field 就沿用 `int.monoid` 的，monoid 的 obligation 由 `monoid int.monoid` 关掉。
 - 新成员的 view 等于 source：`group.monoid (sub.group G H) = sub.monoid (group.monoid G) H`，由 selector simproc 现场合成，
   在 selector Simpset 与用户的 simpset 里，配 Sledgehammer 的 fact trigger，不起名。
@@ -1022,7 +1049,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 写了 `(no_type_reuse)` 的 concept 拥有类型、不是 refinement，它的成员照拥有类型的 concept 定义自己的常量（`int.topology`）。
 - 不带条件的 refinement 成员不定义常量：`concept_instance int: comm_monoid` 证明并绑定 `int.comm_monoid : comm_monoid int.monoid`。
-  `where` 里可以不写 field 与 view；写了的要与 `int.monoid` 的一致。
+  `where` 里可以不写 field 与 view；写了的要与 `int.monoid` 的相同：自动比不出相同的，相等交给用户证（第 5 节）。
+  这种成员不存值，证出的相等只是核对用户写的，命令之后不再用它。
 - 带条件的 refinement 成员定义自己的常量，条件只说所接的成员时也一样（`sub: comm_monoid if s: "sub.monoid G H" for G H`）。
 - 一条命令定义的常量恒以写的 concept 命名：没有 `int.monoid` 时，`int: comm_monoid` 不定义一个叫 `int.monoid` 的常量，照 common base 报错。
 - 不带条件、带参数：obligation 在 `a.P` 自己的条件之下证；fact 带前提 `concept (a.P 参数)` 当且仅当 `a.P` 的 hidden field 不是 `True`。
@@ -1326,57 +1354,10 @@ Proved the concept fact
 
 ### 16.3 field 的值
 
-- 有 inherited value 的 field 的值不同，每个 field 一行，照 field 在 concept 里的先后；一个 field 有几个不同的值时印书写在先的那个：
-
-```
-The component "carrier" of "int.group" has been defined as "UNIV", but here you specified a different value "{x. True}"
-```
-
-  - `has been defined as` 后面的 inherited value：selector Simpset 改了它（不只是 beta、eta 化）时印化简之后的样子（比了两次时是在实例的条件之下那一次化出来的，第 5 节），否则照成员存着的样子印；
-    化简到达上限时也照存着的样子印。`of` 后面是正在定义的新成员。
-    例：成员是用 `ord = int.order` 定义的，印的是 `"(≤)"`，不是 `"order.le int.order"`；成员存着 `{x. 0 ≤ x}` 时印 `"{x. 0 ≤ x}"`，不是 eta 化之后的 `"Collect ((≤) 0)"`。
-    照存着的样子印只对有打印翻译的写法起作用（如 `{x. …}`）；没有打印翻译的 λ 由 Isabelle 的打印器自己缩写，`f (λx. 0 ≤ x)` 总是印成 `f ((≤) 0)`。
-  - 值不是由写在这个 field 自己路径上的子句给的时，后面加一行说它从哪里来；第二句只在值经 header 的映射来时印，经过几个映射时每个映射印一遍、由内到外：
-
-```
-The component "carrier" of "int.ring" has been defined as "UNIV", but here you specified a different value "{x. x ≠ 0}"
-The value comes from "add"⌂. The concept "ring" itself specifies "add.carrier" as "carrier"
-```
-
-```
-The component "carrier" of "int.ordered_group" has been defined as "UNIV", but here you specified a different value "{x. True}"
-The value comes from "ord.carrier"⌂. The concept "ordered_group" itself specifies "ord.carrier" as "carrier"
-```
-
-```
-The component "y" of "sbe.ee" has been defined as "1", but here you specified a different value "5"
-The value comes from "w.v"⌂. The concept "dd" itself specifies "v.a" as "x". The concept "ee" itself specifies "w.x" as "y"
-```
-
-  - 那条子句给出的 view 自己存着这个 field 时只有第一句：`The value comes from "ord"⌂`。
-- 没有 inherited value 的 field 的几个值不同（一个 field 一段；family 之外印常量名 `int`）：
-
-```
-The same component "carrier" of "int.ordered_group" is given different values
-  carrier⌂ = {x. True}
-  ord.carrier⌂ = UNIV
-The specifications must be identical in term
-```
-
-  - 每行是"通到这个 field 的路径 = 值"，`⌂` 指向用户写的那条子句；值经整个 view 带来时路径写到其中的那个 field；
-    两条子句直接给同一个 field 时两行路径相同。
-    来自 structure term 的值照上一句的打印规则，用户写的值照原样印。
-  - 一个 view 经两个被映射的 field 给到同一个 field 时：`The same component "x" of "id.dd" is given different values`，两行是 `v.a = 1` 与 `v.b = 2`。
-- 两个值比不出来：
-
-```
-Cannot tell whether the two values of the component "carrier" of "int.ring" are the same
-  carrier⌂ = UNIV
-  add.carrier⌂ = monoid.carrier int_add.group
-```
-
-  - 三个及以上的值时写 `the values`；存下的值是 inherited value 时那一行写 field 自己的路径、不带 `⌂`，值照成员存着的样子印；
-    与"值不同"同时出现时合成一条报错，各占一段。
+- 没有文案：一个 field 的几个值没比出相同时不报错，相等成为值相等的 obligation（第 5 节）【作者 2026-12-27 约 15:54 UTC 签：原来的三段文案作废】。
+- 目标两边的样子照第 5 节。例：成员是用 `ord = int.order` 定义的，目标里写的是化简之后的 `(≤)`，不是 `order.le int.order`；
+  成员存着 `{x. 0 ≤ x}` 时写的是 `{x. 0 ≤ x}`，不是 eta 化之后的 `Collect ((≤) 0)`。
+  照原样只对有打印翻译的写法起作用（如 `{x. …}`）；没有打印翻译的 λ 由 Isabelle 的打印器自己缩写，`f (λx. 0 ≤ x)` 总是印成 `f ((≤) 0)`。
 
 ### 16.4 `where` 子句
 
@@ -1862,10 +1843,15 @@ assumes "concept (sub\<^bsub>\<S>\<^esub> H)"
     实例成了 t 的别名而 `others` 没写 `(transparent)` 时，用户的 simp 不在它上面改写，实例也不自动导入，出路是给 `others` 写 `(transparent)`；
     认出的是比实例浅的 view 时，它以下的 field 没有名字 `x.f`，用户写 t 的名字。
     - 接受的理由：这正是"那条子句直接写成 t 上读出的样子"的声明今天得到的处理；认 source 时不看条件，会让两种写法得到两种结果。
+20. 一个 field 的两个值写得不同（写错了的在内）时不当场报错：用户看到的是排在最前的一条等式目标，没有 field 的名字与子句的位置，也没有提示（第 5 节）
+    【作者 2026-12-27 约 15:54 UTC「好」】。
+    - 接受的理由：命令只生成 proof obligation；两个值都写在目标里；Isabelle 的 `function` 对重叠的等式也只交目标。
+    - 要证几条相等随 selector Simpset 里的规则而定，与第 15 项末条同一类事。
 
 ## 18. 还没有实现的部分
 
-现在没有。
+- 值相等的 obligation（第 5 节，连同 6.2、8.1 至 8.4、8.6、9.1、9.3、10.3 的 4e、10.4、10.5、16.3 里说它的文字）：
+  代码（`contrib/concept` `59e11e1`）仍在这几处报错，文案是 MLML `ab4c7131` 里 16.3 的那三段。
 
 ## 待定
 
