@@ -3650,7 +3650,10 @@ concept fact engine（搜索与关条件）假设用户的配置满足下面八�
         每条对得上的规则在它上面各作用一次，超出的量有界。交来的 fact 的 activation list 做出的条算它下面的节点，条上的那一批照旧看上限。
         照作者定的次序做的：方案、三轮方案评审、改代码、代码评审与一轮窄评审、构建
         【作者 2026-12-26 06:26:26 UTC「建议要先写方案，走方案评审后再动代码，动完代码要代码评审」；提交的命令 2026-12-27 06:19:09「可以；批准」】。
-        九个测试 theory 的预期重做，新增七个（`tests/Item_Rules/Own_Steps_*.thy`）。移植的库上的量由 concept B1 在 cslh19 上做，还没有结果。
+        九个测试 theory 的预期重做，新增七个（`tests/Item_Rules/Own_Steps_*.thy`）。
+        移植的库上（concept B1 在 cslh19 上量，8c91517 对 c3f3ea1）：默认上限下什么都不变，没有一次遍历接近上限（最大计数 34）；
+        `concept_extraction_limit` 设成 10 时，失败的 2 步变成 0 步，被上限拦下的遍历 49 次变成 29 次
+        （`concept_B1_mepo_2026-12-20/eta_final/OWN_STEPS_LIBRARY_2026-12-27.md`）。
     - 已定，还没有实现：遍历途中交给 concept 的 concept fact（不是交来的那条 fact；如 template 做出的、attributes 里带 `extract_concepts` 的 instance），
       计数已满时也照样登记进 intro table、做完它的 activation list；它身上的规则不开始，记成被拦下的工作，它单独交来时照上一条全部做
       【作者 2026-12-26 06:26:49 UTC「接受，请讲下一个」】。

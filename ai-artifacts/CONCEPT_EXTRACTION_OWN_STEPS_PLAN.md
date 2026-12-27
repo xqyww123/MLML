@@ -710,9 +710,15 @@ concern 9); for the owner (section 9 item 8). Probe rules: `comm_group (ring.add
    none failing; against the commit without the change, 9 of its 260 outputs differ (those this plan names) and no output of
    `tests/Search` or `tests/Reasoner`. The library measurement follows the commit.
    Built again on c3f3ea1 with only this change, before the commit (2026-12-27 06:14 UTC): all 13 test sessions pass.
+   The library measurement, 8c91517 against c3f3ea1, by concept B1 on cslh19 (2026-12-27,
+   `concept_B1_mepo_2026-12-20/eta_final/OWN_STEPS_LIBRARY_2026-12-27.md`): at the default limits nothing differs (2,442 RESULT lines,
+   96,297 searches, 232,895 goals, 7,122 traversals, each the same; no traversal comes near a limit, the greatest count is 34;
+   252 goals in 9.955 s against 10.034 s, within the spread of the passes). With `concept_extraction_limit = 10`: 2 failing steps
+   become 0; traversals stopped by the limit 49 to 29; warnings 14 to 9; goals 19,324 to 11,582; the searches differ in 82 of
+   2,800 commands, because more facts are there (one command tells 817 goals before and 967 after).
 5. The owner's order for the commit; then D as in section 7.
    Ordered 2026-12-27 06:19:09 UTC (「可以；批准」, the seven new test theories and this plan's file with it);
-   committed and pushed as `contrib/concept` 8c91517.
+   committed and pushed as `contrib/concept` 8c91517; design B's text, MLML d682c95a.
 
 ## 13. Considered and not taken
 
