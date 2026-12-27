@@ -1332,6 +1332,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   - family 的成员从浅到深声明；family 的实例尽量定义在 family 所在的 theory 里，concept 晚于 family 时定义在 concept 的 theory 里。
   - `concept_instance` 交出的目标是值相等（结束时提示要写 `satisfies_concept_axioms`）时，紧接着写 `satisfies_concept_axioms` 及其证明（2.1）；
     TAT 的 `concept_instance` 的 node 要容得下这第二个命令。
+    TAT 用的 ML 接口：`Concept_Instance.axioms_cmd` 就是这个命令；`Concept_Instance.waiting_here`（参数是 `Toplevel.generic_theory_of` 给的上下文）
+    给出此处等着它的声明的名字，最近的在前，名字与声明做完后登记的相同（`contrib/concept` `4b6e30e`）。
 - `concept_instance` 的条件是闭命题时 TAT 给 notice（公共文件 7.4）；包这一层照旧接受（3.4）。
 
 ## 16. 用户可见文案
