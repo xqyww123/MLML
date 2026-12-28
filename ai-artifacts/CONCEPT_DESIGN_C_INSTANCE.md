@@ -1334,6 +1334,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     TAT 的 `concept_instance` 的 node 要容得下这第二个命令。
     TAT 用的 ML 接口：`Concept_Instance.axioms_cmd` 就是这个命令；`Concept_Instance.waiting_here`（参数是证明之外 `Toplevel.generic_theory_of` 给的上下文；
     在证明里问，答的是外面那个落脚处）给出此处等着它的声明的名字，最近的在前，名字与声明做完后登记的相同（`contrib/concept` `4b6e30e`）。
+    `Concept_Instance.equalities_of` 在 `concept_instance` 交出的值相等目标的上下文里，按子目标的先后给出每条相等关于哪些 field：
+    field 的路径；存下的值由哪条子句赋（照写出的子句数，`= t` 的项算第 0 条；被搁下的子句照样占号），或取自所继续的成员（成员名同报错里的写法）；
+    另一个值由哪条子句赋；同一条子句给出两个值时，两个值各自的路径。别的目标上下文里是空表。
 - `concept_instance` 的条件是闭命题时 TAT 给 notice（公共文件 7.4）；包这一层照旧接受（3.4）。
 
 ## 16. 用户可见文案
