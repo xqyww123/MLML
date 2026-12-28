@@ -52,6 +52,8 @@
     这一步不是 import site（3.9）。
   - theory 层的 concept intro rule 由 B 区补全（B 32.3、33.3）。导入只在 `use_concept` 里为 `[concept_intro]` 本身做副本；在 import site 上，只有标了 `[concept_export]` 的 note 才带这条声明（4.3）。
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走。
+- Nor does the premise of a selector equation make a place. An equation `p ⟹ l = r` acts in the copies of the places that give `p`
+  (6.4 step 3); elsewhere the copies, and the rule itself, keep `l` (section 15 item 60).
   - 例一：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 cyc 的实例。comm_group 的 `inv_mult [simp]` 在 `Z7` 上没有副本。
   - 例二：`fdu: domain ?R ⟹ finite (carrier (ring.monoid ?R)) ⟹ ufield ?R`，`Zr` 是 domain 的实例。ufield 的规则在 `Zr` 上没有副本。
   - 要这些规则时，theory 层写 `declare comm_group.inv_mult[of_concept "comm_group Z7", simp]`，证明里写 `use_concept "comm_group Z7"`。
@@ -863,6 +865,8 @@
      其中的 concept fact 由 concept 的 mksimps handler 补强后放进这一遍化简的上下文的 intro table，不拆、不 activation。
    - `A ⟶ B` 里的 `A` 同样只用来消条件，不改写 `B`。
    - 等式的条件 `concept _` 由 selector Simpset 的 solver `concept_condition` 从 intro table 证掉；别的条件由 solver 从这些前提里关；消不掉的，那个项保持原样。
+     No copy is made with the premise in front: a copy's premises come from the rule, the place (q and what it gives) and a fact
+     handed over, never from a selector equation (section 15 item 60).
    - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果、不出消息（6.5）；
      这一遍在不可见的上下文里做，循环的 warning 只在 `simp_trace` 下有文字。
    - 到达步数上限、或一个项在它自己改写的结果里又出现时，这一遍交回规则原样、不出消息；这时副本没有被改写，原规则对得上它，判据不通过。
@@ -946,6 +950,13 @@
       - Decided in the owner's place by a dedicated Fable agent (`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/DB9/`),
         the owner's leave to write it 2026-12-28; no check of the shape and no message (design C 8.2: the attribute is the user's
         direct entry to the selector Simpset and checks no shape).
+    - An equation with a premise of its own (`rewrites "fld 𝒮 ⟹ mon.units (rng.mm 𝒮) = dom.nonzero 𝒮"`, or one declared with the
+      attribute) rewrites a copy only at a place that gives the premise. Once it is a simp rule, as every `rewrites` equation is, a
+      rule whose matched part has its left side has no effect in a goal where the premise holds and no place gives it; nothing is printed.
+      - Where the operation can be a field of the concept, make it one and give it in `where`; then the equation needs no premise.
+      - Where the premise is the condition under which the right side is what the left side is, make it the condition of the
+        instance: declare the right side as an instance with `if`, or in the concept that is the premise, and write the equation
+        into its `rewrites`; its copies then have the condition in front (6.2). The other ways and the costs: section 15 item 60.
     - 一条规则改写得了 intro table 里的 N 个条目，就给它添 N 个条目（量过：306 个里改写了 300 个，B 区文件 33.6）。
 - 名单，三组：
   - `UNIV`：`UNIV_I`、`subset_UNIV`、`not_top_less`、`ball_UNIV`、`bex_UNIV`、`UNIV_not_empty`、`empty_not_UNIV`、`UNIV = UNIV`（`simp_thms(6)` 的实例）、
@@ -1332,6 +1343,7 @@
   绑定名：global 的 `int.group.inv_eq`，nested 的 `C.x.inv_eq`。
 - 左边是 parent 的导出常量作用在本实例上（`m_inv`、`Units`、`order`），右边是用户要的具体形式。
   等式可带前提（如 `x ∈ Units ⟹ inv⇘units⇙ x = inv x`）。带参数的实例同样可写，义务在 `if` 之下证。
+  What such a premise does in the copies: 6.4 step 3 and section 15 item 60.
 - C 区文件判为多余的等式只给 warning、被忽略：不作子目标、不登记 simp、不进 `x.rewrites`，用户给它起的名字也不绑。下面说的"每条"都指留下的等式。
 - 每条 `rewrites` 等式一律登记为 simp，不管用户写没写 attribute；用户写的 `[simp]` 多余但照收；别的 attribute 照常可写。
 - 一个实例的全部 `rewrites` 等式另绑成一个 fact，名字是 `rewrites`：global 的 `int.group.rewrites`，nested 的 `group.sub.rewrites`。
@@ -1831,6 +1843,34 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       propositions per context and one handler call per reading handed (`simp del`: 124 µs).
     - An inner `concept_intro` is one registration per copy in the theory, 15 to 76 µs more for each extra registration.
     - Not measured: theory-level statements with a list, and the patch's two passes over the sources of every theory-target note (3.7).
+60. An equation with a premise that a place does not give (6.4 step 3). The copy keeps the term, and so does the rule of the concept.
+    Where the equation is a simp rule and its premise holds in a goal, the user's simp rewrites the term first, and a rule or copy
+    whose matched part has it does not fire: a goal that simp proved before the equation was declared is left open. Silent.
+    - Where: a structure that is no place (a variable `F` with `fld F` at hand, for `fld S ⟹ mon.units (rng.mm S) = dom.nonzero S`);
+      a place whose condition does not give the premise (`posn n ⟹ op (pm n) x = pinv n x` at `pm ?n`);
+      a premise about a term of the rule that only another rule gives (`x ∈ carrier (units M) ⟹ inv⇘units M⇙ x = uinv M x`).
+    - A rule that is unchanged at the place loses nothing: the original rule matches the rewritten goal, and the intro table proves
+      the right side's concept fact, once design B's completion puts the premise in front (concept B1's plan, approved by the owner
+      2026-12-28, in review; run on its prototype). Nor does a host that has the same operation
+      with its own law: after the rewriting the goal stands on the host's operation, and the host's law serves it.
+    - Ways to the rule: where the operation can be a field, make it one and give it in `where`, and the equation needs no premise;
+      the premise as the condition of the instance on which the right side stands (6.6); one rule by
+      `declare r[of_concept "p ⟹ D t", simp]`, or by `r[xOF th]` with a fact `th` on the right side; in a proof `use_concept` at the
+      fact on the right side, or at the fact with the premise in front (`use_concept "p ⟹ D t"`); for a premise about a term of the
+      rule, the rule stated on the right side's constant as a lemma of the host, one line from the copy.
+      What is left without such a way is narrow: the right side is a value, its host has no law for it, and the operation is no field.
+    - No copy is made with the premise in front, also not at import time for an equation already there.
+      Such a copy is one more rule in the user's simp, tried on the terms that match its whole left side, premise first (0.16 to
+      0.39 ms for each such term where the premise does not hold, about 1 ms where the premise is a membership; one rough run each);
+      k such premises give up to 2^k copies of a rule at a place, each judged, stored and handed on to the host's places, against
+      design E's one copy per rule and place (3.2, 7.3, 7.4, 8.6, 10.3). An equation declared later would not reach the copies made
+      before it anyway (8.5). Isabelle's `interpretation … rewrites` takes no premises.
+    - The ported library has no selector equation with a premise. HOL-Algebra's equations of this kind (`units_of_inv`,
+      `inv_FactGroup`, `inv_DirProd` and more) have their premise because the inverse is defined by a description; with the inverse
+      a field given in `where` the same goals are proved with no equation (run by concept B1).
+    - Decided by a Fable agent in the owner's place (`concept_E_import/conditional_copy_20261228/decision_fable.md`); concept B1,
+      asked by the owner to argue for completing the copies, agreed with it (`concept_B1_mepo_2026-12-20/copies_with_premises`);
+      the owner 2026-12-28 「好」.
 
 ## 待定
 
