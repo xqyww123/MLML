@@ -108,8 +108,12 @@ for the declarations of the fact, and a mark that comes later finds the name com
 the one that the name means are asked (the existing filter `meant`).
 
 - A copy is *changed* when its statement is not an instance (one-way matching, types included) of the general form, both taken without all
-  their concept premises (`Concept_Reasoner.is_concept_premise`), not only the one that is filled. This is one exported function on two
-  propositions, next to `needed_by_part` in `concept_import.ML`; 3.1 to 3.3 and part 4 use the same one. `concept_premise` is exported too.
+  their concept premises (`Concept_Reasoner.is_concept_premise`), not only the one that is filled. This is one exported function (its signature below),
+  next to `needed_by_part` in `concept_import.ML`; 3.1 to 3.3 and part 4 use the same one. `concept_premise` is exported too.
+  - Since `contrib/concept` b1d63fe (the owner's ruling, design E 3.2): a copy is changed too where its statement is an instance of
+    the general form only with `?S` on a term `w` other than the filled structure term and `C w` cannot be proved there. The
+    function is `Concept_Import.is_changed : theory -> {general, copy, holds} -> bool`; the caller gives `holds`, the test of `C w`
+    in its own context (record_use, the trigger's choice and `copy_at`, the estimate of `Concept_Match`).
 - No copy is made for a name. A lemma without a declaration and without the mark gets none (`foo[xOF K]`, `foo[of_concept "…"]`).
 - The rules for names stay those of E 7.4 as implemented for marked lemmas: the segment of the concept, the first bound name stays, several
   theorems of one fact. Propositions are not compared: two lemmas whose copies at a site have the same proposition both get their names there.
