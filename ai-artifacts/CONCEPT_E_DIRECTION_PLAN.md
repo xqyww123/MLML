@@ -277,7 +277,7 @@ Items 1–6 are the direction check as reviewed; 7 and 8 are the pattern test.
      which cannot be stated for a pattern with no variable with a prefix or with several.
 2. **Order in `decide`**, for an addition whose handler names its rules
    (`simp`, `iff`, `intro`, `elim`, `dest`, `trans`, `sym`, `cong`, handlers of other packages), on a copy at an import site or at a fact in a proof:
-   1. As today: a deletion; not declared at this place; the matched premises all pruned; `[concept_intro]` that leaves a variable.
+   1. As today: a deletion; not declared at this place; the matched premises all pruned.
       A marked note is declared as written and asked no test, where the mark is read: at an import site, and in a proof under a name, `use_concept K:` (design E 3.2, 9).
    2. **The place has its own copy of a rule that the note's own site compared the note's rule with.** The note was made at a site;
       that rule is one of the two of step 4 at that site, the general form it took (item 3) or the original rule;
@@ -300,12 +300,10 @@ Items 1–6 are the direction check as reviewed; 7 and 8 are the pattern test.
      Otherwise it is the general form of what the note was made from.
    - "Could declare" asks no more than that: a declaration on hold or stopped by step 2 does not travel; a rule whose matched part
      the rule before it takes is covered by that rule; `[concept_intro]` names no rules and is not asked.
-   - One case is not seen, as on the unchanged package: a `simp` or `iff` rule that a view does not declare because a premise of its own
-     has a variable that the left side lacks (design E 5). The declaration goes to the host with the note, and the rule counts as one that the view
-     could declare. At a site of the host that prunes this premise and keeps the host's writing of the left side, the copy is named and not declared
-     (run on the candidate and on the unchanged package, `W/work/Act_Probe.thy`: at `n1` the goal is left by `simp` and proved with the copy by its name;
-     at `n2`, whose other fields are transparent, the copy is declared).
-     It takes a view whose field ignores an argument; no mechanism is added for it (review 6).
+   - One case is not seen: a `simp` or `iff` copy that a site leaves out because its rewriting has taken a variable out of the left side
+     and left it in the right side (design E 5; concept E's rule since `contrib/concept` e844375). `generals` does not ask this,
+     so the rule of such a copy may stand as the general form. No mechanism is added for it (review 6, on the wider clause before e844375,
+     which left out every copy with a premise of its own that has a variable the left side lacks).
    - Nothing is stored on a note (4.2): the tests are asked again along the way, with the patterns now in force (6.11),
      of the note's rule in the host's variables.
    - This is the owner's 「始终跟上次 import 成功的那个比对」 (2026-12-25 04:11) but for the case just named.
