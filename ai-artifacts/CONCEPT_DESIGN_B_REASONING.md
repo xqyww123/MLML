@@ -440,7 +440,11 @@
   每一次收下之后（第一个方案与每个并列的解法都经同一处），结果读出来不留条件就停；此外没有别的提前停的条件。
   结果最后造：一个目标的各解法之间"或"，一个解法之内"与"，造时略去成环的。
 - 读出结果时条件全为真（一个读出不留条件）时，不再收集别的方案。
-- 定理分两半造：一半造 `Φ ⟹ C t`；另一半沿推导对各个"或"分情形，用基本的 HOL 引理造 `R₁ … Rᵣ ⟹ Φ`。分情形的走法量到的大约是 3^d，只由搜索的深度管。
+- 推导是一张按编号的表：每个编号下是一个目标连同它的解法，作前提的目标在解法里写它的编号。搜索在一处给一个目标做出的东西只有一个编号，不论有几条前提用它；
+  在别处重做的（距离不同而留条件时，或下面碰到正在解的目标时）各有自己的编号，不合并。
+- 定理沿这张表一趟造完（`tidy`）：每个目标由它第一个前提都成立的解法造出。造出的定理记在编号下，它依据的那些条件在手时直接取用；没造出的，手上的条件不比那时多时不再走。
+  只有条件里的"或"要分情形走：条件里有 n 个解法时至多 2^(n−1) 趟（n 不超过 `concept_fact_max_solution_number`）；在另一层说同样话的 `⋀` 下重读的"或"只由搜索的深度管。
+  【`contrib/concept` 3ee176b（concept B1），作者 2026-12-28 准许提交，连同它的代价：「可以」（concept B1 转述）】
 - 一个 `⋀xs. Hs ⟹` 之下的每个条件各带自己的这一层；在"或"里显示成 `(Q ⟶ A) ∧ (Q ⟶ B) ∨ D`。
 
 ### 5.5 内核
@@ -1539,6 +1543,7 @@
 - 最外层带条件的搜索交回的推导里，每用一次 concept intro rule 印一行，包括没有前提的 fact。按保留下来的方案的次序，每个方案从目标往下按前提次序印。
   经 selector-normalized form 或值位置的内部步骤不印，仍往下走。每行只列这一步自己没关掉的条件，不重列子推导的。规则的位置已知时才印。
   proof method 先由实例化证出目标时，不印没有取的方案；回溯取到它时才印。目标与条件里的 schematic 变量照原来的名字印。
+  几条前提用推导里同一个编号的目标时（5.4），它的那几行只印一次，在第一处【作者在 concept B1 会话 2026-12-27：「trace 只印一次那个代价交给你自决」；concept B1 接受】。
   - `concept_fact: applied the rule "grp ?G ⟹ cgrp (center ?G)"⌂ to "cgrp (center G)"; this step leaves no conditions`
   - `concept_fact: applied the rule "cyclic ?H ⟹ cgrp (dir ?G ?H)"⌂ to "cgrp (dir G H)"; this step leaves one condition: "cyclic H"`
   - `concept_fact: applied the rule "cyclic ?H ⟹ lf 0 = 1 ⟹ grp (tb ?G ?H)"⌂ to "grp (tb G H)"; this step leaves 2 conditions: "cyclic H", "lf 0 = 1"`
