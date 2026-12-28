@@ -34,7 +34,8 @@ proofread by two Fable agents, their findings applied); since 2026-12-27 it has 
     (「被拦下了只是不作用 the attribute … 但依旧可以记在 note 中，向后传递」, said of that copy; the outcome accepted, 4.2);
   - the lemma that a template application gives goes through the selector Simpset (9.11);
   - of part 2: only the first import site that withholds registers (9.4); the binding that zone E passes (9.10);
-    which withheld declarations are registered (9.12).
+    which withheld declarations are registered (9.12);
+  - for the time being: what is withheld and what is registered stay as they are, after the cost of the templates was measured (9.8, 9.9; 2026-12-28).
 - Decided by E2 on his leave, not approved by him: 3.1, 4.2, 9.1, what follows from 2.7 item 7 (4.2, 9.1, 9.5, 6.16),
   and that part 1 lands before part 2 (2026-12-24 16:09:04, 「都可以，但最后 B3 E2 都要做的，你自决好了」).
 - Decided by Fable agents since, reported to him, not approved by him: `generals` and step 2 follow the note's way back (3.2 step 2, 3.3),
@@ -1095,9 +1096,20 @@ Each hands a fact over in a proof and reads the simpset:
    At the deletion the site no longer holds `simp` as withheld for that proposition, and the copy is registered afresh (item 6).
    Nothing already made is taken back; later facts get the new list. No `[simp del]` is replayed at each instance.
 8. **What it restores, and what stays lost.** A withheld declaration works again where a fact without premises on the substructure has been applied to the templates.
-   What stays lost, of what the declared copies prove today (read, not run):
+   **Measured 2026-12-27**, with the parts not written yet emulated (`concept_B5_templates_2026-12-27/REPORT.md`; the flag settings by E2, `W/README.md`):
+   - with `auto_concept_extraction` on, alone or with the two flags of the templates, the ported library has no failing step, the nine steps with their text unchanged;
+     `iso.thy` 64 reverses an equation that is now a simp rule by itself and is written with `simp flip:`;
+   - with every flag off the seven steps named below fail;
+   - 192 timed goals, with B5's change: 2.03 s without withholding, 1.00 s with it and the templates; no outcome differs; the library's 24 files 8.99 and 7.22 s;
+   - gained: at an assumed homomorphism `f (x * y) = f x * f y`, `f (inv x) = inv (f x)` and `f x ∈ carrier` are proved.
+
+   What stays lost, of what the declared copies prove today:
    - a premise of the goal that only simp or another proof method assumes (the owner to B3, 2026-12-26 03:34:34, 「接受 1. simp 和证明方法内部」);
-     stated with `assumes` it is a fact and is applied. In `Strict_World` 7 of the 14 goals are written so, the other 7 are restored; none of the library's nine steps is;
+     stated with `assumes` it is a fact and is applied. In `Strict_World` 7 of the 14 goals are written so, the other 7 are restored; none of the library's nine steps is.
+     The owner on E2's question whether to stop withholding for this, 2026-12-27: 「我并没有被说服，未来的 TAT 是一定会写成
+     `lemma assumes N: "subgroup N" and "x ∈ N" "y ∈ N" shows "x * y ∈ N"` 的」, 「应该少用 "==>"」. So withholding stays.
+     He then asked for a stricter withholding, for the cost of applying templates (2026-12-27 13:47:31). Three Fable agents and the measurements of item 9
+     found no reason to change what is withheld or what is registered; accepted by him for the time being, 2026-12-28 02:37:53, 「暂时同意，之后可能会改变」;
    - with both flags off (the default), a fact that a lemma assumes or that `using` gives: nothing applies the templates to it.
      Seven of the nine steps are of this kind. The other two are in the obligation of a `concept_instance`, whose conditions concept takes in whatever the flag
      (design C 8.1), so concept's own application (item 11) restores them.
@@ -1106,8 +1118,13 @@ Each hands a fact over in a proof and reads the simpset:
      The method `use N in …` passes no hook; this matters only for a fact that is not in the context already.
      The owner's choice, as B3 reports his words to it (2026-12-24 16:10:52): 「建议在移植的库里开启 auto_apply_templates / 需要的话开 auto_concept_extraction 也行 /
      等移植结束后在 TAT base 中全部关闭」. So the ported library's theories turn on `auto_concept_extraction` (the case 「需要的话」) beside `auto_apply_templates`,
-     and the nine steps are proved with their text unchanged;
+     and the nine steps are proved with their text unchanged.
+     Changed by the owner, 2026-12-27, on the measurement above: 「赞同 TAT base 里保留 auto_concept_extraction 打开」.
+     So after the port only `auto_apply_templates` is turned off in the TAT base;
    - a substructure that the search finds only through a fact with premises (`kernel G K f`; `0 < n ⟹ group (Zmod n)`; `⋀H. H ∈ A ⟹ subgroup H G`);
+     run for the last: closure is proved once `have "subgroup N"` states the fact for the one at hand.
+     How often existing proofs need it (counted by reading, `W/fable_withhold/count_REPORT.md`): 7 of 118 uses of closure in six files of HOL-Algebra,
+     2 of 27 in six AFP files; 7 of these 9 are a member of a family of subgroups, none is a kernel;
    - the unit-group kind at a general host: the fact `bg (bm.units M)` must enter the context's table (6.2).
    The substructure's own instance context is restored: the axiom that opening a block or an instance context hands over is applied to the templates
    (the owner to B3, 2026-12-24 14:39:46; B3's plan section 5), so the withheld copies are instances on the fixed `H` there, as in `locale subgroup`.
@@ -1118,10 +1135,28 @@ Each hands a fact over in a proof and reads the simpset:
    and those of an unnamed `context … assumes … begin` (the owner to B3's recommendation, 2026-12-26 11:08:55, 「赞同，按你建议来」, as B3 reports it).
    So in `context group.subgroup` the withheld closure rules are instances with every flag off.
    Design C 11.1 ("nothing is made at opening") is reworded by zone C, and the cost per opening is measured (design B 21); zone E adds nothing beyond the registration of item 1.
-9. **Cost.** Zone B's model: 0.28 ms per instance at a concept fact, 1.9 ms for the 7 copies at one subgroup fact (`activation_judgment/out/c1.out`).
-   Withheld copies per site in the migration library under the check: `group.subgroup` 4, `monoid.submonoid` 3, `ring.subring` 7, `module.submodule` 5.
-   At a subgroup fact, on design E's corpus: `use_concept` 10.2 ms, stock `interpret` 6.2 ms (`CONCEPT_E_IMPORT_PLAN.md`, 2026-12-07);
-   another machine and corpus, so only the order of magnitude compares.
+9. **Cost.** Withheld copies per site in the migration library under the check: `group.subgroup` 4, `monoid.submonoid` 3, `ring.subring` 7, `module.submodule` 5.
+   Measured 2026-12-27 with the parts not written yet emulated (`W/fable_withhold/growth_REPORT.md`, `DATA.md` there):
+   - about 0.2 ms an instance, linear; over the whole library 518 instances, 0.13 s of 7.2 s. The instances do not slow simp visibly.
+   - One fact noted, everything included, ms:
+
+     | fact | declared (B5's change) | withheld, with templates |
+     |---|---|---|
+     | `subgroup N` | 1.6 | 0.9 |
+     | `subring S` | 2.9 | 2.6 |
+     | `submodule U` | 2.5 | 2.1 |
+
+   - With 10, 30 and 60 further closure lemmas `[simp, intro]` on primitive operations in `group` and as many in `ring`,
+     auto on a failing goal `x * y ∈ A` in a group takes, ms (the first figure without further lemmas):
+     declared 44, 121, 278, 508; withheld 5.6, 6.1, 6.8, 6.8. The growth comes from `[intro]`; simp does not grow in either.
+     `subring S` noted, withheld: 2.6, 8.6, 21.8, 41.4.
+   - The number of rules at one fact follows the primitive operations of the structure, not the lemmas of the library.
+     Run (`W/README.md`, 2026-12-28): `x * y * z ∈ carrier` gives one rule at each of three sites;
+     the closure lemma of a defined operation (`pow x n`, `commutator x y`) gives none, as its copy names the substructure (`pow (subgroup S H) x n ∈ H`).
+     In HOL-Algebra's 2669 lemmas 31 closure lemmas are marked simp or intro in their statement; of those on groups and rings
+     only `inv_closed` is on a primitive operation, beside the closure assumptions of the locales.
+     A fact meets the rules of its own site and of the sites of the conditions that it hands on; further kinds of substructure cost it nothing (measured).
+   For comparison, stock `interpret` at a subgroup fact on design E's corpus: 6.2 ms (`CONCEPT_E_IMPORT_PLAN.md`, 2026-12-07; another machine).
 10. **Exposure of the instances to Sledgehammer's premise selection.** The mechanism is B3's and waits there for the owner;
     the binding that zone E passes is approved (below).
     The owner's aim (to B3, 2026-12-24 16:17:28): 「最终目的肯定是要实例化后的产物能被 premise selection 发现」.
@@ -1140,8 +1175,10 @@ Each hands a fact over in a proof and reads the simpset:
     - An instance whose proposition another rule has already bound under the same fact is made again, counted, and its list applied
       ("not made a second time" is per rule; B3). Under its full name nothing is bound where that name already holds this very theorem;
       where the name holds another theorem under the same fact, the instance takes the next name of the sequence (`K.closed'`).
-      The cost is the registering side's to avoid: one registration per lineage (item 4), and names that coincide
-      (a subring fact with its conditions `subgroup` and `submonoid` handed on: up to 14 instantiations instead of 7).
+      So a subring fact with its conditions `subgroup` and `submonoid` handed on makes 14 instances for 7 propositions,
+      and each further nested instance above it makes the 7 once more (measured). B3 makes no test across rules
+      (`concept_B3_activation_2026-12-24/equal_propositions_fable.md`), and zone E accepts the cost for now:
+      at one fact it is about a third, over the library under 0.13 s of 7.2 s (`W/fable_withhold/register_once.md`; sections 10 and 11).
     - So instance and copy have one full name and one proposition, whichever binds second, and no order between `use_concept K:` and the handing over of `K` is needed
       (run, `Fab3_Shapes`: the copy is `dh.v.dz` at the view and `H.v.dz` after `use_concept H: "dh (dw.w M)"`).
       At a subring fact `K` the instances are `K.closed`, `K.add.closed`, `K.one_closed`, `K.add.one_closed`, `K.add.inv_closed`.
@@ -1249,6 +1286,17 @@ Each hands a fact over in a proof and reads the simpset:
 - **Places derived from the instance's `where` clause, or from types, instead of from patterns:** no line found that separates `?K ∩ carrier ?G` from `?H`;
   the author has no say; it serves no lemma written by hand.
 - **Every copy at a site with parameters as a template rule only:** loses the declared copies that name the substructure and all copies at quotients.
+- **Withholding nothing, on the strength of B5's change:** auto grows with every closure rule (9.9);
+  192 timed goals 2.0 s against 1.0 s, the library 8.7 s against 6.7 s (`W/fable_withhold/athand_REPORT.md`).
+- **The copy declared, its premise on the substructure closed only by what is at hand** (a fact or a premise of the goal, HOL's `ASSUMPTION`; prototype, same report):
+  no work at a fact; it proves closure where `subgroup N` is a premise of the goal and for a family `⋀K. K ∈ A ⟹ subgroup K`.
+  But auto grows as if nothing were withheld (28, 109, 272, 494 ms in the row of 9.9), 192 goals take 1.1 s and the library 7.6 s,
+  `simp del` does not reach the declared rule, and there are no instances for premise selection.
+  Not measured: this for `simp` alone, with `intro` withheld.
+- **A narrower test for the closure rules:** three Fable agents found no line that separates them from one another (`W/fable_withhold/view_1.md` … `view_3.md`).
+- **A site leaves out the copies that its conditions already bring** (`subring S` hands on a subgroup and a submonoid; B3's proposal adds chain rules for the conditions):
+  7 instances instead of 14 at `subring S`. Without chain rules a subring fact handed over by hand with `auto_concept_extraction` off would give none of the closure rules;
+  with them there is a second way to hand conditions on beside extraction. For the later step see section 11.
 - **More patterns shipped by the package:** each further one is a library's own choice.
 - **The table of patterns in B3's package:** the test reads the handlers' `rules` and the notion of a concept premise, which are concept's.
 
@@ -1262,12 +1310,19 @@ Each hands a fact over in a proof and reads the simpset:
    The alternative that keeps both rules there: step 2 on the original rule alone (section 10).
    On the ported library the choice changes nothing (section 8).
 2. When part 2 is to begin (section 9): it needs B3's mechanism first.
+3. What is withheld and what is registered are accepted for the time being (9.8, 2026-12-28); he may come back to them.
+   Signs to look again, by E2:
+   - an instance has a condition on a site that itself has such conditions (`subring S` as a condition; none today),
+     or the instances made more than once pass a tenth of all: then the copies that conditions already bring are left out (section 10);
+   - a site has more than about ten withheld rules.
 
 **For other zones:**
 - Zone D: design D 11.2 still says "not implemented yet" of the attribute (4.6); concept D has the commit, 92e8c2b.
 - Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);
   the question is the owner's alone, and they bring it to him.
-- Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` has no such argument today.
+- Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` takes it as `qualifier`.
+  For an entry that came through a view the segment is the base name of the view's constant, mandatory; the view of the major parent gives none.
+  An entry that came from a condition of the instance has to take the segment of the view that gives the same term; whether zone B's step can is not run.
 - Zone B: a fact of a host does not reach a trigger premise about the concept of its view (shape (b) of 9.4);
   concept hands on the concept facts that its forward extraction puts into the table, and whether a view's fact gets there is the extraction's matter.
 - B1: one quiet-machine timing of a product equation at a view that keeps the host's writing, with and without the unit-group copy (6.5).
