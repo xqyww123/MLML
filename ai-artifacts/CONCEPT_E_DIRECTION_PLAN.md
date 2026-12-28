@@ -59,7 +59,7 @@ proofread by two Fable agents, their findings applied); since 2026-12-27 it has 
   The corpus for the gate meanwhile: `group_development/` group, monoid_quotient, subgroup_others, whole_subgroup, coset, quotient, eq_one_sym;
   `ring_module/` ring, ring_sub, ring_calc, ring_quotient, module.
 - Open: section 11.
-- Part 2 (section 9) waits for B3's mechanism.
+- Part 2 (section 9) waits for B3's mechanism and for zone B's function `fitting` (section 11).
 - **The direction of the template mechanism** (the owner weighed on 2026-12-26 07:24 whether the locale system is reused in its place;
   to E2 afterwards: 「方向已经定下了，请跟 B3 交流」). As B3's records have it (`TEMPLATE_RULE_PLAN.md` sections 5, 6, 9;
   `concept_B3_activation_2026-12-24/B3_handover_2026-12-25.md`, entries of 2026-12-26 08:05–10:59), confirmed by B3 to E2 on 2026-12-26 after 11:03.
@@ -1307,7 +1307,7 @@ Each hands a fact over in a proof and reads the simpset:
    and one goal there that takes the copy by its name); he did not object.
    The alternative that keeps both rules there: step 2 on the original rule alone (section 10).
    On the ported library the choice changes nothing (section 8).
-2. When part 2 is to begin (section 9): it needs B3's mechanism first.
+2. When part 2 is to begin (section 9): it needs B3's mechanism first, and zone B's `fitting` (below).
 3. What is withheld and what is registered are accepted for the time being (9.8, 2026-12-28); he may come back to them.
    Signs to look again, by E2:
    - an instance has a condition on a site that itself has such conditions (`subring S` as a condition; none today),
@@ -1315,7 +1315,9 @@ Each hands a fact over in a proof and reads the simpset:
    - a site has more than about ten withheld rules.
 
 **For other zones:**
-- Zone D: design D 11.2 still says "not implemented yet" of the attribute (4.6); concept D has the commit, 92e8c2b.
+- Zone B: the way from a fact `group (subgroup N)` to the trigger premise `concept (group.subgroup ?S ?H)`, the field `fitting` of the record
+  `Concept.template_rules` (`TEMPLATE_RULE_PLAN.md` section 8; not written; B3 places it in its last stage).
+  Without it no rule that zone E registers is applied at a fact as users state it (run with the emulation of it switched off).
 - Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);
   the question is the owner's alone, and they bring it to him.
 - Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` takes it as `qualifier`.
