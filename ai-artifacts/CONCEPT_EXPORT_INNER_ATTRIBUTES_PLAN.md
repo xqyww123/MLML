@@ -69,7 +69,7 @@ the lemma's own command as `lemmas zq.foo [A…] = pm.foo[of_concept "pm zq"]`, 
    Run with Isabelle's own commands (R2 336–337, 370–371): after `lemma (in pm) a_eq [concept_export [symmetric]]`, a later
    `[concept_export [symmetric, simp]]` makes `pg ?x = ?x + 0` a simp rule, and `[concept_export [simp]]` makes `?x + 0 = pg ?x` one.
 4. An inner attribute with a handler is judged as the same attribute written beside `concept_export`: once per note and place, on the copy,
-   before the list is applied, wherever it stands in the list (design E 3.2: no copy; on hold; at a site the variable test of `concept_intro`).
+   before the list is applied, wherever it stands in the list (design E 3.2: no copy; on hold).
    Where it is to be declared, the handler declares it on the theorem at hand; what the handler itself tests while declaring
    (Calculation, a `cong`) it tests on that theorem. One without a handler is applied itself.
    An inner attribute on hold at a view or nested instance is left out of the host's note, as one beside is.
@@ -139,9 +139,9 @@ the lemma's own command as `lemmas zq.foo [A…] = pm.foo[of_concept "pm zq"]`, 
 8. Rule 4's judgement does not see what the list did before the attribute: `[concept_export [rotated, dest]]` on
    `x ∈ carrier ⟹ Q x ⟹ tag x` declares no `dest` at a site that pruned the first premise (remedy `declare zq.t3 [dest]`); on
    `Q x ⟹ x ∈ carrier ⟹ tag x` it declares `dest` on `Q ?x ⟹ tag ?x` there. An inner `consumes` is not seen by it.
-   `[concept_export [where N = "zk", concept_intro]]`: the copy leaves `?N` without value, so nothing is registered though `where` filled it.
-   The reverse, a list that leaves a variable without value where the copy leaves none, registers an entry that mostly costs search time
-   (0.083 to 0.105 ms per unprovable goal under its key; design B, the cost of such an entry).
+   Since `contrib/concept` c6d370d a marked `concept_intro` copy is registered as written, whatever its concept premises leave without
+   value, so `[concept_export [where N = "zk", concept_intro]]` registers what `where` made; an entry with such a variable mostly costs
+   search time (design E section 15 item 13).
 9. A rule attribute also runs at each level and in `use_concept` without a name, where its theorem is entered nowhere.
 10. A result with a free variable cannot be named ("Malformed global fact … Illegal fixed variable").
 11. Deletions: a warning where the deletion worked (`lemma (in pm) d_eq [concept_export [simp]]`, then `declare (in pm) d_eq [simp del]`:
