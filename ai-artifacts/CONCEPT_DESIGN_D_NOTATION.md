@@ -108,7 +108,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   下标的槽接受任意项。
 - `k⇘C K⇙`：下标里写 concept 谓词作用到 structure term，把 `K` 按 `C` 读，只管这一个符号。例：`x ⊑⇘div_monoid M⇙ y`。
 - `k⇩∅`：只读成 `k` 的类型自带的那一条，不看任何 implicit structure、块的结构、默认结构与实例的表。没有空下标 `k⇘⇙` 这种写法。
-  theory `Concept` 登记输入的缩写 `=_{}`。打印也用 `k⇩∅`。
+  theory `Concept` 登记输入的缩写 `=_{}`。打印也用 `k⇩∅`。符号列表在每个列出的符号之下列出它的 `k⇩∅` 读成什么（8.7）。
 - `⇩∅` 不保留、也不禁止别的 notation 用；库把 `k⇘`、`k⇩` 或 `k⇩∅` 粘成一个定界符时，用户在那里写的 `k⇘K⇙`、`k⇩∅` 被切成库的定界符：照库的记号读或报 parse 的错误；打印避开这种情形（8.4；第 14 节第 43 条）。
 - Isabelle 自己的 `\<index>` 非终结符照旧留着（2.11）。
 
@@ -1177,6 +1177,17 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   先符号（按定界符的序列比）、再名字（字母序）。
 - 一个 key 的几条就是读入在此处查它得到的候选的列表，先后相同，类型自带的那一条排最后（保留它的 schematic 类型变量）；一个 implicit structure 里有两个意思的两条都列。
   类型按结构的类型实例化。项用 stock 的写法（关掉 D 区的折回、排除这个 key），隐藏 projection 照常。
+- 符号的 key 在自己的几行之后另有 `k⇩∅` 的几行，只在它的候选里有类型自带的那一条时：
+  key 一栏是同一条标注、`⇩∅` 接在第一个定界符之后（`infixl ‹*⇩∅› 70`，位置同 2.3）；
+  下面的每条就是上面那几行里类型自带的那几条，类型与项逐字相同，也就是读入在此处查 `k⇩∅` 得到的候选（5.3 (a)）。
+  版式同一个 key 的：一条时一行，几条时标注独占一行、每条缩进两格，`↝` 只在这几行之内对齐。
+  - 没有 original constant 的 key（`𝟭`、`⊗`）没有这几行；文法里有粘成一个定界符的 `k⇩` 或 `k⇩∅` 时也没有（8.4 第 3 步的同一个判断）。
+  - 名字没有这几行：`inv⇩∅` 不用于打印（2.5、8.4 第 4 步），名字的类型自带的那一条的项已经印成读得回去的长名（`Hilbert_Choice.inv`）。
+  - 上面那几行里类型自带的那几条照旧列。`print_concept` 的 other symbols 不带这几行。
+  - 没有新的文字。命令、自动的打印、TAT 与 AoA 拿到的是同样的行（同一个 ML 函数）。
+  （作者 2026-12-27 12:09:58 UTC：「我们对每个有如此 Isabelle's ordinary meaning 的符号都列出你觉得好吗？……然后就不用说 "Isabelle's ordinary" 这种模棱两可的了？」，
+  2026-12-28 03:26:57 UTC「可以，转给 concept D」；Fable agent 2026-12-28 定，`concept_D_open_items_2026-12-15/fable/list_emptyset_lines.md`；
+  作者 2026-12-28 08:19:04 UTC 批行的格式（「1. 可以」）、接受代价并准许写入（「3. 接受」），08:20:07 UTC「同意，名字不加」。）
 - 一张表之内：自己的 entry 按 build position 从大到小，然后拿到的 entry 照第 1 到 5 类。
 - 唯一的一条是类型自带的常量的 key 不列（group 的块里不列 `+`）。
 - 没有可列的时 `print_concept_notations` 只印一行（12.7）；自动的打印什么都不印。
@@ -1186,6 +1197,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   infixl ‹*› 70
     'a ⇒ 'a ⇒ 'a     ↝  monoid.mult \<S>
     ?'a ⇒ ?'a ⇒ ?'a  ↝  times
+  infixl ‹*⇩∅› 70    ?'a ⇒ ?'a ⇒ ?'a  ↝  times
   ‹𝟭›    'a  ↝  monoid.one \<S>
   ```
 
@@ -1358,6 +1370,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （`Concept_Notation.notation_lines ctxt {names = true}`，名字类的 key 也列），放在每个 agent（含子 agent）的 system prompt 末尾的一段里
   （没有 system prompt 的 task 放在它第一条消息的末尾），印证明目标时不再重复；列表为空的证明没有这一段。
   AoA 的操作带不进 implicit structure，所以一个证明里各 node 的列表相同。都与 8.7 共用 ML 函数。
+  列表里 `k⇩∅` 的几行（8.7）给出不写结构的读法的写法；TAT 的指引与 AoA 的那一段里说 `⇩∅` 的句子留不留，由它们各自定。
   （作者 2026-12-26：「赞同AoA 不给「打印符号列表」的工具，因为符号语法不会发生变化，只要在每个 agent 开头都列出就够了」，
   「赞同 列表里带名字（car、e、op），不只列符号 ⊙」，「我们直接把符号表给在 system prompt 里之后 printing goals 的时候就不用重复了」，
   位置「我觉得最后比较好」，没有 implicit structure 的证明「可以直接不说」；这一段的文字与 AoA 一侧在 `CONCEPT_A_MINILANG_PLAN.md` 第 8 节。）
@@ -2213,6 +2226,7 @@ Please write "Hilbert_Choice.inv" instead
 - 有 implicit structure、没有符号但有名字、不带 `!`：
   `No concept symbols in this context. You may want to use "print_concept_notations!" to print the names of components, definitions and instances`
 - 带 `!` 而符号与名字都没有，不带 `!` 而有 implicit structure、符号与名字都没有，或上下文没有任何 implicit structure：`No concept notations in this context`
+- `k⇩∅` 的几行（8.7）没有新的文字：标注、类型、`↝`、项，同别的行。
 
 ### 12.8 类型的短名
 
@@ -2447,6 +2461,10 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   叫用户照抄的候选行逐行读回去，读不回的改用读得回来的打印（12.1），已经实现（`contrib/concept` e7a5808）。
   符号列表的自动打印（8.7、9.1），已经实现（`contrib/concept` 5e3168c，概念树 b1904b7）；它的时间已量（待定第 10 条），
   列表只看 structure term 里出现的实例（07af910），不随 theory 里的实例数变慢。
+  列表里 `k⇩∅` 的几行（8.7），已实现（`contrib/concept` 9244af4）：`key_lines` 在一个符号的几行之后接它类型自带的那几条，标注带 `⇩∅`；
+  能不能写 `k⇩∅` 与打印用同一个判断。时间 2026-12-28 量过（cslh19，单线程，8 轮取最小，`concept_D_open_items_2026-12-15/list_timing/`）：
+  块里另有两个 mark、共 25 个符号的列表 35 行 801 µs → 38 行 827 至 844 µs，同一个上下文里读一条短命题约 360 µs；
+  没有带类型自带常量的符号的列表行数不变，时间在噪声之内（22 个符号 434 → 449 µs）。
 - 多个 clause 的命令里 clause 自己的 mark 只管那条 clause、`if` 前提后面的 `(structure)`、clause 自己的 `for` 上的类型（4.2、4.8、9.1），
   已经实现（`contrib/concept` de8913e，概念树 e1f6faa、119e0b0）；A 区检查 header 的子句也改用同一个标志。
   `use_concept` 语句里的 mark 管到它后面直到证明块结束的证明文本（3.6），已经实现（`contrib/concept` 58e04cf）。
@@ -3009,6 +3027,10 @@ projection 的插入（续）：
     （每条单独判：Fable agent 2026-12-28 定，`concept_D_open_items_2026-12-15/fable/judgment_batch_cost.md`；
     作者 2026-12-28「少报问题不大，但误报就不是很好了」；整批再读一遍：Fable agent 同日定，同目录 `judgment_batch_no_false.md` 第 10 节；
     作者 2026-12-28 07:36:53 UTC「准许写进设计 D 并提交推送」准许写入。）
+114. 符号列表里借用了 stock 符号的每个 key 多一行（有 n ≥ 2 个 original constant 的多 n + 1 行；8.7）：
+     交互模式下每张自动印出的列表、TAT 的 `concept_syntax` 的答复与 AoA 每个 agent 的 system prompt 都随之变长（量过的一张 35 行变 38 行，第 13 节）。
+     名字的 `inv⇩∅` 不列：要写 Isabelle 的那个常量，照列表里那一行的长名写。
+    （第 114 条：Fable agent 2026-12-28 定这件事时接受，出处同 8.7；作者 2026-12-28 08:19:04 UTC「3. 接受」。）
 
 ## 待定
 
@@ -3026,6 +3048,7 @@ projection 的插入（续）：
     `concept_D_open_items_2026-12-15/read_timing/list.txt`）：算一次列表，2 个符号 48 µs，22 个符号 524 至 529 µs，
     块里另有两个 mark、共 25 个符号 35 行 918 µs；theory 里多 50 个不相干的实例时 2 个符号 64 µs、22 个符号 569 µs；
     同一个上下文里读一条短命题 378 至 464 µs。只在交互模式下、每条带来新的 implicit structure 的命令花一次。
+    加了 `k⇩∅` 的几行之后再量过（2026-12-28，第 13 节）：带类型自带常量的符号的列表多 3% 至 5%，其余在噪声之内。
     打印已量一次（2026-12-16，负载 4.5 至 5.8，`concept_D_open_items_2026-12-15/review/rereview/RESULTS.md`）：
     借用了符号的普通文本 1.13 至 1.15 倍，在指引之内；没有用到 concept 的文本 1.06 至 1.11 倍，改之前的代码也一样，超出指引。
     补了提前返回之后（contrib/concept 0749574）再量（2026-12-17，负载 < 2，`concept_D_open_items_2026-12-15/review/batch2/RESULTS.md`，
