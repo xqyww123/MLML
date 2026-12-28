@@ -36,6 +36,7 @@
 - **assumption destruction**：一条 fact 交给包之后做的全部事：第一阶段拆开，第二阶段 activation。用户看到的文字与选项名叫它 concept extraction。
 - **activation list**、**activation list 里的一条**（不叫"项"）、**带标记的条**、**闸**、**快的那一步**、**item rule**：第 12 节。
 - **补充的 activation**：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做的 activation（第 25 节）。
+  "给出"在这里与 31.2 的多出的条同义：两条的命题在项上相同，这条 fact 的前提不算在内。
 - **告诉搜索**（一条前提）：把它记成这次搜索里一条起作用的假设，放进 intro table（补强过、带 mask），不对它做 assumption destruction。
 - **告诉内核**（一个目标）：把它交给 5.5 的内核：在解法表里查它，没有就开一项并展开；两个目标数上限数的是第一次告诉内核的目标（5.8）。
 - **查找表**、**起作用的假设**、**样子**、**condition solver**、**closing**：第 6 节。
@@ -1992,6 +1993,10 @@ assumption destruction：
   concept B1 的方案评审 2026-12-15 第 F3 项；决定的全文在 `concept_B1_forward_half_2026-12-10/plan_d_review_2026-12-15/veto_decision_fable.md`】
 - 没有 item rule 的条（第 26 节那三类）照常实例化、在前提下化成 selector-normalized form、补强，新的才存（structure term 的头是 schematic 变量的不存）。
 - 补充的 activation：补强实质发生之后，对新 concept 与旧 concept 的 activation list 的差补做；其中带标记的条在去重之后照样过闸与比较。
+  - 差在项上算（31.2 的同一个函数）：旧 concept 的一条给出新 concept 的一条，是两条的命题在两个 structure term 上相同；这条 fact 的前提不算在内。
+    所以两条只差结果本身就带着的前提（任一边多一条前提，或前提的次序不同）时，新 concept 的那一条也做（文末第 44 项）。
+    【审计的 R11，一个 Fable agent 替作者定（AR11，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/AR11/REPORT_fable_2026-12-26.md`）；
+    `contrib/concept` 6ac795c，作者 2026-12-28 下令提交】
 - 碰到：activation 经过它跳过的条、或已到过的条时，算碰到这一条：记在它名下的被上限拦下的工作（上下文里的或 theory 里存的）接着做；
   只在有这种工作时才做；为此做的化成 selector-normalized form 不计数。
   碰的是这一条在 fact 的前提下的样子（activation 在 fact 的前提下得到的命题）；第 26 节存下的样子与它不同时，两样都碰。
@@ -2429,7 +2434,8 @@ assumption destruction：
 
 - 走到的 fact：assumption destruction 的遍历正走到的一条 concept fact `K t`。
 - 多出的条：`D` 的 activation list 里，走到的 fact 的 concept 的列表与 `L` 自己的各条 concept 前提都没有给出的条。
-  - 每次遍历对每个（规则，走到的 fact 的 concept）现算一次，不存、不在数据里另开一格；与补充的 activation 共用一个在项上算差的函数（命题相同才算给出）。
+  - 每次遍历对每个（规则，走到的 fact 的 concept）现算一次，不存、不在数据里另开一格；与补充的 activation 共用一个在项上算差的函数
+    （命题在项上相同才算给出，这条 fact 的前提不算在内；两个 structure term 连同类型一起合一）。
     - 例外：32.5 的那一遍里，各次遍历共用算出的这一份（它只由 theory 定，与走的是哪一条无关）；仍不存、不在数据里另开一格。
       【Fable agent 2026-12-15 受作者委托定：向作者报告，作者可推翻】
   - 这些条保留 `D` 的列表里的标记，走与 activation list 里的条同一段代码：快的那一步或闸决定跳不跳，不跳的化成 selector-normalized form，被改写的才存；不带标记的每次都化成 selector-normalized form、存下。
@@ -2784,7 +2790,8 @@ assumption destruction：
   - 实例的 `rewrites` 等式补出来的：照登记一条系统的规则那样存，
     即存它自己，并把结论拆开、做 activation。拆得的每一条带这条补出来的规则走过的声明、深度记录（32.3）与 `through_body` 标记（33.4），
     算补出来的规则、不算表里自己的规则：合并、跳过与允许的步都照补出来的规则。
-    记录里的位置换到拆得的那一条自己的命题上：照拆时给变量的改名（项变量与类型变量都算），取同一些变量在那一条命题的标准次序里的位置；
+    记录里的位置换到拆得的那一条自己的命题上：照拆时给变量的改名（项变量与类型变量都算；从实际用的改名读出，不预测，`contrib/concept` 6ac795c），
+    取同一些变量在那一条命题的标准次序里的位置；
     那一条里没有的变量不记。
   - 理由：实例的 `rewrites` 补出来的规则落在实例上，实例有只有拆才拿得到的东西（destruction lemma、source）；
     concept 的声明补出来的规则留在 concept 自己的 view 上，item rule 倒着够得到它的一切。
@@ -4450,3 +4457,11 @@ fact 怎样进来、item rule：
     - 在 MePo 接受 fact 的那一步去重（只比已接受的，256 条约 0.6 毫秒）：不丢、也便宜，但改的是 hook 已定的那一条，归 `sledgehammer_fact_trigger`。
     【Fable agent 2026-12-23 定：不改，记为代价（`concept_simplicity_audit_2026-12-22/trigger_impl/c3_duplicates_fable.md`）；
     作者 2026-12-23 09:42:08 UTC「这三件准许写进 B 区设计」。】
+44. 补充的 activation 里，旧 concept 的一条与新 concept 的一条只差结果本身就带着的前提时（任一边多一条前提，或前提的次序不同），
+    新 concept 的那一条也做，表里多一条（第 25 节）。
+    例（旧 concept 的那一条带前提 `Q`，结果也在 `Q` 之下）：计数 5 → 6，表里 `flag ⟹ comm_monoid m` 旁多出 `comm_group (cu m) ⟹ comm_monoid m`；
+    试过的六个目标上 `concept_fact` 改前改后都留下同一个子目标 `flag`。另一个方向（多出的前提在新 concept 的那一条上）同样多一条，
+    测试 `Items_Further` 两个方向都有。测试里的 25 次调用没有一次是这种情形。
+    时间：一次比较 54 → 11 微秒，13 个测试目录的 25 次调用 1.46 → 0.27 毫秒（经过时间，20 次里最小的，负载 9 到 11）。
+    【审计的 R11，一个 Fable agent 替作者接受（AR11，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/AR11/REPORT_fable_2026-12-26.md`）；
+    作者先被告知一个方向，2026-12-28 告知两个方向后下令提交（`contrib/concept` 6ac795c）。】
