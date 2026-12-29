@@ -234,7 +234,8 @@ type trigger_input =
   - 不选方向：一个符号同时是它自己和它可能是的每个字段（整数的 `+` 是 `+`、群的 `mult`、环的 `add`），每个位置各自核对，不枚举组合。
   - 结构换成变量，所以实例多了，意思并不多。
 - **显示：** 这样找到的规则，连同它在那个结构上的副本一起印，副本只为印出来的几条现做（每条约 0.2 ms）。名字用 import site 上绑的名字，没有时用 `r[of_concept "D t"]`。
-  - 印之前核对：做出来的副本里要有用户写的那个模式，没有就不印副本。
+  - The search shows a copy as E's function gives it; there is no check before printing (the search plan 7.3, "No other check",
+    signed by the owner with its section 3).
   - 合适的结构有几个时，证明里正在用的在先，至多两三个。
   为显示做的副本是临时记录；agent 引用了它，才算一次使用。
 - **有名字的副本** 不作单独的候选，印在它的规则下面，也不交给 LLM 写解释。照检索现在的计划它们会被当成普通 fact。E 给一个"这个名字是哪条规则在哪个结构上的副本"的查询。
@@ -246,7 +247,9 @@ type trigger_input =
 INDEX 第 8 节随之要改（检索会话起草，等它的设计定了）；作者 2026-11-22 的两条决定：
 - 「赞同 "副本不进候选"」：仍成立。
 - 「取消"为前 k 条做副本"」：改成只为"模式指出了结构"的结果做。当时的理由是不知道用哪个结构来实例化；现在结构由模式给出。只用文字搜、模式又没有指出结构时，仍不做。
-- 那一节未签的代价（具体实例上的模式找不到规则）缩小到：值是 λ 或模式的、靠 `rewrites` 改写的、第二条及以后的 concept 前提。
+- 那一节未签的代价（具体实例上的模式找不到规则）缩小到：值是 λ 或模式的、靠 `rewrites` 改写的。
+  A rule with a second or later concept premise is not missed: it is found and shown at its first concept premise, the others
+  left open (the search plan 12.3).
 
 先量：从真副本上截模式，看有多少 fold 得回原来的规则（低于九成就加上"以后可以加"的那一条）；`+`、`0` 这样的常见符号带进多少无关的结果；
 用实例的说法写的文字查询，规则排不排得进显示的 15 条。
