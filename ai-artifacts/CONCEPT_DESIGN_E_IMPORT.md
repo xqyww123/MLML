@@ -139,7 +139,8 @@
   只声明一部分的 `declare foo(2) [simp]`；对 view 处副本的 `declare (in ring) add.foo [simp]`（它在 view 处已有名字 `add.foo`，取最后一节会指到别的 fact）。
   这里的 `[simp]` 是普通的 attribute，与实例 `where` 子句后的 `(transparent)` 无关。
 - 起名为的是让按名字引用的证明与 MaSh 用得上副本。名字绑在副本那一条定理上 (for a lemma with inner attributes, on what they leave)，绑名字时不再挂一遍 attribute。
-- 只有名字、没有声明的副本不存在 import site 里：`of_concept` 照所问的结构现做（10.1）。import site 记着它绑过哪些名字、各是哪些副本的。
+- 只有名字、没有声明的副本不存在 import site 里（a site holds what it declares and the copy of a note with inner attributes,
+  7.3）。import site 记着它绑过哪些名字、各是哪些副本的。
 - 平凡的与空的副本不绑名字：结论成了 `True`、`t = t` 或 `t ≡ t`，或有一条前提成了 `False`（第 5 节）。命题不拿来比：两条 lemma 的副本命题相同时各有各的名字。
 - 标了 `[concept_export]` 的 lemma 在每个 import site 都绑一个名字，不看判据，副本没有变样也绑（平凡的与空的照样不绑）；与标记一起写的声明照旧挂到副本上，也不看判据。
   别的命令里另写的声明（标记之前或之后）照常看判据：判据跳过的地方，有名字的副本上没有这条声明。
@@ -155,7 +156,9 @@
   - 例：带 `[dest]` 的 lemma `monoid \<S>` 在 `int.group` 上的副本没有前提，classical reasoner 报错，声明实例的命令失败。
   - 三种例外：平凡的与空的副本什么都不挂（第 5 节）；
     被匹配的前提全被删掉的 `elim`、`dest`（与结论是裸 schematic 变量的 `intro`）不挂这种声明（第 5 节）；
-    Calculation 里已有能推出它的规则的 `trans`、`sym` 副本不挂这条声明（4.4）。后两种的副本照样存下、照样起名。
+    Calculation 里已有能推出它的规则的 `trans`、`sym` 副本不挂这条声明（4.4）。后两种的副本照样起名。
+    The `trans` and `sym` copies are still held (their action is an addition, 7.3); the `elim`, `dest` and `intro` copies of the
+    second exception only where the note declares another addition at the site or has inner attributes.
 - 这类错误下面接一行，说明当时在把哪条规则导入到哪一处（文案在第 13 节）。
 - 没有反面的标记。系统从不自动打这个标记。
 - 标记记在 concept 的 notes 里，可以事后在块里补（如 `declare (in group) foo [concept_export]`）。
@@ -170,8 +173,8 @@
     in the same list as `concept_export`, outside its bracket; *the lemma's own command* is the command that states the fact;
     *a later command* is `declare`, unnamed `lemmas`, or `unbundle` on a fact that exists.
     Example setting: `concept 'a pm = carrier + mult + one`; `zq` an instance (the integers, `+`, `0`); `zn` one declared later.
-  - What a site keeps, per lemma and structure term, is the copy as made, never what an inner attribute returned; `of_concept` and
-    xOF take that copy (10.3). The site holds the copy of a note that has inner attributes, as of one that is marked or declares.
+  - What a site keeps, per lemma and structure term, is the copy as made, never what an inner attribute returned. The site holds
+    the copy of a note that declares or has inner attributes (7.3).
   - The lemma's own command: the declarations beside act on the copy by the rules above; then the inner attributes, in the order of
     writing, the first on the copy, each on the theorem and context the one before left. In the theory what the last one leaves is
     bound as `zq.foo` (7.4); at a level of an open block it is entered nowhere; in `use_concept K:` it is `K.foo`.
@@ -321,6 +324,8 @@
   - 这条前提在哪个位置都行：记 note 时把它挪到最前。A stored `consumes` that does not reach this premise gains one, from 0 too;
     one that reaches it stays. A stored `consumes 0` and no stored count are the same: no premise of the rule's own is consumed.
     理由：classical reasoner 拿第一条前提当主前提，theory 层的 elim、dest 规则合理的写法是 `x ∈ Units G ⟹ group G ⟹ …`。
+    The rule as written finds the names of its copies: the lookup by a rule (Sledgehammer's trigger, the semantic search) reads
+    it as its note has it, the premise moved to the front (7.3; `contrib/concept` 0be96bc).
   - `?x` 出现在这种声明的工具拿去匹配的那一部分里，就是它的 handler 比的那一部分（第 5 节）：
     `simp`、`iff` 是 simplifier 由它做出的规则的左边，`intro` 是结论，`elim`、`dest` 是主前提，extended cong 的 `cong` 是左边，`[concept_intro]` 是结论的 selector-normalized form（4.3），
     `trans` 是它自己的头两条前提，`sym` 是它自己的第一条前提。
@@ -595,7 +600,8 @@
     `trans`, `sym` are not among these: once the conditions written before the statement of the relation are all deleted, the copy
     begins with the statements of the relation, which are exactly what `also` and `symmetric` fill in; it is judged and declared as usual
     (section 15 item 44).
-    只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样存下、照样起名，删完之后一条前提都不剩的也一样（上一条只管声明）。
+    只删了其中几条时照常挂，`consumes` 减去删掉的条数。不挂的副本照样起名，删完之后一条前提都不剩的也一样（上一条只管声明）；
+    it is held only where the note declares another addition at the site or has inner attributes (7.3).
     标了 `[concept_export]` 的照字面挂的声明也这样跳过（3.2）。
   - `simp`, `iff`: a rewrite rule that the simplifier makes of the copy has in its right side a schematic variable (of a term or of a
     type) that its left side lacks, every such variable is in a premise of the rule's own, and no rewrite rule of the rule on which the
@@ -1030,7 +1036,7 @@
 - 导入 `D` 于 structure term `t` 时，lookup chain 上 concept `A` 的 note 取在 `A` 在这条 lookup chain 上所在的项 `V t` 上：`V` 是套在 `t` 外面的零个或几个 major chain 上的 projection，
   经 major parent 到 `A` 时是从 `D` 到 `A` 的那一串 major view 的 projection，经形如 `A u` 的 header 假设到 `A` 时照 `u` 里套在 `\<S>` 外面的那一串（公共文件）；
   selector Simpset 把它化成 source 或各 field 的值。例：`int.group` 上 monoid 的 note 取在 `group.monoid int.group` 上，化成 `int.monoid`。
-- 存着的副本的键与 `of_concept` 查的 structure term 随之是 `V t`。
+- 存着的副本的键与 the Index entries of the named copies (7.3) 随之是 `V t`。
 - 已知的损失（第 15 节第 25 项）：parameterized concept instance 上，副本里带着作用在参数上的 projection（如 `group.monoid ?a`）；参数换成一个有 source 的实例之后：
   - `[concept_intro]` 的副本，目标照 view 或实例的项写、交给 `concept_fact` 时碰得到，写在 source 上或已经化简过就碰不到；
   - simp 的副本碰不到，因为 simp 先把目标里的 view 化成 source。
@@ -1085,9 +1091,22 @@
   - import site；
   - 用来填规则第一条 concept 前提的那条 fact 的 structure term。祖先的 note 与 view 处做出的 note 是 `V t`；
     nested concept instance 处做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
-  - 原规则的命题。
+  - 原规则的命题, as its note has it (a rule written in a theory with its concept premise moved to the front, 3.7).
+- What a site holds, and why:
+  - the copy of a note that declares an addition at the site, so that a later deletion reaches it (4.6), and that
+    `use_concept` sees what the site declared (9);
+  - the copy of a note with inner attributes, on which an inner deletion acts (3.2);
+  - no copy held only because the lemma is marked or its addition is on hold: no reader needs it.
+  - Plan `of_concept_make_now_20261229` 1.4 (`stored_copies_necessity_20261229/decision_fable.md` 2.3); the owner 2026-12-29:
+    「可以，照 Fable 的结论写，第 4 条也保留」. The corner this has: section 15 item 62.
 - 有名字的副本另按 fact 记全名。
-- 存着的副本里可以有 `trans`、`sym` 的添加什么都没加的（Calculation 已有能推出它的规则，4.4）：它照样存、照样起名，`of_concept` 照样交出它（第 15 节第 39 项）。
+  - The Index of the named copies: by the proposition of the rule as its note has it, the site, the structure term of the key
+    and the name. A name gets its entry for a key where it is bound, and only where the theorem bound states the copy of that
+    key, up to the names of schematic variables (what inner attributes left may not).
+  - One function looks a rule up in it, `Concept_Import.name_of_copy`: the rule as its note has it, its first concept premise
+    filled by the fact given; the nearest site along the parent edges, the most specific structure term. Its callers:
+    Sledgehammer's trigger, the semantic search, the record of uses (plan 1.5).
+- 存着的副本里可以有 `trans`、`sym` 的添加什么都没加的（Calculation 已有能推出它的规则，4.4）：它照样存、照样起名（第 15 节第 39 项）。
 
 ### 7.4 有名字的副本的名字
 - 这一节对 3.2 的全部有名字的副本一样适用，标没标 `[concept_export]` 都一样。
@@ -1202,7 +1221,7 @@
 - 可以写几条命题，就是几个目标。一个前缀只管一条命题：几条都要起名时写 `use_concept K1: "P1" and K2: "P2"`；
   一个前缀后面跟几条命题时报错（文案在第 13 节）。不写前缀时可以连写几条，那时什么都不起名。
 - 导入的是：对 lookup chain 各 concept 的 notes 里每条带声明的 note `r`（写了前缀时连同有名字的 note），用做副本的那一个函数从这条 note 与证出的那条 fact 现做的副本
-  （即没有存着的副本时 `r[xOF 证出的那条 fact]` 交回的那一条）；
+  （即 `r[xOF 证出的那条 fact]` 交回的那一条）；
   通过判据的照原声明放进证明上下文（由 handler 的 `declare` 在证明上下文上做），不出"重复声明"的 warning。
   `[concept_intro]` 的副本挂 attribute `[concept_intro]`，进这个证明上下文的 intro table。
 - 一次 `use_concept` 是一次调用：添加与删除照 note 的先后生效；删除作用在这次调用里已经声明的副本上，按 structure term 与原规则的命题找。证明上下文里不另存副本。
@@ -1212,8 +1231,7 @@
   哪些 fact 起名照 3.2（标了 `[concept_export]` 的不看判据，与标记一起写的声明全挂），叫 `K.foo`。在同一个证明里再写一次 `K` 时，后一次的盖住前一次的，与 `have` 一样。
   按处理到的组绑：被跳过的组里的 lemma 不绑，一组都没有处理时只绑 `K`。
   不写前缀时什么都不起名，`[concept_export]` 的 lemma 与别的规则一样看判据，写在标记参数里的 attribute 仍照写的挂（3.2）；要按名字引用一条副本写 `r[of_concept "P"]`。
-  - 例外：这次调用照常搬了某条 note、而 theory 层的那个 import site 也存着同一条规则的副本时，`r[of_concept …]` 交回的是那一处存着的副本，不是这次调用声明的那条。
-    这出在四种情形：这条 note 有几条声明而那一处只声明了其中几条；那一处声明的是这条规则的另一条 note；这条 note 带删除；带前缀的调用里有名字的 note。
+  It gives the copy made at `P` (10.3), which is what this call declared where `P` is the fact it proved.
 - 例：`use_concept K1: "group (G.sub H)"` 之后写 `use_concept K2: "comm_group (G.sub H)"`，group 的 lemma `foo` 的副本叫 `K1.foo`，没有 `K2.foo`。
 - 哪些组不搬（都不报错，目标仍要证）：
   - structure term 是变量（`use_concept "group G"`）：原规则在变量上本来就对得上。
@@ -1267,7 +1285,8 @@
   这些前提照 xOF 的做法成为副本开头的前提。证 `P` 的报错与 warning 由 `concept_fact` 的证明入口出（与 `[[concept_fact "P"]]` 相同）。
 - `P` 可以带自己的 schematic 变量；搜索不实例化它们，只用对任意值都成立的规则证，关不掉的条件留作前提。
 - xOF 与 `of_concept` 给出同一条定理：`r[of_concept "P"]` 就是 `r[xOF th]`，`th` 是一条证出 `P` 的 fact。
-  填完之后的改写两者相同，用同一个函数，也都查存着的副本。
+  填完之后的改写两者相同，用同一个函数。
+  Both make the copy now, in the current theory; neither hands back a copy that a site holds (10.3).
 - fact 名的写法归 xOF（`r[xOF int.group]`）；`of_concept` 只收 concept fact 的项，不收 fact 名，也不收裸的 structure term。
 - 填前提时，xOF 与 `of_concept` 沿 concept 的定义走，也沿 user-registered entailment 走，与搜索用同一步。
   例：登记了 `cc: cyc ?G ⟹ comm_group ?G`，有 `h: cyc Z7` 与 `T: comm_group ?G ⟹ P ?G` 时，`T[xOF h]` 得到 `P Z7`。
@@ -1276,51 +1295,45 @@
 ### 10.2 xOF 怎样填
 - 位置 `k`：用户给的 concept fact 碰上规则的 concept 前提的位置里，最左边的那一个；没有这样的位置时 xOF 不改写。
 - 其余位置先填：concept 前提只填不改写，别的照 `OF`；用户的 fact 碰到的都是规则写出来的样子。
-- 位置 `k` 最后填，经做副本的函数：交回存着的或现做的副本，填与改写一次做完，整条定理只在最后改写一次；交不出东西时照 `OF` 原样填。
+- 位置 `k` 最后填，经做副本的函数：
+  - It makes the copy now; filling and rewriting are done in one step, and the whole theorem is rewritten once, at the end.
+  - Where it gives nothing, the position is filled as by `OF`, as it stands.
 - xOF keeps the case names and `consumes` at every position (design A 8, `contrib/concept` 34f8984), and the copy copies those
   of the rule handed in, so `r[xOF a th]` carries them as `r[xOF th]` and `of_concept` do (run: `two[xOF f]`, `t_un[xOF pa0 f]`);
   `consumes` follows the positions as in 6.4 step 5. The name hint does not survive the positions filled first (the case tags are
   saved by `Rule_Cases.save`, the name is not), so only `r[xOF th]` carries it, as `of_concept` does.
 - 【xOF 的其余部分以 A 区文件为准】
 
-### 10.3 取回存着的副本
-- 只在填的是 `r` 的第一条 concept 前提时查：从证出的定理的结论读出 structure term `t`，按 `t`（`r` 是祖先 concept 的规则时按 `V t`）与 `r` 的命题查。
-  xOF 先填了别的位置时，规则的命题与存着的对不上，于是现做。
-- 存着 `r` 在 `t` 上的副本时，交回的就是声明过的那一条 (the copy as made: for a lemma with inner attributes, the theorem that the
-  declarations beside were declared on, and that the inner ones were declared on before any change of the statement, 3.2)。
-  What `of_concept` and xOF take from a site is a cache of what they make on the spot. 交不交回，分两种 import site：
-  - 副本不带前提 q 的（hidden field 是字面 `True` 的 global concept instance，如 `int.group`、`int_mod ?n`）：
-    写出的 structure term 是存着的 structure term 的实例时也算对得上（`int_mod 5` 对存着的 `int_mod ?n`），交回存着的那条副本本身，带着它的 schematic 变量，不代入。
-    所以 `simp del: r[of_concept "ring (int_mod 5)"]` 删得掉声明过的那一条。按位置的 `[of …]` 会多出 `?n` 一个位置，要给值时写 `[where n = 5]`。
-    实例不是 import site，或这一处没有存下这条副本时，按交来的 fact 现做。
-  - 副本带前提 q 的（nested concept instance、带 `if` 子句的实例、view 处）：只在交来的 fact 就是那一处自己的定理时交回
-    （6.2 的表第三列，至多差 schematic 变量的名字：`group.sub.of_concept`、`ring.add`、`f.of_concept`）；其余照交来的 fact 现做。
-  - nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本同样带前提；那一处自己的定理是 nested concept instance 的 `of_concept` 代入那个 structure term 的那一条。
-    那个 import site 自己也带前提 q 时，这种副本带两条前提，算作那一处自己的定理的是两条前提都带着的 `q ⟹ concept (C.x t ?a) ⟹ E (C.x t ?a)`，要用户自己搭。
-- 几条都对得上时：
-  - 同一个 structure term、同一条规则，两个 import site 各存一条（`int.comm_monoid` 与 `int.monoid` 各存一条 `monoid.r_one`）：
-    按交来的 fact 的谓词挑 import site，`"comm_monoid int.monoid"` 与 `xOF int.comm_monoid` 取后一处的，`"monoid int.monoid"` 取前一处的。
-  - 写出的 structure term 对得上几个存着的 structure term（只发生在副本不带前提 q 的 import site 上）：取最具体的那一个，即它的 structure term 是其余各个的实例；没有这样的一个时现做。
-  - 合并 theory 之后同一个 import site、同一条规则有两条不同的副本：两条都保持声明，取回的是合并时排在前面的那个 theory 的。
-- 没有存着的（判据没通过、规则不是那几种、这一处没导入过）：用做副本的函数现做，取当前 theory，不经判据，不报错。
-  对它写 `simp del:` 得到 stock 的 warning `Rewrite rule not in simpset`，`[rule del]` 得到 `Undeclared classical rule`：这一处没有声明过它。
-- 存着的副本是早先做的，取回的也是早先的形式；`of_concept` 给出"现在的形式"只在这一处没有存着的副本时。
-- 从不把存着的那一条代入之后交回：那样的一条既不是声明过的，也不如现做的准确。
-- 块在 concept 自己的结构变量上做的副本（3.9）不在 import site 的记录里，这里查不到它。
+### 10.3 The copy made now
+- `r[of_concept "P"]`, `r[xOF th]` and `r[of_concept _]` give the copy made now: by the function that makes copies, from the fact
+  given, in the current theory, without the criterion and without an error. They never hand back a copy that a site holds.
+  - Plan `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md` 1.1; the owner 2026-12-29:
+    「我认为 of_concept, xOF 就是应该给新的样子」, 「我现在有点反对 of_concept 复用它这种一般的设计」; `contrib/concept` 0be96bc.
+- So the copy has today's form:
+  - after a later `[concept_import_simp]` rule or `rewrites` equation, the form that it gives;
+  - at `int_mod 5`, the copy at `int_mod 5`, not one with `?n`;
+  - at a site with a premise q, the copy made at the fact given. In a proof after `use_concept "ring (int_mod 5)"` too,
+    `r[of_concept "P"]` gives the copy made at `P`.
+- A copy that a site declared is reached by its name (10.4; the names: 3.2, 7.4).
+- Kept, as it is no lookup: `r[of_concept _]` on the instance's own named copy, at a site without a premise q, drops the mark of
+  the import and gives the rule back (10.5).
+- The time: section 15 item 62.
 
 ### 10.4 用处
-- 删掉声明过的副本：`simp del: group.inv_inv[of_concept "group int.group"]`、`declare group.foo[of_concept "group int.group", rule del]`
-  （`group.foo` 代表一条在所写的那一处的副本挂了声明的规则）。
-  simplifier 与 classical reasoner 按命题删，取回的正是声明的那一条 (not for a declaration made inside `concept_export` after a
-  change of the statement, 3.2)。
+- Deleting a declared copy: by its name, `declare int.group.inv_inv [simp del]`, `declare int.group.foo [rule del]`, at every
+  kind of site: with parameters, with a premise q, at a view, after a later `[concept_import_simp]` rule. The name is the
+  theorem that was declared (not for a declaration made inside `concept_export` after a change of the statement, 3.2).
+  - Plan 1.2; the owner 2026-12-29: 「这是 simp del 的问题，我觉得不是我们的问题」,
+    「正确做法是导入应该给 name binding，然后用那个 name binding 去 simp del」.
+  - A declared copy without a name (four kinds, section 15 item 62) is deleted by
+    `simp del: group.inv_inv[of_concept "group int.group"]` only where the copy made now states what the site declared; else
+    Isabelle's warning (`Rewrite rule not in simpset`, `Undeclared classical rule`).
   - A declared copy that no import site holds is taken back only where `P` gives the same proposition, eta included:
     `of_concept` gives the copy at the term as written. Isabelle's printed text of a function on pairs (`λ(x, y). …`) or of a
     set of pairs (`{(x, y). …}`) reads back eta-long,
     so it can miss a copy declared from the term. Where a site holds the copy, either writing finds it (10.3).
-    (Concept B1, `contrib/concept` cd413f6; design B cost 31.)
-- 副本带前提 q 的 import site 上，`simp del: r[of_concept "…"]` 一般删不掉声明过的那条（得到 stock 的 warning）；要删它写 `r[xOF 那一处自己的定理]`：
-  `monoid.r_one[xOF ring.add]`、`group.foo[xOF group.sub.of_concept]`、`field.foo[xOF f.of_concept]`；
-  nested concept instance 处做出的 note 在 `int.group` 上的副本写 `group.foo[xOF group.sub.of_concept[where G = int.group]]`。
+    (Concept B1, `contrib/concept` cd413f6; design B cost 31.) 【待定：since 10.3 a site's copy is no longer handed back;
+    concept B1 rewrites this note (of_concept_make_now plan 6)】
 - 经 view 到达的副本，直接写出那个 structure term：ring 实例 `M` 上 group 的 `inv_inv` 写 `group.inv_inv[of_concept "group (ring.add M)"]`；
   monoid 的 `r_one` 在 `M` 上的两条是 `monoid.r_one[of_concept "ring M"]`（乘法那条）与 `monoid.r_one[of_concept "comm_group (ring.add M)"]`（经加法 view 来的）。
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
@@ -1332,9 +1345,12 @@
 ### 10.5 `r[of_concept _]` 与 `r[of_concept]`
 - 两者等价，只在 concept 的块里与 instance context 里能写。在别处写报错（文案在第 13 节）。
 - `r` 没有 concept 前提，或 `r` 是这个实例有名字的副本且该处的副本不带前提 q 时，去掉导入的标记，定理原样交回。
-  其余情形用所在的块或 instance context 自己的 concept fact，照 10.3 查存着的副本，查不到就现做。
-- 在 instance context 里，短名 `foo` 可能指原规则，也可能指有名字的副本（7.4）。只有对原规则按 10.3 查到的正是这条原样交回的副本，才保证两种读法的 `foo[of_concept _]` 得到同一条定理。
-  只有名字而没有存下的副本（3.2）不在此列：对原规则是在当前结构上现做。
+  其余情形用所在的块或 instance context 自己的 concept fact 现做（10.3）。
+- 在 instance context 里，短名 `foo` 可能指原规则，也可能指有名字的副本（7.4）。
+  - The two readings of `foo[of_concept _]` give one theorem only where the copy made now states the theorem under the name
+    (for a lemma with inner attributes, what the list left, 7.4).
+  - They differ after a later rule or equation that changes the copy, for a lemma with an inner list that changes the statement
+    (below), and at an instance with a parameter, where the copy made now has `n` fixed and the named copy has `?n`.
   - With an inner list that changes the statement the two readings differ. In the context of an instance the names of a lemma are
     read under the instance first (design C section 17 item 17), so in `context zq` the names `foo`, `pm.foo` and `zq.foo` are one
     theorem, what the list left, and `[of_concept _]` returns it unchanged (with the instance's premise filled where the instance
@@ -1354,13 +1370,16 @@
   实例没有 `if` 子句时上下文不假设东西：`D t` 是实例自己的 fact，`concept t` 由类型层给出。
   例：`closed[of_concept _]` 是 destruction lemma `group.sub.closed` 的本地形式。
 - 四种 instance context：
-  - `context int.group`（本身是 import site、副本不带前提 q）：取回声明过的那一条，`simp del: foo[of_concept _]` 删得掉它。
+  - `context int.group`（本身是 import site、副本不带前提 q）：`foo` is the named copy, which `[of_concept _]` gives back
+    without its mark, so `simp del: foo[of_concept _]` removes the declared copy; the original rule, by its name with the theory
+    (`Thy.group.foo[of_concept _]`), gives the copy made now.
     For a lemma with an inner list, `simp del: pm.foo[of_concept _]` in `context zq` removes a simp rule declared after the list's
     last change of the statement (`[symmetric, simp]`); one declared before it (`[simp, symmetric]`) gives Isabelle's warning, and
-    the rule's name with the theory, `Thy.pm.foo[of_concept _]`, removes it.
-  - `context int_mod`（带参数、副本不带前提 q）：structure term `int_mod n` 对得上存着的 `int_mod ?n`，有存着的副本时交回带 `?n` 的那条。
-  - `context group.sub`（副本带前提 q）：现做，得到固定的项上、不带前提的形式；要指到实例声明时的那一条写 `r[xOF group.sub.of_concept]`。
-  - `context f`（只带 `if` 子句、没有参数的 global concept instance）：同样现做，得到不带前提的形式；要指到声明过的那一条写 `r[xOF f.of_concept]`。
+    the rule's name with the theory, `Thy.pm.foo[of_concept _]`, removes it where the copy made now states it.
+  - `context int_mod`（带参数、副本不带前提 q）：the copy made now, at `int_mod n` with `n` fixed; the named copy has `?n`.
+  - `context group.sub`（副本带前提 q）：现做，得到固定的项上、不带前提的形式；the declared copy is reached by its name (10.4).
+  - `context f`（只带 `if` 子句、没有参数的 global concept instance）：同样现做，得到不带前提的形式；the declared copy is reached
+    by its name (10.4).
 
 ### 10.6 填不上
 - 规则根本没有 concept 前提：报第 13 节的那一句（印规则在 `of_concept` 作用时的陈述）。
@@ -1526,7 +1545,7 @@ _ ∈ ?var_X
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项的第一版与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
+下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
 第 5 项的对照检查做过了，两步都通过；第 11 至 15 项已经实现；第 6、7、9 项还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在由 projection 的定义式读出的等式喂进补全之前交出。
@@ -1562,9 +1581,9 @@ _ ∈ ?var_X
       - 都不行时的退路：由 projection 的定义式读出的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
 6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的并符号由 D 区在实例声明时做，与导入无关。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
-8. 取回存着的副本（10.3）：第一版已经实现，只认 structure term 是这一处自己的项、或它 lookup chain 上的 view 的项的副本，别的一律现做。
-   nested concept instance 处做出的 note 在所在 concept 的 import site 上的副本也在"别的"之内：
-   这时 10.4 的 `group.foo[xOF group.sub.of_concept[where G = int.group]]` 得到的是现做的一条，`simp del:` 删不掉那一处声明的。
+8. `of_concept` and xOF make the copy now (10.3), a site holds what it declares and the copy of a note with inner attributes
+   (7.3), and the Index holds the named copies (7.3): implemented, `contrib/concept` 0be96bc (plan
+   `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md`, plan review and code review in that directory).
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
 10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：已经实现。cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
@@ -1621,9 +1640,9 @@ _ ∈ ?var_X
     规则在具体实例上改写后看不出结构的，按第 5 节不挂声明，不在声明处另给 warning。
 15. `intro`、`elim`、`dest` 的副本只有改写后的一种形式（6.6）：`blast`、`rule` 这类不化简目标的工具，对手写成原样的目标用不上这条副本。
 16. 有名字的副本重名时短名归更具体的 concept（7.4）：后来有了更具体的同名 lemma 时短名改指它的副本，原先那条要写全名，旧证明文本里的短名意思随之改变；
-    同一个 concept 里被盖住的那条 lemma 的副本不起名。
-17. 不重判（8.5）：等式或 `[concept_import_simp]` 的规则出现之后才变得需要的副本没有（补救：`r[of_concept "P"]` 在没有存着的副本的地方现做一条）；
-    已经存着的副本停在早先的形式，`of_concept` 取回的也是它（10.3）。
+    同一个 concept 里被盖住的那条 lemma 的副本不起名。A declared copy without a name is deleted only as item 62 says.
+17. 不重判（8.5）：等式或 `[concept_import_simp]` 的规则出现之后才变得需要的副本没有（补救：`r[of_concept "P"]` makes the copy in
+    today's form, 10.3）；已经存着的副本停在早先的形式。
 18. nested concept instance 处不是每条规则都进所在 concept 的 notes（3.5）：
     某个实例的 `rewrites` 等式左边写着 nested concept instance 的项时，在那里没变样的规则到了这个实例上本该变样，却没有副本。补救是 `use_concept`、`of_concept`。
 19. theory 层写的规则记成 note（3.7）：没有 concept 前提的规则、interpretation 的 fact、证明里的声明、`open_bundle` 块里声明的规则不进；先声明后删除的留成一对 note，每个 import site 都重放这一对；
@@ -1669,7 +1688,8 @@ _ ∈ ?var_X
     - 后一个实例声明之前已经绑好的名字仍归前一个。
     - 两个互不导入的 theory 合并之后，名字归哪一个随导入的先后。
       两个 theory 各自再声明了这个实例时，合并之后才读副本的地方（如之后声明的实例），每条规则的名字归没有陈述这条规则的那个 theory 的实例；两处再声明之前就有的规则随导入的先后。
-    - 补救：用 `concept_family`（成员的名字不同），或写带 theory 名的名字；不起名的副本用 `r[of_concept "…"]` 取。
+    - 补救：用 `concept_family`（成员的名字不同），或写带 theory 名的名字；不起名的副本用 `r[of_concept "…"]` 取, and is deleted
+      only as item 62 says.
 32. selector Simpset 的固定规则只管 `UNIV` 与真值常量（6.6）：field 值写成 `Pow A`、`{a..b}`、`{x. P x}`、用户又没用 `[concept_import_simp]` 加规则时，副本里照留这种写法，
     用户的 simp 先把目标化开时（`f a b ∈ Pow A` 成 `f a b ⊆ A`），simp 规则的副本对不上。premise selection 不受影响，它看的是目标原来的写法。
 33. 只给本来就做出来、又变了样的副本起名（3.2）：一处有没有某个名字，不能只照 7.4 推出来。
@@ -1700,7 +1720,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - 不建索引：Calculation 的 net 是私有的；`trans` 的 net 按第一条前提为键，同一个关系的规则共用一个键，索引只跳得过别的关系的规则；
       `sym` 的副本同一个关系、又互相推不出的少见。代价形状相同的先例是 locale 的 `redundant_ident`（先按 locale 名取，再对它的每个 registration 单向匹配）。
 38. 有名字的副本更多（第 34 项：Sledgehammer 的 pool 每多 1000 条，每次调用约多 32 至 40 ms）；条数在第一个移植的库上数。
-39. 一处存着、起了名的副本，它的 `trans`、`sym` 声明可能什么都没加（7.3）；`of_concept` 照样交出它。
+39. 一处存着、起了名的副本，它的 `trans`、`sym` 声明可能什么都没加（7.3）。
     `trans`、`sym` 的 handler 不注明"删除只交给这一处挂过它的添加的键"（4.1），所以交给这条副本的删除，在 Calculation 里有一条命题相同（变量名与类型都相同）的规则时删掉那一条，与 `simp del` 现在一样（8.4 末条）。
 40. 第 2 项（工具按它匹配的那一部分判，不按它给出的判）也管 `trans`、`sym`：结论不比，它由 `also`、`symmetric` 给出。
 41. `trans`、`sym` 的副本在 Calculation 已有能推出它的规则时不挂（4.4）；这一步单向，只在声明挂上的那一刻、对着当时 Calculation 里的规则判一次，以后不重判。
@@ -1910,7 +1930,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       Such a copy is one more rule in the user's simp, tried on the terms that match its whole left side, premise first (0.16 to
       0.39 ms for each such term where the premise does not hold, about 1 ms where the premise is a membership; one rough run each);
       k such premises give up to 2^k copies of a rule at a place, each judged, stored and handed on to the host's places, against
-      design E's one copy per rule and place (3.2, 7.3, 7.4, 8.6, 10.3). An equation declared later would not reach the copies made
+      design E's one copy per rule and place (3.2, 7.3, 7.4, 8.6). An equation declared later would not reach the copies made
       before it anyway (8.5). Isabelle's `interpretation … rewrites` takes no premises.
     - The ported library has no selector equation with a premise. HOL-Algebra's equations of this kind (`units_of_inv`,
       `inv_FactGroup`, `inv_DirProd` and more) have their premise because the inverse is defined by a description; with the inverse
@@ -1948,6 +1968,23 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       1 ms more. In the package's tests (11 of 14 directories counted) 9 sites, 8.6 ms in all.
     - Measured by concept B2's Opus agent (`concept_reasoner_next/gn_extra/REPORT_opus_2026-12-29.md`, at 11c2f25). Not fixed:
       the owner 2026-12-29 「按你建议来」 (record it as known; a fix would touch the order of notes and the completion at a merge).
+62. `of_concept` and xOF make the copy now (10.3); a site holds what it declares and the copy of a note with inner attributes
+    (7.3). Plan `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md`; `contrib/concept` 0be96bc.
+    - (a) A declared copy without a name is deleted only by `simp del: r[of_concept "P"]`, and only where the copy made now states
+      what the site declared; else Isabelle's warning. Four kinds have no name:
+      - a fact without a usable name (3.2);
+      - a name yielded on a clash (7.4), also the shadowed lemma of one concept (item 16);
+      - `use_concept` without a prefix (9);
+      - a lemma with an inner list that changes the statement: the declarations beside are on the copy, the name on what the list
+        left (3.2).
+      The owner 2026-12-29: 「接受。这是用户决定不给名字，用户决定删不了」; 「名字冲突时让开的：接受」; 「use_concept 不写前缀时：接受」;
+      「第 4 类接受」.
+    - (b) The time: `r[of_concept "P"]` or `r[xOF th]` on a rule whose copy a site holds costs 281 to 352 µs made now, against
+      6 to 8 µs handed back before (at `md 5`; `stored_copies_necessity_20261229/decision_fable.md` 5). Signed with the decision
+      (the owner 2026-12-29 「赞同」), when told that making a copy now costs 1 to 6 ms (`copy_at`).
+    - (c) A deletion written later on a lemma of which the import declared nothing at a site (the lemma is marked, or its
+      addition there was on hold) no longer removes there a rule of the same statement that the user declared by hand (7.3).
+      The owner 2026-12-29: 「可以，照 Fable 的结论写，第 4 条也保留」.
 
 ## 待定
 

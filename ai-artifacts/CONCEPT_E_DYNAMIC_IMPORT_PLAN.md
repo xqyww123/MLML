@@ -128,23 +128,23 @@ the one that the name means are asked (the existing filter `meant`).
   `use_concept K:` hides the names of the first, as `have` does.
 - The binding of a header assumption is the one written in the header, without the segment of its concept that the stored fact has: the copy
   is `x.C.a`, short `x.a` (E 7.4).
-- A copy that only has a name is not stored at the site: `of_concept` makes it at the structure that it is asked for. (Stored, it would be
-  handed out in the general form of a site with parameters, and a rule that `use_concept` has declared at `pu {1}` could not be deleted by
-  `foo[of_concept "monoid (pu {1})"]`.) The table `named` of a site keeps with each name, next to the concept, the keys of the copies bound by
-  it: `named: (string * term list) Symtab.table`; these keys are in `Index` too. Setting a name, dropping it in `complete_sites` and merging two
-  sites stay as they are.
+- A copy that only has a name is not held at the site: a site holds what it declares and the copy of a note with inner attributes
+  (E 7.3), and `of_concept` and xOF make every copy now (E 10.3). The table `named` of a site keeps with each name, next to the
+  concept, the keys of the copies bound by it: `named: (string * term list) Symtab.table`. `Index` holds the named copies, by the
+  proposition of the rule as its note has it (E 7.3). Setting a name, dropping it in `complete_sites` and merging two sites stay as
+  they are. (`contrib/concept` 0be96bc, `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md`.)
 - In the context of an instance a short name may now mean the named copy, whose concept premise on the instance is gone; a premise on another
   structure stays. `r[of_concept _]` and `r[of_concept]` return such a copy as it is, and so a rule without a concept premise; with a
   proposition the approved error stays. To be confirmed by the owner.
-- One function gives the name that the copy that a concept fact means for a rule has at its site, if any: `name_of_copy`. It takes the
-  proposition of the concept fact, so nothing has to be proved to ask it. It finds the site and the key as `stored_copy` does (the search is
-  shared), also where the copy came through a view with a qualifier, and looks for the key in `named`. A copy whose name went to a newer site
-  or was taken has none. Parts 3 and 4 ask this function.
+- One function gives the name that the copy that a concept fact means for a rule has at its site, if any:
+  `name_of_copy: theory -> thm -> term -> Thm_Name.T option`. It takes the proposition of the concept fact, so nothing has to be
+  proved to ask it. It looks the rule up, as its note has it, in `Index` (E 7.3), also where the copy came through a view with a
+  qualifier. A copy whose name went to a newer site or was taken has none. Parts 3 and 4 ask this function.
 - This replaces E 3.2's first rule and section 14 item 12.3. E's rule that a copy with the proposition of a named copy is not bound is dropped.
 
 ### 1.3 The mark for the semantic search
-- The copies that an import binds to a name or hands to a declaration carry a tag (`Thm.tag_rule`); an exported test reads it. The copy that the
-  site stores carries none, so what `of_concept` and xOF give has none.
+- The copies that an import binds to a name or hands to a declaration carry a tag (`Thm.tag_rule`); an exported test reads it. `of_concept`
+  and xOF make an unmarked copy.
 - `iff` makes its classical rules by inferences that drop all tags; the search leaves out classical rules without a name hint, so nothing is needed.
 - Agreed with the owner of the search plan (`PATTERN_PLACEHOLDER_PLAN.md` 7.1, 10.3). The function that makes copies for search results comes
   with part 3.
