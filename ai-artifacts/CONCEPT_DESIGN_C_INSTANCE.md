@@ -1221,17 +1221,16 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 要不带前提的本地形式写 `closed[of_concept _]`，`_` 指这个实例的 structure term t；不写参数的 `closed[of_concept]` 与它等价。
 - 规则要的前提是 `concept t` 时（destruction lemma）用上下文假设的那一条；要的是 `D t` 时（`inv_inv[of_concept _]`）用绑在 `_axiom` 上的那条。
   t 的 hidden field 是字面的 `True` 时，上下文不假设 `concept t`（11.4）。
-- 给规则填第一条 concept 前提时，`r[of_concept _]` 与 `r[of_concept "D t"]` 一样先查存着的副本。实例不是 import site 或没有存下相应副本时就现做（E 区文件 10.3、10.5）。
-  - `context int.group`（是 import site，副本不加 `concept t` 前提）：存着 r 在 t 上的副本时交回存着的那一条，所以 `simp del: r[of_concept _]` 删得掉声明过的副本；
-  - `context int_mod`（带参数，副本不加 `concept t` 前提）：固定的 `int_mod n` 对得上存着的 `int_mod ?n`，有存着的副本时交回带 `?n` 的那一条；
-  - 假设了 `concept t` 的上下文（`context group.sub`；只带条件而没有参数的 `context f`）：现做，得到固定的项上、不带前提的形式；
-    要指声明过的那条副本时写 `r[xOF group.sub.of_concept]`（`f` 的是 `r[xOF f.of_concept]`）。
-- r 是没有 concept 前提的规则时，或在副本不加 `concept t` 前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），`r[of_concept _]` 原样交回 r（E 区文件 10.5）。
-  对原规则用 `of_concept _` 查回的正是这条有名字的副本时，短名 `foo` 指原规则还是指副本，`foo[of_concept _]` 得到的相同。
+- 给规则填第一条 concept 前提时，`r[of_concept _]` 与 `r[of_concept "D t"]` 一样现做副本，从不交回 import site 存着的那条（E 区文件 10.3）。
+  - 声明过的副本按它的名字取、按名字删：`declare int.group.inv_inv [simp del]`（E 区文件 10.4）。
+  - `context int_mod`（带参数）：现做的副本里 `n` 是固定的；有名字的副本带 `?n`。
+  - 假设了 `concept t` 的上下文（`context group.sub`；只带条件而没有参数的 `context f`）：现做，得到固定的项上、不带前提的形式。
+- r 是没有 concept 前提的规则时，或在副本不加 `concept t` 前提的实例里（`context int.group`、`context int_mod`）r 是这个实例有名字的副本时（11.5），
+  `r[of_concept _]` 去掉导入的标记，原样交回 r（E 区文件 10.5）。所以 `context int.group` 里短名 `foo` 指有名字的副本时，`simp del: foo[of_concept _]` 删得掉声明过的副本。
+  短名 `foo` 指原规则还是指副本，`foo[of_concept _]` 只在现做的副本正是这个名字下的定理时相同（E 区文件 10.5）。
   lemma 在 `concept_export` 里写了改动命题的 attribute 时（`lemma (in group) foo [concept_export [symmetric]]`），实例上的名字绑的是这些 attribute 留下的那条，不是副本：
   `context int.group` 里 `foo`、`group.foo`、`int.group.foo` 是同一条，`foo[of_concept _]` 原样交回它；
-  副本本身写带 theory 名的规则名 `Thy.group.foo[of_concept _]`，context 外是 `group.foo[of_concept "group int.group"]`。
-  有名字不等于存下了副本（E 区文件 3.2）：只绑了名字、没有存下时，对原规则用 `of_concept _` 是现做，不保证与按名字取到的相同。
+  不带这些 attribute 的、现做的副本写带 theory 名的规则名 `Thy.group.foo[of_concept _]`，context 外是 `group.foo[of_concept "group int.group"]`。
   写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 r 上照旧报错。
 - 要指别的 structure term 时写那条 concept fact：`group.sub.closed[of_concept "group (group.sub G K)"]`；手上有 fact 的名字时用 xOF：`group.sub.closed[xOF s]`。
 
