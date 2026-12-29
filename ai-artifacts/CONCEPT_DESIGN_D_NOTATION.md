@@ -60,7 +60,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 按类型读：`k⇘r⇙`（`r` 不是写成 `C K` 的）在 `r` 不是此处的 implicit structure、或那里没有 `k` 时，按 `r` 的类型的 owner concept 读（5.4）。
 - 接管：读入把一个短名当 trigger shape，并且此处某个 implicit structure 的候选排在 Isabelle 的读法之前（8.4 第 4 步）。
 - placeholder：stage −200 当场定不下的出现处放进项里的 schematic 变量；只有一个候选、而这个候选丢掉、重复或拆开了写出来的一段时也放。
-  placeholder table：记它的候选，只活在一次检查里；每个 placeholder 是 deferred node 接口的一个 node，由 node kind 回答（5.7）。
+  placeholder table：记它的候选，只活在一次检查里（5.11 的读法里活过一次读入的各次检查，5.11 第 9 条）；每个 placeholder 是 deferred node 接口的一个 node，由 node kind 回答（5.7）。
   （这里的 node 是类型推断那一侧的词，与结构的 view 无关。）
 - deferred node：类型推断里先不定意思的一处子项；推断中途按类型去问登记它的一方给的回答者（node kind），
   node kind 答"定下（一个项）""细化（一个类型）""等"。这个接口是 feature coercion 加进 Pure 的通用接口，不认识 concept（5.7、9.2）。
@@ -477,6 +477,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `concept_D_open_items_2026-12-15/fable/clause_marks.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
 - 在 parse translation 里对项的一个片段单独做一次检查的工具（Simpl 造 guard、Clean 的 cartouche）看不见这条语句里写在片段之外的 mark；
   上下文带着的照常看得见。片段里只由这些 mark 提供的 concept 自己的符号报错，借用的 stock 符号与名字不出声（第 14 节第 51 条）。
+  读搜索的 term pattern 时见 5.11 第 9 条。
 
 ### 4.3 写在项里面的
 
@@ -970,29 +971,58 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
      有这个 key 的每张实例的表的 entry，实例的参数换成这样的变量；
      这个 key 的每个被 displace 的 indexed 常量，作用到一个类型还不知道的这样的变量上。
      各 concept 的先后在每个出现处相同。候选之间不排先后；owner concept 不挡 refinement 的；实例的表不看 structure term 的形状，也不按 lookup chain 试。
+     这些只属于一个出现处的变量名字以 `_` 开头（`?_S4`；实例的参数如 `?_\<S>3`、`?_H3`），文本里写不出，同 placeholder 的专用名字（5.7）；
+     所以它们与 pattern 里写的 schematic 变量不会重名，不论是哪一次检查造的。
   2. Isabelle 把名字读成自由变量时，那个自由变量不是候选（同 2.4，名字没有类型自带的那一条）；有这个名字的 concept 或实例的表一张都没有时，才照 2.4 读成它。
      mark 的 structure term 里的出现处也照第 1 条取候选，所以 5.5 的 "cannot be resolved inside" 那一句在这里报不出。
   3. explicit form 的候选不变（5.3 (c)、5.4），写出的结构是此处的 implicit structure 时仍用那几条的；`k⇩∅` 的候选不变（5.3 (a)）。
   4. 只有一个候选（或几个候选带类型的项都相同）、并且它把写的每一段恰好用一次时照旧当场代入（5.3 (d)）；其余成为 placeholder，类型是全部候选的类型的 anti-unifier。
      `k⇩∅` 总成为 placeholder，只有一个候选时也是。
+     这里 placeholder 不定下，它的类型留在交回的项里。所以 anti-unifier 的新类型变量，在 5.7 说「不带 class」的地方：
+     全部组成部分都属于 object logic 的 base sort 时带这个 sort（HOL 里是 `type`），否则仍不带。照常读时这个 class 由定下的候选的类型带来，5.7 不变。
   5. `case` 子句的 pattern 里（parse 出的项里 `Ctr_Sugar.case_elem` 的第一个参数）：implicit form 的候选只有类型自带的那一条；`k⇩∅` 不照第 4 条，照 5.3 (d)；explicit form 不变。
      HOL 检查 `case` 的那一步（stage 1）要在那里看到 constructor，看到 placeholder 就报错。
   6. placeholder 一个都不定下：不按类型定，不按先后定，不一起看；类型未定与歧义都不报错。stage −1 的那个检查在这里什么都不做，D 区的 node kind 在这里不认任何 placeholder。
      placeholder 作为普通的 schematic 变量走过之后的各个 stage：插入 projection 的那一步按它的类型看它的各个参数位置（7.2），Isabelle 的 coercion 与类型推断把它当变量。
   7. 检查结束后，项里每个还在的 placeholder 的各个候选：类型与 placeholder 在项里的类型能合一的留下，取合一后的类型。
      - 不能合一的候选单独检查一次。写了结构时，结构那个参数上的类型要先能合一，不能就出局：写出的结构只按它自己的类型上的 concept 读（5.4），不为它插 projection 或 coercion。
-     - 这次检查：一个与候选同类型的新变量作用到新的变量上，每个操作数一个，各写上 placeholder 在项里给这个操作数的类型，整个写上 placeholder 作用完之后的类型；
+     - 这次检查：一个与候选同类型的新变量作用到新的变量上，写了结构时结构那个参数一个，取合一后的类型，检查在那里什么都不插；每个操作数一个，各写上 placeholder 在项里给这个操作数的类型，整个写上 placeholder 作用完之后的类型；
        placeholder 的类型里的 schematic 类型变量在这次检查里是推断参数；在 pattern mode 下照普通的项检查，不带这个开关。
      - 检查通过，候选留下：交回的项是把检查过的项里那个新变量换回候选、再对各个新变量抽象，带着检查加在操作数上与结果外面的 coercion 与 major view 的 projection。
        候选自己的项不再检查，它里面的缩写不展开。检查不过，候选出局。
      - 这次检查照上下文自己的设置：开着 Isabelle 的 coercion 才插 coercion；major view 的 projection 照常插（同普通的语句）。
-       coercion 关着、候选的类型里又没有 concept 的类型时不做这次检查，直接出局；一次读入里，同一个类型的候选在同一个类型的出现处共用一次。
+       coercion 关着、候选在操作数上与结果上的类型里又没有 concept 的类型时不做这次检查，直接出局；一次读入里，同一个类型的候选在同一个类型的出现处共用一次。
      - 一个候选都不剩时报错：12.2 的"没有候选对得上"那一段或它的变体、"no concept with the type" 那一段，几处各报一段，在带着 placeholder table 的上下文里印；
        implicit form 的出现处只印首行，不列候选，名字不加末行（12.2）。
   8. 文本有几棵 parse tree 时不报 "Ambiguous input"：每棵各照上面检查一次，读得出的各交回一个结果，次序固定；一棵都读不出时报错。
      各棵 parse tree 取自 Pure 在检查每棵 parse tree 之前调的那个由调用者设的函数（`Syntax_Phases.set_disambiguation`），不改 Pure；Pure 自己对每棵的那次检查照常跑。
+  9. 在 parse translation 里对项的一个片段单独做一次检查的工具（4.2；Simpl 造 guard、Clean 的 cartouche）：
+     那一次检查在这个函数 parse 用的上下文里跑，所以也照这个读法取候选、留下 placeholder；片段之外的 mark 它照旧看不见（4.2）。
+     工具把检查过的片段或其中的子项放进项里，这些 placeholder 就站在交回的项里，带着那一次检查记下的候选，照第 7 条筛，与别的 placeholder 没有分别。
+     - 做法：开关带着一个变量，里面是这一次读入到此为止的 placeholder table，与新的 schematic 变量从哪个数起取（indexname 里的数）。
+       这个读法里的每一次检查，stage −200 从这个变量接着取数、接着往表里记，做完把两样写回去；检查的上下文从 stage −200 起带着这张表。
+       parse 时用一个变量；之后检查每棵 parse tree 各用一个新的变量，从 parse 留下的值起。
+     - 所以一次读入里，两次检查造的 placeholder、只属于一个出现处的变量都不重名，各次的表不用合并。
+       它们与文本里写的变量也不重名，靠的是名字（第 1 条），不是那个数：片段的检查看不见片段之外写了什么变量。
+       Isabelle 自己的类型错误里，片段留下的 placeholder 也照用户写的样子印（5.8）。
+     - Pure 对每棵 parse tree 的检查（试读，9.1）在同一个上下文里，同样接着取、同样写回。它们的项 Pure 不留，记下的各项没有人查，只把后面取的数推高。不拦它们：
+       它们取的数都在已有的之上，占不了别的检查记的项；它们在各条 parse translation 跑完之后才跑、在那一次 parse 交回之前跑完，
+       不与结果要留下的检查同时跑，写回时盖不掉那些检查记的项。
+     - 工具原样放回检查过的片段时（Clean）：片段里的 schematic 类型变量连同它的 sort，在对整棵树的那次检查里是固定的（Isabelle 原来就这样，它们不是推断参数）。
+       placeholder 的类型里还开着的类型变量因此只放得进容许任何属于 base sort 的类型的位置。
+       所在的位置要一个具体的类型时报 Isabelle 的类型错误，照常读也一样（片段自己留下类型变量，如 `‹?x + ?y›`）。
+       所在的位置要一个 class 时也报；照常读时那个类型变量带着定下的常量的 class（`*` 读成 `times` 时的 `times`），那里读得出。写上操作数的类型就没有这样的变量。
+       这些类型变量的名字是 Isabelle 在片段的检查结束时起的，可以与文本别处写的同名类型变量（如 `?'a6`）成为同一个；Isabelle 原来就这样，不是 D 区造的变量。
+     - 工具改过检查过的片段的类型时（Simpl 把带 schematic 类型变量的类型都换成 dummy）：placeholder 的类型由对整棵树的那次检查从它的参数与它所在的位置重新推出，
+       可以比片段自己那次检查推出的更一般；第 7 条照这个类型筛，候选各取合一后的类型。片段的检查插好的 coercion 与 projection 留在参数里。
+       写出的结构的部分照旧从 placeholder 在交回的项里的第一个参数取。
+     - 交回的项里仍有不在表里的 placeholder 时不是文本的错，是内部错误（`TERM`）：要工具给检查过的片段里的 schematic 变量改名、把检查过的片段留到下一次读入、
+       或把结果要留下的检查并行着做才到得了，已知的工具都不这样。
 - 交回的候选是闭项，不含 placeholder，类型变量都是普通的 schematic 类型变量；这个出现处读成它，就是它作用到 placeholder 在项里的参数上再 β 化简。缩写不展开。
   实例的 entry 要用写出的结构的部分时，这些部分在交回的项里排在结构之前、作 placeholder 的参数，候选对它们抽象。
+  部分是结构里的一段在前面又写了一遍，那一段里的 placeholder 因此在交回的项里站在两处，是同一个变量、同样的参数，表里只有一项；那一段里的 placeholder 自己带部分时两处一样带。
+  一个 placeholder 在交回的项里可以站在不止一处（上面的部分；stage 0 展开一个把参数用了两次的缩写），各处类型相同、参数可以不同，表里只有一项；
+  读成某个候选，是每一处都读成它作用到那一处的参数上。
   一个 placeholder 可以只有一个候选（第 4 条的两种，或只剩一个对得上的）。
 - 其余照常：mark 的读法与报错、命令的括号、类型的短名、5.10、stage −200 的各种报错；Isabelle 自己的类型错误里 placeholder 照用户写的样子印（5.8）。
 - 不保证的（作者在 search 的方案第 3.2 节签的那几条，在 D 区这一侧的来由）：
@@ -1001,11 +1031,35 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 写出的结构里还有 placeholder 时，不按它的形状查实例的表（第 13 节已有的那一条）。
   - `case` 子句的 pattern 里，只由 concept 的表给出的 constructor（块里的 `notation` 或 abbreviation 绑到 constructor 上）读不到；
     有几个 original constant 的符号在那里仍是 placeholder，HOL 报 "Error in case expression"。这两种只有照常读的那一遍读得到。
+- 另外不保证的：
+  - coercion 关着时，第 7 条的检查只在候选的结果类型本身是 concept 的类型时在结果外面插 projection。
+    结果类型是类型变量、由操作数才成为某个 concept 的类型的候选，在要它的 major parent 的地方留不下；
+    照常读同一个候选、操作数的类型都写出时插得上（插入的那一步单独推一个常量的应用的类型，对变量不这样做，7.2）。placeholder 自己在主检查里也一样。
+    开着 coercion 时这样的候选留得下：major view 默认登记为 Isabelle 的 coercion，那次检查里 coercion 的推断把它插上
+    （2026-12-29 实测，`concept_D_open_items_2026-12-15/search_timing/m2/coercion_probe.txt`）。
+  - 第 9 条那种工具照检查过的片段判断或算出来的东西，是对着 placeholder 做的：Simpl 不为一个开着的出现处造随运算而定的 guard
+    （`*` 读成 `times` 时的 `in_range (a * b)`），只造它的参数的。这个出现处读成那个运算、带着那条 guard 的定理，这个读法对不上，只有照常读的那一遍读得到。
+    这个读法造出的 guard 就是 Simpl 为 concept 的运算造的那一种（Simpl 只为 Isabelle 自己的几个运算造 guard），所以读成 concept 的意思的定理对得上。
+  - 这种工具既留着 parse 出的片段、又放进检查过的片段时（Simpl：语句里是 parse 出的表达式，guard 里是检查过的子项），用户写的一个出现处在交回的项里是两个 placeholder：
+    候选相同，各在自己的变量上，各自选；两处「没有候选对得上」的段落相同时只报一段（12.1）。工具把检查过的一个子项放进两处时，同一个 placeholder 站在两处（讲交回的项那一条）。
+  - 交回的项里 schematic 变量的 indexname 里的数：一段文本有几棵 parse tree 时比只有一棵时大；多于十棵时（Pure 把对它们的检查分组并行），
+    或片段被工具单独 parse 而自己多于十棵时，随调度而变。各个结果在变量改名之下不变，次序不变。
+  - 片段被工具单独 parse、自己有几棵 parse tree 而恰有一棵读得出，整条文本的 parse 又报错（它也有几棵读得出）时，
+    交回的结果里混着只读了这个片段的结果：第 8 条取 parse tree 的那个函数分不出片段的树。
 - 时间随表里有这个 key 的 concept 的个数涨：2026-12-18 量过，每个出现处每个 concept 约 4 µs，同一段文本照常读约 0.21 ms
-  （`concept_D_open_items_2026-12-15/probe_search/results/RESULTS.md`）。第 7 条每次单独的检查与一次检查一样大；有几棵 parse tree 的文本每棵多检查一次（第 14 节第 117 条）。
+  （`concept_D_open_items_2026-12-15/probe_search/results/RESULTS.md`）。第 7 条每次单独的检查与一次检查一样大；有几棵 parse tree 的文本要多检查几次（第 14 节第 117 条）。
+  一条文本里出现处很多、操作数的类型又都没写时，时间比线性涨得快：
+  20 个 concept 有这个 key，1、5、20、50、100 个出现处读 0.20、0.62、2.8、9.9、32 ms；每个操作数都写了类型时到 200 个出现处每处 143 至 194 µs
+  （cslh19，2026-12-29，`concept_D_open_items_2026-12-15/search_timing/reader/`、`profile/`）。
+  多出来的在 Isabelle 的类型推断里：这些出现处的推断参数连成一串，收尾时项里每个类型都沿这串走到头；Isabelle 自己读 `?x0 + ?x1 + …` 也这样涨。这个读法不为它改。
+  第 9 条不加随出现处或语句的条数涨的开销：每次检查多读一次、多写一次那个变量，往一张带着这一次读入前面各次检查的项的表里记。工具自己对片段的那次检查不是 D 区的。
+  量过：k 段单独检查的片段，这个读法每段比照常读多 20 至 50 µs，不随 k 涨（1 至 100 段，`search_timing/m2/results_parts.txt`）。
   第 14 节"读入与打印的时间"的指引不管这种读法；它的时间在 search 的方案第 9 节里签。
 - （Fable agent 2026-12-28 定，`concept_D_open_items_2026-12-15/fable/search_reader_rev11.md`，在 2026-12-17 的 `fable/search_reader.md` 之上；
-  作者 2026-12-22 04:19 UTC 在 search 的方案里签第 3 节「同意」；2026-12-29 08:35:33 UTC「准许把 5.11 写进设计 D」，只印首行的两句同时「批准」。）
+  作者 2026-12-22 04:19 UTC 在 search 的方案里签第 3 节「同意」；2026-12-29 08:35:33 UTC「准许把 5.11 写进设计 D」，只印首行的两句同时「批准」。
+  第 9 条、第 4 条讲 sort 的一句、第 1 条讲 `_` 的一句：Fable agent 2026-12-29 定，`fable/parse_translation_record.md`（作者 12:46:43 UTC「准许，交给 Fable 设计保存记录的补法」）；
+  第 7 条两处写准、讲交回的项那一条加的两句、"另外不保证的"里讲 coercion 的一条、讲时间的两句：同一个 rev11 文件第 4、8、9、10 点；
+  这些一起：作者 2026-12-29 14:23:01 UTC「准许写进设计 D」。）
 
 ## 6. 读 concept 的 header
 
@@ -2420,14 +2474,13 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - D 区的 notation 与 mark 由 theory `Concept` 加载；C 区的两个钩子（实例的名字在证明之前查、试线索的读法；C 区文件第 18 节）已由 D 区填上。
 - A 区的命令已接入 header 的 notation 表，识别并检查第 2 类与第 4 类的假设，并用表读取 `where` 的右边（第 6 节）。
   header 里 field 的 mixfix 已登记 template（7.7）；假设把 concept fact 写在合取里面时的 warning 与报错也已实现（3.2、12.3）。
+- 读搜索的 term pattern 的函数 `read_search_pattern`（5.11）已实现（`contrib/concept` 6d0f5ca；它用的 `Concept_View_Step.constant_info` 与 `result_class` 由 f1ec865 导出）。
+  第 7 条那次单独的检查先量过：5 至 100 种对不上的候选类型，每次 91 至 156 µs，线性（`concept_D_open_items_2026-12-15/search_timing/alone/results_m4_fixed.txt`）。
 - 设计已定、还没有做的：
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 projection 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - markup 在整次检查成功之后才报的那条通道（2.2）。
-  - 读搜索的 term pattern 的函数 `read_search_pattern`（5.11）。
-    第 7 条那次单独的检查先量（一个出现处 1、5、20、50、100 种对不上的候选类型，coercion 开与关；1 至 100 个同类型与不同类型的出现处），
-    单次超过 0.5 ms 或涨得比线性快时先报作者再做。它要的 `Concept_View_Step.constant_info` 与 `result_class` 已导出（`contrib/concept` f1ec865）。
   - 2026-12-16 定待定各条与未签代价时定下的：
     - mark 的 structure term 在写出来的那一处与候选里是同一个类型（5.5）还差一件，等 node kind：实例的 entry 不带着这个 structure term（它带的是实例的参数）；
       没有参数的实例、参数定不出类型的实例的 entry 被选中时，它的类型不与写出来的那一处相连，与把这个常量手写出来相同，不报错。
@@ -3072,6 +3125,9 @@ projection 的插入（续）：
   一条语句里的处数增长：D 行一个 concept 时带 concept 的读法与写成常量的读法一样随处数涨，关掉 `concept_view_step` 也一样（2026-12-22 console 实测，`read_timing/attr2.txt`），是 Isabelle 自己的类型推断。
   没有用到 concept 的文本（A1、A1t、A2 与 A3 里不含借用符号的）超出 1.05，由第 100 条接受；
   E 行（语句头上的类型短名）随第 10 节的类型表撤销，B3m 行见第 99 条，带 placeholder 的各行只记（第 13 节）。
+- 2026-12-29 在 cslh19 上记的一笔，只记，不照指引判：左结合的一串 n 个出现处（`?x0 ⊗ ?x1 ⊗ …`，20 个 concept 有这个 key），在第一个 concept 的块里照常读，
+  操作数不写类型（类型由块的结构定），每处的时间从 50 个时的 78 µs 涨到 200 个时的 125 µs；Isabelle 自己读操作数都写了类型的 `?x0 + ?x1 + …` 是 61 到 74 µs。
+  原因未查（`concept_D_open_items_2026-12-15/search_timing/profile/results_growth_200.txt`；Fable agent 2026-12-29 的 `fable/search_reader_rev11.md` 第 10 点）。
 101. 语句的 `abbrevs` 的右边单独检查（9.1）时，整个就是一个 mark 的右边照写在命题里的 mark 读，不是 structure 子句的 mark。所以：
     整个是 5.10 的 `e ⟦structure⟧`（`e` 的头是 trigger）的右边单独检查报 "must be a concept fact"，虽然它用在整条命题处时照写出来读得出；写 `C e ⟦structure⟧`。
     整个是 `(K :: T) ⟦structure⟧` 的右边也报这一句（原先单独检查通过，但绑到的是命题 `C K`，用处都被拒）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?K)`。
@@ -3177,14 +3233,25 @@ projection 的插入（续）：
     作者 2026-12-28 10:33:38 UTC「准许」准许写入。）
 117. 读搜索的 term pattern（5.11）。它读不到的各种意思，作者在 search 的方案第 3.2 节签（2026-12-22）；D 区这一侧另有：
      - 时间：一个出现处的类型排除掉的候选，每种类型多一次检查，与一次普通的检查一样大（search 一侧 2026-12-22 量过 0.22 至 0.40 ms）；
-       只在开着 coercion、或候选的类型里有 concept 的类型时做。
-       有 T 棵 parse tree 的文本，Pure 照常各检查一次，这个函数再各检查一次（只有一棵读得出时只再检查那一棵）。数字在 search 的方案第 9 节里签。
+       只在开着 coercion、或候选在操作数上、结果上的类型里有 concept 的类型时做。
+       有 T 棵 parse tree 的文本，Pure 照常各检查一次；只有一棵读得出时这个函数只再检查那一棵，否则各再检查一次。数字在 search 的方案第 9 节里签。
+       出现处多、类型都没写的文本比线性涨得快（5.11），100 个出现处约 32 ms，照前 20 个的速度是 14 ms。
      - implicit form 的出现处"没有候选对得上"时只印首行，不列各个 concept 的意思（12.2）。
      - `case` 子句的 pattern 里没有 original constant 的符号报 12.2 的"没有写结构、没有任何候选"那一句；那句请用户写结构，
        在这个读法里写了结构也读不成 constructor（写出的结构留下 placeholder，`case` 照旧报错）；照常读时写明结构的类型就读得出
        （`a ⊕⇘?G :: ?'b monoid⇙ b` 在所有块外读成 `Nd a b`，search 一侧 2026-12-29 量过，`contrib/Semantic_Embedding/ai-artifacts/fable_case_constructor_2026-12-29/`）。
+     - 在 parse translation 里单独检查片段的工具（5.11 第 9 条）照检查过的片段算出来的东西对着 placeholder 算：Simpl 的随运算而定的 guard 不造，
+       那个意思的定理只有照常读的那一遍读得到。
+     - 这种工具既留 parse 出的片段、又放进检查过的片段时，一个写出来的出现处是两个 placeholder，各自选。
+     - 一段文本的 parse tree 多于十棵时，交回的项里变量的 indexname 里的数随调度而变；结果在变量改名之下不变。
+     - 片段被单独 parse、自己有歧义而恰有一棵读得出，整条文本也有几棵读得出时，结果里混着只读了这个片段的结果。
+     - 原样放回检查过的片段的工具（Clean）：片段里 placeholder 的类型还开着的类型变量只带 base sort，不带照常读时定下的常量的 class；
+       所在的位置要那个 class 时这个读法报 Isabelle 的类型错误，这条 pattern 只有照常读的那一遍读得到。写上操作数的类型可免。
     （第 117 条：Fable agent 2026-12-28 定这件事时接受，`concept_D_open_items_2026-12-15/fable/search_reader_rev11.md`；
-    作者 2026-12-29 09:08:07 UTC「接受第 117 条」。）
+    作者 2026-12-29 09:08:07 UTC「接受第 117 条」。
+    2026-12-29 加的五点：Fable agent 2026-12-29 定，`fable/parse_translation_record.md`；另一个 Fable agent 同日受作者委托判（`fable/parse_translation_costs.md`）：
+    讲 guard、讲两个 placeholder、讲 sort 的三点自然，照原样接受；讲片段有歧义的一点不用作者定，照原样接受。
+    作者 13:34:25 UTC 接受讲 indexname 的一点；13:40:45 UTC 讲 sort 的一点「如果 Fable 的结果没有意见的话我就接受了」；14:23:01 UTC「签第 1、2 点」（讲 guard、讲两个 placeholder 的两点）。）
 
 ## 待定
 
