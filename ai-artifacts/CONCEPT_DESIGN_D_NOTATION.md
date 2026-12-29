@@ -309,6 +309,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
    块里的 definition 与 abbreviation（带不带 mixfix 都算，含包生成的常量）、块里的 `notation`、nested concept instance 的名字。
 - 第 1、2 类说的是 `\<S>` 本身，符号与名字都带。名字只经第 1、2、5 类进来
   （第 4 类若带名字，`carrier` 会有 `'a set` 与 `'a set set` 两条；它的名字写 `carrier⇘quotient N⇙`）。
+- 每条 entry 记着它说的是 `\<S>` 本身还是别的结构：自己的声明（第 5 类）说 `\<S>` 本身；经第 1、2 类来的，照它在来源的表里的算；经第 3、4 类来的都说别的结构。
+  说 `\<S>` 本身的 entry 就是名字也跟着来的那几条路上的 entry。
+  例：`module` 的表里，块里的 `notation mult (infixl "+" 65)` 与 major parent 的 `*` 说 `\<S>` 本身，view `R` 带来的 `+`、`*` 说别的结构；
+  `module` 的后代经第 1 类拿到它们时也是这样。
 - 别的都不进表：nested concept instance 的 concept 的符号与名字（带不带参数都一样，3.6）；拆出来的 fact；合取里面的（`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带）；假设里面的前提；关系 fact（`\<S>.normal N`）。
 - header 的一条假设是合取、某个合取支整个是"concept 谓词作用到一个 structure term"时：照旧不给 notation，flex mode 下印 warning，strict mode 下报错，
   提示单独写成一条假设（12.3）。
@@ -327,6 +331,18 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
    例：ring 的 `*` 是乘法，view `add` 的 `*` 补不进来；加法写 `x *⇘add⇙ y`，或块里另给 `+`。
    例：`assumes q1: "group (quotient N)" and q2: "group (quotient M)"`：`A * B` 读成 q1 的陪集乘法。
    concept 自己声明的 key 也算已有的，拥有类型的 concept 与 refinement 都一样：这两类说的是别的结构，`\<S>` 自己的 entry 在它们之前。
+   一张表取在一组类型参数上时（读在一个结构 `K` 上，类型参数由 `K` 的类型给出，5.2；复合进另一张表，3.2），这一条照实例化之后的 pattern 再用一次：
+   说别的结构的 entry，实例化之后与一条说 `\<S>` 本身的 entry 是同一个 key（key 名相同、pattern 相同）的，不算。
+   "pattern 相同"照第 1 节，不计 entry 自己的 schematic 类型变量的名字；结构的类型里的类型变量不改名、不实例化。
+   所以只对读的时候类型已经使两个 pattern 相同的结构；类型还没有定到那一步的，两条都留着（第 14 节第 118 条）。
+   - 例（`concept ('r, 'm) module = "'m abelian_group" + R: "'r ring" + scale :: "'r ⇒ 'm ⇒ 'm" (infixr "·" 75)`，块里 `notation mult (infixl "+" 65)`、`notation one ("0")`）：
+     `M :: ('a, 'a) module` 上 `u +⇘M⇙ v`、`0⇘M⇙`、`u *⇘M⇙ v` 是向量的，与名字 `mult⇘M⇙`、`carrier⇘M⇙` 一样；`M` 是 implicit structure 时裸写的 `u + v`、`0` 也是。
+     标量的写 `a +⇘R⇘M⇙⇙ b`，`M` 是 implicit structure 时 `a +⇘R⇙ b`。`M :: ('r, 'm) module` 上照旧由类型分。
+   - 只在这两种 entry 之间。都说 `\<S>` 本身的两条实例化之后落在同一个 key 上，照第 2 条用到时报歧义
+     （第 1 条的 `M`：`nat M` 上的 `m * n`）；都说别的结构的两条也报歧义，不按先并的先后
+     （`concept ('a, 'b) hom = MA: "'a mon" + MB: "'b mon" + f :: "'a ⇒ 'b"`：`h :: ('a, 'a) hom` 上的 `x *⇘h⇙ y`，写 `x *⇘MA⇘h⇙⇙ y`）。
+   - 缘由：第 3、4 类只补 `\<S>` 没有的 key；一个结构自己有的 key，读法不因它的 view 与说别的结构的假设而变，也不因它们而读不出。
+   - （Fable agent 2026-12-29 定，`concept_D_open_items_2026-12-15/fable/module_one_type.md`；作者 2026-12-29 16:02:14 UTC「准许照 Fable 的改法写进设计 D 并实现」。）
 4. 同一个 key 同一个项只留一条。
 5. 任何合并都不印 warning；交互模式下在上下文开始带着新的 implicit structure 的命令处打印符号列表（8.7）。12.5 的两种 warning 不在此列。
 6. 第 4 类的后果：块里可以同时有元素上的 `*` 与集合上的 `*`；元素的类型没被别处定下的 `x * y` 有三个候选，要写类型或 `x ∈ carrier`。
@@ -699,6 +715,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
      major view 的 projection；推断不出 concept 的类型时，`K'` 是写的 `K`，缺的 projection 由后面插入 projection 的那一步补。
    - 名字与符号一样：pattern 不同的 entry 都留着，由类型挑。
    - 一条的几个 concept：owner concept 的挡住 refinement 的；refinement 之间不排先后；仍有两个项时用到处报歧义。
+   - C 的表取在 `K'` 的类型上：说别的结构的 entry，实例化之后与一条说 `\<S>` 本身的 entry 同一个 key 的，不算（3.3 第 3 条）。
    - 不同的条里 key 名相同、实例化之后 pattern 也相同的 entry 只留靠前的那一条的。
    - 例：`fixes G :: "'a group"`、`structure "G" :: "_ monoid"`：`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`。
 3. 块外有 Isabelle 的默认结构 `D` 时，加 registry 里 key 为 `k`、结构的类型对得上的被 displace 的 indexed 常量作用到 `D`。
@@ -812,6 +829,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 整条命题的位置上照 5.10 包着的两个候选之间，entry 与出现处的类型都照没包着时算（5.10）。
 - 同一条的一个 concept 里，符号的匹配的 pattern 中最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
   名字的两条不按具体程度排（3.3 第 2 条）。
+- 实例化之后 pattern 相同、项不同的两条不按具体程度排：一条说 `\<S>` 本身、一条说别的结构的，后者已经不在候选里（3.3 第 3 条）；
+  其余的是一张表里一个 key 的两个项，报 12.2 "一张表里一个 key 留着几个 concept 带来的几个项"的那一段
+  （写了结构时是"带下标、按类型读出两个意思"的那一段），不报"没有一条更具体"的那一段。
 - 一条里不同 concept 的 entry 不比较，读法不同是歧义；一个 concept 没有一条 entry 对得上 τ 时，它没有读法，不算进歧义。
 - 类型自带的那一条排最后（2.4 的例外除外）：只在没有 implicit structure 的 entry 匹配 τ 时才用；
   它有几个 original constant 时，同样取匹配 τ 的里面最具体的，没有最具体的报 12.2 那一段。写了 `k⇩∅` 时候选只有这些，规则相同。
@@ -2470,6 +2490,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 读搜索的 term pattern 的函数 `read_search_pattern`（5.11）已实现（`contrib/concept` 6d0f5ca；它用的 `Concept_View_Step.constant_info` 与 `result_class` 由 f1ec865 导出）。
   第 7 条那次单独的检查先量过：5 至 100 种对不上的候选类型，每次 91 至 156 µs，线性（`concept_D_open_items_2026-12-15/search_timing/alone/results_m4_fixed.txt`）。
 - 设计已定、还没有做的：
+  - 表取在类型参数上时，说别的结构的 entry 实例化之后与说 `\<S>` 本身的 entry 同一个 key 的不算（3.2、3.3 第 3 条、5.2、5.6）；
   - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 projection 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
@@ -3229,6 +3250,16 @@ projection 的插入（续）：
     2026-12-29 加的五点：Fable agent 2026-12-29 定，`fable/parse_translation_record.md`；另一个 Fable agent 同日受作者委托判（`fable/parse_translation_costs.md`）：
     讲 guard、讲两个 placeholder、讲 sort 的三点自然，照原样接受；讲片段有歧义的一点不用作者定，照原样接受。
     作者 13:34:25 UTC 接受讲 indexname 的一点；13:40:45 UTC 讲 sort 的一点「如果 Fable 的结果没有意见的话我就接受了」；14:23:01 UTC「签第 1、2 点」（讲 guard、讲两个 placeholder 的两点）。）
+118. 一个结构的类型使说别的结构的 entry 与它自己的 entry 落在同一个 key 上时，读它自己的，不出声（3.3 第 3 条）：
+     - 同一段文本在类型参数不同的结构上由类型分，在使两个 pattern 相同的结构上读成结构自己的：
+       `M` 标了时 `(a + b) · v`，`M :: ('r, 'm) module` 上 `+` 是标量的，`M :: ('a, 'a) module` 上是向量的，印出来仍是 `(a + b) · v`。
+       标量的要写 `a +⇘R⇙ b`；符号列表在这样的结构上不列说别的结构的那一条（8.7）。在一个类型上声明的 concept 本来就这样读（ring 的 `*` 从不是 `add` 的）。
+     - 只对读的时候类型已经使两个 pattern 相同的结构：没有声明类型的变量、类型只知道一部分的结构、类型里还有没定的部分的 mark 的结构，两条都留着，
+       类型后来定成同一个时照旧报歧义；给结构写上类型就读成它自己的。
+     - 都说 `\<S>` 本身的两条、都说别的结构的两条照旧报歧义。
+     - 时间：查一个 key 时多比几次 pattern（这个 key 名下说 `\<S>` 本身的条数乘说别的结构的条数），建表时每张表多走一遍；没有量。
+    （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/module_one_type.md`；
+    作者 2026-12-29 16:02:14 UTC「准许照 Fable 的改法写进设计 D 并实现」；代价【未签】。）
 
 ## 待定
 
