@@ -438,7 +438,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 两个索引按需算并缓存："key 名 ↦ 表里有它的 concept"、"concept 的类型 ↦ 这个类型上的 concept"。
 - 这些缓存的做法（`contrib/concept` 958d0f2）：每个缓存是 `Theory_Cache` 的一个实例，包着 Pure 的 `Generation_Cache`；
   一个值在算出它的那份 theory 的数据没变（`pointer_eq`）时有效；缓存分两代，在老的一代里被查到的值抄进新的一代，没人再查的值换两次代后丢掉。
-  上限是调出来的数（一代能存进的值的个数）：按 concept、owner、key 存的四张表 2048，整个 theory 一份的两个值（original constant 的 key、printing table）16。
+  上限是调出来的数（一代能存进的值的个数）：按 concept、owner、key 存的三张表 2048，整个 theory 一份的两个值（original constant 的 key、printing table）16。
   合并 theory 时第二支没有新东西就留第一支的数据原样，菱形的 import 因此不重算。
 
 ## 4. mark 与一个位置上的 implicit structure 列表
@@ -3259,7 +3259,7 @@ projection 的插入（续）：
      - 都说 `\<S>` 本身的两条、都说别的结构的两条照旧报歧义。
      - 时间：查一个 key 时多比几次 pattern（这个 key 名下说 `\<S>` 本身的条数乘说别的结构的条数），建表时每张表多走一遍；没有量。
     （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/module_one_type.md`；
-    作者 2026-12-29 16:02:14 UTC「准许照 Fable 的改法写进设计 D 并实现」；代价【未签】。）
+    作者 2026-12-29 16:02:14 UTC「准许照 Fable 的改法写进设计 D 并实现」；16:19:21 UTC「签第 118 条的代价」。）
 
 ## 待定
 
