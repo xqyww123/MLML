@@ -218,6 +218,10 @@
   若 `D u` 沿 parent 边（只用定义给出的 entailment）给出 `C (V u)`，新规则顶替原规则并保留原标记；否则两条都留，新的不安全。
   例：`[concept_intro!] P ?H ⟹ monoid (group.monoid (G.sub ?H))` 进表时成为 `P ?H ⟹ group (G.sub ?H)`，仍标 `!`。
 - 每一次往表里写都做补强：登记规则、拆 fact、activation、导入的副本、补全补出来的规则。补强出的规则不起名字。
+- 补强在进表之前做，交来的 fact、规则或实例给出的 fact、activation 存下的条都一样：规则在表里代它的那一条上取（它自己，或顶替它的那一条），
+  被拦下的工作也记在那一条上（13.3，`contrib/concept` 11c2f25）。
+  activation 存下的条旁边另存的 `concept u` 现在不取向前作用的规则（交来的 fact 旁边的取）：已知的缺陷，已定要补，另有方案
+  （`CONCEPT_STORED_BASE_FACT_PLAN.md`，OS12B）。
 - 一条规则的 structure term 是 `V u`（`V` 是非空的一串 major chain 上的 projection），`u` 不是实例的 structure term 时，另存 `concept u`，带着这条规则的前提；
   带前提时不安全，不带前提时保留原规则的标记；原规则照留。
   `u` 的头是 schematic 变量或 view `q` 的 projection 时不存。这条 `concept u` 不是 activation list 里的一条，不引起补充的 activation。
@@ -1362,15 +1366,14 @@
     上面"只计数、不做事"那一句因此只说关系那一路的产物与不带前提的条。
   - 第一阶段的一条 fact 碰到它的每个条目，新放进表的也碰（第 25 节）：被跳过的条、或 activation 走到的 fact，自己交来或由规则给出时，
     接得上先前记在它的条目名下的工作。
-  - 一处接受的代价，已定要拿掉：表里存的是补强顶替它的那一条时，交来顶替它的那一条，在同样的小上限下不接着做记在原来那一条名下的工作。
-    例（证明里，上限 0 到 3）：`comm_monoid zmk` 的一条 `kt zmk ⟹ ka ki` 存成 `kt zmk ⟹ kb ki`，留下两份被拦下的工作；
-    交 `kt zmk ⟹ ka ki`：两份都接着做完，不印上限那一行；交 `kt zmk ⟹ kb ki`：两份都不接着做，印上限那一行，什么都不加；
-    再交 `kt zmk ⟹ ka ki`，或把上限提到 100，就都有。
-    【一个 Fable agent 替作者接受（`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/OS10/REPORT_fable_2026-12-26.md`）。
-    作者 2026-12-27 03:06:16 UTC 问「为何不统一先补强再前向作用？」，03:50:08「…run a Fable agent 去决策」；那个 agent 定：
-    activation 存进表的条也先补强，然后在表里那一条上取规则、记被拦下的工作，与交来的 fact 今天的做法一样；这处代价随之消失
-    （`…/owner_items_2026-12-26/OS12/REPORT_fable_2026-12-27.md`；它替作者接受的两处代价已告诉作者）。
-    这个改动另写方案、过评审之后再做，做完之前本条照旧】
+  - 补强顶替了的条：activation 存进表的条被补强顶替时，在表里代它的那一条上取规则、记被拦下的工作，与交来的 fact 一样（3.6）；
+    规则或实例给出的 fact 被补强顶替、它的实例没拆开时，那一步也记在顶替它的那一条上。
+    例（证明里，上限 0 到 3）：`comm_monoid zmk` 的一条 `kt zmk ⟹ ka ki` 存成 `kt zmk ⟹ kb ki`，被拦下的工作记在 `kb ki` 那一条的条目名下；
+    交 `kt zmk ⟹ kb ki`：接着做完，加上 `kt zmk ⟹ csg zsk`，不印上限那一行，与交 `kt zmk ⟹ ka ki` 一样。
+    【作者 2026-12-27 03:06:16 UTC 问「为何不统一先补强再前向作用？」，03:50:08「…run a Fable agent 去决策」；
+    一个 Fable agent 替作者定（`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/OS12/REPORT_fable_2026-12-27.md`），
+    它替作者接受的两处代价是文末第 45、46 项；方案 `CONCEPT_STRENGTHEN_FIRST_PLAN.md` 过了评审与代码评审，作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。
+    原先这里那处接受的代价（OS10：交顶替它的那一条在小上限下接不上）随之消失】
 - activation 从不被上限拒绝：找到的每条 concept fact 都把它的整张 activation list 做完（闸照常跳过带标记的条），计数满了也一样。
 - theory 层被拦下的工作存在 theory 里，按它属于的那条规则记；theory 里已没有的规则的工作丢掉。
   上限的值不存：存下的工作在任何上限下都接着做，用碰到它的那次遍历剩下的计数。
@@ -1937,6 +1940,9 @@ assumption destruction：
 - 进表前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提单独化、不靠别的前提（公共文件 3.6.1 第 1 条）；
   前提里的 concept fact 只告诉搜索，不拆。
 - 安全标记：不带前提的是系统给的安全；带前提的在证明里不安全；theory 里存下的取声明时的判断；带前提的不加 `[intro!]`。
+  - 遍历自己给第一阶段不带前提的 concept fact 加 `[intro!]`（`Classical.addSIs`）时，在不可见的上下文里加、加完恢复，照 Isabelle 内部声明的做法，
+    所以 claset 里已有它时不印 "Ignoring duplicate safe introduction (intro!)" 等 warning（打开实例的块、证明里第二次交同一条 fact、补全时都会碰到）；
+    用户自己写的 `[intro!]` 照旧由 Isabelle 报。【concept A 发现、concept C 转来；方案评审裁定，作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）】
 - activation list 在 concept 声明时写一次，之后不变：后来声明的规则、合并、这两种规则都不改它；这些规则走到的条也不并进任何列表。
 - 后来的声明不重做早先 fact 的 activation。表里因此缺的，由补全补上（第 32 节）。
 - 导入的副本保留原规则的安全标记：不带 `!` 的不安全，带 `!` 的是用户给的安全；位置是做副本的那条命令（合并时没有位置）。
@@ -2224,6 +2230,7 @@ assumption destruction：
   - 每条 fact 上跑对得上它的那一批；有规则对得上才开始一批。
     这一批与这一处取到的这两种规则是同一批（31.5）；那两种规则不管这一条存没存都取（31.4）。
   - 表里已有一模一样的 fact、它又不带前提时，向前用的规则不进这一处的那一批：那条条目在自己那一处已经得到过它们。
+    activation 存下的条被补强顶替时，问的是表里代它的那一条（3.6）。
     - 第一阶段的 fact 表里已有时不做 activation，带不带前提都一样（那一条只因这两种规则才在表里时除外，第 25 节）；这一条说的是照样走到的两种地方：
       列表里的条（化成 selector-normalized form 的与被跳过的），`L` 走到的、产物不带前提的 `D t`（31.4）。
     - 表是走到这一处时的表：上下文里的（这次遍历或此前的遍历放进去的）与 theory 的都算。
@@ -2551,7 +2558,8 @@ assumption destruction：
 
 - 在走到的 fact `K t` 上，按 `K` 与它的每个祖先的名字取，每个名字每次遍历取一次；同一个项上、这条路上更早走到的 fact 取过的名字不再取。一条规则都没有时只问一次"有没有"。
 - 一次 activation 里的条按列表的次序走：排在前面、取过规则的条（带别的前提的除外）算在后面的条的路上；下面的第二样与第 28 节的层级检查都这样读。
-  这次 activation 的 fact 成立时它们都成立，它们的列表也在这张列表里。
+  这次 activation 的 fact 成立时它们都成立，它们的列表也在这张列表里；
+  被补强顶替的条在路上的是顶替它的那一条，它的列表不在这张列表里，由它那一条的 activation 给（补充的 activation，或记在它那里的工作）。
   一条 fact 因为表里已有它而没有查向前用的规则时（第 28 节），按名字跳过这些规则分两处算：
   在它之下（它的 `L` 走到的 `D t`、它自己的条）算取过，因为那条条目已经得到过它们，标准做法也不从它往下走；
   在排在它后面的条上不算取过，照查，那一条带不带前提都一样。它经定义给出的结论，两处都照样挡。
@@ -2573,6 +2581,7 @@ assumption destruction：
     全文 `concept_B2_unsigned_costs_fable_2026-12-15/fable_path_refusal_and_once_per_traversal.md`；已实现，`contrib/concept` c247171，
     决定里的两个例子与那个四条规则的例子都记成了测试（`Forward_Half_Test`）。】
 - 接着取规则的地方有五种：进表的新规则；补充的 activation 的规则；一次 activation 做出的条，存不存都算；一次 activation 跳过的条，在为它记下的 selector-normalized form 上；走到的 `D t`。
+  存下的条被补强顶替时，在顶替它的那一条上取，它那一条的补充的 activation 不再取一次（3.6）。
   - 后两种没有现成的定理：下面真有条要做时才造；下面每条都被跳过时什么都不造。
   - 链（`D t` 上又取到 `L2: D ?S ⟹ … ⟹ E ?S`）照走；只走到、什么都没做的也记下，同一次遍历里再走到时不再往下走。
 - 向前用的规则也在 `L` 走到的每个 `D t` 上查，照它们在任何 fact 上的查法，但只查 `D` 与 `D` 的定义给出的祖先里、这条路上同一个项上的 fact 还没有盖住的那些。
@@ -3296,8 +3305,7 @@ assumption destruction：
     - 原先写的"只在计数恰好用完时出现"不对：计数没到上限、按大小被拒时也出现（上限 1 到 3 下跑到过）。
     - 早先被拦下的工作是在这条 fact 自己身上被拦下的时，不再出现：那份工作不论上限都接着做（13.2、13.3；`contrib/concept` 8c91517）。
     - 仍然出现的：这条 fact 碰到的是它下面的工作（记在它的条目名下、键不是它自己的）；
-      经任何一条路走到同一条带前提的条的后来的 fact；关系那一路的产物交来时（小上限下通常就是这种）；
-      13.3 里交来补强顶替的那一条的那处代价（已定要拿掉）。
+      经任何一条路走到同一条带前提的条的后来的 fact；关系那一路的产物交来时（小上限下通常就是这种）。
     - 第一阶段的 fact 现在碰到它的每个条目（第 25 节），所以这一行也可以落在一个没有上一级的节点上
       （一条 activation 结果的后续工作之下，或一份接着做的工作之下的节点），与原先在表里已有的条目上一样。
 - trace 的两组文字在 15.4。
@@ -4465,3 +4473,12 @@ fact 怎样进来、item rule：
     时间：一次比较 54 → 11 微秒，13 个测试目录的 25 次调用 1.46 → 0.27 毫秒（经过时间，20 次里最小的，负载 9 到 11）。
     【审计的 R11，一个 Fable agent 替作者接受（AR11，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/AR11/REPORT_fable_2026-12-26.md`）；
     作者先被告知一个方向，2026-12-28 告知两个方向后下令提交（`contrib/concept` 6ac795c）。】
+45. activation 存下的条被补强顶替、顶替它的那一条在一个 view 下面且带前提时，表里少一条（13.3、3.6）。
+    例（上限 100）：`comm_monoid zmk2` 给出 `kt2 zmk2 ⟹ group gi` 与 `group gi ⟹ csg (wg gi)`，不再另有 `kt2 zmk2 ⟹ csg (wg gi)`；
+    把同一条陈述直接交来，改前也只给前两条。测试 `Own_Steps_Companion` 两条路都钉住。
+    【OS12 的 Fable agent 替作者接受（`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/OS12/REPORT_fable_2026-12-27.md` 第 3 节第 3 点），已告诉作者；
+    作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。】
+46. 表里已有顶替它的那一条时，向前用的规则不再作用在被补强顶替的、activation 存下的条上（第 28 节的跳过问的是表里代它的那一条）。
+    例：`ki` 是 `kb` 的实例，`fk: ka X ⟹ rk X` 声明在 `rk_c: rk X ⟹ csg (wk X)` 之前，证明里交 `kt zmk`：没有 `csg (wk ki)`；
+    交 `ka ki` 就有；`rk_c` 先声明时没有差别。测试 `Own_Steps_Companion` 钉住。
+    【同上，第 3 节第 4 点；已告诉作者；作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。】

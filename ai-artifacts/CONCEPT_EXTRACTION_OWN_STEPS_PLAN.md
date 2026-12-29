@@ -88,17 +88,14 @@ A step at such a node, on the node's own fact, begins whatever the limit: neithe
      as such a continuation does today at a higher limit.
    - The stand-in of the fact's own key counts too. A stated node's key is the fact's own proposition; its entries are what `strengthen` gives.
      The key is not among the entries in one case: strengthening has put a companion in the fact's place (D 3.6).
-     The batch at such a fact is fetched at the fact's own form before it is stored, and under premises it is keyed by the stand-in of that form,
-     not of the companion's (`fetch_item`, `store`, `fetch_at`).
+     The clause stays for what remains of that case: place 3 runs at the stand-in (the root's exception stays), and an item that is not
+     stored is fetched at its own form (the passed-over item of the companion's list in the V probe of OS12).
      Place 3 already runs at that stand-in with `own = true`, and a theory's kept piece there is continued by identity.
      So "own" at place 4 is: the key of a stated node, one of its entries, or the stand-in of any of these that has premises.
      (Section 9 item 3, the second decision; the probes of sections 3.8 and 3.9 were all run with this form.)
-   - Run (`owner_items_2026-12-26/OS10/logs/p1_pkg.compact`, `p1_pkg_form_s.compact`; limits 0 to 3 alike), in a proof: `comm_monoid zmk` stores its item
-     `kt zmk ⟹ ka ki` as the companion `kt zmk ⟹ kb ki` and leaves two pieces, keyed `ka ki ⟹ ka ki` and `kt zmk ⟹ ka ki`. The item handed over:
-     with the stand-in of its own key, "continued 2 pieces", nothing left, not capped, no line;
-     with the entries' stand-ins only, "continued 1", "did not continue 1", capped, the line, and no later hand-over at that limit continues the other.
-   - The companion `kt zmk ⟹ kb ki` handed over continues neither piece at those limits: they were stopped at the item, another proposition.
-     It meets them (they are named under its entry) and continues them while the count and the size allow; else D 34's line. An accepted cost (section 9 item 3).
+   - Since a stored item is strengthened first (`CONCEPT_STRENGTHEN_FIRST_PLAN.md`, `contrib/concept` 11c2f25), `comm_monoid zmk`'s item
+     `kt zmk ⟹ ka ki`, stored as the companion `kt zmk ⟹ kb ki`, leaves its pieces at the companion (`kb ki ⟹ kb ki`, `kt zmk ⟹ kb ki`),
+     and the companion handed over continues them; `Own_Steps_Companion` pins it.
 
 ### 3.3 What does not change
 - Counting: a step at the fact itself counts what it counts today (nothing for the rules batch at a fact that came in or for taking apart;
@@ -521,18 +518,13 @@ After the second plan review, only what he must decide:
      the table holds a stronger fact in its place. Cost: no line of code more; 1 more counted beyond the limit in that case; the batch's
      forward-use rules applied a second time, on the stand-in, as above. Of 313 outputs in `Item_Rules`, `Reasoner`, `Search` one differs
      (the new check).
-   - a cost accepted in his place, which he may overturn: stating the stronger fact that the table holds (`kt zmk ⟹ kb ki`) does not continue
-     that work at the same small limit: "did not continue 2 pieces", capped, the line, and in a proof nothing is added, also not
-     `kt zmk ⟹ csg zsk`, which the same statement gives when nothing was stopped before. The item at the same limit, or the stronger fact
-     at 100, gives everything. The window: limits below 4 in the example. So the sentence of section 6 for `concept_extraction_limit`
-     has this exception.
    - A third decision, on the owner's question why a fact is not strengthened first (2026-12-27 03:06:16 and 03:50:08 UTC,
      「为何不统一先补强再前向作用？」, 「run a Fable agent 去决策」), by a dedicated Fable agent in his place
      (`owner_items_2026-12-26/OS12/REPORT_fable_2026-12-27.md`): an item that an activation stores is strengthened first, as a fact
      handed over already is; its rules are fetched, and its stopped work recorded, at what the table holds for it.
-     That is a change of its own, with a plan and reviews of its own, after this plan's commit and after the audit's fixes.
-     When it lands, the cost above and the last two sub-bullets of 3.2 item 4 fall away, and 12 checks of
-     `Own_Steps_Companion` turn; until then the exception exists as written. This plan's change is committed as it stands.
+     A change of its own (`CONCEPT_STRENGTHEN_FIRST_PLAN.md`, `contrib/concept` 11c2f25, ordered by the owner 2026-12-29); with it the
+     cost that OS10 accepted in his place (stating the stronger fact did not continue the work at a small limit) fell away, and 12 checks of
+     `Own_Steps_Companion` turned.
 4. The size is not read at the fact itself.
    Decided in his place by a dedicated Fable agent (2026-12-26; `owner_items_2026-12-26/OS4/REPORT_fable_2026-12-26.md`), as he ordered for
    the easier items (13:01:37 UTC): not read, at every step at the fact itself and at every site; nodes below are read as today.
