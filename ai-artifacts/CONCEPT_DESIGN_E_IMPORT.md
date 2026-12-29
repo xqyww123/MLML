@@ -28,7 +28,7 @@
 - The pattern test: the other of the two. A declaration is not declared where a pattern that was declared as too general
   (attribute `concept_import_too_general`) matches a subterm of what a match of a rule made of the copy binds,
   or where the built-in clause (b) of section 5 applies.
-- Withheld: not declared on account of one of these two tests.
+- Withheld: not declared on account of one of these two tests. Which of these declarations the import site registers as a template rule: 7.5.
 - 所在的 concept：view `q`（projection `C.q`）与 nested concept instance `C.x` 所在的 concept 都是 `C`。
   The English passages call it *the host* of the view or of the nested concept instance.
 - 副本带不带前提 q：一个 import site 的副本开头要么都没有加上的前提，要么都加上同一条前提 q（6.2）；规则自己的前提照留。
@@ -89,6 +89,7 @@
   The same holds in the instance context of the nested concept instance: opening it sets no import site, and closure on `H` is no default simp rule in it.
   Import makes no declaration of its own for that place: what is declared in an instance context takes effect in the whole theory (C 区文件 11.2),
   so a declaration there would put the copy that is too general into the theory. (The costs: section 15 item 57.)
+  With zone B's step ("待定" item 7) the templates give these rules there, on the fixed `H` alone (7.5).
 
 ### 2.4 不定义常量的 family 成员
 - 它所接的成员是 import site，或它自己有保留下来的 `rewrites` 等式，它就是 import site。
@@ -428,6 +429,9 @@
   - 工具由一条定理做出哪些规则，每条规则的前提、匹配时定下来的项：第 5 节的两项检查（the direction check and the pattern test）与"看得出结构"的两条照它判。写成没有规则时，这几条对它的声明总算满足；
     内置的只有 `[concept_intro]`（匹配定不下来的变量由 reasoner 自己处理，B 区文件 8.1）与只管删除的 `rule`。
   - 工具凭哪些命题认一条规则：删除凭它找 note（3.7 的"删除"），规则按记成 note 时的样子（concept 前提在最前）。`simp` 是 simplifier 由它做出的 rewrite rule；`iff` 是这些加规则本身；`[concept_intro]` 是规则本身、变量名不计；别的是规则本身。
+  - The tools to which the attribute declares, and from which its deletion takes a rule (`tools`): `simp` has simp; `intro`, `elim`, `dest` and `rule` have the
+    classical rules; `iff` has both; `trans`, `sym`, `cong` and `concept_intro` have one each; a handler of another package names its own.
+    Only a deletion that meets a withheld declaration reads it (7.5).
   - 在 concept 自己的结构变量上（3.9）做什么：什么都不做、做自己、或交给另一个 handler。每个 handler 登记时都写明这一项；别的包的 handler 写"做自己"，与它在别的 import site 上一样。
   - 可以注明"攒一批"：它的添加不逐条做，在下一条删除之前与调用结束时一次交给 `declare`。
   - 可以注明它在 import site 上不声明（`at_sites = false`）：那里只有标了 `[concept_export]` 的 note 带着它的声明（4.3）；内置的只有 `[concept_intro]` 注明。
@@ -544,6 +548,7 @@
   存着的副本按删除那条 note 自己的键找（import site、structure term、原规则的命题），这次调用里前面刚声明的也在内。
   `[concept_intro del]` 只在这一处、这个键下给这条规则挂过 `[concept_intro]` 时才交给 `declare`；存着的副本只是为别的声明（如 `simp`）留的时不挂。
   所以在 import site 上它只到标了 `[concept_export]` 且实际登记过 `[concept_intro]` 的副本；补全给出的规则由 B 区随原规则的删除收回，用户自己写的同一命题的规则留着。
+- Where the site has withheld a declaration of the rule, the deletion changes the list of its template rule (7.5).
 - 删除要跟到所在 concept 的 notes：在副本会进 notes 的 import site（view 处、nested concept instance 处），这一处在删除那条 note 自己的键下做出过 note 时，
   删除也记一条 note（定理就是那条 note 的定理，不做副本；原规则、落在的项、标记与那条 note 相同），照保持最新一层层传下去。
   - 例：group 里写 `declare foo [rule del]` 之后，ring 经 `ring.add` 做出的那条 note 也带上这条删除，`int.ring` 上已有的副本被删掉，以后的 import site 也不再挂它。
@@ -627,7 +632,7 @@
   - Too general: the direction check and the pattern test. Such a declaration is *withheld* (section 0).
     Import puts a declaration into the writing of a place; it does not widen where the rule is tried.
     A copy that is too general is a rule about the parameters of an instance (the set of a substructure, the map of a homomorphism);
-    it takes effect where a fact about one particular substructure is handed over: by `use_concept`.
+    it takes effect where a fact about one particular substructure is handed over: by `use_concept`, or to the templates (7.5).
     - Both tests are asked of every declaration that gets this far, of each rule that the tool makes of the copy (4.1).
       One rule that is too general by either test is enough; a declaration is not split.
     - `B` is what a match of such a rule binds: the parts that condition 1 of 「看不出结构的」 below lists,
@@ -744,7 +749,7 @@
       - The item on `simp`, `iff` above is asked against the original rule at every site and not here, so a copy that it leaves out
         may stand as the general form; no later site declares a copy of it.
     - A withheld declaration gives no warning, as one that the criterion does not need. The name of the copy looks at neither test (3.2).
-      What goes to the host: 3.4, 3.5. In a proof: section 9. The costs: section 15 item 57.
+      What goes to the host: 3.4, 3.5. The template rule that the site registers: 7.5. In a proof: section 9. The costs: section 15 items 57 and 63.
     - The attribute `concept_import_too_general` takes one term pattern: `declare [[concept_import_too_general "_ ∈ ?var_X"]]`;
       `del` before the pattern removes it, and `add` may be written before it, as with the package's other attributes; neither takes a colon.
       - A pattern is an Isabelle term pattern (`Args.term_pattern`): `?x` schematic, a plain name fixed, type variables schematic, `_` anonymous —
@@ -1144,6 +1149,47 @@
   `gl` 得 `int.group.group.gl`，块里的 lemma `foo` 得 `int.group.group.foo`。
 - lookup chain 不是一条线时，每个 concept 排在它所有祖先之前（先后归 A 区）。一次调用里从最具体的 concept 往下定必写与否，登记仍从根到叶。
 - 在 `context X` 里写 `E.fact`：X 有这条 fact 的有名字的副本时指副本 (the theorem under the name, 7.4)，没有时指 E 自己的那条；要 E 自己的那条就写带 theory 名的名字（C 区文件 11.5）。
+
+### 7.5 Withheld declarations as template rules
+- An import site registers a copy with a withheld declaration (section 5) as a template rule of the package `contrib/template_rules`
+  (`TEMPLATE_RULE_PLAN.md`); the rule's attribute list is the withheld declarations as they go with the copy (4.6).
+  At a fact on the substructure to which the templates are applied, the package makes the instance and applies the list to it.
+  - Example: `closed [simp, intro]` of semigroup is withheld at `group.sub`, whose carrier is the parameter `H`. The fact `K: group (G.sub N)`, given to
+    `apply_templates` or noted where `auto_apply_templates` is on, gives `K.closed: x ∈ N ⟹ y ∈ N ⟹ x ⊗⇘G⇙ y ∈ N`, a simp and an intro rule.
+  - The attributes are applied as written; no test is asked of an instance.
+- **Which are registered.** What a pattern withholds, and what the direction check withholds where the copy shows its structure (「看不出结构的」 in section 5).
+  A copy that only the check withholds and that shows no structure would repeat at each fact what the general rule gives: it is only withheld.
+- **Which site registers.** The first on the way of the note that withholds the declaration. A later site registers nothing for a note
+  whose own site withheld it, by the question that finds the general form ("Which rule stands as the general form", section 5).
+  Nothing is registered in a proof (`use_concept`, `of_concept`), nor at a concept's own structure variable (3.9).
+- **The trigger premise**, at whose facts the rule is instantiated: the first concept premise of the copy such that
+  - with its variables left out the two tests do not withhold the declaration, and
+  - a match gives a value to every other variable, of terms and of types, of the concept premises.
+
+  Where a pattern without a variable named `?var_…` or `?bare_var_…` withholds the declaration, which nothing lifts, it is the first concept premise
+  with every term variable of the concept premises. Without such a premise nothing is registered.
+  - It is the premise q at the usual site. At a view it can be a later one: `⟦wv ?S; concept (wm.cut (wv.av ?S) ?K); …⟧ ⟹ … ∈ ?K` is triggered by its second.
+- **One rule for one copy and trigger premise.** Its list has all declarations that the site holds as withheld for them, whichever note gave them.
+  - After the notes of a call the lists that no longer stand are taken back and the one that stands is registered, also where it was registered before:
+    a declaration made again brings a rule back that the user has deleted with `[template del]`.
+  - A `[template […]]` that the user writes on the copy with another list is a rule of its own and is left alone.
+  - The registrations of a call come after all its other steps. On a theory they are made together, so a fact that the theory has recorded
+    is handed over once for all of them; it gets the instances of a rule that is declared after it.
+- **A deletion** of the rule of the concept (`declare (in semigroup) closed [simp del]`) reaches the withheld declarations with its key, by the tools of the handlers (4.1):
+  - it ends a declaration all of whose tools it has, together with the deletions already kept with that declaration;
+  - where it has some of them it is kept with the declaration and follows it in the list;
+  - where it has none, nothing changes.
+
+  So `[simp, intro]` becomes `[intro]`; `[iff]` becomes `[iff, simp del]`, and with `rule del` after that there is no rule.
+  A declaration made again stands afresh. Instances already made stay.
+- **Names.** The rule carries the name by which 7.4 binds the copy below the prefix of a place, so an instance at `K` has the name that `use_concept K:` gives the copy.
+  The i-th copy of a fact of several theorems gets `_i`. Of several names that notes give one copy the first stays; a copy without a name takes the first that comes.
+- **Merges.** The merged theory has the template rules of all parents. Where their lists differ a copy has two rules,
+  until the site next registers it: that takes both back and registers one list with the declarations of both.
+- **Not there yet:** concept hands to the templates neither the concept facts that its own extraction derives nor those of a theory's table
+  (zone B's step, decided; "待定" item 7). Until then an instance comes only at a fact that `auto_apply_templates`, `apply_templates` or
+  `template_instantiation` hands over, and the instance context of the substructure has none by itself.
+- Implemented: section 14 item 16. Decisions, reasons and measurements: plan `CONCEPT_E_DIRECTION_PLAN.md` section 9.
 
 ## 8. 保持最新
 
@@ -1609,8 +1655,9 @@ _ ∈ ?var_X
     (what follows from them is in 2.3, 3.2, 3.4, 3.5, 3.9, 4.1, 8.5, section 9, 10.4, 13.1 and INDEX 2.3): implemented (`contrib/concept` 92e8c2b, 2026-12-27).
     The author adopted the direction check on 2026-12-24 and proposed the patterns on 2026-12-25;
     plan `CONCEPT_E_DIRECTION_PLAN.md` (the reviews in its status, the trials and measurements in its section 8, the gate and its outcome in section 7).
-    Not implemented: a withheld declaration as a template rule ("待定" item 7).
     The costs are section 15 item 57.
+16. A withheld declaration as a template rule (7.5, with `tools` in 4.1): implemented (`contrib/concept` 9183139, 2026-12-29; plan `CONCEPT_E_DIRECTION_PLAN.md` section 9).
+    What it needs of zone B beside it is "待定" item 7. The costs are section 15 item 63.
 
 ## 15. 已接受的代价
 
@@ -1801,7 +1848,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - 证明里：第 9 项的材料上量不出差别，那份材料的 note 都没有这样的参数；带这样的参数的 note 在证明里没有量。
       参数那一遍或定理参数的副本启动了这次调用的第一次搜索时，这次调用失去第 9 节末省下的那一步，那条副本做两遍。
 57. The two tests of section 5 (section 14 item 15). At an instance with a bare parameter, nested or global,
-    the default simpset and claset lose the declarations that the tests withhold, until they come back as template rules ("待定" item 7).
+    the default simpset and claset lose the declarations that the tests withhold. They come back at a fact to which the templates are applied (7.5; item 63).
     Each cost below was judged natural by a Fable agent on the author's order of 2026-12-26 (plan `CONCEPT_E_DIRECTION_PLAN.md` section 6, with the runs).
     Figures of the first ported library are of its form with homomorphisms as concepts;
     of its import sites the library to come keeps the four nested concept instances.
@@ -1809,12 +1856,13 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       On the ported library 44 of 150 declared copies: 19 at the four nested concept instances
       (`group.subgroup`, `monoid.submonoid`, `ring.subring`, `module.submodule`), which remain in the library to come;
       20 at the views of the homomorphisms and five laws of a map at their global concept instances.
-      Nine proof steps of that library fail; the fact that each needs is stated in its context.
+      Nine proof steps of that library fail without the templates; the fact that each needs is stated in its context.
     - It holds wherever the substructure is known from: a premise of the goal, a fact in the proof, only a rule that the search for q uses
       (`x * y ∈ kernel G K f`), and the substructure's own instance context: in `context group.sub`, closure on `H` is not proved by `simp` alone (2.3).
       HOL-Algebra has no such default rules outside the locale either and has them after `interpret`, to which `use_concept` corresponds;
       the difference is inside `locale subgroup`, where `m_closed` is a simp rule.
     - To use a withheld rule:
+      - with `auto_apply_templates` on, state the fact; or `apply_templates` at it (7.5);
       - in a proof, `use_concept` at the fact declares the rules of the place
         (on the ported library 9 ms at a subgroup fact, 22 ms at a subring, 40 ms at a submodule).
         It does not bring what a pattern without a variable named `?var_…` or `?bare_var_…` withholds,
@@ -1987,6 +2035,19 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - (c) A deletion written later on a lemma of which the import declared nothing at a site (the lemma is marked, or its
       addition there was on hold) no longer removes there a rule of the same statement that the user declared by hand (7.3).
       The owner 2026-12-29: 「可以，照 Fable 的结论写，第 4 条也保留」.
+63. Withheld declarations as template rules (7.5). What is withheld and what is registered the owner accepted for the time being
+    (2026-12-28, 「暂时同意，之后可能会改变」). The figures and the runs: plan `CONCEPT_E_DIRECTION_PLAN.md` 9.8, 9.9.
+    - What does not come back:
+      - where the substructure is known only from a premise that simp or another proof method assumes (`subgroup N ⟹ …` as the goal);
+        stated with `assumes` it is a fact (the owner, 2026-12-26, 「接受 1. simp 和证明方法内部」);
+      - at a fact with premises (`⋀H. H ∈ A ⟹ subgroup H G`): the fact for the one at hand is to be stated;
+      - a copy without a trigger premise, and one that only the direction check withholds and that shows no structure.
+    - On the ported library to `module_hom.thy` nine steps fail with every flag off, with the registration as without it. With `auto_apply_templates` on three do,
+      and none once the library declares `normal N ⟹ subgroup N` as `[template_chain!]`. `auto_concept_extraction` alone restores nothing until zone B's step exists.
+    - Time: about 0.2 ms an instance. One command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
+      where the theory has recorded five facts on the substructure, 1.91 s against 0.65 s, for 500 instances. It grows linearly with the rules (50 to 400 run).
+    - An instance is made once for each rule that gives it: a subring fact with its conditions handed on makes 14 instances of 7 propositions.
+      Likewise after a merge of theories whose lists differ, until the site registers the copy again.
 
 ## 待定
 
@@ -1995,10 +2056,8 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
 4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
 5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
 6. 第一个移植的库上 `trans`、`sym` 的 note 与副本的条数（第 14 节第 13 项；第 15 节第 46、47 项）。
-7. A withheld declaration is registered as a template rule and takes effect where a fact is handed over (B3's `TEMPLATE_RULE_PLAN.md`):
-   to be done (the author, 2026-12-24, 「最后 B3 E2 都要做的」); it waits for B3's mechanism and for the author's word. The two tests land first.
-   Which withheld declarations are registered, which import site registers, the trigger premise, the name of the instances and the interface:
-   plan `CONCEPT_E_DIRECTION_PLAN.md` section 9. It gives the withheld rules in the instance context without anything written by the user:
+7. Concept hands to the templates each concept fact that enters the intro table of a context, and each entry of a theory's table: zone B's step, decided, not built
+   (plan `CONCEPT_E_DIRECTION_PLAN.md` section 9, item 11). It gives the withheld rules (7.5) in the instance context without anything written by the user:
    the axiom handed over at the opening of a block or an instance context is applied to the templates.
 8. Once the two tests of section 5 are implemented, "已知、暂未签收的代价" item 3 is measured again, with zone B's changes to the search.
 
