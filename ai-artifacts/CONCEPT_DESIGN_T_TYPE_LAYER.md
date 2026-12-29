@@ -476,10 +476,13 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   不再填得上 `concept (group.sub ?G ?H)`，xOF 在那里失败（第 14 节）。
 - 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理；
   入口把调用处 simplifier 的前提带进来。
-- 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、`concept_instance` 的 stage one、实例里比较几条路来的值。
+- 用它的：导入时改写副本、模板实例的后处理（B 区文件）、assumption destruction、算 selector-normalized form、`concept_instance` 的 stage one、实例里比较几条路来的值。
+  - 导入做副本与模板实例的后处理用同一个入口 `selector_simplify_fixed`：化简一条定理，其 schematic 变量在化简期间固定，不出声；
+    剪掉 `True` 前提（`prune_true_premises`）与在前提下改写几个项（`selector_simplify_terms`）也是两者共用的类型层函数。
 - request：调用者可以对一次运行提两种要求，放在交给入口的 context 上：
   - 照常量读出实例的值（6.6）：只给结果不存成规则或 form 的运行；
-  - 把作为条件的任何 concept fact 都交给搜索（上面的第 7 项与 subgoaler）：做副本那一遍要（E 区文件 6.4 第 3 步）。
+  - 把作为条件的任何 concept fact 都交给搜索（上面的第 7 项与 subgoaler）：`selector_simplify_fixed` 要，所以副本与模板实例都是（E 区文件 6.4 第 3 步）。
+    【模板实例照副本要：B 区的 Fable agent 代作者定（`concept_template_rules_record/decisions/TR1/REPORT_fable_2026-12-29.md`）；`contrib/concept` 32fc47a】
   - 要求只管这一次运行：这次运行里 simplifier 自己去证条件仍算这次运行，带着要求；这次运行里再启动的入口不带要求；收尾（closing）两种都没有。
   - 所以一次运行里启动的搜索，不论这次运行带什么要求，结果都一样，搜索缓存的键也不必含要求。
 - 另有一个 conversion `meta_true_conv`，不用 selector Simpset，也不经 simplifier，所以不计步：自底向上，用 HOL.thy 的
@@ -487,7 +490,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   在给它的项里各处（前提里面在内）去掉 `True` 前提，把结论为 `True` 的蕴涵与前提链上任何位置有 `False`、链尾是 `Trueprop` 的蕴涵化成 `True`
   （`False` 前提照 HOL 的 simproc `eliminate_false_implies` 的做法处理），去掉不出现的 `⋀`。
   项里没有这些可改之处时（`has_meta_true_redex`）立即返回。
-  由调用者决定用在哪里：导入在副本的每个前提上用，再按位置剪掉 `True` 前提（E 区文件）；`concept_instance` 用在留给用户的子目标上（C 区文件）；
+  由调用者决定用在哪里：导入与模板实例的后处理在每个前提上用，再按位置剪掉 `True` 前提（`prune_true_premises`；E 区文件、B 区文件）；
+  `concept_instance` 用在留给用户的子目标上（C 区文件）；
   B 区用在条件上。
 - 步数上限：选项 `concept_selector_simp_step_limit`，默认 150。
   - 只有 selector Simpset 的运行计步，起点里的固定规则在内；类型层不经 simplifier 的改写（如 `meta_true_conv`）不计。
@@ -785,8 +789,8 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     （如 family 之外的子句 `monoid_hom = Y`，或在这个 view 之上整个给出的带名字的 view）；那条 source 带前提时，派生的 source 照存，前提证不出时由它接上。
     办法是声明 `Y` 时给出 `MA = K`，或自己证一次 `monoid_hom.MA Y = group.monoid K` 并标 `[simp]`。
 26. selector Simpset 的 subgoaler 把条件 `concept t` 照原样交给搜索（8.1）带来的，都只在包自己的化简里（比较值、导入的副本、request、stage one、算 selector-normalized form）：
-    - 要求把任何 concept fact 交给搜索的运行里（做副本那一遍，8.1 的 request），下面几条对任何 concept fact 的条件也成立。
-      例：selector Simpset 里有 `fld (vc S) = fld (vd S)` 或 `fld (ve S) = True` 时，副本里以 `fld (vc S)`、`fld (ve S)` 为条件的等式不再改写：
+    - 要求把任何 concept fact 交给搜索的运行里（做副本与模板实例的后处理，8.1 的 request），下面几条对任何 concept fact 的条件也成立。
+      例：selector Simpset 里有 `fld (vc S) = fld (vd S)` 或 `fld (ve S) = True` 时，副本与模板实例里以 `fld (vc S)`、`fld (ve S)` 为条件的等式不再改写：
       原来先把条件化成手边的前提或 `True` 再证掉，现在条件照原样交给搜索。
       出路：把蕴含 `fld (vd S) ⟹ fld (vc S)` 或那条 fact 声明成 `[concept_intro]`；等式可以留着，没有这项要求的运行里它照旧先改写这种条件。
       【作者 2026-12-29 在 E 区会话签收：「所以你是要改成只用 concept fact 而没有 simplification fallback 是吗？若是，我支持，并签收代价 4」；
