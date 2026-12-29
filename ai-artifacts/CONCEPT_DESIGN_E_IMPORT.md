@@ -807,6 +807,7 @@
   事后 `declare x.f [simp]` 改的是用户的 simpset，不是导入用的 selector Simpset。
 - 结果只由规则、import site、调用开始时的 theory 决定：它读 theory 里的 selector Simpset（连同 6.6 的固定规则、到那时为止声明的 `rewrites` 等式与 `[concept_import_simp]` 的增删）、
   intro table 的 static part、Config 值与步数上限；不依赖调用处的上下文，也不依赖一次调用里各条规则的先后。
+  - `simp_loop_detection` is not among these values: every run of the selector Simpset, and every closing, sets it (6.4 step 3).
 - 副本做出之后不再变；同一条规则在同一处晚些时候再做可能不同，所以每个 import site 存下它声明过的副本（第 7 节）。
 
 ### 6.2 import site 的种类与前提 q
@@ -881,8 +882,14 @@
    - (Plan and record: `concept_E_import/named_premise_20261228/NAMED_PREMISE_PLAN.md`; `contrib/concept` 17c4afe.)
      No copy is made with the premise in front: a copy's premises come from the rule, the place (q and what it gives) and a fact
      handed over, never from a selector equation (section 15 item 60).
-   - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果、不出消息（6.5）；
-     这一遍在不可见的上下文里做，循环的 warning 只在 `simp_trace` 下有文字。
+   - Where the rewriting goes round in a cycle at one position, the simplifier leaves the least term of the cycle (in its term
+     order) and goes on; the pass gives its result as usual and prints nothing (6.5).
+     This is the simplifier's loop detection at `"skip"`. Its option `simp_loop_detection` is `"none"` by default; every run of
+     the selector Simpset sets it to `"skip"` on its own context, whatever the caller's context says
+     (`Concept_Type.put_selector_simpset`; the type layer's file 8.1), and so does every closing (`put_closing_simpset`), so a
+     copy does not depend on the option and the cache of searches holds one value. The pass runs in a context that is not
+     visible: the warning of the loop is only traced, under `simp_trace`.
+     (Plan: `concept_E_import/loop_detection_20261229/plan_fable.md`, the owner's leave 2026-12-29; `contrib/concept` e36eca3.)
    - 到达步数上限、或一个项在它自己改写的结果里又出现时，这一遍交回规则原样、不出消息；这时副本没有被改写，原规则对得上它，判据不通过。
    - 改写之后，每条前提的内部再用 `Concept_Type.meta_true_conv`（`True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`triv_forall_equality`）改写一次，
      如 `⋀x. True ⟹ P x` 成 `⋀x. P x`；它只作用在每条前提里面，不碰顶层的前提链。然后按位置删掉成了 `True` 的前提。
@@ -906,8 +913,22 @@
 - 例：`int.monoid` 声明时自动导入，那时还没有 `int.comm_monoid`；后者带一条关于 `Units int.monoid` 的 `rewrites` 等式时，`int.monoid` 处已有的副本不变；
   `int.comm_monoid` 自己声明时导入整条 lookup chain，monoid 的规则在它那里用上了这条等式。
 - 左边相同、右边不同的两条等式都在，用哪条随 simplifier；不设规则，不报错。
-- 用户等式之间（几个实例的等式合起来也算）绕成的环，由 simplifier 的循环探测处理（extended cong）：
-  - 在同一个位置上绕成环时，改写停在环上最小的项，副本照它做。例：实例 `x` 的等式 `da x = db x` 与另一个实例写在 `x` 上的等式 `db x = da x`（8.5）绕成环，规则 `tagl (db \<S>) = True` 的副本是 `tagl (da x) = True`。
+- Equations of the user can rewrite in a cycle: those of several instances and the rules of `[concept_import_simp]` together.
+  The simplifier's loop detection deals with it (README of generic_mksimps, "Loop detection"; of extended_cong, "Loops");
+  every run of the selector Simpset has it at `"skip"` (6.4 step 3).
+  - How a cycle comes about. An equation of `rewrites` that would close a cycle where it is declared is redundant and left
+    out with its warning (zone C's file 8.2). A cycle is there where
+    - a rule of `[concept_import_simp]` leads back to the left side of an equation declared before it (`x` with
+      `rewrites "da x = db x"`, then `db ?y = da ?y`), or two such rules lead to each other: such a rule is put in without
+      being judged;
+    - two theories declare one equation each (`da x = db x`, `db x = da x`) and a third imports both;
+    - an equation has a condition that is not proved where the other is judged: `x` has an `if` clause, so its equation is
+      stored as `concept x ⟹ da x = db x`, and `db x = da x` of another instance is kept; at `x`, where `concept x` is
+      assumed, the two rewrite in a cycle.
+  - A cycle at one position: the rewriting leaves the least term of the cycle and the copy is made with it; the rest of the
+    rule is rewritten as without the cycle. Example: `x` with the carrier `UNIV` and `rewrites "da x = db x"`, then
+    `db ?y = da ?y [concept_import_simp]`; the copy of `a ∈ carrier ⟹ tagl (db \<S>) = True` at `x` is `tagl (da x)`.
+    Without the detection the pass would reach its bound, and the copy would be the rule as it is, the premise included.
   - 一个项在它自己改写的结果里又出现（`dh x = dk (dh x)`）算错，这一遍交回规则原样。
   - 不成环、越改越大的改写（`dg x n = dg x (Suc n)`）不在探测之内，走满步数上限后交回规则原样（第 15 节第 24 项）。
 - view 由已有实例填时（`where add = int_add.group`）不需要另设规则：那个实例的等式已在 selector Simpset 里。
@@ -1619,6 +1640,13 @@ _ ∈ ?var_X
     - 不成环、越改越大的改写，每次碰到那个项都走满一遍步数上限，副本是规则原样；
     - 一个项在自己改写的结果里又出现时，副本是规则原样。
     - 做一条副本的时间（合成的规则，cslh19，负载 2 至 3，21 次的中位数）：不改写 0.03 至 0.06 ms；成环 0.21 至 0.40 ms；走满步数上限（150 步）0.74 ms；项在结果里又出现 0.04 ms。
+    - The detection is on in every run of the selector Simpset, also where nothing rewrites in a cycle. `selector_simplify`
+      alone, CPU time of one run in µs, with the detection / with the option at `"none"` (cslh19, 2026-12-29, medians of 15
+      batches of 100 runs, load about 8): a statement with 2 rewrite steps 22 / 20; with 31 steps 366 / 350; a rewriting that
+      grows to the bound of 150 steps 1092 / 818. What it saves: a cycle at one position 30 / 638; a term that comes back inside
+      its own result 15 / 478.
+    - The times of the line above are of 2026-12-17, of a whole copy, with the detection as it then was. Since the simplifier's
+      change of 2026-12-28 a cycle can be found one round later; they were not measured again.
 25. 祖先的 note 取在 major view 上（6.8）：parameterized concept instance 的副本里带着作用在参数上的 projection，参数换成有 source 的实例之后，
     `[concept_intro]` 的副本对写在 source 上或已化简过的目标碰不到，simp 的副本碰不到。移植库时查这种情形多不多（第 14 节第 9 项）。
 26. 两处排除（6.9）：被排除的那几层上，新实例自己的 `rewrites` 等式用不上，那几层的 `[concept_export]` 的有名字的副本没有。
@@ -1944,7 +1972,11 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    at the copies that are still declared; it is then measured again, with zone B's changes to the search, and this item rewritten. 【待定：结果】
 4. A copy can loop with no variable lost, as at a stock interpretation. `e (mult x y) = mult (e x) (e y) [simp]` at an instance on
    the integers with `e = λx. 0` is `0 = 0 + 0`, and it is declared (the item on `simp`, `iff` in section 5 does not look at it:
-   it is no test for a copy that loops). `simp` then stops with the error of the loop detection of this distribution, which names
-   the rule: "The simplifier cannot simplify 0, since this rewrite step needs 0 simplified again: 0 ≡ 0 + 0 (rule "pe.e_mult")".
-   It was so before `contrib/concept` e844375 (the item on `simp`, `iff` in section 5) as well.
-   Found beside that item's decision (`concept_E_import/a1_loop_20261227/decision_fable.md`); to be told to the owner.
+   it is no test for a copy that loops). `simp` then does not end, as with the same rule from a stock interpretation: the
+   simplifier's loop detection is off by default (`simp_loop_detection = "none"`, since the concept tree's 80513d3, which brings
+   generic_mksimps 170252d; daily has it). With `using [[simp_loop_detection = skip]]` it stops with an error that names the
+   rule: "The simplifier cannot simplify 0, since this rewrite step needs 0 simplified again: 0 ≡ 0 + 0 (rule "pe.e_mult")".
+   Before that merge it stopped with this error by default. The import's own pass is not concerned: it makes the copy; the loop
+   is in the user's `simp`. The copy was declared before `contrib/concept` e844375 (the item on `simp`, `iff` in section 5) as well.
+   Found beside that item's decision (`concept_E_import/a1_loop_20261227/decision_fable.md`); told to the owner on 2026-12-29,
+   with the change of default; not signed.
