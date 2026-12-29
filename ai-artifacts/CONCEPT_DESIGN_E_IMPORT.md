@@ -1937,7 +1937,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       field K ⟹ Units K = nonzero K` and `field_rat [simp, concept_import_simp]: field rat_ring`, the copy of `ring.one_Unit` at
       `rat_ring` keeps `1 ∈ Units rat_ring`, and that goal stays open. The way out is the implication or the fact declared
       `[concept_intro]`, the equation kept (6.6); then the copy is `1 ∈ nonzero rat_ring` again. It is what the type layer's file,
-    section 14 item 26, accepted for `concept t`.
+      section 14 item 26, accepted for `concept t`.
 61. Notes that cancel each other still make work at a view. A rule declared `[concept_intro]` (or with another handled
     attribute) and later deleted leaves an addition and a deletion note of its concept; notes only grow. A concept declared later
     with views on whose lookup chain that concept stands prepares each view's site for them: the premise of the view is taken
