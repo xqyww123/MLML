@@ -457,13 +457,17 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   4. 每个 major view 的 projection 一条 `concept (C.P t) = concept t`，朝右改写，声明 concept 时加进去。
   5. 各实例的 `rewrites` 等式（8.4）。
   6. concept 的 mksimps handler（把 simp 的局部假设交给 assumption destruction），手工装进来。
-  7. `concept_condition`：一个不安全的 solver，用 `concept_fact` 的搜索证 `concept _` 条件；搜索里可以用带条件的规则。
+  7. `concept_condition`：一个不安全的 solver，用 `concept_fact` 的搜索证 `concept _` 条件；调用者要求时（下面的 request），任何 concept fact 的条件都证。
+     搜索里可以用带条件的规则。
 - 它的 subgoaler：规则的条件是不带 schematic 变量的 `concept t` 时，simplifier 手边有一条前提正是它就用那条前提证掉，否则照原样交给 solver，
   不先用 selector Simpset 改写（搜索自己把目标化成 selector-normalized form）；别的条件照 HOL 的 `asm_simp_tac`。所以 `simp_depth_limit` 不管这种条件。
   用户的 simpset 不变。代价在第 14 节第 26 项。
   【Fable agent 定，作者把代价交 Fable agent 逐项判：「先让 Fable subagents 看一下…否则就让 subagents 自决吧」；`contrib/concept` 09ca180】
+  - 调用者要求时，不带 schematic 变量的任何 concept fact 的条件都这样处理，不只 `concept t`。
+    认 concept fact 用的是用户的 solver `concept_fact` 的同一个判断：命题头上的常量是某个 concept 的 concept predicate。
+    【作者 2026-12-28 在 E 区会话批：「可以，照这个改」；2026-12-29 签收代价（第 14 节第 26 项）；`contrib/concept` 17c4afe】
 - 不在里面的：source 与实例同类型时的 `X = s`；把 simp 规则先化成下层写法的那一步（7.2）；
-  用户的 simpset 里那个把 concept fact 当条件去证的 solver `concept_fact`（selector Simpset 里只有 `concept_condition`，只证 `concept _`）。
+  用户的 simpset 里那个把 concept fact 当条件去证的 solver `concept_fact`（selector Simpset 里只有 `concept_condition`，只证 `concept _`；调用者要求时也证别的 concept fact）。
 - 类型层自己放进去的等式只带 `concept _` 条件；`rewrites` 等式带着实例的 concept fact 与用户写的前提。
 - ML 层的用户可以往里加规则，带不带条件由他负责。
 - 第 1 至 3 项的 selector simproc 与第 4 项的规则也在用户的 simpset 里：用户的 `simp` 照 6.6 把实例的 view 化成它的 source
@@ -473,6 +477,11 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
 - 用法：selector Simpset 只经类型层几个有步数上限的入口用：改写一个项、一个 conversion（另有把命题前提也化简的一种）、一个 tactic、化简一条定理；
   入口把调用处 simplifier 的前提带进来。
 - 用它的：导入时改写副本、assumption destruction、算 selector-normalized form、`concept_instance` 的 stage one、实例里比较几条路来的值。
+- request：调用者可以对一次运行提两种要求，放在交给入口的 context 上：
+  - 照常量读出实例的值（6.6）：只给结果不存成规则或 form 的运行；
+  - 把作为条件的任何 concept fact 都交给搜索（上面的第 7 项与 subgoaler）：做副本那一遍要（E 区文件 6.4 第 3 步）。
+  - 要求只管这一次运行：这次运行里 simplifier 自己去证条件仍算这次运行，带着要求；这次运行里再启动的入口不带要求；收尾（closing）两种都没有。
+  - 所以一次运行里启动的搜索，不论这次运行带什么要求，结果都一样，搜索缓存的键也不必含要求。
 - 另有一个 conversion `meta_true_conv`，不用 selector Simpset，也不经 simplifier，所以不计步：自底向上，用 HOL.thy 的
   `True_implies_equals`、`implies_True_equals`、`False_implies_equals`、`implies_False_swap` 与 Pure 的 `triv_forall_equality`，
   在给它的项里各处（前提里面在内）去掉 `True` 前提，把结论为 `True` 的蕴涵与前提链上任何位置有 `False`、链尾是 `Trueprop` 的蕴涵化成 `True`
@@ -772,6 +781,12 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     （如 family 之外的子句 `monoid_hom = Y`，或在这个 view 之上整个给出的带名字的 view）；那条 source 带前提时，派生的 source 照存，前提证不出时由它接上。
     办法是声明 `Y` 时给出 `MA = K`，或自己证一次 `monoid_hom.MA Y = group.monoid K` 并标 `[simp]`。
 26. selector Simpset 的 subgoaler 把条件 `concept t` 照原样交给搜索（8.1）带来的，都只在包自己的化简里（比较值、导入的副本、request、stage one、算 selector-normalized form）：
+    - 要求把任何 concept fact 交给搜索的运行里（做副本那一遍，8.1 的 request），下面几条对任何 concept fact 的条件也成立。
+      例：selector Simpset 里有 `fld (vc S) = fld (vd S)` 或 `fld (ve S) = True` 时，副本里以 `fld (vc S)`、`fld (ve S)` 为条件的等式不再改写：
+      原来先把条件化成手边的前提或 `True` 再证掉，现在条件照原样交给搜索。
+      出路：把蕴含 `fld (vd S) ⟹ fld (vc S)` 或那条 fact 声明成 `[concept_intro]`；等式可以留着，没有这项要求的运行里它照旧先改写这种条件。
+      【作者 2026-12-29 在 E 区会话签收：「所以你是要改成只用 concept fact 而没有 simplification fallback 是吗？若是，我支持，并签收代价 4」；
+      E 区 `NAMED_PREMISE_PLAN.md` 第 6 节代价 4；`contrib/concept` 17c4afe】
     - 用户经 `rewrites` 或 `[concept_import_simp]` 放进去的、左边是 `concept _` 的规则（包自己的 `concept (C.P t) = concept t` 除外），与 ML 层放进去的 extended rule，
       只改写命题里写着的 concept fact，不再帮着证这种条件；这样的规则先改写了一个前提时，以这个前提的原样为条件的规则在那里用不上，导入的副本里也是。
       例：selector Simpset 里有 `concept (w x) = concept (u x)` 与 `concept (w x) ⟹ l x = r x` 时，`concept (w T) ⟹ P (l T)` 的副本原来是 `concept (u T) ⟹ P (r T)`，现在是 `concept (u T) ⟹ P (l T)`。
