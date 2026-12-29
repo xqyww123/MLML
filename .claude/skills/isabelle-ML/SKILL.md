@@ -304,6 +304,10 @@ fun strip (V,P) (\<^Const>\<open>Pure.all ty\<close> $ X) =
                  Abs ("_", ty, Term.incr_boundvars 1 X $ Bound 0))
   | ...
 ```
+### Avoid `Thm.cterm_of`
+
+`Thm.cterm_of` re-checks the whole term, so its cost grows with the term's size. In loops and per-step code, keep `cterm`s and combine them with `Thm.apply`, `Thm.dest_arg`, `Thm.match` and `Thm.instantiate_cterm`. Certify fixed terms once, with `\<^cterm>`.
+
 ### Specific transformation with `Conv`
 
 When you want one definite change — apply *this* equation at *this* position — reach for a `Conv`, not the Simplifier. A `conv` is `cterm -> thm` (`Pure/thm.ML:18`) producing a kernel-checked meta-equality `⊢ lhs ≡ rhs`: the transformation you asked for, with its correctness proof. You control exactly where it fires and which rule applies, so the result is fully predictable — unlike a simpset, which searches an open-ended rule set to a fixed point. Use the Simplifier when you *want* that search; use `Conv` when you already know the change.
