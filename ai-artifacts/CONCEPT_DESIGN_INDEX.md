@@ -701,18 +701,24 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 ## 8. 与语义检索的接口
 
 - 目标：AoA 的语义检索能找到 concept 的规则，重用同样的语义解释，而不必把上下文里的 fact 全部实例化。
-- 副本从不进候选：候选只有规则的 global form；也不为排在前面的结果做副本。结果以 global form 显示、用长名引用，带它自己存着的解释。
-- 查询的模式读完之后，把其中的 structure term 换成新的 schematic 变量（换哪些，见本节的【待定】），相同的 structure term 换成同一个；
-  这样块里的模式能匹配 global form。
-  没有 concept 时这一步什么都不做。
-  例：`group` 的块里写模式 `inv (inv ?x)`，读出 `group.inv \<S> (group.inv \<S> ?x)`，换成 `group.inv ?v (group.inv ?v ?x)`，匹配 `group.inv_inv`。
+- 已有的副本进搜索：起了名字的，与 concept E 的缓存里的；每份副本带来它的规则，结果是那条规则，
+  以 global form 显示、用长名引用，带它自己存着的解释。不为搜索做副本。
+  只为显示出来的结果做副本，且只在两种情况下：没有一份合模式类型的已有副本带来这条规则；
+  或者模式指向证明里在用的一个结构，而那个结构上没有带来它的副本。
+  【作者 2026-12-19 15:55「赞同只是把已经存在的副本纳入搜索」；`contrib/Semantic_Embedding/ai-artifacts/PATTERN_PLACEHOLDER_PLAN.md` 第 1 节第 10 条、7.1–7.3】
+- 模式里的 structure term 一个也不换成变量：要结构的那个参数位置上的 structure term，具体的也算，都与定理里的作 unification；
+  含模式里绑定的变量的 structure term 照留，它里面的结构作 unification；整条模式本身是 structure term 时照原样匹配，它自己的参数除外。
+  没有钩子：concept 的支持在读完之后把结构区分出来。
+  例：`group` 的块里写模式 `inv (inv ?x)`，读出 `group.inv \<S> (group.inv \<S> ?x)`，其中的 `\<S>` 与 `group.inv_inv` 的结构作 unification。
+  【作者 2026-12-19 15:08「就是 unification 语义而非 pattern matching」；作者 2026-12-22 签收该方案第 3 节（它的第 1 节第 13 条）；方案 3.3、5.7】
+- 模式里的常量也读作以它为值的 field，或其值是 λ 项、去掉 λ 之后以它为头的 field：
+  在 `any_scope` 为 true 时的实例上，以及两种取值下位置所在结构的 component 上（方案第 1 节第 6、8 条，4.4）。
 - 找到之后由 agent 用 xOF（或 `OF`）拿那个结构的 concept fact 填掉规则开头的 concept 前提；短名照旧指 global form，不自动 `of_concept`。
-- 导入做出的不起名的副本不出现在结果里（它们已在 simpset 等处生效）。
+- 导入做出的不起名的副本带着它的规则显示在结果里。
 - 被隐藏的名字不出现在结果里；语义检索还不给出命题里提到被隐藏的常量的定理，也不给出 locale 本身；
   此后的解释不解释被隐藏的实体（A 区文件第 10 节；可见性由 feature `search_visibility` 管）。
-- 【待定】换哪些 structure term：只换极大的（不被别的 structure term 包着的），还是只换变量；整条模式本身是 structure term 时换不换。
-  换变量的那个钩子装在哪里、由谁登记；语义检索直接查询 concept 本身。
-- 在具体的实例上写的模式（整数上 `- (- ?x)`）里没有 structure term 可换，找不到 `group.inv_inv`；agent 要改用自然语言或抽象的写法搜。【未签】
+- 在具体的实例上写的模式找不到的，只剩那里没有副本的规则；其中 `any_scope` 为 true 时，只剩方案 3.2 "What `any_scope` true does not reach"
+  的第一张清单里的。随第 3 节一起签收（作者 2026-12-22）。例：`rewrites "dbl zr x = x * 2"` 现在找得到。
 
 ## concept 机制全部完成之后要做的
 
@@ -723,13 +729,11 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 ## 待定
 
-1. 语义检索：换哪些 structure term；钩子装在哪里；直接查询 concept（第 8 节）。
 3. AoA 不经 TAT 单独跑时怎样打开 strict mode（7.4）。
 4. （已定，不再开着：AoA 的 `Interpret_Locale` 只管 locale，concept 走 `Have`；schema、配置选项与默认值在 7.4。作者 2026-12-20。）
 
 ## 已知、暂未签收的代价
 
-1. 语义检索找不到用具体的实例的写法写的模式对应的规则（第 8 节）。
 2. `TAT_Std` import `Concept` 给不用 concept 的 forest 带来的开销：没有量（7.4）。
 3. 没有把已有的 locale 转换成 concept 的命令（5.6）：用 locale 写的库（HOL-Algebra、AFP 的代数库）要成为 concept 得重写；
    不重写时它们的 lemma 只照 locale 的样子用，不在任何 concept 的 lookup chain 上，也不随导入得到副本；
