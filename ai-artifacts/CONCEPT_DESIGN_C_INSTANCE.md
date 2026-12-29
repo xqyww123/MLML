@@ -923,8 +923,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 实例的 intro rule 写进 intro table 的 static part（系统给的安全，不算用户登记的），与 activation 一起做；规则本身不做 activation。
 - 用 `[concept_extraction]` 登记的规则声明时的检查不看实例；`concept_instance` 不因这种规则的回环报错。
 - 名字在证明之前已过 D 区的声明处的检查（7.2），这里不再查；这里只把它作为名字类 key 写进 static notation table。
-  除 ambient structure 外不带参数的 nested concept instance 跟着名字的这条 entry 成为 ambient structure 的 concept 的表的第 5 类来源：
-  它的 concept 在每一层都不算第 5 类时的表复合上实例的 structure term，只补还没有的符号；不看它带不带条件、是不是 import site，命令不为此另做什么（D 区文件 3.2 第 5 类）。
+  实例不带来它的 concept 的符号，带不带参数都一样（D 区文件 3.6）。
   printing table 不由命令写，由表算出（D 区文件）。
 - 后来的声明不重做早先 fact 的 activation；intro table 由补全保持完整（B 区文件）。
 
