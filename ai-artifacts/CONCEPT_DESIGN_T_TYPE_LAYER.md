@@ -493,9 +493,13 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
   - 只有 selector Simpset 的运行计步，起点里的固定规则在内；类型层不经 simplifier 的改写（如 `meta_true_conv`）不计。
   - 嵌在一次运行里的运行共用最外层那次的上限。
   - 到达上限的那次运行算作"没有结果"，不报错；选项 `concept_fact_trace`（在类型层声明）开着时印两行 trace（第 12 节）。
-  - simplifier 的 loop detection（选项 `simp_loop_detection`，默认开）在这些运行里照常起作用：改写成环时，这次运行停在环里最小的项上，不必走到上限；
-    项在自己的结果里再次出现时，这次运行算作"没有结果"。
-  - 环的警告只在入口拿到的 context 可见时印。入口照传调用处的 context，印不印由调用处定：导入做副本时传不可见的（E 区文件 6.4）。
+  - simplifier 的 loop detection 在这些运行里开着：`put_selector_simpset` 在这次运行的 context 上把选项 `simp_loop_detection` 定成 `"skip"`，
+    不管交给入口的 context 里是什么（这个选项的默认值是 `"none"`），所以一个 form 不随它在哪里做出而不同。
+    改写成环时，这次运行停在环里最小的项上，接着做下去，不必走到上限；项在自己的结果里再次出现时，这次运行算作"没有结果"。
+    收尾（closing，B 区文件）用的 simpset 也一样定成 `"skip"`（`put_closing_simpset`）。
+    ML 层往 selector Simpset 里加的 procedure 要满足 loop detection 的前提（generic_mksimps 的 README，"Loop detection"）。
+    【E 区的 Fable agent 代作者定（`concept_E_import/loop_detection_20261229/plan_fable.md`），收尾一行由 B1 选定；`contrib/concept` e36eca3】
+  - 环的警告只在入口拿到的 context 可见时印，收尾也一样。入口照传调用处的 context，印不印由调用处定：导入做副本时传不可见的（E 区文件 6.4）。
 - 有缓存的只是"一个 selector 在一个结构上读出什么"：缓存随垃圾回收失效，不进 heap；也记"这个键没有值"。
   view 的等式（source 的等式、由 projection 的定义式读出的等式）每次现造。
   缓存里的等式只由代入与传递造出，不走 simplifier、不起搜索；所以一条等式取现成的还是现造的，外面的上限计到的步数相同。
