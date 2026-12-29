@@ -864,7 +864,21 @@
    - 每条前提先被改写、再被假设；它不变成改写规则，只作为这一遍化简的前提；前提是合取时各合取支分别作为前提。
      其中的 concept fact 由 concept 的 mksimps handler 补强后放进这一遍化简的上下文的 intro table，不拆、不 activation。
    - `A ⟶ B` 里的 `A` 同样只用来消条件，不改写 `B`。
-   - 等式的条件 `concept _` 由 selector Simpset 的 solver `concept_condition` 从 intro table 证掉；别的条件由 solver 从这些前提里关；消不掉的，那个项保持原样。
+   - A condition of an equation that is a concept fact without schematic variables, `concept t` or a fact of a concept predicate
+     (`fld S`), is closed by a premise of this pass that states it; else it goes as written to the search: the solver
+     `concept_condition` of the selector Simpset proves it from the intro table of this context, without conditions. It is not
+     simplified first, and nothing simplifies it after a failed search.
+     The intro table has the fact of the place taken apart (6.3 step 4), the concept premises of a fact handed over (6.2) and the
+     concept facts among the rule's own premises assumed so far. So such a condition is closed where the place gives it:
+     at a view the fact of the host, at an instance its condition and what that gives, at a fact handed over its concept premises.
+   - The pass asks the selector Simpset for this (`Concept_Type.request_all_concept_facts`), as does the writing of a template
+     instance (zone B2, TR1). Every other run, and every run started inside the pass (the forms that a search makes), takes
+     `concept t` alone (the type layer's file 8.1).
+   - A condition that is no concept fact is simplified and closed from the premises of this pass: the rule's own, and those of a
+     fact handed over that are no concept facts. Where a condition is not closed, the term stays as it is.
+   - An equation of the selector Simpset whose left side is such a fact no longer helps to close it; the way is a
+     `[concept_intro]` rule, and the equation may stay (6.6; section 15 item 60, the cost signed by the owner on 2026-12-29).
+   - (Plan and record: `concept_E_import/named_premise_20261228/NAMED_PREMISE_PLAN.md`; `contrib/concept` 17c4afe.)
      No copy is made with the premise in front: a copy's premises come from the rule, the place (q and what it gives) and a fact
      handed over, never from a selector equation (section 15 item 60).
    - 改写在同一个位置上绕成环时，simplifier 的循环探测停在环上最小的项（照 simplifier 的项序），这一遍照常交回结果、不出消息（6.5）；
@@ -910,8 +924,8 @@
   - 类型层自己的规则 `concept (C.P ?S) = concept ?S` 没有用户写得出的名字。用户自己再证一条陈述相同的 lemma 去删它是允许的，之后 selector Simpset 不再把 `concept (C.P S)` 化成 `concept S`。
   - 例：carrier 写成 `Pow A` 的实例前，`declare Pow_iff [concept_import_simp]`，之后的副本里 `x ∈ Pow A` 成 `x ⊆ A`，与用户的 simp 化出的目标对得上。
   - 加进去的规则与固定的一组一样处处生效：做副本、intro table 与搜索、实例的证明义务、`of_concept`。
-    Except a rule whose left side is `concept _`: it rewrites a concept fact only where the fact stands in a statement, and the
-    search does not read it (the advice below).
+    Except a rule whose left side is a concept fact (`concept _`, or a fact of a concept predicate such as `fld _`): it rewrites
+    a concept fact only where the fact stands in a statement, and the search does not read it (the advice below).
   - 写在块里时，同时进（删时出）那一层的 selector Simpset，那一层的上下文部分不补（B 区文件 33.6、32.7）。
   - 写在 theory、theory 上的块、concept 的块、instance context 里都在 theory 上生效；写在 locale、class 里印 warning，直接写在证明里报错
     （各处的完整列表与文案在 D 区文件讲 local context 的 warning 的一节）。
@@ -925,15 +939,20 @@
     - 不要加改变前提条数的规则（左边是 `⟹`、`⋀` 的 meta 层规则，如 `True_implies_equals`）：它们在做副本的那一遍里删掉顶层的前提，`consumes` 与 case 名就对错了位置。
     - 照下面固定的一组的标准，左边的常量要不常见，否则快速检查对几乎每个项放行，只花时间。左边的头不是常量的规则，补全从不补它，它还让 selector Simpset 的每个快速检查都放行。
     - 不要加右边是一个裸的结构变量的规则：intro table 里条目的 selector-normalized form 会成为关于任意结构的规则，之后这样的 `[concept_intro]` 规则被拒收（B 区文件）。
-    - Do not add a rule whose left side is `concept _` (other than the package's `concept (C.P t) = concept t`). It rewrites a concept
-      fact only where it stands in a statement; the search does not read it, and a condition `concept t` of a rule is proved by the
-      search as written. So where such a rule rewrites a premise that the run then assumes, a rule whose condition is that premise
-      as written does not fire there, inside a copy too.
+    - Do not add a rule whose left side is a concept fact (other than the package's `concept (C.P t) = concept t`). It rewrites a
+      concept fact only where it stands in a statement; the search does not read it, and a condition `concept t` of a rule (in the
+      pass that makes a copy, a fact of any concept predicate, 6.4 step 3) is proved by the search as written. So where such a
+      rule rewrites a premise that the run then assumes, a rule whose condition is that premise as written does not fire there,
+      inside a copy too.
       - Example: the selector Simpset has `concept (w x) = concept (u x)` and `concept (w x) ⟹ l x = r x`. The copy of
         `concept (w T) ⟹ P (l T)` is `concept (u T) ⟹ P (l T)`; without the first rule it is `concept (w T) ⟹ P (r T)`.
       - The way to say that one concept fact gives another is a `[concept_intro]` rule: with `concept (u x) ⟹ concept (w x)`
         declared `[concept_intro]`, `l T` is rewritten again (measured for a handed-over fact; for a copy predicted, not run).
         Keep the equation out of the selector Simpset.
+      - For a fact of a concept predicate (`fld (vc S) = fld (vd S)`, or a fact `fld (ve S)` declared `[concept_import_simp]`, which
+        the simplifier makes `fld (ve S) ≡ True`): declare the implication (`fld (vd S) ⟹ fld (vc S)`) or the fact
+        `[concept_intro]`; the equation may stay. Removing it would lose what it does in every run that is not asked (6.4 step 3).
+        Run: `NAMED_PREMISE_PLAN.md` 6.4 and the owner's example (`tests/Import/Concept_Fact_Conditions_Rat_Test.thy`).
       - Accepted by concept A's Fable agent on the owner's delegation (`concept_A_audit_2026-12-25/subgoaler/cost1_fable_v2_report.md`;
         package 09ca180).
     - 不要拿它加关于一个结构的某个 view 的等式（如 `group.monoid (gc y) = mc y`），这种等式写进实例的 `rewrites`。
@@ -1871,6 +1890,26 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - Decided by a Fable agent in the owner's place (`concept_E_import/conditional_copy_20261228/decision_fable.md`); concept B1,
       asked by the owner to argue for completing the copies, agreed with it (`concept_B1_mepo_2026-12-20/copies_with_premises`);
       the owner 2026-12-28 「好」.
+    - The bullets below: a condition that is a concept fact is closed by the search in the pass (6.4 step 3; the owner 2026-12-28
+      approved the behaviour, `NAMED_PREMISE_PLAN.md`; `contrib/concept` 17c4afe).
+    - Where a place gives the premise, the equation acts in its copies (6.4 step 3): they are rules on the right side's constants
+      with the premise of the place in front (`concept (wr ?R) ⟹ tagp (finv ?R ?x)`), and the user's simp tries each on every such
+      term (0.17 ms for a term where that premise does not hold; one rough run).
+    - In the pass, a condition that is a fact of a concept predicate and that no premise states costs one search wherever the
+      left side stands; within one pass the cache gives it again, across passes and copies it does not. Measured (`contrib/concept`
+      17c4afe, `NAMED_PREMISE_PLAN.md` 6, cost 1): 0.05 to 0.14 ms per copy; in a warm harness, about 0.1 ms per search that
+      finds at quotient rings nested up to four deep, a failing one up to 0.37 ms there. At a fact without premise or schematic
+      variable in a proof (`use_concept`, `of_concept`, xOF, Sledgehammer's `copy_at`) the first such search of a call also takes
+      the fact apart: 0.1 to 10 ms once per call, as for `concept t`.
+    - A copy made before the fact that gives the premise is known keeps the term, as a copy made before the equation does (8.5).
+    - A loss against today, signed by the owner on 2026-12-29 (「所以你是要改成只用 concept fact 而没有 simplification fallback 是吗？若是，
+      我支持，并签收代价 4」): in the pass such a condition is no longer simplified before it is closed, so an equation of the
+      selector Simpset whose left side is a fact of a concept predicate (`fld (vc S) = fld (vd S)`, or a fact declared
+      `[concept_import_simp]`) no longer helps to close it. Example: with `field_Units [simp, concept_import_simp]:
+      field K ⟹ Units K = nonzero K` and `field_rat [simp, concept_import_simp]: field rat_ring`, the copy of `ring.one_Unit` at
+      `rat_ring` keeps `1 ∈ Units rat_ring`, and that goal stays open. The way out is the implication or the fact declared
+      `[concept_intro]`, the equation kept (6.6); then the copy is `1 ∈ nonzero rat_ring` again. It is what the type layer's file,
+      section 14 item 26, accepted for `concept t`.
 
 ## 待定
 
