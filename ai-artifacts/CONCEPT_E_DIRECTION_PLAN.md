@@ -1,13 +1,14 @@
 # Plan: which declarations import withholds — the direction check and the pattern test
 
 By concept E2 (a fork of concept E). Begun 2026-12-24, rewritten 2026-12-26. All times are UTC.
-Part 1 is implemented: `contrib/concept` 92e8c2b, 2026-12-27; the test sessions pass (section 7, "Order"). Part 2 is not.
-The candidate before it was written on the package's f5b6714 (`W/impl`; section 8) and carried over to 4489498 (`W/port2`); trial variants before it.
+Part 1 is implemented: `contrib/concept` 92e8c2b, 2026-12-27; the test sessions pass (section 7, "Order").
+Part 2 is implemented: `contrib/concept` 9183139, 2026-12-29; the 14 test sessions pass (section 9).
+The candidate before part 1 was written on the package's f5b6714 (`W/impl`; section 8) and carried over to 4489498 (`W/port2`); trial variants before it.
 Design E has both tests and what becomes of a withheld declaration, in English, written by the list of 4.6 on 2026-12-26 (committed together with this plan;
 proofread by two Fable agents, their findings applied); since 2026-12-27 it has `generals` and step 2 following the note's way back (3.2, 3.3).
 
 - Design E = `ai-artifacts/CONCEPT_DESIGN_E_IMPORT.md`. IM = `contrib/concept/concept_import.ML` at 9b14435.
-- B3's plan = `ai-artifacts/TEMPLATE_RULE_PLAN.md` (template rules; nothing built).
+- B3's plan = `ai-artifacts/TEMPLATE_RULE_PLAN.md` (template rules; built, `contrib/template_rules`).
 - `W` = `ai-artifacts/concept_E_import/direction_20261224/`: scratch, never committed; trial variants, probes, reports (`W/README.md`).
   How the design came about (proposals, discussions, rulings) is in `W/PLAN_before_2026-12-26.md`, this plan before its rewrite, and in the reports named in section 8.
 - Words as in design E: note, copy, import site, general form, original rule, criterion, handler, host, view, nested concept instance, instance context, premise q, marked note.
@@ -38,6 +39,10 @@ proofread by two Fable agents, their findings applied); since 2026-12-27 it has 
   - for the time being: what is withheld and what is registered stay as they are, after the cost of the templates was measured (9.8, 9.9; 2026-12-28).
 - Decided by E2 on his leave, not approved by him: 3.1, 4.2, 9.1, what follows from 2.7 item 7 (4.2, 9.1, 9.5, 6.16),
   and that part 1 lands before part 2 (2026-12-24 16:09:04, 「都可以，但最后 B3 E2 都要做的，你自决好了」).
+- Decided by E2 on his leave (2026-12-29): what a deletion does to a registered rule (9.7;
+  「这个我觉得其实无所谓，所以交给你自决，我认为可有可无」);
+  that a rule keeps its first name, and that a declaration made again registers it again (9.6, 9.10;
+  「交给你自决。我觉得都可以，最好按方便的简单的来」).
 - Decided by Fable agents since, reported to him, not approved by him: `generals` and step 2 follow the note's way back (3.2 step 2, 3.3),
   which closes cost item 15; one pattern per attribute, how `del` prints and warns (2.7 item 8); what a pattern deleted between two sites leaves (6.11);
   the numbers of a fact of several theorems (design E 3.2).
@@ -48,6 +53,8 @@ proofread by two Fable agents, their findings applied); since 2026-12-27 it has 
   all applied in the candidate's third round and here, no further round.
   The change of the candidate that makes `generals` and step 2 follow the note's way back (`W/review_6_way_back/judgement.md`): no defect;
   a tidy-up of the code, one test and corrections of text, made in the candidate's fifth round and here, no further round.
+  The code and tests of part 2 (`ai-artifacts/concept_E_import/part2_20261229/review/result.json`): 20 concerns, 10 rulings;
+  all that are zone E's are applied in the code and in section 9, no further round.
 - **The library behind the figures.** The chain that concept B1 measures (sections 6 and 8) has homomorphisms as concepts with global instances
   (`mk_hom`, `mhom`, `ghom`, `rhom`, `modhom`) and views (`*_hom.source_*`, `*_hom.target_*`).
   The owner has decided that homomorphisms are ordinary definitions (to B3, 2026-12-26 07:03:44, 「我们已经把 ring_hom 讨论定为一个普通 definition 了」;
@@ -59,8 +66,8 @@ proofread by two Fable agents, their findings applied); since 2026-12-27 it has 
   The corpus for the gate meanwhile: `group_development/` group, monoid_quotient, subgroup_others, whole_subgroup, coset, quotient, eq_one_sym;
   `ring_module/` ring, ring_sub, ring_calc, ring_quotient, module.
 - Open: section 11.
-- Part 2 (section 9): B3's mechanism (`contrib/template_rules` 9a5a051) and concept's record for it (`contrib/concept` 32fc47a) exist since 2026-12-29;
-  it waits for the owner's word to begin (section 11).
+- Part 2 (section 9) uses B3's package (`contrib/template_rules` 9a5a051) and concept's record for it (`contrib/concept` 32fc47a).
+  What concept itself hands to the templates (9.11) is zone B's step and does not exist yet (section 11).
 - **The direction of the template mechanism** (the owner weighed on 2026-12-26 07:24 whether the locale system is reused in its place;
   to E2 afterwards: 「方向已经定下了，请跟 B3 交流」). As B3's records have it (`TEMPLATE_RULE_PLAN.md` sections 5, 6, 9;
   `concept_B3_activation_2026-12-24/B3_handover_2026-12-25.md`, entries of 2026-12-26 08:05–10:59), confirmed by B3 to E2 on 2026-12-26 after 11:03.
@@ -980,20 +987,22 @@ Everything is in `W` (`W/README.md`); runs by B1's loader (console on the HOL he
 
 ## 9. Part 2: a withheld declaration becomes a template rule
 
-Not to be built before the owner says so and B3's mechanism is accepted (`TEMPLATE_RULE_PLAN.md`; its section 9 has this part).
+Built on the owner's word of 2026-12-29 (「可以，开始实现，并在 concept 的树上构建测试」), committed on his approval of the same day.
+B3's mechanism is `TEMPLATE_RULE_PLAN.md`; its section 9 has this part.
 The owner to B3, 2026-12-24 13:12:54: 「也许被这一道新的闸门拦住的就自动转为你这边的 auto rule」.
 Acceptance of this part includes the library chain with each of the two flags of item 8 alone and with both off,
 and tests of the trigger premise, which the chain does not test (all its 168 withheld judgements have the first premise).
-Each hands a fact over in a proof and reads the simpset:
+The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, `_B`, `_C`. Each case hands a fact over in a proof:
 - the second premise, as the first does not end the withholding: the parameter that a view lays bare —
-  `c7a M` alone gives no rule, `bm.cut (c7a.av M) A` gives the rule for `A`;
-- the second premise, as the first leaves a variable that no match binds: the copy at `s.group` of `tests/Instance` —
-  `s.group G H` gives no instance of it, a fact on `group.at_sub (s.group G H) A` does;
+  `wv M` alone gives no rule, `wm (wm.cut (wv.av M) A)` gives the rule for `A`;
+- the second premise, as the first leaves a variable that no match binds: `in_sub` at `wg.sub` —
+  `wg (wg.sub M N)` gives no instance of it, `wg (wg.sub (wg.sub M N) A)` does;
 - the second premise, for a pattern without a variable with a prefix, on a copy that the check withholds as well:
-  `Syn3_Patterns` 4b at `br.mx`, where the check alone would give the first;
-- none, so no template rule is registered: a copy without a concept premise; `two_B` of `Syn_Final_Points` at `bm.usub`; `Syn3_Patterns` 4c at `br.mul`;
-- a concept fact of a theory (item 11): after `lemma K_sub [concept_intro]: "bg (bm.usub kmon A)"` and no command, closure on `A` is proved by simp,
-  with the closure rule declared before the lemma and after it; and under `s3vw _ _` the goal at `kbr` is proved.
+  `q_own` at `wv.av`, where the check alone would give the first;
+- none, so no template rule is registered: `q_apart` at `wv.av`;
+- a concept fact of a theory (item 11), handed over by `template_instantiation`: closure is proved by simp,
+  with the closure rule declared before the fact and after it.
+  With a `[concept_intro]` lemma and no command it waits for zone B's step (item 11).
 
 1. **What.** Where a test withholds a declaration at a site, the site registers the copy as a template rule;
    its attributes are the withheld declarations as they go with the copy (4.6).
@@ -1060,7 +1069,7 @@ Each hands a fact over in a proof and reads the simpset:
      The shapes compose: the note made at `dm.y` is withheld a third time at `dw.w`.
    - None of the shapes is in the package's tests or the ported library.
    - Why the first only: shape (a) under "each site" is what the owner refused at `bm`, and an unwanted default rule is taken back by nothing,
-     while a rule left out is brought by one stated fact. It costs no new judgement, as the site asks the two tests of the note's rule for `generals` anyway.
+     while a rule left out is brought by one stated fact. It costs at most one more judgement, for a declaration that is withheld at a later site in a row.
    - Cost: in shape (b) the block of `dw` has no rule until `dh (dw.w M)` is handed over; in the third shape opening the instance context of `dm.y` gives the rule
      only if concept hands on `dh (dm.y 𝒮)`.
    - Since the instance goes through the selector Simpset (item 11), the rule of `group.subgroup` serves a subgroup of `int.group` and of `ring.add R` alike.
@@ -1084,16 +1093,33 @@ Each hands a fact over in a proof and reads the simpset:
    `add_rule` completes at theory level only, so a copy registered at an import site, which is on a theory,
    reaches the facts recorded in the theory (zone E registers none in a block or a proof, item 5).
    (B3's plan section 8 as of 2026-12-26, after its re-review; these points wait there for the owner.)
-   Zone E's own way: the site holds each withheld declaration under the key of design E 7.3, with the note that gave it and its trigger premise,
+   Zone E's own way: the site holds each withheld declaration under the key of design E 7.3, with its trigger premise and the deletions that item 7 keeps with it,
    and the lists that it has registered.
-   What is registered for a proposition and trigger premise is always all the declarations that the site holds as withheld for them, whichever note gave them, as one list.
-   A call that changes this registers the copy afresh, once, after its notes: for each trigger premise, `del_rule` of the rule with each list
-   that the site had registered, then `add_rule` with the new list where a declaration is left. A first registration deletes nothing.
+   What is registered for a proposition and trigger premise is always all the declarations that the site holds as withheld for them, whichever note gave them, as one list,
+   each followed by the deletions kept with it (item 7).
+   A call that touches this registers the copy once, after its notes: for each trigger premise, `del_rule` of the rule with each list
+   that the site had registered and that no longer stands, then `add_rule` with the list that stands, where a declaration is left.
+   `add_rule` is called also where the list is the same as before: the rule may have got its first name (item 10),
+   or the user may have deleted it with `[template del]`; a declaration that is made again then registers it again, as it declares a declared copy again.
+   All registrations of a call on a theory are made inside `Template_Rules.together`, so a recorded fact is handed over once for all of them.
    So a user's own `[template […]]` on the same copy with another list is left alone; one with a list equal to zone E's is one rule with it and goes with its deletion.
    A changed list is a new rule, and the completion hands the recorded facts over again for it (each instance is made again, also after a deletion).
-7. **Deletion.** Wanted: after `declare closed [simp del]` a later fact no longer gives the `simp` rule, and `intro` stays.
-   At the deletion the site no longer holds `simp` as withheld for that proposition, and the copy is registered afresh (item 6).
-   Nothing already made is taken back; later facts get the new list. No `[simp del]` is replayed at each instance.
+7. **Deletion.** The user deletes a declaration of the rule of the concept, `declare (in semigroup) closed [simp del]`, and import brings the deletion to every copy.
+   Wanted: a later fact no longer gives the `simp` rule, and `intro` stays.
+   - Each handler names its tools: `simp` has simp; `intro`, `elim`, `dest` and `rule` have the classical rules; `iff` has both;
+     `trans`, `sym`, `cong` and `concept_intro` have one each; a handler of another package has its own.
+   - A deletion ends a withheld declaration of its key where it, with the deletions already kept with that declaration, has all tools of the declaration.
+     Where it has some of them, it is kept with the declaration and follows it in the list. Where it has none, nothing changes.
+     So `[simp, intro]` with `simp del` leaves `[intro]`; `[iff]` with `simp del` gives `[iff, simp del]`, and with `rule del` after that no rule.
+     Only `iff` has more than one tool, so only `iff` meets the middle case.
+   - A declaration made again stands afresh, without deletions; another declaration leaves the deletions where they are.
+   - The changed list is registered (item 6). Instances already made stay, except that `simp del` behind `iff` takes the simp rule of those at recorded facts back,
+     as the new list is applied to them too (read, not run).
+   - Decided by a Fable agent and the judge of the code review; left to E2 by the owner (Status).
+   - Not taken: every deletion appended to the list, which needs no tools but would delete, at each instance, the user's own rule of the same proposition;
+     comparing the names of the attributes alone; ending a declaration at any deletion that shares a tool; a half of `iff` as an attribute of its own.
+   - Cost: `iff del` also ends an `intro`, `elim` or `dest` that the user declared apart on the same theorem;
+     where `simp del` or `rule del` stands behind `iff`, it takes back at each instance the user's own rule of the same proposition, as at `interpret`.
 8. **What it restores, and what stays lost.** A withheld declaration works again where a fact without premises on the substructure has been applied to the templates.
    **Measured 2026-12-27**, with the parts not written yet emulated (`concept_B5_templates_2026-12-27/REPORT.md`; the flag settings by E2, `W/README.md`):
    - with `auto_concept_extraction` on, alone or with the two flags of the templates, the ported library has no failing step, the nine steps with their text unchanged;
@@ -1101,6 +1127,22 @@ Each hands a fact over in a proof and reads the simpset:
    - with every flag off the seven steps named below fail;
    - 192 timed goals, with B5's change: 2.03 s without withholding, 1.00 s with it and the templates; no outcome differs; the library's 24 files 8.99 and 7.22 s;
    - gained: at an assumed homomorphism `f (x * y) = f x * f y`, `f (inv x) = inv (f x)` and `f x ∈ carrier` are proved.
+
+   **Measured 2026-12-29 on the implementation**, the library to `module_hom.thy` with its text unchanged; zone B's step (item 11) does not exist yet.
+   Failing steps:
+
+   | flags on | without the registration | with it |
+   |---|---|---|
+   | none | 9 | 9 |
+   | `auto_concept_extraction` | 9 | 9 |
+   | `auto_apply_templates`, with or without the other two | 9 | 3 |
+
+   - The 3 are `equality.thy` 38, 40, 42. They pass with one declaration in the library, `normal N ⟹ subgroup N` as `[template_chain!]`; without the registration it cures nothing.
+   - `ring_sub.thy` 19 and `module.thy` 64, in an obligation, are restored by `auto_apply_templates`.
+   - So until zone B's step exists, what is said below of `auto_concept_extraction` alone and of the obligations with every flag off is the design, not the state.
+   - The library's own declarations can cure most steps without the registration: that chain rule with the closure conditions of `group.subgroup`
+     as `[template [simp]]` leaves `ring_sub.thy` 19; concept migration reports that its full set cures this one too (not run together).
+     The registration spares writing them for each rule and substructure (item 3).
 
    What stays lost, of what the declared copies prove today:
    - a premise of the goal that only simp or another proof method assumes (the owner to B3, 2026-12-26 03:34:34, 「接受 1. simp 和证明方法内部」);
@@ -1137,6 +1179,11 @@ Each hands a fact over in a proof and reads the simpset:
 9. **Cost.** Withheld copies per site in the migration library under the check: `group.subgroup` 4, `monoid.submonoid` 3, `ring.subring` 7, `module.submodule` 5.
    Measured 2026-12-27 with the parts not written yet emulated (`W/fable_withhold/growth_REPORT.md`, `DATA.md` there):
    - about 0.2 ms an instance, linear; over the whole library 518 instances, 0.13 s of 7.2 s. The instances do not slow simp visibly.
+   - On the implementation (2026-12-29, CPU, median of three commands): one command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
+     where the theory has recorded five facts on the substructure 1.91 s and 0.65 s, as it makes 500 instances.
+     With four facts 50, 100, 200 and 400 rules take 0.9, 1.7, 3.4 and 5.6 s: linear.
+     The library to `module_hom.thy` (median of three, load 12 to 17): 21.2 and 20.8 s with every flag off, 24.5 and 21.9 s with the three on;
+     the runs of one setting differ by 3 to 7 s.
    - One fact noted, everything included, ms:
 
      | fact | declared (B5's change) | withheld, with templates |
@@ -1168,6 +1215,8 @@ Each hands a fact over in a proof and reads the simpset:
       the name by which design E 7.4 binds the copy below the prefix of a place, which is what `use_concept K:` binds it by below `K` —
       the `E` segment and the segments of the view or nested concept instance that the note came through, mandatory where the registering site has them mandatory.
       It is taken from the note's fact, as a registered copy need not have a name at the site.
+      Of several names that notes give one copy the rule keeps the first, so `lemmas my_rules [intro] = closed` does not rename `K.closed`;
+      a rule without a name takes the first that a later note gives.
       The i-th copy of a fact of several theorems gets `_i` at its last segment, B3's form for the i-th theorem of a rule;
       B3 forms a binding passed by a caller as `Proof_Context.note_thms` names import's copies and leaves `_i` as given (noted by B3 for its implementation).
       A copy that design E 3.2 gives no name (a header note, a fact without a name, a hidden fact) is registered with the empty binding.
@@ -1238,10 +1287,11 @@ Each hands a fact over in a proof and reads the simpset:
       the other 5 are the form `P ≡ True` of a membership of the unit or zero, which the trace lists beside `P`.
     - Not taken (put to the owner as the other option): what only the check withholds and shows no structure is registered too, his sentence to the letter
       for both tests; its price is the restating copies at an instance whose parameters are whole structures.
-13. **Merges.** Nothing is done for them. The list is in B3's key (item 6), so the merged theory has the rules of all parents,
+13. **Merges.** Nothing is registered for them. The list is in B3's key (item 6), so the merged theory has the rules of all parents,
     and the completion gives each recorded fact the list it lacks, in either order of the imports.
     Cost: where the lists differ, a copy has two rules and its instances are made twice, until the site next registers it afresh:
     the site's record of the lists it has registered is merged by union, so that registration deletes both (item 6).
+    What the site holds as withheld is merged too, the deletions of both parents with each declaration, so the next list has the declarations of both.
     Also in B3's store: the same text naming a dynamic fact that differs in the two parents is two rules after the merge.
 
 ## 10. Considered and not taken
@@ -1308,8 +1358,7 @@ Each hands a fact over in a proof and reads the simpset:
    and one goal there that takes the copy by its name); he did not object.
    The alternative that keeps both rules there: step 2 on the original rule alone (section 10).
    On the ported library the choice changes nothing (section 8).
-2. When part 2 is to begin (section 9). What it needs of B3 and zone B exists since 2026-12-29 (Status).
-3. What is withheld and what is registered are accepted for the time being (9.8, 2026-12-28); he may come back to them.
+2. What is withheld and what is registered are accepted for the time being (9.8, 2026-12-28); he may come back to them.
    Signs to look again, by E2:
    - an instance has a condition on a site that itself has such conditions (`subring S` as a condition; none today),
      or the instances made more than once pass a tenth of all: then the copies that conditions already bring are left out (section 10);
@@ -1326,4 +1375,6 @@ Each hands a fact over in a proof and reads the simpset:
 - B1: one quiet-machine timing of a product equation at a view that keeps the host's writing, with and without the unit-group copy (6.5).
 - B3: the registrations of section 9 as they are decided
   (the figures at the homomorphism sites that it was told on 2026-12-26 are of the measured form of the library).
-- Concept migration: the nine proof steps of the ported library (6.1; section 7, "Order").
+- Zone B: concept's own application of the templates (item 11 of section 9), decided and not built. The cases that wait for it are written as a test,
+  `ai-artifacts/concept_E_import/part2_20261229/wait/Withheld_Walk_Test.thy` (scratch), which zone B has.
+- Concept migration: the nine proof steps of the ported library (6.1; section 7, "Order"); the library's own declarations as template rules (9.8).
