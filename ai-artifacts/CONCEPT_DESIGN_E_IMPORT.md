@@ -1328,12 +1328,14 @@
   - A declared copy without a name (four kinds, section 15 item 62) is deleted by
     `simp del: group.inv_inv[of_concept "group int.group"]` only where the copy made now states what the site declared; else
     Isabelle's warning (`Rewrite rule not in simpset`, `Undeclared classical rule`).
-  - A declared copy that no import site holds is taken back only where `P` gives the same proposition, eta included:
-    `of_concept` gives the copy at the term as written. Isabelle's printed text of a function on pairs (`λ(x, y). …`) or of a
-    set of pairs (`{(x, y). …}`) reads back eta-long,
-    so it can miss a copy declared from the term. Where a site holds the copy, either writing finds it (10.3).
-    (Concept B1, `contrib/concept` cd413f6; design B cost 31.) 【待定：since 10.3 a site's copy is no longer handed back;
-    concept B1 rewrites this note (of_concept_make_now plan 6)】
+  - "States what was declared" means the same proposition, eta included: Isabelle's `simp del` compares so.
+    - It matters only where the copy keeps the structure term itself. `of_concept` keeps that term as written, so the copy at
+      `fam {x. P x}` is another proposition than the one at `fam (Collect P)`, also where an import site has declared it.
+      Where the rewriting has put values in place of the term, both writings give the same copy.
+    - Isabelle's printed text of a function on pairs (`λ(x, y). …`) or of a set of pairs (`{(x, y). …}`) reads back eta-long, so
+      it can miss a copy declared from the term. The way out: the copy's name, or the writing it was declared with.
+    - Run by concept B1 on 0be96bc and 32fc47a, alike on both (`concept_B1_mepo_2026-12-20/copy_text`); from
+      `contrib/concept` cd413f6; design B cost 31.
 - 经 view 到达的副本，直接写出那个 structure term：ring 实例 `M` 上 group 的 `inv_inv` 写 `group.inv_inv[of_concept "group (ring.add M)"]`；
   monoid 的 `r_one` 在 `M` 上的两条是 `monoid.r_one[of_concept "ring M"]`（乘法那条）与 `monoid.r_one[of_concept "comm_group (ring.add M)"]`（经加法 view 来的）。
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
