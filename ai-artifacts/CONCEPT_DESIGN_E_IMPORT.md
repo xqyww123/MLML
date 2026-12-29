@@ -1937,7 +1937,17 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       field K ⟹ Units K = nonzero K` and `field_rat [simp, concept_import_simp]: field rat_ring`, the copy of `ring.one_Unit` at
       `rat_ring` keeps `1 ∈ Units rat_ring`, and that goal stays open. The way out is the implication or the fact declared
       `[concept_intro]`, the equation kept (6.6); then the copy is `1 ∈ nonzero rat_ring` again. It is what the type layer's file,
-      section 14 item 26, accepted for `concept t`.
+    section 14 item 26, accepted for `concept t`.
+61. Notes that cancel each other still make work at a view. A rule declared `[concept_intro]` (or with another handled
+    attribute) and later deleted leaves an addition and a deletion note of its concept; notes only grow. A concept declared later
+    with views on whose lookup chain that concept stands prepares each view's site for them: the premise of the view is taken
+    apart (`destruct_assms` at the theory's limit) and the copies are made, though they only become add/del pairs of the host
+    that cancel, handed on to every later site with the host on its chain, each taking its own premise apart again. Nothing else
+    differs (entries, stored work, copies held, stored facts); only `concept_extraction_trace` shows the extra lines.
+    - Cost: about 0.45 ms of taking apart and 3 ms of completion per such declaration; each later concept with such a view about
+      1 ms more. In the package's tests (11 of 14 directories counted) 9 sites, 8.6 ms in all.
+    - Measured by concept B2's Opus agent (`concept_reasoner_next/gn_extra/REPORT_opus_2026-12-29.md`, at 11c2f25). Not fixed:
+      the owner 2026-12-29 「按你建议来」 (record it as known; a fix would touch the order of notes and the completion at a merge).
 
 ## 待定
 
