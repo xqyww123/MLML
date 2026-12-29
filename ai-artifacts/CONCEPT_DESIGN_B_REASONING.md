@@ -220,8 +220,8 @@
 - 每一次往表里写都做补强：登记规则、拆 fact、activation、导入的副本、补全补出来的规则。补强出的规则不起名字。
 - 补强在进表之前做，交来的 fact、规则或实例给出的 fact、activation 存下的条都一样：规则在表里代它的那一条上取（它自己，或顶替它的那一条），
   被拦下的工作也记在那一条上（13.3，`contrib/concept` 11c2f25）。
-  activation 存下的条旁边另存的 `concept u` 现在不取向前作用的规则（交来的 fact 旁边的取）：已知的缺陷，已定要补，另有方案
-  （`CONCEPT_STORED_BASE_FACT_PLAN.md`，OS12B）。
+  activation 存下的条旁边另存的 `concept u` 与交来的 fact 旁边的一样，进表就取向前作用的规则，这一批照样数、可能被上限拦下
+  （13.2、31.5；OS12B，`CONCEPT_STORED_BASE_FACT_PLAN.md`，`contrib/concept` 391f6e0）。
 - 一条规则的 structure term 是 `V u`（`V` 是非空的一串 major chain 上的 projection），`u` 不是实例的 structure term 时，另存 `concept u`，带着这条规则的前提；
   带前提时不安全，不带前提时保留原规则的标记；原规则照留。
   `u` 的头是 schematic 变量或 view `q` 的 projection 时不存。这条 `concept u` 不是 activation list 里的一条，不引起补充的 activation。
@@ -880,7 +880,9 @@
     【Fable agent 的裁定：原先证不出、留下之后干净就留下；concept B2 2026-12-16 照此定，向作者报告，作者可推翻；量的数在文末未签清单第 4 条】
   - 带 schematic 变量的前提也假设下来（stock 的 simp 跳过这种前提；证出的只多不少）。
   - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
-- selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `concept t`；见到带 schematic 变量的条件就不证，从不实例化。
+- selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `is_concept_condition` 认的条件：
+  平时是 `concept t`，做副本的那一遍里是任何 concept 谓词的 fact（concept E 的 `NAMED_PREMISE_PLAN.md`，`contrib/concept` 5ac9f93）；
+  见到带 schematic 变量的条件就不证，从不实例化。
   条件照原样到它这里：selector Simpset 的 subgoaler 不先改写它（第 4 节）。
 - 这两个 solver 不产出带条件的改写，因此有三种损失（第一种作者已接受，第 16 节；后两种 Fable agent 2026-12-15 接受，文末第 3 项）：
   - 目标是含 concept fact 的 HOL 组合（如 `(grp K ⟶ cgrp (center K)) ∧ …`）时单用 `simp` 证不出，先打开连接词；
@@ -2580,8 +2582,11 @@ assumption destruction：
     照原文，一条规则在一条路上被挡住之后，在没有那条 fact 的另一条路上也不用了，证得出的随一条 fact 各支的先后与规则在键下的先后而变。
     全文 `concept_B2_unsigned_costs_fable_2026-12-15/fable_path_refusal_and_once_per_traversal.md`；已实现，`contrib/concept` c247171，
     决定里的两个例子与那个四条规则的例子都记成了测试（`Forward_Half_Test`）。】
-- 接着取规则的地方有五种：进表的新规则；补充的 activation 的规则；一次 activation 做出的条，存不存都算；一次 activation 跳过的条，在为它记下的 selector-normalized form 上；走到的 `D t`。
+- 接着取规则的地方有五种：进表的新规则（activation 存下的条旁边另存的 `concept u` 也算，3.6）；补充的 activation 的规则；一次 activation 做出的条，存不存都算；一次 activation 跳过的条，在为它记下的 selector-normalized form 上；走到的 `D t`。
   存下的条被补强顶替时，在顶替它的那一条上取，它那一条的补充的 activation 不再取一次（3.6）。
+  补强放在一条同样进表的 fact 旁边的条（另存的 `concept u`，或补强添的、与原条一起留下的 `D u`），在含那条 fact 的路上 activation：
+  那条 fact 的名字在它之下算取过，交来的与 activation 存下的都一样
+  （OS12B 与 OS12C，`CONCEPT_STORED_BASE_FACT_PLAN.md` 1.1，`contrib/concept` 391f6e0；顶替原条的不在此列，守着它的检查是 `Own_Steps_Companion.thy` 的 "V, at the limit 100"）。
   - 后两种没有现成的定理：下面真有条要做时才造；下面每条都被跳过时什么都不造。
   - 链（`D t` 上又取到 `L2: D ?S ⟹ … ⟹ E ?S`）照走；只走到、什么都没做的也记下，同一次遍历里再走到时不再往下走。
 - 向前用的规则也在 `L` 走到的每个 `D t` 上查，照它们在任何 fact 上的查法，但只查 `D` 与 `D` 的定义给出的祖先里、这条路上同一个项上的 fact 还没有盖住的那些。
@@ -2709,7 +2714,9 @@ assumption destruction：
 - 补全在三个时刻发生：声明被记下时；一条 concept intro rule 在 theory 层登记时；一个 parent 不同的 theory 开头时。
 - 声明的先后不同，默认上限下证得出的目标相同，除了：32.9 列的各项；32.2 说的、走过的声明取并带来的那种只在一种先后的路上才到得了的组合；第 28 节列的向前用的规则的几种情形。
   等式补出来的规则，至少有任一种先后会给出的（可能多一条旧写法的，标记与上限边上可以不同）；
-  登记时 activation 存下的东西可以随先后不同，那些由补全过的 item rule 倒着够到。先后的测试以"默认上限下证得出的目标相同"为准，表的其余不同只报告。
+  登记时 activation 存下的东西可以随先后不同，那些由补全过的 item rule 倒着够到；
+  这两种规则晚于 fact 声明时，那一遍把 activation 的条在 fact 下面再存一份，先声明时不存（`CONCEPT_STORED_BASE_FACT_PLAN.md` 的余项 (ii)，`Forward_Use_Items_Test` 钉着）。
+  先后的测试以"默认上限下证得出的目标相同"为准，表的其余不同只报告。
 - 只加，不重做：不重做已做过的 activation（一条 fact 交来时做它自己还没有做过的那一次不在此列，第 25 节），
   activation list 不变，搜索在结构位置上仍照字面匹配、不倒着用等式（值位置上的实参照 5.10 比）。
 - 证明里不补。块的层只为这两种规则补（32.7），不为等式补。
