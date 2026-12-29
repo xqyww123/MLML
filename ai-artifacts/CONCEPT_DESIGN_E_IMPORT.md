@@ -388,7 +388,8 @@
 - theory 层写的 `[concept_export]` 照 3.2 记在 note 上。
 
 ### 3.8 notation
-- 不带参数的 nested concept instance（如 `opp`）在声明结束时就把它的符号并进所在 concept 的 notation table，不论它是不是 import site。导入不管这一步。【以 D 区文件为准】
+- A nested concept instance, with or without parameters, writes only its name into its host's notation table and brings no symbol
+  of its concept; import touches no notation table. 【以 D 区文件为准】（design D, MLML f28acefb; the owner 2026-12-29）
 
 ### 3.9 块在 concept 自己的结构变量上导入
 - 是什么：concept 自己的 notes（块里存下的、header 假设、theory 层写的形状合适的规则，3.7）里的规则，在 concept 自己的结构变量上再声明一份用 concept 的等式
@@ -1627,7 +1628,7 @@ _ ∈ ?var_X
       - 丢的是"selector 在实例上的值"的情形：B 区把这种值也喂进补全，然后再做第二步；没丢就不喂，那种 field 列为例外（B 区文件）。
       - 丢了别的目标：那一种 import site 照旧由导入做副本（view 处丢的，导入继续在所在 concept 的各处、view 在内做这些副本）。
       - 都不行时的退路：由 projection 的定义式读出的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
-6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的并符号由 D 区在实例声明时做，与导入无关。
+6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的 notation table 归 D 区，与导入无关。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
 8. `of_concept` and xOF make the copy now (10.3), a site holds what it declares and the copy of a note with inner attributes
    (7.3), and the Index holds the named copies (7.3): implemented, `contrib/concept` 0be96bc (plan
