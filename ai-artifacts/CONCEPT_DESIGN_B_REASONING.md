@@ -881,7 +881,8 @@
   - 带 schematic 变量的前提也假设下来（stock 的 simp 跳过这种前提；证出的只多不少）。
   - 选项 `concept_fact_solver_in_simp`（默认 `true`）关掉它；selector Simpset 那一处没有开关。
 - selector Simpset 里的 solver `concept_condition` 是 unsafe solver，用必须不留条件的搜索证掉 `is_concept_condition` 认的条件：
-  平时是 `concept t`，做副本的那一遍里是任何 concept 谓词的 fact（concept E 的 `NAMED_PREMISE_PLAN.md`，`contrib/concept` 5ac9f93）；
+  平时是 `concept t`，做副本与改写 template 实例的那一遍里是任何 concept 谓词的 fact
+  （concept E 的 `NAMED_PREMISE_PLAN.md`，`contrib/concept` 5ac9f93；template 实例见第 40 节）；
   见到带 schematic 变量的条件就不证，从不实例化。
   条件照原样到它这里：selector Simpset 的 subgoaler 不先改写它（第 4 节）。
 - 这两个 solver 不产出带条件的改写，因此有三种损失（第一种作者已接受，第 16 节；后两种 Fable agent 2026-12-15 接受，文末第 3 项）：
@@ -1162,6 +1163,7 @@
 - 第一阶段拆开：合取、`∀`、用 `[concept_extraction]` 登记的规则、实例的 structure term；拆到的每条 concept fact 进 intro table。第二阶段 activation（第 12 节）。
 - assumption destruction 挂在上下文索引一条 fact 的那一处（`Proof_Context.Indexed_Facts`）；
   每条 header 假设都经过它，用那一刻看得见的规则。它不绑任何名字。
+  挂上它的是 template rules 包：包在那一处调 concept 记录的字段 `indexed_facts`（第 40 节）。
 - 去重用一个"已处理过的命题"的集合。系统自己记下的 fact 带一个标记。
   同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次。
 - 只有一个接口函数。一个参数选额外的工作（不注册语法、不加 `[intro!]`、不起名字；simp 收进来的规则带 mask），一个参数说是在哪一处调的，定上限与记什么（13.4）。
@@ -1183,7 +1185,8 @@
 
 ### 11.3 何时拆证明里的 fact
 
-- `auto_concept_extraction` 默认关，TAT 上不启用；Minilang 计划在选项关着时对每批新 fact 做一次带 `[extract_concepts]` 的无名 note（第 22 节）。
+- `auto_concept_extraction` 默认关；TAT 的 base 里打开它【作者 2026-12-27 14:04:17 UTC 在 E2 会话「赞同 TAT base 里保留 auto_concept_extraction 打开」】；
+  Minilang 计划在选项关着时对每批新 fact 做一次带 `[extract_concepts]` 的无名 note（第 22 节）。
   关着时证明里的 fact 只经 `[extract_concepts]`、`[concept_intro]` 与 `extract_concepts` 交给包（细则在第二部分）。
 - 拆一条 concept fact `mon S` 不把祖先的、不带前提的 header 假设的结论变成查找表里的 fact。
   包为每条只带前提 `mon ?S`、不是 concept fact、陈述里出现 `?S` 的 header 假设加一条 simp 规则 `mon ?S ⟹ A ≡ True`（A 区文件）。
@@ -1200,6 +1203,7 @@
   这张表就是 37.3 说的 assumption destruction 合并结果的缓存。
 - 与不缓存相比唯一的差别：fact 进来之后才加的东西到不了它的拆解。
 - 打开一个 concept 的块不另设缓存。
+- 这份登记也是 template rules 包在索引 fact 处调的字段 `indexed_facts` 在选项关着时做的事（第 40 节）。
 
 ## 12. activation
 
@@ -3516,18 +3520,18 @@ assumption destruction：
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：已实现（`contrib/concept` ef62e7a、6af53be；见 13.6）。
-  - 已定，还没有实现：循环检测的模块 `forward_loop_detection.ML` 只留一份，放在 template rules 的包（`isabelle-template-rules`，还没有建）里，
-    template 的 application 原样用它；concept 依赖这个包之后从那里取。包建成之前 concept 不变。
+  - 已实现：循环检测的模块 `forward_loop_detection.ML` 只留一份，在 template rules 的包里，template 的 application 原样用它，
+    concept 依赖这个包、从那里取（`structure Loop = Forward_Loop_Detection` 照旧；第 40 节）。
     【作者在 B3 会话（B3 转述）2026-12-25 13:20:43 UTC「赞同，建议重用代码，让 concept 依赖 template」「接受代价」】
-    到时 concept 这边要动的几处（`Concept.thy` 里那一行 `ML_file`、`structure Loop`、选哪条规则不用的那一段与报循环的那一段文字要不要也只留一份、模块自己的测试）
-    是一个 Fable agent 列的事实与提议，没有定：`concept_B3_activation_2026-12-24/loop_detection_fable.md` 第 4 节。
+    仍开着：选哪条规则不用的那一段与报循环的那一段文字，concept 这边要不要也只留一份；交 B 区的遍历那一步，经 Fable 定
+    （一个 Fable agent 列的事实与提议：`concept_B3_activation_2026-12-24/loop_detection_fable.md` 第 4 节）。
   - 已定，还没有实现；设计在 B3 那边（`TEMPLATE_RULE_PLAN.md` 第 6 节）。合成一次遍历的改动要等它过评审、template 包建成，在那之前不在 concept 里做
     （这句是 B2 的安排，不是作者的话）；下面"交来的 fact 自己身上的步骤总是开始"那一项不在此列，现在就做、单独提交
     （方案 `CONCEPT_EXTRACTION_OWN_STEPS_PLAN.md`；作者交 Fable agent 代定，2026-12-26）：
     concept 向前的那一半（assumption destruction 与 activation，第 11 至 13 节）与 template 的 application 合成 template 包里的一次遍历，
     各包交出自己的一步，共用一个计数、一个上限、一份循环检测
     【作者在 B3 会话（B3 转述）2026-12-25 14:37:28 UTC「我不反对；交给你自决」】。
-    - template rules 是一个独立的 feature，concept 这个 feature 依赖它（仓库 `isabelle-template-rules` 已建，还是空的）【2026-12-26 03:35:45 UTC】。
+    - template rules 是一个独立的 feature，concept 这个 feature 依赖它（仓库 `isabelle-template-rules`，包在 `contrib/template_rules`）【2026-12-26 03:35:45 UTC】。
     - concept 交给 template 的：它对交来的一条 fact 做 concept extraction 时放进上下文的 intro table 的每一条，带前提的也交，
       一律按自动的形式（`apply_templates?`）【2026-12-25 06:35:10 UTC「建议始终交但用 `[apply_templates?]`」】。
       交的是向前的 extraction 放进表里的 concept fact；concept 按需向后证出的不交
@@ -4110,6 +4114,67 @@ fact 怎样进来、item rule：
     - 原始输出：`concept_B1_mepo_2026-12-20/product_timing/`、`meet_timing/`，与第一对构建的 `meet_cost_{cprod,cmeet}.out`、`meet_replay_{cprod,cmeet}.out`（不提交）。
     【每一层放产物：作者 2026-12-23 04:49:59 UTC「按 Fable 建议来」；碰到：08:07:29 UTC「1(1) 准许」；提交：09:36:56 UTC「1. 准许」；
     这些数由 concept B2 写入，向作者报告，作者可推翻。】
+
+## 40. 给 template rules 包的三个字段
+
+- template rules 包（`contrib/template_rules`）经 `optional_feature` 取 concept 的记录 `Concept.template_rules`
+  （`Concept.thy` 末尾的 `provide_feature`）；记录有五个字段，B 区的是下面三个，`block_of` 与 `open_block` 是 A 区、C 区的。
+- concept 依赖这个包：session `Concept` 的 `sessions` 里有 `Template_Rules`；循环检测的模块只留包里那一份（38.1）。
+  方案 `CONCEPT_TEMPLATE_RULES_RECORD_PLAN.md`，评审过；其中的几处选择由专门的 Fable agent 代作者定，都已报告作者（TR1 至 TR5）；
+  `contrib/concept` 32fc47a。
+
+### 40.1 `indexed_facts`
+
+- 就是 `take_indexed`：包在上下文索引每一条 fact 的那一处调它，11.1 的钩子由包挂，concept 自己不再挂。
+  `auto_concept_extraction` 开着时做 assumption destruction，关着时做 11.4 的登记。
+- 选项关着（默认）时，只由证明里的普通 fact 陈述的 concept 前提留在实例上作条件，除非那条 fact 交给了包
+  （`[extract_concepts]`、`using`；6.4、第 22 节）。
+
+### 40.2 `post_processing`
+
+- 包为每个实例调一个 morphism，作用在实例与它的 attribute 列表的值上；出错时给一条 warning，不做这个实例。
+- 实例本身，在收到它的上下文里依次：
+  1. 证掉不带 schematic 变量、concept 的搜索证得出的 concept 前提（`concept_fact_tac`，不实例化、不留条件）；
+  2. 用 selector Simpset 改写，只在 `selector_has_extended_rule` 或 `may_rewrite` 成立时改写，否则原样；
+  3. 剪掉变成 `True` 的前提；
+  4. `keep_cases` 照 1、3 的填法留下 case 名与 consumes。
+  【删去证得出的前提：作者 2026-12-25 02:19:40、08:41:51、09:18:33 UTC 在 B3 会话；case 名与 consumes：09:41:02 UTC「但这两件事是一定要修的」；
+  改写：作者 2026-12-25 10:27:54、10:28:15 UTC 在 E2 会话「要」；先删后写是两种次序里省的那种（有下面的请求时两种次序给出同一条定理）；
+  开关对 selector Simpset 的每一项都准，不改写的实例里的 beta redex 照留，与原版 Isabelle 相同（TR4）】
+- 改写照做副本的那一遍提出请求：selector 等式的条件是 concept 谓词的 fact 时交给搜索证（第 6 节；concept E 的代价 4，作者签收）。
+  例：`ring R`、`field F`、`rhom R F h`、等式 `field K ⟹ Units K = nonzero K`，"环同态把单位映成单位"的实例成为
+  `?x ∈ Units R ⟹ h ?x ∈ nonzero F`，`simp` 用它证得出 `a ∈ Units R ⟹ h a ∈ Units F`（TR1）。
+  代价：每个实例上、实例的前提没有陈述的每个这样的条件一次搜索；一条有 200 个实例的 fact 多约 40%（34.5–36.3 毫秒对 48.0–51.2 毫秒）。
+- 只改实例本身：attribute 列表里点名的 fact 照存着的样子留下（TR2；B3 的 Fable agent 定的 list facts 同此）。
+  丢的：`[OF field.one_Units]`、`[OF sub_mem]`、`[THEN conseq]` 碰到的部分被改写过时，那个实例给 warning、不做；办法见 40.4。
+- 列表里的 term 照实例的结论改写：在第 1 步留下的前提之下（TR3）；设计 E 4.6「参数在规则的前提下改写，与副本的结论一样」对实例也成立。
+  selector Simpset 没有 selector simproc 以外的过程、也没有 extended rule 时，先不带前提试一次，没调证明器就用这次的结果；
+  这一判断与 reasoner 形成结论时共用 `Concept_Type.held_if_needed`。
+  已知的限制：要与某条前提相同的 term，只在那条前提排在它改写所用的前提之后时才相同（设计 E 6.4 第 3 步）；副本同此。
+- 与 `make_copy` 共用 `concept_type.ML` 的三块：带固定变量的静默改写（请求在这里提出）、剪 `True` 前提、在前提之下改写 term。
+- 量到的（实际代码，CPU）：开关 0.6–1.9 微秒；跳过的实例整个调用 4–8 微秒；带 projection 的实例 38–65 微秒；
+  库的规则各一次，448 条不跳过，中位数 201、平均 254 微秒，40 条改了。
+
+### 40.3 `fitting`
+
+- 对一条结论是 concept fact `C t` 的部分，给出第一条前提对得上它的全部规则，一次给全，每次调用规则与次序相同，不报错：
+  - 到 major chain 上的 concept fact 的 `C ?x ⟹ A (V ?x)`，由沿 parent 边与登记的 entailment 的一次走法给出；
+  - 到谓词 `concept` 的：`C` 不是 base 时只在 `t` 以下的层，是 base 时除 `t` 那一层外的每层；
+  - 不给部分本身；第二种在前、自下而上，再第一种照走法的次序；不在 major chain 上的不给【作者 2026-12-25 03:35:44 UTC 在 E2 会话】；
+  - 不是 concept fact 的部分：一次查找，什么都不给。
+- 规则存在一份 `Generation_Cache` 里：键是 `C` 与 `t`、`b` 的类型的 owner，依赖登记的 entailment 的闭包与 theory，上限 256（TR5）。
+  做一次 127–400 微秒（3 层 8 条到 6 层 17 条），命中约 1 微秒；移植过来的库上调用 2349 次、做了 15 次、没有重做，共不到 9 毫秒。
+- 触发 `concept ?S`、`?S` 不是 concept 的类型时，每个 view 层一个实例：`cpt ?X ⟹ QA ?X` 在 `grp G0` 上给 `QA G0`、`QA (gm G0)`、`QA (ms (gm G0))`
+  【作者 2026-12-29 03:12:51 UTC 在 B3 会话「可以，接受每层一个实例」】。
+
+### 40.4 给用户的说明
+
+- template rule 的 attribute 列表里的 fact 是它的名字给出的那条定理，每个实例上都一样；块里的 lemma 在那里是它的 global form：
+  `OF foo` 把 `C G` 留作实例的前提；实例前面还带着块的前提、或改写改了 `foo` 碰到的那条前提时，给 attribute 列表的 warning。
+- `foo[of_concept _]` 写在列表里，在块外的实例上是错误。
+- 要让这样的 fact 跟着实例走，在 `template` 之前用到规则上：块里写 `lemmas r' [template on "…" […]] = r[of_concept _, OF _ foo[of_concept _]]`
+  （在块外写 `ring.r[OF _ _ ring.foo]`，不知道结构时块的前提出现两次）。
+  【B3 2026-12-29：这段属于 concept 的文档；措辞取自 `concept_B3_activation_2026-12-24/list_facts_fable.md` 第 3 节】
 
 ## 待定
 

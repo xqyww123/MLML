@@ -482,10 +482,14 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 
 - feature 叫 `concept`：repository `contrib/concept`，conda 包 `isabelle-concept`，session `Concept`。它在依赖图里完全取代 light_locale。
 - 次序：`sledgehammer_fact_trigger` → `default_fact_qualifiers` → `global_form` → `generic_mksimps` → `extended_cong` → `search_visibility` → `concept`
-  → `localized_record` → `local_datatype` → `dev_patches`（更下面的 base 见各 feature 的仓库）。
-  concept 的 base 是 `search_visibility`、`conditional_pat_completeness` 与 `abbrevs_element`（`contrib/concept` 的 `.gitmodules`；Isar 的 `abbrevs`，header 的 term binding 用它，A 区文件 2.5）；
+  → `dev_patches`（更下面的 base 见各 feature 的仓库；`localized_record` 现在在 concept 之下，`local_datatype` 在 `localized_record` 之上）。
+  concept 的 base 是 `search_visibility`、`conditional_pat_completeness`、`abbrevs_element`（Isar 的 `abbrevs`，header 的 term binding 用它，A 区文件 2.5）、
+  `localized_record`、`bash_process_kill_on_close` 与 `template_rules`（`contrib/concept` 的 `.gitmodules`）；
   `search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
   D 区开写 deferred node 的 node kind 时，再加 `coercion` 作 base。
+- session `Concept` 的 `sessions` 是 `Template_Rules` 与 `Performant_Isabelle_ML`（`Concept.thy` 先 import `Template_Rules`）；
+  用 `-d` 载入 `contrib/concept` 的树与副本也要 `-d contrib/template_rules`，或登记它（共用树 2026-12-29 起登记了）；
+  没有 template_rules 的 Pure 补丁的 Isabelle 载得进这个包，但记录的函数都不起作用（B 区第 40 节）。
 - concept 不在系统 simplifier 的 solver slot（extended_cong 给 simplifier 加的、证 condition 用的那张表，不是 simplifier 标准的 solver；关系的 entailment 的文件第 1 节）里登记项。
   块里声明、reflexivity 与 transitivity 的条件是 concept fact 的关系，有它自己的 congruence rule 就为 simp 所用：
   extended_cong 1c0b672 之后，没有一项接受的条件照 cong rule 的条件证（作者 2026-12-14 05:45:06 UTC 在会话 extended cong 里「批准，去掉这个例外」；关系的 entailment 的文件），
