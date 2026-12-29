@@ -39,7 +39,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - **record**：table 里的一条规则；**stamp**：record 在 table 里的先后，后存的大。
 - **question**：一对 relation（`T`，`S`），问 `T` 是否蕴含 `S`；一次调用问一个 question。
 - **variables of the question**：`T`、`S` 自己带的 schematic variable（项的与类型的），来自被化简的项。
-- **relation of a position**：simplifier 在被化简的项的一个 position 上带着的那一个 relation；交给 engine 的 `S` 是它的 normal form。
+- **relation of a position**：simplifier 在被化简的项的一个 position 上带着的那一个 relation；交给 engine 的 `S` 是它照写的样子，或它的 normal form（第 9 节）。
 - **path**、**edge**、**cost**、**key**、**first path**、**ties**、**identity path**：第 6 节。
 - **step**、**settled**、**unsettled result**、**enlarges**、**walk from S**、**walk from T**、**walked on**、**compared only**、**kind**、**way**、**take**、**arrival**、**exhausted**：第 7 节。
 - **normal form**：第 5 节。
@@ -240,7 +240,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 在 body 里走进 `λ` 时用 `Conv.abs_conv`，conversion 拿到的是多固定了那个变量的 context；在 body 的顶层，conversion 拿到给的 context 原样。
 - 结果化成 β-η 范式；没有变化时 `normal_form` 交回 `NONE`。
 - 化简用 contextual simplifier（`Simplifier.rewrite`），不假设任何专门的 simpset。
-- 什么时候化：声明规则、登记 relation 时由 engine 化；提问之前由调用方用它的 conversion 化；实例化规则之后不化，搜索中走到的 relation 不化。
+- 什么时候化：声明规则、登记 relation 时由 engine 化；调用方要问 normal form 之间的蕴含时，由它用自己的 conversion 化；实例化规则之后不化，搜索中走到的 relation 不化。
 - 例：`mon.eq (group.monoid int.group)` 由 simp 化成 `mon.eq int.monoid`，只化 parameter 就够了。
 - head 不动，所以 `eq c`（`c` 是有定义的常量）与 `c` 的定义给出的那个 relation 是两个不同的 relation。
 
@@ -265,7 +265,8 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 ### 7.1 一次调用
 
 - `entailed ctxt T S`：`T` 在前。
-- `T`、`S` 已是 normal form（调用方用 `normal_form` 化过），可以带 variables of the question；不传 maxidx。
+- `T`、`S` 是 β-η 范式，它们的 parameter 照给的样子，不必是 normal form；可以带 variables of the question；不传 maxidx。
+  - 存着的规则的两个 end 是 normal form，所以一个 parameter 不是 normal form 的 relation 只对得上照这个样子匹配它的规则。
 - `entailed` 不看 registry：一个 relation 是不是某条 registration 的 instance 对它没有区别，它只按 table 回答。
 - `T` 与 `S` 是同一个项：交回 identity path，没有 condition，`ties ()` 是空表，不进缓存。
 - table 里一条 record 也没有：`No_Rule`，不进缓存。
@@ -349,6 +350,17 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 回答与任何被假设的命题无关，与被化简的项的 maxidx 无关。
 - 调用方证 condition 时又问到 engine 的嵌套止于 `simp_depth_limit`（第 9 节）。
 
+### 7.10 不搜索的三个函数
+
+都不看 condition，不进第 10 节的缓存。
+
+- `premise_relations ctxt S`：从 `S` 逆着走一个 step（7.4），交回其中 settled 的结果，照一条 edge 的 path 的次序（第 6 节），相同的只留第一个。
+  - 用处：调用方拿它去定一条规则的 relation 里还没定下的变量（`EXTENDED_CONG_PLAN.md` 4.2）。
+- `same_shape T S`：两个 relation 去掉 parameter 与类型之后是同一个项。答否时，它们的 normal form 也不同：normal form 只改 parameter（第 5 节）。
+- `may_entail ctxt T S`：`same_shape`，或在规则的 shape 的图里从 `T` 走得到 `S`；图里每条规则是一条从它的 premise relation 的 shape 到它的 conclusion relation 的 shape 的边。
+  - 答否时，不论 parameter 是什么，`T` 与 `S` 都不是同一个 relation，也没有 path：规则的 head 不是变量，所以每条 edge 的两端各有它的规则那一端的 shape。
+  - 答是不保证有 path。
+
 ## 8. 回答与定理
 
 - `datatype answer = No_Rule | Entails of {first: entailment, ties: unit -> entailment list}`。
@@ -357,22 +369,23 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
   - `conditions`：路上各条 edge 的 condition，照从 `S` 往 `T` 的先后，每条 edge 内照它的定理的前提的先后，作用了最终的匹配，β-η 范式，不含规则的变量；
     在两条 edge 上都出现的 condition 出现两次。
   - `hyps`：路上各条规则的定理的 hyps。
-  - `thm: cterm * cterm -> thm`：给 related terms `t`、`u`，得到 `C_1 ⟹ … ⟹ C_k ⟹ T t u ⟹ S t u`。
-- `thm` 交回的定理说的正是传来的 `T` 与 `S`（回答出自缓存时可以差在 bound variable 的名字上）；`t`、`u` 原样在里面；
-  `t`、`u` 的类型必须恰是 `T` 关联的类型；调用 `thm` 不会失败。
-- 调用方手里从来没有带着 engine 内部那一对变量的定理。
+  - `thm: cterm * cterm -> thm`：给两个新的 free variable `x`、`y`，得到 `C_1 ⟹ … ⟹ C_k ⟹ T x y ⟹ S x y`。
+- `thm` 交回的定理说的正是传来的 `T` 与 `S`（回答出自缓存时可以差在 bound variable 的名字上）；
+  `x`、`y` 的类型必须恰是 `T` 关联的类型，它们不在 `T`、`S` 与 context 里；调用 `thm` 不会失败。
+  - 调用方自己把 `x`、`y` 推广成变量，再换成要用的项（`raw_simplifier.ML` 的 `into_fn`）。
 - 每次交回一个回答，都对着传给 `entailed` 的 context 新造 `thm` 与 `ties` 两个函数；不经 `Lazy`。
-- 造定理分两段：先造一条一般的定理 `C_1 ⟹ … ⟹ C_k ⟹ T ?x ?y ⟹ S ?x ?y`（`?x`、`?y` 是 engine 内部的一对变量），存在缓存里那个 entailment 的 ref 里；
-  再用一次同时的 `Thm.instantiate` 把那对变量换成 `t`、`u`。
-- ref 里那条一般的定理的 theory 是提问 context 的 theory 的 sub theory 时，transfer 过来重用；否则重造、换掉 ref 里的那条。
-- 一般的定理只用内核推理造：每条 edge 从它的 record 的定理出发，用存下的实例化做一次 `Thm.instantiate_beta`，再补一步 β-η；
+- 定理每次调用时造，不留在缓存里：`T`、`S` 带着被化简的项的 sort，造它又不需要认证 parameter。
+- 定理只用内核推理造：每条 edge 从它的 record 的定理出发，用存下的实例化做一次 `Thm.instantiate_beta`，再补一步 β-η；
   各条 edge 从 `S` 那一头起用 `Thm.bicompose` 相接，相接处两个命题是同一个项，unifier 是空的，不改名任何变量；identity path 用 `Thm.trivial`。
+  - 实例化的值从两端的匹配里取：path 的两头对 cterm `T`、`S` 做 `Thm.match`，交回的值已经认证过；只有不在其中的才用 `Thm.cterm_of`。
+- relation 在接口上是 cterm：parameter 会随走进的每层 binder 变长，每个节点重新认证它会占去大半时间。缓存与 table 的 key 仍是 term。
 - engine 里凡是照一次匹配或存下的实例化去实例化一条定理（登记、`reflexivity`、edge），都用 `Thm.instantiate_beta` 再补一步 β-η。
 
 ## 9. 调用方怎样用回答
 
 - 需要回答时就问 `entailed`。engine 的回答留在 table value 的缓存里，跨多次化简重用，重复的 question 是缓存命中；
   调用方在一次化简之内另外记下的东西（如"没有路"、已证出的蕴含）在 extended cong 的设计文件（`EXTENDED_CONG_PLAN.md`）里。
+- 先问 `may_entail`，答否就不再问。否则照写的 `T`、`S` 问一次；不成时再问它们的 normal form（先后与例外在 `EXTENDED_CONG_PLAN.md` 4.6）。
 - 对 `Entails {first, ties}`：按次序证 `first` 的 conditions；第一个证不出就放弃 `first`。
 - `first` 不行时调 `ties ()`，对交回的 path 依次同样地试，用第一条 conditions 都成立的。
 - 都不行：在这组假设之下，此处没有蕴含。
@@ -397,7 +410,7 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
   cap 是 4096：一代里插入的回答的个数（一个 question 在一个 class algebra 之下的回答算一个；只在 old 里找到、抄进 young 的也算一次）。
 - young 与 old 两代：插入时 young 已到 cap 就 swap（young 变成 old，原来的 old 丢掉）；只在 old 里找到的回答抄进 young；在 young 里找到不延长寿命。
 - 读不加锁；插入、抄、swap 是加锁的一次改动。
-- 缓存的回答是 `No_Rule`，或 first path 与一个放 ties 的 ref；每个 entailment 存它的 edges（record 与实例化）、conditions、hyps、一个放一般的定理的 ref。
+- 缓存的回答是 `No_Rule`，或 first path 与一个放 ties 的 ref；每个 entailment 存它的 edges（record 与实例化）、conditions、hyps。
 - 缓存里不存 context，不存 theory；存着的定理 trim 过。
 - 两个线程在同一个 question 上都落空时，两个都搜索、都插入，后一个换掉一个相等的回答；被中断的搜索什么也不插入。
 - 带着同一个 table value 的 context 共用一个缓存：一条 lemma 的各个 proof context；一个 theory 里两次改规则之间的各条 lemma；
@@ -408,12 +421,13 @@ engine 在 feature `extended_cong` 里；调用它的 simplifier 一侧的设计
 - 接口里没有任何关于缓存的函数；化简开始时没有东西要调用。
 - trace：落空时打印这个 question 的搜索（lookup at S、各个 walk take 的项、arrival、停止、回答）与 `kept in the cache`；
   命中时打印 question、回答与 `answered from the cache`。
+  `premise_relations` 打印 `S` 与交回的 relation；`may_entail` 答否时打印这个 question。
 
 ## 11. 数据与合并
 
 - engine 的数据是一个 `Generic_Data` 值，有两部分：registry 与 table；proof context 里的声明只在那个 proof 里有效。
 - 一个 table value 里有：声明过的规则（按写下的定理）；每个不带 schematic variable 的 end 的 entry（编号、大小、以它为 premise relation 与以它为 conclusion relation 的 record）；
-  premise relation 带变量的 record 与 conclusion relation 带变量的 record 各一个 net；计数器；缓存。
+  premise relation 带变量的 record 与 conclusion relation 带变量的 record 各一个 net；计数器；shape 的图（7.10，惰性的，第一次用时由声明过的规则造）；缓存。
 - 一条 record 里有：写下的定理；两个 end；conditions；是否 conditional rule；hyps；化简之后的定理；related variables；stamp。
 - stamp 是确定的计数：同一份源码每次得到同样的 stamp。
 - 存一条 record 只有一个函数，声明、重放、合并都用它；拿掉是它的逆操作。
@@ -435,10 +449,23 @@ sig
       terms; one lookup in the registry, then a match for each form tried (a pattern as it was
       registered, then with its parameters in normal form), the latest registration first; no
       simplification, no proof*)
-  val normal_form: Proof.context -> (Proof.context -> conv) -> term -> thm option
+  val statement_of: cterm -> cterm * cterm -> cterm
+    (*R, then t and u: R t u in beta-eta normal form*)
+  val relation_of: cterm * cterm -> cterm -> cterm
+    (*two variables x and y, then a proposition: the relation that it states of
+      them, in beta-eta normal form*)
+  val dest_statement: cterm -> cterm -> cterm * cterm
+    (*R, then a statement of R itself: the two related terms; Pattern.MATCH as
+      Thm.match*)
+  val apply_eq: thm -> cterm * cterm -> thm
+    (*R ≡ R', then t and u: R t u ≡ R' t u, both sides in beta-eta normal form*)
+  val inst_relation: ctyp TVars.table * cterm Vars.table -> cterm -> cterm
+    (*a relation instantiated, in beta-eta normal form, as the engine keeps
+      relations: a value matched in a term can be an eta redex*)
+  val normal_form: Proof.context -> (Proof.context -> conv) -> cterm -> thm option
     (*R ≡ R', each parameter normalised alone; NONE: R is in normal form; the conversion gets
       the context given, extended by Conv.abs_conv under an abstraction of the body*)
-  val reflexivity: Proof.context -> int -> term -> thm option
+  val reflexivity: Proof.context -> int -> cterm -> thm option
     (*maxidx of the term being simplified; C_1 ⟹ … ⟹ C_k ⟹ V ?x ?x, its conditions as premises:
       the theorem's own variables lie above maxidx; V, in beta-eta normal form, is matched by a
       registered pattern, as it was registered or with its parameters in normal form; the latest
@@ -471,11 +498,12 @@ sig
   val dest_rules: Context.generic -> thm list   (*the declared rules, as written, oldest first*)
 
   (*questions: whether a relation T entails the relation S of a position; T
-    and S in normal form.  No maxidx is passed: the engine raises the variables
-    of its rules above those of T and S.  The engine proves nothing and does not
-    consult the registry.  An answer depends only on T, S, the table and the
-    class algebra of the context's theory; it is kept in the cache of the
-    context's table value and handed back for the same question*)
+    and S beta-eta normal, their parameters as they are: a rule is found where
+    its end, kept in normal form, matches.  No maxidx is passed: the engine
+    raises the variables of its rules above those of T and S.  The engine proves
+    nothing and does not consult the registry.  An answer depends only on T, S,
+    the table and the class algebra of the context's theory; it is kept in the
+    cache of the context's table value and handed back for the same question*)
   type entailment =
    {conditions: term list,
       (*exactly the premises of the theorem before the last, in order from S;
@@ -483,11 +511,11 @@ sig
     hyps: term list,
       (*the hypotheses of the theorems of the path's rules*)
     thm: cterm * cterm -> thm
-      (*the two related terms t, u, exactly of the type that T relates, give
-          C_1 ⟹ … ⟹ C_k ⟹ T t u ⟹ S t u,
-        about T and S as passed, t and u left as they are; made in the context
-        passed to entailed, from a kept general theorem when there is one;
-        calling it cannot fail*)}
+      (*two free variables x, y of exactly the type that T relates, new to T, S
+        and the context, give
+          C_1 ⟹ … ⟹ C_k ⟹ T x y ⟹ S x y,
+        about T and S as passed; made at each call, in the context passed to
+        entailed; calling it cannot fail*)}
   datatype answer =
     No_Rule   (*the search finds no path from T to S*)
   | Entails of
@@ -497,16 +525,29 @@ sig
       ties: unit -> entailment list
         (*the other paths of the same cost, in the same order; searched at the
           first call, kept in the cache*)}
-  val entailed: Proof.context -> term -> term -> answer
+  val entailed: Proof.context -> cterm -> cterm -> answer
     (*T, then S; where T aconv S, the path of no rule: no condition, no ties,
       not kept in the cache.  T ≡ is answered only through declared rules whose
       premise relation is ≡: the reflexivity of a registered relation is not in
       the table; that entailment is entailment_of_reflexivity's*)
+  val premise_relations: Proof.context -> cterm -> cterm list
+    (*S: the premise relations of the rules that conclude S, S matched as it
+      is, each with the variables that S determines instantiated, and once;
+      without those that keep a variable of their rule.  In the order of the
+      paths of one rule: rules without conditions first, then the later stored.
+      Conditions are not looked at; nothing is kept in the cache*)
+  val may_entail: Proof.context -> term -> term -> bool
+    (*T, then S; false: whatever the parameters are, T and S are not the same
+      relation and no path of rules leads from T to S*)
+  val same_shape: term -> term -> bool
+    (*false: the relations differ whatever their parameters are, and so do
+      their normal forms*)
   val trace: bool Config.T
-    (*"cong_entailment_trace": stores, silent refusals; for a question the
-      lookup at S, what each walk takes, arrivals, the stop, the answer, and
-      "kept in the cache"; for a hit the question, the answer and
-      "answered from the cache"*)
+    (*"cong_entailment_trace": stores, silent refusals; for a question to
+      entailed the lookup at S, what each walk takes, arrivals, the stop, the
+      answer, and "kept in the cache"; for a hit the question, the answer and
+      "answered from the cache"; for premise_relations S and the relations
+      given; for may_entail the question, where the answer is false*)
 end;
 ```
 
@@ -554,10 +595,9 @@ engine 从不给错的回答：交回的 path 确实是 path，定理由规则�
 15. 声明了规则的普通 locale 的每条 `lemma (in L)` 从空缓存开始；同一个 `context L begin … end` 块里的 lemma 共用一个缓存。
     - 声明了规则的 proof 同样从空缓存开始。【未签】
 16. 新的 class algebra 让每个 question 落空一次：`typedecl`、`datatype`、`instance`、`class` 之类的命令之后，以及每个有两个以上父 theory 的 theory 的开头。
-17. 一个回答的定理第一次用到时要造：2.5 至 9.1 µs，第一次要 ties 时 12.9 µs；之后每次 0.46 至 0.66 µs。
-18. 存着的一般的定理只给它的 theory、这个 theory 之后的阶段与它下面的 theory 用；互不 import 的 theory 各造一次。
-    - 两个互不 import、共用一个缓存的 theory 轮流用同一个回答时轮流造，最坏每用一次造一次，等于没存。【未签】
-19. heap image 留着缓存：每个 table value 至多 2 × 4096 个回答，至多约 4 MB；存着的定理另算，每条约是它的命题那么大。
+17. 一个回答的定理每用一次造一次。对一个小目标反复化简，三条规则的 path 让每次从约 0.25 ms 变成约 0.27 ms；一条规则的 path 看不出差别。
+18. 一次化简之内同一个 question 的定理由调用方留着（`raw_simplifier.ML` 的 `entails`），不再造。
+19. heap image 留着缓存：每个 table value 至多 2 × 4096 个回答，至多约 4 MB。
 20. 一代之内没被问到的回答要重新搜索；在用的不同 question 比 cap 多时会来回落空，那时每个 question 花的大约是一次搜索。
     "在用的"按回答数算：一个 question 在几个 class algebra 之下用就算几个；并且是带着同一个 table value、同时在跑的各个 theory 的各个阶段合起来算：
     一个库最后声明规则之后，它下面不再声明规则的 theory 都插进这同一个缓存。【未签】
