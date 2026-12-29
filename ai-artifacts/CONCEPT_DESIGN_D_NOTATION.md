@@ -2631,7 +2631,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
     经 search_visibility 合并进来（第 4 步，概念树 d1dda4b、contrib/concept 1ce7914）。
 - 被 displace 的 indexed 常量作用到 Isabelle 的默认结构上作候选、`k⇘X⇙` 按类型读多的那一支、它们的打印行（2.11）：已经实现。
 - 局部上下文的 warning（第 11 节）：已经实现。
-- nested concept instance 不带来它的 concept 的符号（3.2、3.6）：还没有实现；代码里不带参数的 nested concept instance 仍在声明时并符号（contrib/concept 87d2dbf 起）。
+- nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 语句的 structure 子句的 `(is ?X)`（4.2）：已在 concept 的 Isabelle 树里（098c10b）。
   写出的结构里绑定了项的变量按那个项读（5.1），以及打印处类型错误的运算符缺了副本时照写法补齐（5.8）：已经实现（contrib/concept ce27b71）。
 - 命令的括号里的 mark 逐个读，每个 mark 的类型看得见括号里写在前面的 mark；语句的 mark 记下它写在命题后面、
@@ -2920,7 +2920,8 @@ projection 的插入（续）：
 - 第 82 条：Fable agent 2026-12-16 受作者委托定未签代价第 7 条第三部分时接受（`concept_D_open_items_2026-12-15/fable/unsigned_G1.md` 7.3）。
 83. nested concept instance 不带来它的 concept 的符号，带不带参数都一样（3.6）：
     - 实例上的运算默认要写出结构：下标、点名它的 mark、或在它的 instance context 里。
-      裸写时，concept 自己的符号报 12.2 的"没有写结构、没有任何候选"那一句；借用的 stock 符号读成类型自带的常量，不出声。
+      裸写时，concept 自己的符号在此处没有任何结构有这个 key 时报 12.2 的"没有写结构、没有任何候选"那一句，
+      此处的结构在别的 pattern 上有它时是那唯一的候选当场代入、报 Isabelle 自己的类型错误（5.3 (d)）；借用的 stock 符号读成类型自带的常量，不出声。
     - 要在 C 的块里裸写，每个符号一行 `notation`；实例的 concept 后来添的符号要再添一行。
     - 这样的一行是 C 自己的声明：refinement 里不能落在它拿到的 key 上（3.7 第 1 条）。
 - 第 83 条：Fable agent 2026-12-29 定（`concept_D_open_items_2026-12-15/fable/class5_evaluation.md`），它撤掉作者 2026-11-14 就块里的 `import_concept` 定的并表；
