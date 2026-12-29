@@ -2,7 +2,7 @@
 
 By B3 (a fork of concept B1, made by the owner for this design). Started 2026-12-24; reorganized 2026-12-25. Times are UTC; a time
 without a date is 2026-12-24. Status: under discussion with the owner; the package is committed in
-`contrib/template_rules` (63338fd, on origin), and section 14 has what is in it and what is still to add;
+`contrib/template_rules` (9a5a051, on origin), and section 14 has what is in it and what is still to add;
 there is no design document; the feature's patch of Pure for the hook and for the header's
 flag is committed on the feature's branch (cfae52c, on origin; section 8). The review of
 2026-12-26, its re-review,
@@ -250,7 +250,10 @@ This file states the design as it stands. It is not a log: what is replaced is r
       its place (rc2 3: a polymorphic rule, a child locale with `v :: nat`; that the two types can
       differ is inferred).
   - The pattern fits a premise if it matches it (`Pattern.matches`) with the variables and type variables of the
-    rule taken under their names on both sides.
+    rule taken under their names on both sides. The names are those that Isabelle gives when it stores the
+    theorem (`Drule.zero_var_indexes`), as for the terms of the list (3.2): `THEN`, before `template` or in the
+    same list, leaves the rule's variables an index (`?j1`). Without it `lemmas r [template on "H j z h"
+    [simp]] = hk [THEN cd]` fails with `Undefined attribute: "simp"` (found by `list_facts_fable.md`; body iv11).
   - Why by names: for a lemma in an unnamed context Isabelle reads the attribute's text again at the theory,
     where `G`, `K`, `f` are not fixed, and a free `G` does not match the rule's `?G` (run a2 B1: Isabelle's plain
     reading selects no premise there). With every name that is not fixed standing for anything, the pattern
@@ -610,6 +613,23 @@ This file states the design as it stands. It is not a log: what is replaced is r
     conclusion is an equation of `nat` ("RSN: no unifiers"), and `[OF qx]` with `qx: Q ?x` gives `S d d`
     for `S d ?v` (run iv4 on the copy `D/list_terms/v2/f1`, which instantiates the facts too). Eisbach
     leaves the facts of a text alike.
+    - `[waits]` It is the theorem that its name gives where the list is read, the same at every instance; neither
+      package computes anything for it from the instance (`list_facts_fable.md`, run with both packages and a
+      stand-in for concept's record). Isabelle carries it where it carries the attribute's source: a fact of a
+      locale becomes the interpretation's (its run s1). Concept's morphism maps it to itself (zone B's TR2).
+    - A lemma of a concept's block is in a list its global form, as everywhere in the block: `[OF one_mem]` with
+      `one_mem` of `ring` brings `ring R` back as a premise of the instance. Where concept does not know
+      `ring R`, the instance still has the block's premise in front, which the list, read on the block's form,
+      did not have: `OF` then meets that premise, and there is a warning and no instance. The same where concept's
+      writing has changed the premise that the fact is to meet.
+    - Such a fact is used on the rule before `template`: `lemmas r' [template on "…" […]] =
+      r[of_concept _, OF _ foo[of_concept _]]` in the block. This is for concept's documentation of the record;
+      without concept the two writings give the same (inferred).
+    - `foo[of_concept _]` in a list is an error at each instance outside the block: a bracket at a fact is applied
+      at the instance, after the morphisms, and `of_concept` reads its text there.
+    - Not taken: the fact at the structure of the instance, as design E 4.6 has it for a copy. A rule about a
+      homomorphism has two structures, and a fact meant for the other one would then fail; it does nothing where
+      the structure is not known; it costs about 110 µs for each fact at each instance (its 2.4, emulated).
   - The variables of the list. Where the list is read, the terms and types that the run has assigned get
     the variables of the rule back for the fixed ones (`Variable.import_inst_revert`), under the names
     that `Drule.zero_var_indexes` gives the rule, and are written back to the tokens (`Token.assign`):
@@ -1497,7 +1517,9 @@ rule has given (section 6); where another instance is about to be made, the ques
            (`contrib/concept` 5cb9cb2, as concept A reports): every rule with case names that
            a block stores gets as its `consumes` the number `Rule_Cases.concept_get` reads for it. Its limits: a
            `cases pred` / `induct pred` declared later on such a rule keeps the stored number; `case_names`
-           written at theory level on a rule with a concept premise is not covered (pending with concept B2).
+           written at theory level on a rule with a concept premise is not covered; nor is an attribute in the
+           lemma's own list, which sees the rule before the export puts the tag. An open item of concept B2, not
+           of the record: the tree's `case_names` attribute would put the count too (concept A's proposal).
          - Concept's hook: where it removes a premise (a concept premise, or one that the selector Simpset turned
            into `True`, step 8), it corrects the tags.
        - What the other way, the template's list setting the tags (`after_simplification_fable.md` §5 item 3), gets
@@ -1615,6 +1637,13 @@ rule has given (section 6); where another instance is about to be made, the ques
    E2's run (`concept_E_import/direction_20261224/work/Hook_Probe.thy`): the instance of a withheld copy at a fact
    about a global instance is `… ⟹ bm.mult kmon ?x ?y ∈ J` after the instantiation and `… ⟹ km ?x ?y ∈ J` after
    `selector_simplify`; as a simp rule only the second proves the goal `km a b ∈ J`.
+   - `[waits]` Concept's hook writes a term of the attribute list as it writes the instance's conclusion, under the
+     premises left after the removal, so the pattern of an inner `template on "…"` in the list still fits its
+     premise (zone B's `concept_template_rules_record/decisions/TR3/REPORT_fable_2026-12-29.md`).
+   - A known limit of it, as for zone E's copies: a premise is written under the premises before it only. A pattern
+     fits its premise only where that premise stands behind those that its rewriting uses. Example: `P2 (pf 𝒮 x) y`
+     stated before `x ∈ carrier`, with a rule that rewrites `pf` under that condition: the inner template gives the
+     list's warning and there is no instance. The author puts the condition first, or writes `_` in that place.
 9. `[waits]` The name, the list, the tag (`walk_record_fable.md` §5–§7; runs r3, r4 on the stock tree). At one
    argument the rules go in the order of declaration, at one rule the parts in their order. For each instance,
    after the hooks, the look-up of the propositions given and the question of the loop detection (section 6):
@@ -5873,9 +5902,8 @@ the tag on his leave of 15:52:22 (above; section 7).
           list, by a `notes [[…]]` element or by an included bundle. It then holds for every proof of the
           block unless it is set back (m2 U1–U3).
         - Concept's patch inserts a line in the same function (`|> Proof_Context.merge_marks`), so the two
-          patches meet there; the two changes touch different data (inferred). That line stands right
-          behind `(#4 o fst)`, among the lines that this change wraps, so the merge of the two patches
-          is expected to stop at a conflict there (`impl_stage3a_opus.md` 7, inferred).
+          patches meet there; the two changes touch different data (inferred). The merge stops at a
+          conflict there; section 8 has how it is resolved.
         - Cost, by the figures of section 5 (100–280 µs for an instance with its list): one fact of a header
           at most 40–110 ms at a limit of 400 and 0.1–0.28 s at 1,000. These figures are for template
           instances. A concept fact whose rules do not end and that the loop detection does not see costs,
@@ -7052,6 +7080,8 @@ the tag on his leave of 15:52:22 (above; section 7).
     merged at 78a18a9, registered at bf1cd8f). The package's files, its README, its
     licence (BSD-3-Clause) and its tests are committed and on origin (63338fd).
     `[owner]` The commit and the push of these 193 files. 2026-12-28 10:59:04:「可以提交，也可以推送」.
+    `[owner]` The same for the pattern at a rule whose variables have an index (3.1) and its test (9a5a051).
+    2026-12-29 05:24:04:「可以」.
     `[owner]` Builds and tests are B3's to run; the registration in MLML; `init.sh` and `.gitattributes`
     committed. 2026-12-26 06:13:14:「授权你进行任意的构建与测试」
     「在 MLML 里用 git submodule add 登记 contrib/template_rules」「在 feature 仓库里提交 init.sh 和 .gitattributes」.
@@ -7124,13 +7154,28 @@ the tag on his leave of 15:52:22 (above; section 7).
       passing with all 14 once `hooks.ML` is left out). `Hooks` has 17 other users in the concept branch, 2
       of them `localized_record`'s. Not taken: `template_rules` based on `localized_record`;
       `localized_record` based on `template_rules`.
-  - Who makes the concept feature take this one as a base (the skill `isabelle-patch-feature`, 3.7) is his to say: the concept patch has no one
-    keeper (concept B2). At that merge three files meet in one place each (`ROOT.ML` at the export lines,
-    `proof.ML` in `global_goal`, the signature in `proof_context.ML`): in `ROOT.ML` all three export lines are
-    kept, in the other two concept's side (`hook_port_opus.md` §8, a preview of the merge with the export line
-    right after `ML/dynamic_dispatcher.ML`; with the line at its present place the merge is not previewed).
-    Before any such merge `new-tree --merge` refuses as long as this feature and `localized_record` both ship
-    `hooks.ML`.
+  - `[owner]` Who makes the concept feature take this one as a base (the skill `isabelle-patch-feature`, 3.7) is
+    B3's to decide. 2026-12-28 16:06:03, on the question put to him:「你自决」. Decided:
+    - First `localized_record` takes the feature `hooks` as a base: `new-tree --merge` refuses as long as this
+      feature and `localized_record` both ship `hooks.ML`. `[owner]` Done by B3 (67c2c11, on origin; no source
+      of it changes). 2026-12-28 16:19:14:「可以，提交并推送」.
+    - B3 merges this feature into the concept feature's branch. `[owner]` Done (ae865c4; registered at
+      `contrib/concept` d0749ec; both on origin). 2026-12-29 03:19:25:「可以，提交并推送」. The merge changes nothing
+      for concept as long as the session `Concept` does not import `Template_Rules`: run on the merged tree with
+      `contrib/concept` 11c2f25, Concept and its 14 test sessions pass, and the 32 patched bodies of the package
+      too. With the import alone added (at 3090c18) the 14 sessions pass as well.
+    - Concept B2 does that step in `contrib/concept`, all of it in one commit: the import of `Template_Rules`, the
+      record `Concept.template_rules`, and the deletion of concept's own function on the hook. With only a part of it,
+      concept's work at an indexed fact is done twice or not at all.
+      Before that commit the line's `daily` must have the merge, its heaps rebuilt, and `Template_Rules` must be
+      registered for the shared tree, which loads `contrib/concept`. The move is on the owner's order.
+    - B3 then runs the package's tests with concept's own code.
+    The commits and the pushes are on the owner's order.
+  - At that merge three files stop at one conflict each (cfae52c into f4e21f3): in `proof.ML` (`global_goal`) and in
+    the signature in `proof_context.ML` concept's side is kept; in `context_begin_nested_cmd` of
+    `target_context.ML` concept's `merge_marks` stands right behind `(#4 o fst)`, inside the lines that the
+    header's flag wraps. `ROOT.ML` merges by itself. What is then new for concept: the header's flag with its
+    three functions, its use in `context_begin_nested_cmd`, and `template_rules_export.ML`.
   - Built and run on the private tree with the patch in the working tree (`hook_build/build1.log`, `h1.out`,
     2026-12-26): Pure and HOL build (37 s; 7 min 18 s at 8 threads). The export is provided at the type asked
     for (`@{dynamic_feature Proof_Context.Indexed_Facts.add :: …}`, h1 H1). A function added through it sees a
@@ -7396,9 +7441,9 @@ the tag on his leave of 15:52:22 (above; section 7).
     - at a trigger premise `concept ?S` whose `?S` has no type of a concept, one instance per view level where
       `fill_concept_premise` gives one, at the term below the views: `grp G0` at `cpt ?X ⟹ QA ?X` gives `QA G0`, `QA (gm G0)`,
       `QA (ms (gm G0))` against `QA G0` (p1 P1). Where `?S` has the type of a concept, or the premise is
-      `concept (V ?S)` or `concept (inst …)`, both give the same instance. Covered by no decision of his
-      (section 12 item 22); concept itself warns that a rule whose only concept premise is `concept ?G`
-      "performs poorly" (design B 29).
+      `concept (V ?S)` or `concept (inst …)`, both give the same instance. `[owner]` Accepted,
+      2026-12-29 03:12:51:「可以，接受每层一个实例」. Concept itself warns that a rule whose only concept
+      premise is `concept ?G` "performs poorly" (design B 29).
     In all 15 rows of p1 the result of `fill_concept_premise` is among the instances made by the way
     (on the package, with the tests' way: body wf3). A lemma that is both a
     forward-use rule of concept and a template rule is instantiated differently in these places; `fill_concept_premise`
@@ -7647,6 +7692,8 @@ the tag on his leave of 15:52:22 (above; section 7).
     The final check withholds only copies whose concept premise has a variable, so each can be a template rule with that
     premise as trigger premise.
     In `context group.subgroup` the withheld copies are then instances on the fixed `H` (the opening, section 5).
+    No registered list has a theorem as an argument: the handlers take flags and numbers, `[cong "R"]` a term
+    (concept E, 2026-12-29). So "a fact of the list is as stored" (3.2) has no case there.
   - `[waits]` Between E2 and B3 (its 9.7): how a registered rule's list is changed or the rule withdrawn through the ML
     interface, so that `declare closed [simp del]` in a theory stops later facts from getting the `simp` rule while
     `intro` stays. By the interface of section 8 (`registries_fable.md` §2; `review_decide_declaring_fable.md`
@@ -8425,7 +8472,8 @@ Decided by a report or proposed by B3, waiting for his word:
       without a name is not noted and not found by premise selection in a proof. Kept: an instance with a name
       is found by its name. `[owner]` Accepted, 2026-12-27 10:11:35:「可以接受」.
     - The way of fitting at a trigger premise `concept ?S` whose `?S` has no type of a concept: one
-      instance per view level, where `fill_concept_premise` gives one (section 8). The report suggests accepting; the
+      instance per view level, where `fill_concept_premise` gives one (section 8). `[owner]` Accepted,
+      2026-12-29 03:12:51:「可以，接受每层一个实例」. The
       other way is a registered function that is given the trigger premise and returns the fact that fits it, which
       is asked per rule of the store (24–34 µs at 1,000 rules against 0.6–0.8 µs), gives the loop detection no
       rule and gives nothing for a family.
@@ -9575,8 +9623,9 @@ The package's texts, names and words:
 14. If the package gets a trace option: the line for a rule withheld at a loop, and the line for R3.
 
 Others:
-15. The features `template_rules` and `hooks` (section 8). For him to decide: who makes the concept feature
-    take `template_rules` as a base. On his order: for `template_rules`, whose patch is committed and on
+15. The features `template_rules` and `hooks` (section 8). On his order: the move of `dev_patches` and `daily`
+    to concept's branch with this feature in it (section 8), when concept B2's step is ready to be
+    committed; for `template_rules`, whose patch is committed and on
     origin (cfae52c), the other files of the first release (`tools/*.txt`), and
     the release; for `hooks`, which is committed,
     on origin and registered in `contrib/isabelle-base-features` (his 「可以」 of 2026-12-27 05:06:52,
@@ -10040,8 +10089,7 @@ Others:
     (inferred).
   - What "already given" is where a list has values (section 6): an inner `template` whose list names
     such a variable (inferred); a type of the list among the terms, and
-    `Attrib.internal_declaration` (read); a fact of the list that a hook's morphism changes
-    differently at two instances; two arguments under one fact (`foo[OF h1]`, `foo[OF h2]`) with one
+    `Attrib.internal_declaration` (read); two arguments under one fact (`foo[OF h1]`, `foo[OF h2]`) with one
     result and different values; a block of a concept; `sublocale`; the selection `a12.r(2)`; the time
     of a whole hand-over.
   - The warning of a loop at a very large fact (`Forward_Walk.one_line`): read only
@@ -10107,7 +10155,7 @@ The package is in `contrib/template_rules`, the working tree of the feature's re
 sessions `Template_Rules`, parent `HOL`, which names the session `Performant_Isabelle_ML`, and
 `Template_Rules-Test`), `Template_Rules.thy`, which imports `Main` and
 `Performant_Isabelle_ML.Performant_Isabelle_ML`, loads the ML files and declares the default dest
-rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (63338fd).
+rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a051).
 - In the package and tested:
   - What the third joined stand-in has (`D/joined_standin_3/decide/emul_j.ML`), made into the package's
     files, of the steps 1 to 6 of the order of work below: the walk with its record and the record's
@@ -10298,8 +10346,8 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (63338
   wf4; af_stock and cr_stock run on the stock worktree alone. A block of
   a concept and the second package are emulated. Of the 48 bodies of the stand-in the package has 47: 130
   expectations are left out, controls of ways not taken, whose switches the package does not have, the
-  whole body smp among them. The current figure (2026-12-28 10:39 UTC, `JOBS=4 tests/all.sh`;
-  `impl_three_points_opus.md`): 158 bodies, 6,625 expectations, none differs; the checks 57,488
+  whole body smp among them. The current figure (2026-12-29 04:35 UTC, `JOBS=5 tests/all.sh`):
+  159 bodies, 6,641 expectations, none differs; the checks 57,594
   steps, no fault. Of the saturated form the package has sa5 (the cut; sat6 of
   the copy `d8`), sa6
   and sa7 (the counts of their own; sat7), sa8 (the entries of another package; nz1 of the copy `p2`), sa9
@@ -10348,8 +10396,7 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (63338
 - Nothing of the order of work below is left for the
   package's own files. Not done, and not the package's own: concept's side of step 8 with the work
   of the zones (below); the other files of the first
-  release and the release, on the owner's order (section 12 item 15); the merge of concept's patch
-  with this feature's (section 8).
+  release and the release, on the owner's order (section 12 item 15).
 - What stands in for concept in the tests. The block's own level is `Local_Theory.target_of`, and
   the completion closes a block by `Local_Theory.exit_global` (section 6): the block of a concept that
   the tests emulate is a target of its own (`begin_block` in `tests/common.ML`;
@@ -10890,7 +10937,8 @@ Fixtures, each with the result that this plan gives it (N3, N4, D, M and F are t
     block and a bundle; what the theory's copy of a rule of a block cannot keep, 3.1), iv3
     (Eisbach's `of` and `where`), iv4 (a fact of the list beside a term), iv5 (a merge of theories;
     a list given from ML), iv6 (a type variable that the text of a list has of its own; a rule
-    whose trigger premise is an assumption of an unnamed block).
+    whose trigger premise is an assumption of an unnamed block), iv11 (a pattern at a rule whose
+    variables have an index, 3.1).
   - The re-review (`rereview_opus.md`, `rereview_decide_fable.md`, `rereview_decide_2_fable.md`):
     eh1 (F1, section 5); nk1 (F2 and an instance as a fact under which names are given, section 7,
     with its cases E, F1, F2 and G1 to G3); na1 (F3) with zq1 and zt4 (section 6, step 3 of the
