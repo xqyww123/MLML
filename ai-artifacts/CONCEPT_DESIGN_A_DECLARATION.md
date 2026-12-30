@@ -790,6 +790,12 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 印的是由存下的数据重新合成的，不是声明的原文。
   - 收 concept 的名字，短名、长名都收；不是 concept 的名字时报 Isabelle 名字空间的 `Undefined concept: "foo"`，带位置。
   - 一切项在 `C` 的块的上下文里印，结构写 `𝒮`；所以印出的与在哪里问无关。
+  - 在块里印的项（`assumes` 的命题、`instances` 的 `if`）里，等于块的某条 term binding（2.5）的项的子项印成 `?x`，与块里印任何项相同。
+    - `show_term_bindings` 固定开着，不随 theory 或问的地方的设置。
+    - `?x` 各是什么，由输出末尾的那几行写明（下面）：二者都取 `C` 的块的 term binding，所以输出里的每个 `?x` 都在这份输出里有定义。
+    - 认的是项相等，不是 header 的写法：header 里照原样写出的项也印成 `?x`；两条 term binding 的项相同时印哪个名字由绑定的先后定。
+    - 【作者 2026-12-30 12:05:19 UTC：「其实我觉得 折回，末尾列 可能更好？你觉得呢？」，12:06:05 UTC：「同意；全部接受」，连同固定开着这一处；
+      两个 Fable agent 的报告 `concept_A_print_concept_abbrevs_2026-12-30/fable_decision_report.md`、`fable_fold_decision_report.md`】
   - 头一行：`concept`、类型参数、名字；有 major parent 时接 `= ` 与加引号的 parent 的类型。
     只因 `(no_type_reuse)` 才拥有自己的类型的，照声明的写法印出 `(no_type_reuse)`。
   - component：一个平坦的列表，缩进两格；major chain 上的祖先的在前，各 concept 之内照 header 的先后；不标来自哪个 concept。
@@ -808,6 +814,26 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - `if` 里的结构子句照命令自己的写法印 `K: "'a comm_monoid"`：写的 concept，不展开（作者 2026-12-14 批）。
   - `where` 的右边（component 的与实例的）在没有 implicit structure、只固定 `𝒮` 的上下文里印，所以写出结构：`carrier = carrier⇘𝒮⇙`、`mult = (*⇘𝒮⇙)`。
   - `other symbols`：块里生效、不代表上面任何一行的符号（如 ring 的 `+`），照 D 区符号列表的版式（D 区文件 8.7）；类型自带的那一条不列。
+  - 最后是 `C` 的块的 term binding：D 区符号列表末尾的那几行（D 区文件 8.7），与 `print_concept_notations C` 末尾的逐字相同。
+    - 列哪些：块里绑着的全部，`C` 自己的与从各个 parent 拿到的，同名只有一条，就是块里读 `?x` 得到的那一条（2.5）；不标来自哪个 concept，与 component 相同。
+    - 不列：子句的 `where` 写的（不出那个子句，2.5）；header 里被写在后面的同名 `+ abbrevs` 盖住的；nested concept instance 的 instance context 里的。
+    - 版式照 D 区：顶格，没有标题；第一条以 `abbrevs ` 开头，其余与第一条的变量对齐，不写 `and`，项不加引号，项里不把子项印成 `?x`。
+      这几行不照下一条的子句的排法。没有新的文字。块里没有 term binding 时不印。
+    - 做法：`Concept_Notation.abbrevs_lines ctxt (Concept_Notation.abbrevs ctxt)`，`ctxt` 是印别的各节用的那个块的上下文；它们用 A 区导出的 `Concept_Package.block_abbrevs`。
+    - 例：`mz` 的 header 写了 `+ abbrevs ?C = carrier and ?N = "{x ∈ carrier. x ≠ 𝟬}"`，`mzc` 是 `"'a mz" + unit :: 'a + abbrevs ?C = "carrier - {unit}" + assumes …`：
+      ```
+      concept 'a mzc = "'a mz"
+        carrier :: "'a set"
+        mult :: "'a ⇒ 'a ⇒ 'a" (infixl "*⇘𝒮⇙" 70)
+        zero :: "'a" ("𝟬⇘𝒮⇙")
+        unit :: "'a"
+      assumes
+        unit_in: unit ∈ ?N
+        sq: x ∈ ?N ⟹ x * x ∈ ?C
+      abbrevs ?C = carrier - {unit}
+              ?N = {x ∈ carrier. x ≠ 𝟬}
+      ```
+    - 【作者 2026-12-30，同上一条的出处】
   - 一个子句（`where`、`assumes`、`if`、`for`）只有一项时，关键字与这一项写在同一行；几项时关键字独占一行，各项缩进两格。没有内容的节不印。
   - 不印：`C` 的实例（`print_instances_of_concept`）、声明生成的 fact（`print_theorems`）、块里的 lemma 与 definition。
   - 例（示意；假设 order 有 `carrier` 与带符号 `≤` 的 `le`，group 的块里定义了 `sub`）：
@@ -1425,6 +1451,8 @@ Locales are disabled and replaced by the concept command
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
+- `print_concept` 的 term binding（7.12）：`show_term_bindings` 固定开着，与末尾的那几行。
+  末尾的那几行等 D 区的 `Concept_Notation.abbrevs` 与 `abbrevs_lines`（D 区文件 8.7）；两处一起实现，测试加进 `Print_Concept_Test.thy`。
 
 ## 14. 已接受的代价
 
@@ -1480,6 +1508,17 @@ header 假设的 attribute（4.1、4.5）：
     于是此后整个 theory 及 import 它的 theory 里，对任何类型的 `cases x` 都先选这条规则，而不是那个类型自己的；与 stock 在 theory 层这样声明相同（在 locale 里则只在 locale 内）。
     办法：不加这个 attribute，写 `cases x rule: C.ct`。细化第 12 条。
 - 第 35 条：作者 2026-12-23 选「接受」。第 36 条：Fable agent 受作者委托签收（2026-12-23，`concept_A_registration_2026-12-23/decision_fable_2.md`）。
+
+`print_concept` 的 term binding（7.12）：
+37. 印出的 `?x` 不一定是 header 写的那个：两条 term binding 的项相同时，印哪个名字由绑定的先后定（header 处处写 `?g`，最后又写 `?z = "?g"` 时印 `?z`）。
+38. term binding 的项是一个 field 时（`?C = carrier`），命题里每处 `carrier` 都印成 `?C`，header 里照原样写的也是。
+39. term binding 的项是一个结构时（`?M = "group.monoid \<S>"`），运算印成带下标的 `*⇘?M⇙`。
+40. 同一份输出里两种印法：`assumes` 与 `if` 的命题把子项印成 `?x`；D 区的符号列表、`other symbols` 与末尾的那几行不印成 `?x`。
+41. 末尾的那几行在 `print_concept C`、`print_concept_notations C` 与 `context C begin` 三处都印。
+42. 末尾的那几行不分自己的与继承来的，不标来自哪个 concept；header 里被盖住的 `+ abbrevs` 与子句的 `where` 不列，要看只有读声明的原文。
+43. 同一份输出里两种排法：`assumes` 等照 7.12 的子句排法，末尾的那几行照 D 区的对齐。
+44. 时间：每条 term binding 多印一个项，`print_of` 每次都算（TAT 在每次声明之后调它，只用其中的 component）；还没有量，实现时量 0、10、50、100 条。
+- 第 37 至 44 条：作者 2026-12-30 12:06:05 UTC「同意；全部接受」。
 
 ## 待定
 
