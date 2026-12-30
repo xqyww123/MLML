@@ -47,8 +47,11 @@ Monitor Long-Running Tasks 监视间隔不超过 20 分钟。**例外**：`Workf
 ### Heavy jobs
 
 Before a heavy job, wait until the machine is idle. Run it
-with `systemd-run --user --scope nice -n 19 choom -n 1000 -- <cmd>`
-so that it is OOM-killed first.
+with `tools/cpu <cmd>` (niced, OOM-killed first).
+Run a timing with `tools/cpu alone <cmd>`: it waits for the running jobs,
+then has the machine to itself for at most 10 minutes; new jobs queue behind it.
+Do not start a server that stays up (console, REPL, PIDE) this way;
+run `tools/cpu true` before you give it heavy work.
 
 ### Verify, Don't Assume
 
