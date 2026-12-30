@@ -908,6 +908,10 @@
      这几条 meta 层的规则不放进 selector Simpset：simplifier 改写完 `A ⟹ B` 的两边之后还在 `⟹` 这一层试规则，会删掉顶层的前提、打乱位置。
 4. 把规则的变量放回 schematic（import site 的参数仍固定）。
 5. 导出：q 成为副本的第一条前提，import site 的参数放回 schematic；变量编号归零；规则标签照抄；
+   where a parameter of the site and a variable of the rule have one name, the rule's variable keeps it and the parameter gets the new one,
+   as at a stock interpretation: `monoid.submonoid_mem` with its own `?H` has `?H` also in its copy at `group.subgroup`, whose parameter `H` is `?Ha` there.
+   So the rule's variables have the author's names in the copy at every site and in every instance, and `where` addresses them alike
+   (the owner, 2026-12-30, 「可以，改吧」; `contrib/concept` c70cf20);
    `consumes` follows the positions: the concept premise that the copy fills always counts as consumed, so a stored `consumes` that
    does not reach it first gains one (from 0 too, as in 3.7); then the premise removed and each premise deleted in step 3 within those
    counted takes one away, and each premise put in front adds one;
@@ -1098,6 +1102,8 @@
   - 用来填规则第一条 concept 前提的那条 fact 的 structure term。祖先的 note 与 view 处做出的 note 是 `V t`；
     nested concept instance 处做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
   - 原规则的命题, as its note has it (a rule written in a theory with its concept premise moved to the front, 3.7).
+  - The structure term stands in the key with its variables by the order in which they occur, not by their names: two notes of one rule
+    can name a parameter of the site differently (section 15 item 53), and a deletion has to reach the copy of either.
 - What a site holds, and why:
   - the copy of a note that declares an addition at the site, so that a later deletion reaches it (4.6), and that
     `use_concept` sees what the site declared (9);
@@ -1184,6 +1190,7 @@
   So `[simp, intro]` becomes `[intro]`; `[iff]` becomes `[iff, simp del]`, and with `rule del` after that there is no rule.
   A declaration made again stands afresh. Instances already made stay.
 - **Names.** The rule carries the name by which 7.4 binds the copy below the prefix of a place, so an instance at `K` has the name that `use_concept K:` gives the copy.
+  It also has the variables of that copy by the same names (6.4 step 5), so the instances that two sites give of one rule at one fact are one proposition.
   The i-th copy of a fact of several theorems gets `_i`. Of several names that notes give one copy the first stays; a copy without a name takes the first that comes.
 - **Merges.** The merged theory has the template rules of all parents. Where their lists differ a copy has two rules,
   until the site next registers it: that takes both back and registers one list with the declarations of both.
@@ -1842,8 +1849,8 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     这个参数里类型带着它们的变量（常常包括 `\<S>`）就对不上规则的变量，照一般形式留着；同一条声明的别的参数不受影响。
     - 那个自由变量本身留在参数里，到了一处碰巧与那里的变量同名时被当成它。stock 的 locale 同样留着它，但仍把这个参数的其余部分换成 interpretation 的写法。
     - 参数里写的 schematic 变量与块的变量同名时（`\<S>` 旁边写 `?\<S>`），存下时重新编号的结果可能与规则的对不上，这个参数同样不换。
-53. 副本的变量名可能随参数而定（6.4 第 5 步；读代码所得，未测）：副本、它落在的项与参数里的项一起把变量编号归零。
-    参数带着副本没有的变量时（参数里写的、规则没有的 schematic 变量；规则里有、副本因删掉前提或改写而没有了的变量），副本里与它同名的变量可能改叫别的名字；
+53. 副本的变量名可能随参数而定（6.4 第 5 步；`Argument_Test` 17）：副本、它落在的项与参数里的项一起把变量编号归零。
+    参数带着副本没有的变量时（参数里写的、规则没有的 schematic 变量；规则里有、副本因删掉前提或改写而没有了的变量），副本里与它同名的 import site 的参数改叫别的名字；
     view 与 nested concept instance 处记进所在 concept 的 note 同样。
     - 同一条规则的两条 note 在同一处的副本因此可能只差变量名，两条各自声明、各自存着；判据、键与起名都不看变量名。
     - stock 的 interpretation 里 fact 的变量名不随 attribute 的参数变。
