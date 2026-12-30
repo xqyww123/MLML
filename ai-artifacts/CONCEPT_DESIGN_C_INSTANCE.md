@@ -56,7 +56,8 @@
 - `where` 的每条子句与短写 `= t` 的项后面可以跟 `(transparent)`（3.5）：`where carrier = H (transparent)  mult = mult`、`x: D = t (transparent)`。
   读法同 `function (sequential)`：`transparent` 不是关键字，照样可以作 field 名、view 名、变量名。
   括号里写别的、写两次 `(transparent)`：报 Bad syntax，位置在那个括号；`(transparent` 没有右括号时也报 Bad syntax。
-- `if` 子句之间用 `and`；每条 `if` 子句必须有名字（没有名字是 Bad syntax，文案在 A 区文件），不收 attribute。
+- `if` 子句之间用 `and`；每条 `if` 子句必须有名字（没有名字是 Bad syntax，文案在 A 区文件），名字后可以写 attribute：`if conj [template [simp]]: "…"`（7.5）。
+  只写 attribute 不写名字（`if [simp]: "…"`）照旧是 Bad syntax。
 - `rewrites` 是自己的一个子句，写法照 Isabelle 的 `interpretation … rewrites`：等式用 `and` 连，每条可以带名字与 attribute。
   没有 `where` 也可以单写 `rewrites`。
 - `rewrites` 是关键字：fact 写全名不用引号，只写短名要加引号（`thm "rewrites"`）。
@@ -607,6 +608,12 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   所以关于这个 structure term 的任何 concept fact 都拆得开它。
 - nested concept instance 另有 `C.x.ambient : concept (C.x ?S ?a) ⟹ C ?S`（`group.sub.ambient : concept (group.sub ?G ?H) ⟹ group ?G`），在判断的两种结果下都在。
 - destruction lemma 声明的先后是 `ambient` 第一，然后用户写的各条条件照 premise list 的先后；它管 assumption destruction 拆的次序。
+- `if` 子句上写的 attribute 属于它的 destruction lemma，含义与 concept header 的假设上的相同（A 区文件 4.5、7.5）：
+  - 在 obligation 的上下文里算一次，参数也在那里读；改写定理的部分作用在那里假设着的条件上，结果照 destruction lemma 的样子离开（前提 `concept t`）；
+  - 声明性的部分作用在存下的那条上，在 theory 与块的每一层上（9.2）；
+  - 命令自己的证明里条件照旧是不带 attribute 的假设；包自己对条件的用法（premise list、iff、intro rule、assumption destruction、交给类型层的蕴含）用 attribute 之前的那条。
+  - 不写 attribute 的条件不声明任何东西，与 locale 的假设、concept header 的假设一样；要它在实例的每条 fact 上作规律用时写 `template […]`，只写 `[simp]` 是把一般的 lemma 放进 simpset。
+  - 来历：case 18（`concept_C_case18_2026-12-30/decision_fable.md`，D1–D3）；作者 2026-12-30「准许，写进设计 C 并实现」。
 - 每个有自己常量的实例另存一条 `x.of_concept : concept (实例的 structure term) ⟹ D (实例的 structure term)`，D 是声明时写的 concept：
   `group.sub.of_concept : concept (group.sub ?G ?H) ⟹ group (group.sub ?G ?H)`。形状对每个实例都一样；hidden field 是 `True` 时前提恒成立。
 - `of_concept` 不进 intro table；它用于补强（第 13 节）、用户按名字手动用、导入（给出 import site 的 concept fact）。
@@ -859,9 +866,9 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 - 这一步做出的东西（裸名上的 fact 或 iff、intro rule 与它的 classical attribute、destruction lemma、`of_concept`、各条 `rewrites` 等式与 fact `rewrites`）
   都绑在、声明在 theory 层，名字在实例名之下，不经 ambient structure 的 concept 的 target：不进那个 concept 的表（E 区文件），不随它被导入到别的实例上。
-- 命令写在一个块里时，这些东西所声明的（`[intro!]`/`[intro]`、`[simp]`、用户写在等式上的 attribute、进 selector Simpset）
+- 命令写在一个块里时，这些东西所声明的（`[intro!]`/`[intro]`、`[simp]`、用户写在等式与 `if` 子句上的 attribute、进 selector Simpset）
   在块的每一层上下文里也各声明一遍、不起名，所以块里后面的命令用得上；名字仍只绑在 theory 层。
-  用户写在等式上的 attribute 在各层登记的与 theory 的是同一份，参数不在各层重读（8.2）。
+  用户写在等式与 `if` 子句上的 attribute 在各层登记的与 theory 的是同一份，参数不在各层重读（8.2）。
 
 ### 9.3 交给类型层的蕴含
 
@@ -1335,6 +1342,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
     `Concept_Instance.equalities_of` 在 `concept_instance` 交出的值相等目标的上下文里，按子目标的先后给出每条相等关于哪些 field：
     field 的路径；存下的值由哪条子句赋（照写出的子句数，`= t` 的项算第 0 条；被搁下的子句照样占号），或取自所继续的成员（成员名同报错里的写法）；
     另一个值由哪条子句赋；同一条子句给出两个值时，两个值各自的路径。别的目标上下文里是空表。
+  - 条件可以带 attribute（7.5）：TAT 的 `concept_instance` 的 node 要给条件留写 attribute 的地方；
+    说明里用例子提醒：条件不写 attribute 时只是它名字下的 fact，要它在实例的每条 fact 上作规律用时写 `template […]`，只写 `[simp]` 是把一般的 lemma 放进 simpset。
+    这句与 node 上的描述是 agent 可见文案，要作者逐字批准。
+    ML 接口：`Concept_Instance.spec` 的 `if_` 是 `(Attrib.binding * string) list`，与 `rewrites` 一样。
 - `concept_instance` 的条件是闭命题时 TAT 给 notice（公共文件 7.4）；包这一层照旧接受（3.4）。
 
 ## 16. 用户可见文案
