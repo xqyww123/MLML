@@ -1218,6 +1218,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   名字的项的 pattern 不带参数的位置。打印的翻译是读入的钩子的逆。
 - 下标里可以省掉 K 正上方的 projection，只在印出的文本定得下 K 的 concept 时：隐藏那一步推得出，或写成 `k⇘C K⇙` 且 C 在 K 的类型上
   （给出这一行的各个 concept 从最一般的试起，再按全名的次序，取第一个使 `k⇘C K⇙` 读得回来的）。
+  这按 `K` 本身判断，与 `K` 印成什么无关：下标里的写法都是读入当场定下的（8.4），读入读出的就是 `K`。
   - 隐藏那一步推不推得出，不等各个运算的写法定下来，在这样一份文本上判断：printing table 有行匹配的运算一律当作折回了的，
     只留每个匹配它的行都当作操作数的部分，它的头在各参数位置要的 concept 与它的结构都不算；binder 照折回时那样打开。
   - 这份文本留下的每一处，印出的文本里都有，所以在它上面推得出的，在印出的文本上也推得出；反过来不一定：
@@ -1244,16 +1245,29 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 4. 否则印 stock 的写法。concept 的机制在此处接管这个常量的短名时（读入把这个名字当 trigger shape，并且某个 implicit structure 的候选排在 Isabelle 的读法之前），
    印限定的名字（`Hilbert_Choice.inv f`），不印 `inv⇩∅ f`；这在打印时经 Pure 的一个只否决的通用的钩子从读入的候选算出。
    这只按名字判断、不看类型，与 Isabelle 自己对被挡住短名的常量一样（第 14 节第 65 条）。
+- 写出的结构（`k⇘K⇙` 与 `k⇘C K⇙` 里的 `K`）与项的其余部分一样印：里面的每个运算照这四步各自定写法，符号与名字都一样；
+  它里面的操作数、再写出的结构也算在里面。
+  那里的每种写法另要一个条件：读入在 stage −200 当场代入它（5.3 (d)：只有一个候选、或几个候选带类型的项都相同，并且它把写的每一段恰好用一次）；
+  没有这样的写法的运算照第 4 步印。
+  只走选中的那个写法的结构，每处一次：各个写法排定先后之后才走排第一的那个的结构，不为落选的写法走。
+  - 缘由：读入先读下标里面的，再拿读出的 structure term 比此处的 implicit structure、对它单独推断类型（5.3 (c)、5.5）；
+    里面每一处都当场定下时，读出的就是 `K` 本身，外面那个写法验的正是它；
+    里面留着 placeholder 时读入认不出它是此处的 implicit structure，外面会按类型读成另一个候选。
+  - 例：hg 的块里 `pt.pmul (hg.pwp \<S>) A B` 印成 `A ⊗⇘pwp⇙ B`；块外 `M :: ('a, 'a) module` 时 view `R` 上的和印成 `a +⇘R⇘M⇙⇙ b`；
+    `x *⇘pw (n + 1)⇙ y`，在借用了 `+` 的块里（`n + 1` 有两个候选）印成 `x *⇘pw (n +⇩∅ 1)⇙ y`。
+    Isabelle 也把下标里的结构当普通的参数印（HOL-Algebra 的 `PIdl⇘K[X]⇘R⇙⇙ p`）。
+  - （Fable agent 2026-12-29 定，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
+    作者 2026-12-30 04:59:24 UTC「准许照 Fable 的改法改设计 D 并实现」。原先写出的结构照原样印，只有其中的 original constant 印名字。）
 - 第 2 步选中的是不带下标的写法、读回去的是类型自带的那一条时，这个运算不换成 trigger shape，留成它的常量。
   D 区在登记 template 与 theory 开头的整理时给每个 original constant 登记一个打印的翻译，
   把留着的常量印成这个 key 的不带下标的写法（参数不足时照 8.3 印成 section）。
   认这个常量的 stock 的打印的翻译因此照旧起作用（HOL 的 `∀x≤y. P`、`∃x<y. P`；2.6）。
   - 这个翻译在关掉折回时不印（报错里的候选行、符号列表），常量照旧印它的名字；
     对没有类型的常量（解析出来、还没检查的文本，没有定过写法）也不印。
-  - 第 4 步的 original constant（没有一种写法读得回来），以及写出的结构里、带 placeholder 的项（报错）里的 original constant，
+  - 第 4 步的 original constant（没有一种写法读得回来），以及带 placeholder 的项（报错）里的 original constant，
     由 D 区换成 trigger shape，它的 payload 的体是 ∅ index 那个专用常量之外的另一个专用常量作用到这个常量（2.2），印这个常量的名字；
     外面认它的 stock 的打印的翻译在那里不起作用（第 14 节第 44 条）。
-  - 一个常量是不止一个 key 的 original constant 时，第 2 步照旧换成 trigger shape，第 4 步与写出的结构里照旧留着、印它的名字。
+  - 一个常量是不止一个 key 的 original constant 时，第 2 步照旧换成 trigger shape，第 4 步照旧留着、印它的名字。
   - 上面这几条只管类型里没有 concept 的类型的出现处：看这个常量在这一处的类型，不看它声明的类型；
     concept 的类型包在别的类型里面（`'a grp set`）也算有。
     类型里有 concept 的类型的出现处照没有这一条时印：第 2 步选中不带下标的写法时换成 trigger shape；
@@ -2632,6 +2646,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 被 displace 的 indexed 常量作用到 Isabelle 的默认结构上作候选、`k⇘X⇙` 按类型读多的那一支、它们的打印行（2.11）：已经实现。
 - 局部上下文的 warning（第 11 节）：已经实现。
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
+- 写出的结构与项的其余部分一样印（8.4）：还没有实现；代码里写出的结构照原样印，只有其中的 original constant 印名字。
 - 语句的 structure 子句的 `(is ?X)`（4.2）：已在 concept 的 Isabelle 树里（098c10b）。
   写出的结构里绑定了项的变量按那个项读（5.1），以及打印处类型错误的运算符缺了副本时照写法补齐（5.8）：已经实现（contrib/concept ce27b71）。
 - 命令的括号里的 mark 逐个读，每个 mark 的类型看得见括号里写在前面的 mark；语句的 mark 记下它写在命题后面、
@@ -2764,7 +2779,7 @@ header（续）：
       Compressed_Oracles 的 `[n⇩m]` 里的 `0`、`1`、前缀的 `-`；左边写着这个记号的 `translations` 规则）认不出它。
     - 打印：模式里写着这个常量的 `translations` 规则不再起作用；登记在这个常量自己身上的打印的翻译排在 D 区登记的那一条之后，也不再起作用（8.4）。
     - 打印：这个常量在一处印成 trigger shape 时，外面认它的 stock 的打印的翻译在那里也不起作用，印出的文本读回去仍是同一个项。
-      印成 trigger shape 的有：第 3 步的 `k⇩∅`；第 4 步、写出的结构里与带 placeholder 的报错里按名字印的（只有一个 key、类型里没有 concept 的类型的）；
+      印成 trigger shape 的有：第 3 步的 `k⇩∅`；第 4 步与带 placeholder 的报错里按名字印的（只有一个 key、类型里没有 concept 的类型的）；
       第 2 步选中不带下标的写法时，不止一个 key 的 original constant 与类型里有 concept 的类型的出现处（8.4）。
       例：HOL 的 `∀x≤n. P x` 印成 `∀x. x ≤⇩∅ n ⟶ P x` 或 `∀x. less_eq x n ⟶ P x`；
       `≤` 被 displace、`'a grp` 是 class `ord` 的实例时，`∀H≤G. P H`（`G :: 'a grp`）印成 `∀H. H ≤ G ⟶ P H`。
@@ -3230,6 +3245,15 @@ projection 的插入（续）：
     2026-12-29 加的五点：Fable agent 2026-12-29 定，`fable/parse_translation_record.md`；另一个 Fable agent 同日受作者委托判（`fable/parse_translation_costs.md`）：
     讲 guard、讲两个 placeholder、讲 sort 的三点自然，照原样接受；讲片段有歧义的一点不用作者定，照原样接受。
     作者 13:34:25 UTC 接受讲 indexname 的一点；13:40:45 UTC 讲 sort 的一点「如果 Fable 的结果没有意见的话我就接受了」；14:23:01 UTC「签第 1、2 点」（讲 guard、讲两个 placeholder 的两点）。）
+118. 写出的结构与项的其余部分一样印，只印读入当场定下的写法（8.4）：
+     - 块外，结构是 view 或实例时印出套在一起的下标（`a +⇘R⇘M⇙⇙ b`、`twice⇘sub⇘G⇙ K⇙ x`），不再印 `a +⇘module.R M⇙ b`；两种写法读入都接受。
+     - 同一个子项在下标里与下标外的印法可以不同：借用了 stock 符号的块里与 mark 下，下标里的 `n + 1` 印成 `n +⇩∅ 1`；
+       Isabelle 在此处也读成常量的名字（`sub`）在下标里印成 `sub⇘𝒮⇙ H`；只有一个候选、却丢掉或重复操作数的 entry 在下标里照 stock 印。
+     - 时间：每个印成带下标的写法的运算多走一遍它的结构，只走选中的那个写法的，每处一次；结构是变量时只多一次判断，
+       里面每个有 printing table 的行匹配的运算照一个运算算。没有量。
+    （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
+    作者 2026-12-30 04:59:24 UTC 逐点「接受」。Fable 另列的一点（定理里的 `?G` 上印出的 `sub⇘?G⇙` 读回去要标 `?G` 的类型）在 8.1 的前提之内，不算代价：
+    作者同日 04:19:59 UTC「我们可以假设 free or schematic variables 总是有 for clause 给类型信息的」。）
 
 ## 待定
 
