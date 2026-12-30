@@ -2060,10 +2060,11 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       - a copy without a trigger premise, and one that only the direction check withholds and that shows no structure.
     - On the ported library to `module_hom.thy` nine steps fail with every flag off, with the registration as without it. With `auto_apply_templates` on three do,
       and none once the library declares `normal N ⟹ subgroup N` as `[template_chain!]`. `auto_concept_extraction` alone restores nothing until zone B's step exists.
+      The rewritten library, which has such declarations, has no failing step (2026-12-30).
     - Time: about 0.2 ms an instance. One command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
       where the theory has recorded five facts on the substructure, 1.91 s against 0.65 s, for 500 instances. It grows linearly with the rules (50 to 400 run).
     - An instance is made once for each rule that gives it: a subring fact with its conditions handed on makes 14 instances of 7 propositions.
-      Likewise after a merge of theories whose lists differ, until the site registers the copy again.
+      Over the rewritten library 351 of the 1397 instances of import's rules are such a second one, about 0.07 s of 130 s. Likewise after a merge of theories whose lists differ, until the site registers the copy again.
 64. Where the catch-up at a theory's beginning on several parents makes a copy (stores a fact), the beginning takes one round of
     `Theory.at_begin` more: Pure's function that empties the table of registered proofs (`thm.ML` 999–1004) changes the theory
     in the next round. The round costs 11–30 ms, nearly all of it Pure's completions of class relations and arities; E's own

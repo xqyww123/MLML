@@ -1143,6 +1143,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    - The library's own declarations can cure most steps without the registration: that chain rule with the closure conditions of `group.subgroup`
      as `[template [simp]]` leaves `ring_sub.thy` 19; concept migration reports that its full set cures this one too (not run together).
      The registration spares writing them for each rule and substructure (item 3).
+   - The rewritten library of concept migration (24 files, 2026-12-30, all flags on, all proofs run) has no failing step,
+     with its own closure declarations of `group.subgroup` and `monoid.submonoid` as template rules and without them: 181.6 s each, run side by side.
+     It keeps its `[template_chain!]` declarations of the conditions.
 
    What stays lost, of what the declared copies prove today:
    - a premise of the goal that only simp or another proof method assumes (the owner to B3, 2026-12-26 03:34:34, 「接受 1. simp 和证明方法内部」);
@@ -1226,7 +1229,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
       So a subring fact with its conditions `subgroup` and `submonoid` handed on makes 14 instances for 7 propositions,
       and each further nested instance above it makes the 7 once more (measured). B3 makes no test across rules
       (`concept_B3_activation_2026-12-24/equal_propositions_fable.md`), and zone E accepts the cost for now:
-      at one fact it is about a third, over the library under 0.13 s of 7.2 s (`W/fable_withhold/register_once.md`; sections 10 and 11).
+      over the rewritten library (2026-12-30) import's rules make 1397 of the 5415 instances, 351 of them a second time and none a third,
+      about 0.07 s of 130 s; most at `normal N` and `ideal I`, which are declared `= "subgroup …"` (transparent) and have that subgroup as a condition.
+      The largest application has 49 instances, below the limit of 100 (`W/fable_withhold/register_once.md`; sections 10 and 11).
     - So instance and copy have one full name and one proposition, whichever binds second, and no order between `use_concept K:` and the handing over of `K` is needed
       (run, `Fab3_Shapes`: the copy is `dh.v.dz` at the view and `H.v.dz` after `use_concept H: "dh (dw.w M)"`).
       At a subring fact `K` the instances are `K.closed`, `K.add.closed`, `K.one_closed`, `K.add.one_closed`, `K.add.inv_closed`.
@@ -1359,10 +1364,15 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    The alternative that keeps both rules there: step 2 on the original rule alone (section 10).
    On the ported library the choice changes nothing (section 8).
 2. What is withheld and what is registered are accepted for the time being (9.8, 2026-12-28); he may come back to them.
+   Each site registers its withheld copies also where a condition of the site brings the same instances (9.10):
+   decided again by a Fable agent on 2026-12-30, on the count of the rewritten library.
    Signs to look again, by E2:
-   - an instance has a condition on a site that itself has such conditions (`subring S` as a condition; none today),
-     or the instances made more than once pass a tenth of all: then the copies that conditions already bring are left out (section 10);
-   - a site has more than about ten withheld rules.
+   - an application at a fact of a library reaches `forward_app_limit` (100; the largest today has 49) and would not without the instances
+     that import's rules make a second time, or import's rules give one proposition three times in one application (today at most twice):
+     then the copies that conditions already bring are left out (section 10).
+     Their share among all instances is no sign: a tenth of all is under a thousandth of the library's time;
+   - a site has more than about ten withheld rules (today `ring.subring` 10, `module.submodule` 7, `group.subgroup`, `group.normal` and `ring.ideal` 6 each).
+   The count is taken again when zone B's step is built.
 
 **For other zones:**
 - Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);
@@ -1377,4 +1387,4 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
   (the figures at the homomorphism sites that it was told on 2026-12-26 are of the measured form of the library).
 - Zone B: concept's own application of the templates (item 11 of section 9), decided and not built. The cases that wait for it are written as a test,
   `ai-artifacts/concept_E_import/part2_20261229/wait/Withheld_Walk_Test.thy` (scratch), which zone B has.
-- Concept migration: the nine proof steps of the ported library (6.1; section 7, "Order"); the library's own declarations as template rules (9.8).
+- Concept migration: whether the library keeps its own closure declarations beside the registration; it proves everything without them (9.8).
