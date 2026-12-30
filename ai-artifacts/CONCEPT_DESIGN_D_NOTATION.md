@@ -3121,6 +3121,13 @@ projection 的插入（续）：
 - 2026-12-29 在 cslh19 上记的一笔，只记，不照指引判：左结合的一串 n 个出现处（`?x0 ⊗ ?x1 ⊗ …`，20 个 concept 有这个 key），在第一个 concept 的块里照常读，
   操作数不写类型（类型由块的结构定），每处的时间从 50 个时的 78 µs 涨到 200 个时的 125 µs；Isabelle 自己读操作数都写了类型的 `?x0 + ?x1 + …` 是 61 到 74 µs。
   原因未查（`concept_D_open_items_2026-12-15/search_timing/profile/results_growth_200.txt`；Fable agent 2026-12-29 的 `fable/search_reader_rev11.md` 第 10 点）。
+- 2026-12-30 在 cslh19 上量的打印（单线程，不含 GC 的 CPU 时间，8 轮取最小；探针 `concept_D_open_items_2026-12-15/print_timing/Print_Timing.thy`，
+  `results_stamp.txt`；剖析在同目录 `profile/`），只记，不照指引判。基准是同一个项关掉折回印的时间：
+  - 原先每个名字行都让 Isabelle 的分析器分析一遍 `x⇘x⇙`，问名字带下标的产生式在不在文法里，占打印的 30% 至 38%；
+    contrib/concept 1121995 起同一份文法只问一次（文法每改一次就是新的一份，`Syntax.eq_syntax`），行为不变。
+  - 此后：`x ⊙⇘G0⇙ y` 28.0 µs，基准 13.6 µs（2.06 倍；先前 57.8 µs）；顶层四个运算 80.9 / 27.1 µs（2.98 倍；先前 194.7 µs）；
+    经两层 view 的名字 36.7 / 22.0 µs（1.67 倍；先前 125.1 µs）；一个项里 50 个运算 1184.4 / 345.5 µs（3.43 倍；先前 2493.8 µs）。
+  - 仍超出 1.2 倍；剩下的主要在读入的函数给每个运算取候选（表的查找、类型的匹配）。
 101. 语句的 `abbrevs` 的右边单独检查（9.1）时，整个就是一个 mark 的右边照写在命题里的 mark 读，不是 structure 子句的 mark。所以：
     整个是 5.10 的 `e ⟦structure⟧`（`e` 的头是 trigger）的右边单独检查报 "must be a concept fact"，虽然它用在整条命题处时照写出来读得出；写 `C e ⟦structure⟧`。
     整个是 `(K :: T) ⟦structure⟧` 的右边也报这一句（原先单独检查通过，但绑到的是命题 `C K`，用处都被拒）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?K)`。
@@ -3254,6 +3261,7 @@ projection 的插入（续）：
        2026-12-30 在 cslh19 上量过（单线程，不含 GC 的 CPU 时间，8 轮取最小；`concept_D_open_items_2026-12-15/print_timing/`）：
        下标里每折回一个名字或运算多 31 至 42 µs，顶层多折回一个运算约 45 µs；套一、二、三层分别多 32、65、93 µs；
        同一个项里 10 处与 50 处时每处 99、108 µs（改之前 59、70 µs）；下标里没有可折回的项改前改后一样。
+       这些数在 contrib/concept 1121995（名字的产生式同一份文法只问一次）之前量；之后下标里每折回一个名字多约 8 µs（"读入与打印的时间"末一条）。
     （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
     作者 2026-12-30 04:59:24 UTC 逐点「接受」。Fable 另列的一点（定理里的 `?G` 上印出的 `sub⇘?G⇙` 读回去要标 `?G` 的类型）在 8.1 的前提之内，不算代价：
     作者同日 04:19:59 UTC「我们可以假设 free or schematic variables 总是有 for clause 给类型信息的」。）
