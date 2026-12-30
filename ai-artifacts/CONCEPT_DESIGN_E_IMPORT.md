@@ -635,6 +635,27 @@
       the solver gives it a value from a fact at hand, and the rule rewrites to what its two sides say.
     - The copy keeps its name (3.2). At a view the declaration goes along with the note (3.4), and no site of the host declares it.
       This is no test for a copy that loops. 【未签】（文末"已知、暂未签收的代价"第 4 项）
+  - `simp`, `iff`, `intro`: a rule that the tool makes of the copy matches a premise of the copy's own, and no rule that the tool
+    makes of the rule on which the declaration was written does so.
+    - `simp`, `iff`: the left side of a rewrite rule matches a subterm of a premise of the rule's own. `intro`: the conclusion,
+      where it is no variable alone, matches the conclusion of a premise of the rule's own. Matching is one-way, with types; in
+      the premise the rule's variables, bound variables and parameters stand fixed; concept premises are not read.
+    - Example: `Units_closed [simp]: x ∈ Units ⟹ x ∈ carrier` in monoid. At the instance `units` (carrier `Units`) the copy is
+      `⟦concept units⇘?S⇙; ?x ∈ Units⇘units⇘?S⇙⇙⟧ ⟹ ?x ∈ Units⇘?S⇙`: its premise is its own left side one unit group higher.
+      Declared, simp would climb `units⇘units⇘…⇙⇙` to `simp_depth_limit`, a new condition at each level: a false membership cost
+      160 conditions and 0.8–0.9 s, against 6 conditions and 5 ms without the copy; declared `[intro]`, `force` did not end.
+      The rule as written goes one step; stock Isabelle refuses the `sublocale` that would give the copy.
+    - The comparison with the rule as written keeps a rule that the user writes so (`P (f x) ⟹ P x [simp]`) declared at every site,
+      also for a note that came through a view or a nested concept instance.
+    - Asked after the two tests (step 4a of the order below): a copy that is too general stays withheld and a template rule.
+      Not asked of a declaration written with `[concept_export]`, of a copy at the concept's own structure variable (3.9), of an
+      instance of a template rule, or of a deletion.
+    - The copy keeps its name. At a nested concept instance the declaration is not passed to the host (3.5); at a view it goes along
+      with the note and each site of the host judges anew (3.4). `use_concept` at a fact on one particular structure declares it,
+      as there it does not match its premise.
+    - It is no test for loops through the right side or through several rules (文末"已知、暂未签收的代价"第 4 项).
+    - The owner 2026-12-31: 「准许按 Fable 的改法实施，代价签收」 (`concept_E_import/units_copy_loop_20261230/decision_fable.md`,
+      found by concept migration); the cost is section 15 item 65.
   - Too general: the direction check and the pattern test. Such a declaration is *withheld* (section 0).
     Import puts a declaration into the writing of a place; it does not widen where the rule is tried.
     A copy that is too general is a rule about the parameters of an instance (the set of a substructure, the map of a homomorphism);
@@ -734,6 +755,8 @@
          and neither does a global instance of a concept that has its cancellation through a view of its own;
       3. as before: a restatement of the original rule; `needed`;
       4. withheld, where either test fires;
+      4a. not declared, where a rule that the tool makes of the copy matches a premise of the copy's own and the original rule's do
+          not (the item on `simp`, `iff`, `intro` above); the copy keeps its name;
       5. as before: 「看得出结构」, so declared; otherwise not declared and passed on as before (3.4, 3.5).
     - What the two tests leave alone:
       - a copy whose concept premises have no schematic term variable is withheld only by a pattern without a variable named `?var_…` or `?bare_var_…`
@@ -2083,6 +2106,15 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     test is one look-up there (8.4). Only at such beginnings, at most one round each.
     - The owner 2026-12-29: 「先接受」. Measured by the Fable agent of `concept_E_import/sites_test_at_begin_20261229/decision_fable.md`
       (2.1, 8). A mark in Pure's completions might spare most of a beginning; not verified, a matter for the Isabelle tree.
+65. A copy whose rule matches a premise of its own is not declared (section 5, the item on `simp`, `iff`, `intro`). What is lost:
+    - At the unit group of a monoid, `z ∈ Units⇘units⇙ ⟹ z ∈ Units` by `simp` is proved with the copy declared and is left
+      without it. It is proved again with `simp add:` the copy's name, after `use_concept "group (monoid.units 𝒮)"`, or with the
+      membership as a fact at hand (`using z`), by the library's own template rule.
+    - Silent, as every declaration that is not declared.
+    - A global instance of the host whose `rewrites` change the defined set no longer gets its own copy, as the note is not
+      passed on (inferred, not run).
+    - On the library as it was (2026-12-30) nothing changes: the same 5206 simp rules. Cost of the test: about 45 µs a copy.
+    - The owner 2026-12-31: 「准许按 Fable 的改法实施，代价签收」 (`concept_E_import/units_copy_loop_20261230/decision_fable.md`, 4.2).
 
 ## 待定
 
@@ -2123,3 +2155,5 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    is in the user's `simp`. The copy was declared before `contrib/concept` e844375 (the item on `simp`, `iff` in section 5) as well.
    Found beside that item's decision (`concept_E_import/a1_loop_20261227/decision_fable.md`); told to the owner on 2026-12-29,
    with the change of default; not signed.
+   A copy whose left side (for `intro`, its conclusion) matches a premise of its own is no longer declared (the item on `simp`,
+   `iff`, `intro` in section 5); the loops that remain are those through the right side and through several rules.
