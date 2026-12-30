@@ -414,7 +414,7 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
   例：`P ?H ⟹ monoid (group.monoid (group.sub G ?H))` 进表时成为 `P ?H ⟹ group (group.sub G ?H)`（新规则顶替原规则，B 区文件 3.6）。
 - **补全**：给表里已经存下的规则补做一遍，只往表里加，不重做 activation（2.4）。
   **concept 的等式**：由 projection 的定义式读出的等式与映射的 field 的等式。**实例的等式**：source 的等式、selector 在实例上的值、`rewrites` 等式。
-- **查找表**：证明上下文里记着已交来的 fact、供关条件时查的那张表（B 区文件）。
+- **查找表**：证明上下文里记着已交来的、不是 concept fact 的 fact 的各种样子、供关条件时查的那张表；concept fact 从不进它（B 区文件 6.4）。
 - **strict mode、flex mode**：3.4。
 
 ### 4.4 名字空间与导入

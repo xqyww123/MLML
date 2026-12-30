@@ -882,7 +882,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 例：`monoid.assoc[xOF g]`，`g: group G`，填进去的是 `?S := group.monoid G`。
 - 只走"后代的 fact 填祖先的前提"这一个方向；前提的谓词是变量（`?C ?G`）时照 `OF` 原样合一。
 - 填 `concept (…)` 前提时，用 `concept (V t) ≡ concept t` 把 structure term 头上的 major chain 上的 projection 全部去掉，再不改写地匹配。
-  - 例：查找表里是 `monoid (group.monoid (group.sub G H))` 时照样填得上 `concept (group.sub ?G ?H)`。
+  - 例：给的 fact 是 `monoid (group.monoid (group.sub G H))` 时照样填得上 `concept (group.sub ?G ?H)`。
   - 前提的参数是变量（`concept ?S`）时去到变量的类型为止：是 sort `concept` 的类型变量时全部去掉（`?S := t`）；
     是某个 concept 的类型时，填进去的是结构外面套上从它的类型到那个类型的那串 projection。
 - xOF 与 `of_concept` 对 concept fact 的行为完全一样；两者都不做 case 分解（导入也不做），用模式写的 field 的值在结果里原样留着。

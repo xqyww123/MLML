@@ -312,7 +312,9 @@
 
 ### 5.2 照写出来的样子查表，与 selector-normalized form 的那一步
 
-【目标怎样对上规则正在重新问作者（concept B1，`concept_B1_mepo_2026-12-20/lookup_decision_again/DECISION_2026-12-30.md`）；在他答复之前这一节照旧】
+【2026-12-30 已定、尚未实现（concept B1，方案 `concept_B1_mepo_2026-12-20/s1_by_step_plan/PLAN_2026-12-30.md`）：12 月 1 日的决定保留，
+目标先照写法查规则、再按化简后的写法查（作者 2026-12-30 在 concept B1 会话，B1 转述）；12 月 2 日与 12 月 25 日 D1 在一次搜索里收窄到目标自身的那一步
+（`concept_B1_mepo_2026-12-20/leads_back_decision/DECISION_2026-12-30.md`）。代码落地前这一节写的是现在的代码；新文字由 concept B1 随提交交来】
 
 - 交给搜索的目标先取到 β 与 η：搜的是它的 β-η 范式。本文件里"照写出来的样子"都指这个范式；目标写在哪个 projection、哪个实例上不变。
   顶层目标之下的每个目标本来就是 β-η 范式。搜到的证明经两者的等式多一步证出原样交来的目标；这一步在内核之外：不告诉内核任何目标，
@@ -730,7 +732,7 @@
 ### 6.3 solver `simplifier` 与查找表里的 fact
 
 - 关条件的那一层（对每个 solver 都一样）先把条件在写出来的合取处拆开，每个合取支一个子目标，依次解，可以回溯；第一个合取支失败时后面的不试；
-  它们的闭合原本会顺手证进这次调用的表里的 concept fact 也就没有了。
+  它们的闭合原本会顺手证进这次调用的缓存（37.1）里的 concept fact 也就没有了。
 - solver `simplifier`（trace 里的名字 `the simplifier`）对每个子目标做两件事，结果接成一个序列：
   1. 查 fact：把写出来的条件与子目标的前提、simplifier 的前提、查找表里的 fact 与它们的各部分合一；在 `∧ ⟶ ∀ ∀∈ ∨ ∃ ∃∈` 处分解；
      等式与 `≠` 两个方向都读（`≤`、`<` 不调头）；每条路至多用两条假设规则；值只来自 fact。这一步不在 simpset 里。
@@ -1912,7 +1914,7 @@ assumption destruction：
 ## 22. fact 怎样交给包
 
 - 配置选项 `auto_concept_extraction`，默认关；theory 层可以写 `declare [[auto_concept_extraction = false]]`。
-- 关着时，fact 进上下文包只登记 11.4 的惰性的值，不拆、不进表；证明里的 `have`、`obtain` 也一样。
+- 关着时，fact 进上下文包只登记 11.4 的惰性的值，不拆、不进 intro table 与查找表；证明里的 `have`、`obtain` 也一样。
 - 开着时，上下文按命题给一条 fact 建索引的那一处的钩子把它交给 assumption destruction。
   - 收：`assume`；`have`、`show` 的结果与 `have … if` 的前提；`obtain`；`note`；`{ … }` 的结果；陈述里的 `assumes`、`if`、`notes` 与 `obtains` 的 `that`；
     `subgoal premises`；`case`；证明里 `interpret` 证出的 locale 谓词；无名 `context … assumes … begin` 的假设与它的 `notes`；声明 locale 时它的假设。
@@ -1979,7 +1981,7 @@ assumption destruction：
   - 规则自己的那一条不再导出，所以用户的 `[concept_intro]` 规则永远不被抬成系统给的安全。
 - 实例上从 parent 推出的结论由实例自己的 activation（带标记的条）存，不另写代码。
 - 两条规则只在整个命题相同时算一样：`P ⟹ C t`、`Q ⟹ C t`、`C t` 是三条。
-- 进表前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提单独化、不靠别的前提（公共文件 3.6.1 第 1 条）；
+- 进 intro table 前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提单独化、不靠别的前提（公共文件 3.6.1 第 1 条）；
   前提里的 concept fact 只告诉搜索，不拆。
 - 安全标记：不带前提的是系统给的安全；带前提的在证明里不安全；theory 里存下的取声明时的判断；带前提的不加 `[intro!]`。
   - 遍历自己给第一阶段不带前提的 concept fact 加 `[intro!]`（`Classical.addSIs`）时，在不可见的上下文里加、加完恢复，照 Isabelle 内部声明的做法，
@@ -2310,7 +2312,7 @@ assumption destruction：
     - 照旧有的：`Fg` 在 concept 声明时登记的、写在变量上的规则（parent rule、view `q` 的规则、item rule）上的产物照做（第 24、26 节，32.5）；
       从它拆出的、structure term 的头是常量的 concept fact 存成带前提的规则，与表里别的规则一样参加补全，在实例与 view 上倒着证得出。
     - 得不到的：关系 fact `Pg t` 不进查找表；从它拆出的、structure term 就是那个结构本身的 concept fact
-      （存成规则时头是 schematic 变量，表不收这种键）；只交了 view 上的 fact、结构本身上没有 concept fact 的地方，这条规则什么都不给。
+      （存成规则时头是 schematic 变量，intro table 不收这种键）；只交了 view 上的 fact、结构本身上没有 concept fact 的地方，这条规则什么都不给。
     - 补救：把规则的第一条前提写在结构本身上（`group ?G ⟹ Pg ?G`）；关系的条件照本节把引理标 `[simp]`；
       或按名字用（`r[of_concept …]`、`r[xOF …]`）。
     - 不对着化成 selector-normalized form 之前的写法匹配。对陈述的 fact 那样做，结果随写法与陈述的先后变（31.3 末条）。
@@ -2506,7 +2508,7 @@ assumption destruction：
 - 产物：走到的 fact（不带前提的）填进 `L` 的那条前提得到的定理，别的前提留着。
   - 填 concept 前提与 `of_concept`、xOF、导入用同一个函数：它自己沿定义给出的 entailment 与 major view 的 projection 把 fact 带到前提的 concept 与项上
     （这个函数也沿 user-registered entailment 走，6af53be）；前提是关系的照拆 fact 时的做法填。
-  - 产物不进表，只有关系那一路例外（本节下文）。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
+  - 产物不进 intro table，只有关系那一路例外（本节下文）。`fdu` 在 `domain Zr` 上的产物是 `finite (carrier (ring.monoid Zr)) ⟹ ufield Zr`。
 - 存法：
   - 产物带前提时（`L` 有别的前提，或那条 fact 带前提），站在 fact 的位置上的是 `D t ⟹ D t`，存下的是 `D` 的那一条在这个项上的实例，存法照第 26 节：
     `fdu` 在 `Zr` 上存 `ufield Zr ⟹ comm_group (units Zm)`。
@@ -2517,8 +2519,8 @@ assumption destruction：
   - 定理 fact 晚造：真碰到记在某一条名下的被上限拦下的工作、有一条要化成 selector-normalized form、或一批在这一处被上限拦下时（31.5，造它不计数）才造
     【第三个时机 concept B2 2026-12-13 定】。
   - 带前提的定理化成 selector-normalized form 的做法见 6.4。
-- `D t` 不进表：它由搜索经 `L` 倒着证。
-- 产物不进表的例外只有一处（`D t` 照旧不进表）：关系那一路（31.3），哪一层、从哪个入口交来都一样。
+- `D t` 不进 intro table：它由搜索经 `L` 倒着证。
+- 产物不进 intro table 的例外只有一处（`D t` 照旧不进 intro table）：关系那一路（31.3），哪一层、从哪个入口交来都一样。
   - 原因：那一路上填 `L` 第一条前提的是一条关系 fact，`L` 倒着用时这条前提是条件，只有查找表与 simpset 关得掉。
     走到的 concept fact 总在 intro table 里；走到的关系 fact 常常到不了查找表：theory 没有查找表（第 22 节、6.4）；带前提的关系 fact 不进查找表（6.4）；
     内部调用（13.4：simp 本地假设的 mksimps handler、`concept_fact` 目标的前提、`use_concept`）拆前提时做出的关系不进查找表（6.4、11.1）。
@@ -4342,7 +4344,7 @@ fact 怎样进来、item rule：
 6. concept 给 Pure 的补丁多碰一个文件（`subgoal.ML`），每次升级 Isabelle 都要重查（7.1）。
 7. 同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次（11.1）。
 8. 靠近目标数上限时证得出的可以丢：条件注定开着的一步不在匹配时丢掉，它下面的目标一直被提出，直到一次关条件或最外层的搜索的目标数计数器到了上限（5.6）。
-9. 关条件：第一个合取支失败时后面的不试，它们的闭合原本会顺手证进表里的 concept fact 也没有（6.3）；
+9. 关条件：第一个合取支失败时后面的不试，它们的闭合原本会顺手证进这次调用的缓存（37.1）里的 concept fact 也没有（6.3）；
    化简改动了条件、而收尾处查 fact 有结果时 looper 不出手；拆条件的预算在取到的值带进的连接词多于剩下的预算时让拆不完（6.3）。
 10. 给规则留下的变量取值（8.1）：开着时，关掉时证得出的目标可能报 gave up after searching N goals；
     回溯时失败的尝试不计数（一组 k 个条件、各 n 个候选时至多 n 的 k−1 次方次）；结果随 simpset 与 fact 的先后变；启用或添加 fact 时带条件的结果可能变一次。
