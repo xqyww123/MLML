@@ -1347,7 +1347,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 自动的打印只在 `Context_Position.is_visible` 的上下文里做：工具把上下文设成不可见再读语句时不印。
 - 带括号的 `print_concept_notations` 在交互模式下也只印一次：括号已经印出同样的行时，命令自己不再印。
 - `print_concept_notations [名字]` 按需印（名字是 `context` 接受的 concept 或实例的名字，印 `context <名字> begin` 会印的；名字不认识时报 `context` 会报的错）；
-  默认只列符号，`print_concept_notations!` 也列名字。
+  默认只列符号，`print_concept_notations!` 也列名字。块的 term abbreviation 两种都列（见下）。
 - 版式：没有标题；按 key 分组，不按 concept 分组；一个 key 一条时一行：key、四个空格、`类型  ↝  项`（`↝` 两边各两个空格）；
   几条时 key 独占一行，每条缩进两格；一个 key 下的 `↝` 对齐（看到的列数，`⇘`、`⇙` 各算一列；类型长到折行的那一行不参与），不同 key 之间不对齐。
 - key：符号写生效的 template 的标注（`infixl ‹*› 70`、`‹𝟭›`、`binder ‹⨆› 10`；由 2.7 的那个函数从产生式写出），名字写裸名字；
@@ -1367,7 +1367,35 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   作者 2026-12-28 08:19:04 UTC 批行的格式（「1. 可以」）、接受代价并准许写入（「3. 接受」），08:20:07 UTC「同意，名字不加」。）
 - 一张表之内：自己的 entry 按 build position 从大到小，然后拿到的 entry 照第 1 到 4 类。
 - 唯一的一条是类型自带的常量的 key 不列（group 的块里不列 `+`）。
-- 没有可列的时 `print_concept_notations` 只印一行（12.7）；自动的打印什么都不印。
+- 列表的末尾是块的 term abbreviation：所在的块绑着的、由 `+ abbrevs` 写的 term binding（A 区文件 2.5）。带不带 `!` 都列，排在全部 key 的行之后。
+  - 列哪些：concept 的块里是它自己的与从各个 parent 拿到的，同名只有一条；instance context 里是实例的 concept 的（换到实例上），再是它所在的 concept 的。块外没有。
+    每条只在此处这个变量仍绑着块给的那个项时列。
+  - 上下文里别的 term binding 不列：`?thesis`、`?this`、`…`、`?case`，证明里的 `let` 与 `(is …)`，语句自己的与 `context` 的 `abbrevs`。
+    它们把块的某一条重新绑了或解了时，那一条在那里不列；列表不说谁盖住了它。
+    缘由：列的是 concept 给的写法，与"唯一的一条是类型自带的常量的 key 不列"同理。要看全部的绑定，用 Isabelle 的 `print_term_bindings`。
+    Isabelle 的绑定表不记是谁绑的，所以只有这一种与"除 Isabelle 自己的之外全列"两种做法；后一种会把普通证明里的 `let` 也列进来。
+  - 版式：一条一行；第一条以 `abbrevs ` 开头，其余各条与第一条的变量对齐（前面空八格），不写 `and`，项不加引号：
+    ```
+    abbrevs ?C = carrier
+            ?N = {x ∈ carrier. x ≠ 𝟬}
+    ```
+    单列一条或几条时也是这样，挑出的第一条以 `abbrevs ` 开头。没有新的文字。
+    项照 key 的行那样不排版地印（`Pretty.unformatted_string_of`：断行处都印成空格），所以一条只占一行；
+    印出的项自己带着换行符时，续行缩进到项开始的那一列。
+  - 先后：按 `?x` 的写法，与列表里名字同一种比法；不按 concept，不按书写的先后。
+  - 项在列表所在的上下文里照常印：D 区的折回开着，此处的 implicit structure 都算，印出的文本在此处读回去就是 `?x` 代表的项（8.1）。
+    块里是 `?C = carrier`；此处另有排在前面的同类型的结构时（语句里写在同类型的 `H` 上的 mark，4.5 的先后）是 `?C = carrier⇘𝒮⇙`。
+    key 的行照旧用 stock 的写法：它说这个 key 读成什么，不能用这个 key 来写；这几行说 `?x` 是什么，照此处的写法写。
+  - 整张列表的项里都不把子项印成 `?x`（关着 `show_term_bindings` 印，key 的行也是）：这几行是 `?x` 的定义，折回会让一条用另一条来写（`?N = {x ∈ ?C. x ≠ 𝟬}`）。
+  - 右边印 `+ abbrevs` 检查之后的项本身，不印绑定里封闭过的那一份（`?n = length []`，不是 `λ_. length []`）。
+  - `Concept_Notation.notations` 不变：term abbreviation 不是 key，没有候选。`print_concept` 的各节因此不变。
+    导出两个函数：`Concept_Notation.abbrevs ctxt` 给出列出的各条（名字与项，照上面的先后），`Concept_Notation.abbrevs_lines ctxt bs` 印给定的几条；
+    `notation_lines` 就是 key 的行接上 `abbrevs_lines ctxt (abbrevs ctxt)`。
+  - （作者 2026-12-30 06:39:45 UTC 在 TAT 的会话：「abbrevs 应该是更类似于 notation 之类的，我们也许应该在每个打印 notation 的地方也打印 abbrevs？」「基本上是把 abbrevs 视作 syntax 的一部分」，
+    07:38:56 UTC 批四条：列语法的函数自己列、排在末尾、`only` 可单选一条、TAT 的 header 不再列。
+    其余由 Fable agent 2026-12-30 定，`concept_D_open_items_2026-12-15/fable/abbrevs_in_list.md`；作者 08:34:50 UTC「赞同」只列块给的，
+    08:48:37 UTC 定版式（第一行写 `abbrevs`、其余与 `?C` 对齐、不加引号；Fable 原拟 Isabelle 的 `abbrevs … and …` 加引号），08:48:49 UTC「准许把 abbrevs 的设计写进设计 D 并实现」。）
+- 没有可列的（key 的行与 term abbreviation 的行都没有）时 `print_concept_notations` 只印一行（12.7）；自动的打印什么都不印。
 - 例，group 的块里：
 
   ```
@@ -1548,6 +1576,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （没有 system prompt 的 task 放在它第一条消息的末尾），印证明目标时不再重复；列表为空的证明没有这一段。
   AoA 的操作带不进 implicit structure，所以一个证明里各 node 的列表相同。都与 8.7 共用 ML 函数。
   列表里 `k⇩∅` 的几行（8.7）给出不写结构的读法的写法；TAT 的指引与 AoA 的那一段里说 `⇩∅` 的句子留不留，由它们各自定。
+  块的 term abbreviation（8.7）经同一个函数到 TAT 与 AoA。TAT 的 `only` 用 `Concept_Notation.abbrevs ctxt`（列出的各条，名字与项）挑，用 `abbrevs_lines ctxt` 印挑中的，挑中的第一条带 `abbrevs`；
+  TAT 的 `Concept` 声明的 notice 单用这几行：`abbrevs_lines ctxt (abbrevs ctxt)`。
+  AoA 的那一段里这几行留不留、agent 写的陈述里 `?x` 读不读得成块的 term abbreviation，由 AoA 一侧定【待定，归 AoA】。
   （作者 2026-12-26：「赞同AoA 不给「打印符号列表」的工具，因为符号语法不会发生变化，只要在每个 agent 开头都列出就够了」，
   「赞同 列表里带名字（car、e、op），不只列符号 ⊙」，「我们直接把符号表给在 system prompt 里之后 printing goals 的时候就不用重复了」，
   位置「我觉得最后比较好」，没有 implicit structure 的证明「可以直接不说」；这一段的文字与 AoA 一侧在 `CONCEPT_A_MINILANG_PLAN.md` 第 8 节。）
@@ -2408,10 +2439,10 @@ Please write "Hilbert_Choice.inv" instead
 
 ### 12.7 符号列表
 
-- 有 implicit structure、没有符号但有名字、不带 `!`：
+- 有 implicit structure、没有符号也没有 term abbreviation、但有名字、不带 `!`：
   `No concept symbols in this context. You may want to use "print_concept_notations!" to print the names of components, definitions and instances`
-- 带 `!` 而符号与名字都没有，不带 `!` 而有 implicit structure、符号与名字都没有，或上下文没有任何 implicit structure：`No concept notations in this context`
-- `k⇩∅` 的几行（8.7）没有新的文字：标注、类型、`↝`、项，同别的行。
+- 没有任何可列的（带 `!` 时符号、名字、term abbreviation 都没有；不带 `!` 时符号与 term abbreviation 都没有、名字也没有；或上下文没有任何 implicit structure）：`No concept notations in this context`
+- `k⇩∅` 的几行（8.7）没有新的文字：标注、类型、`↝`、项，同别的行。term abbreviation 的几行（8.7）也没有新的文字。
 
 ### 12.8 类型的短名
 
@@ -2673,6 +2704,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：还没有实现；代码照实际类型取。
+- 列表末尾的 term abbreviation（8.7）：还没有实现。要 A 区导出"这个上下文所在的块的 term binding"。
 - 已知的 bug（待修）：结构里有一个变量，它的类型带着运算的类型里没有的 schematic 类型变量时（定理里的 `efstx ?G ?z`，`?z :: ?'b`），
   任何带下标的写法都读不回来，印成长名；原因（推断，未证）：`at_type` 把候选的项里的类型变量全部改名，只按运算的类型改回来。
   探针 `concept_D_open_items_2026-12-15/probe_sch/`。
@@ -3303,6 +3335,15 @@ projection 的插入（续）：
     作者 2026-12-30 04:59:24 UTC 逐点「接受」。Fable 另列的一点（定理里的 `?G` 上印出的 `sub⇘?G⇙` 读回去要标 `?G` 的类型）在 8.1 的前提之内，不算代价：
     作者同日 04:19:59 UTC「我们可以假设 free or schematic variables 总是有 for clause 给类型信息的」。
     后加的两点（类型不由变量定下的结构）：Fable agent 2026-12-30 定这件事时接受，`fable/result_only_polymorphism.md`；作者 2026-12-30 08:33:59 UTC「签」。）
+119. 符号列表末尾的 term abbreviation（8.7）：
+     - 只列块给的、此处仍绑着的。语句自己的与 `context` 的 `abbrevs`、证明里的 `let` 与 `(is …)` 不列；被它们重新绑过的块的那一条在那里不列，列表不说谁盖住了它。要看全部用 `print_term_bindings`。
+     - 同一条在不同的上下文里印法不同：此处另有排在前面的同类型的结构时带下标（`carrier⇘𝒮⇙`）。
+     - 列表的 key 的行不再把子项印成 `?x`；原先随上下文的 `show_term_bindings`。
+     - 时间：块外、没有 term abbreviation 的块里不花；每条一次查绑定、一次比较、印一个项，与条数成正比。没有量，实现时量 0、10、50、100 条。
+    （第 119 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/abbrevs_in_list.md`；
+    作者 2026-12-30 08:34:50 UTC「赞同」只列块给的，又对单列一条与带下标的两点「可以」「接受」，08:48:37 UTC「签 119 号代价」。
+    Fable 原列的"每张列表多出那么多行""块里每条带 mark 的命令重印一次"两点，作者指出前者是要的功能、后者是 8.7 原有的自动打印，不算代价；
+    "单列时以 `abbrevs` 开头、整张里以 `and` 开头"一点随作者定的版式（8.7）不再有。）
 
 ## 待定
 
