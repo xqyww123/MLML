@@ -2646,7 +2646,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 被 displace 的 indexed 常量作用到 Isabelle 的默认结构上作候选、`k⇘X⇙` 按类型读多的那一支、它们的打印行（2.11）：已经实现。
 - 局部上下文的 warning（第 11 节）：已经实现。
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
-- 写出的结构与项的其余部分一样印（8.4）：还没有实现；代码里写出的结构照原样印，只有其中的 original constant 印名字。
+- 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
 - 语句的 structure 子句的 `(is ?X)`（4.2）：已在 concept 的 Isabelle 树里（098c10b）。
   写出的结构里绑定了项的变量按那个项读（5.1），以及打印处类型错误的运算符缺了副本时照写法补齐（5.8）：已经实现（contrib/concept ce27b71）。
 - 命令的括号里的 mark 逐个读，每个 mark 的类型看得见括号里写在前面的 mark；语句的 mark 记下它写在命题后面、
@@ -3250,7 +3250,10 @@ projection 的插入（续）：
      - 同一个子项在下标里与下标外的印法可以不同：借用了 stock 符号的块里与 mark 下，下标里的 `n + 1` 印成 `n +⇩∅ 1`；
        Isabelle 在此处也读成常量的名字（`sub`）在下标里印成 `sub⇘𝒮⇙ H`；只有一个候选、却丢掉或重复操作数的 entry 在下标里照 stock 印。
      - 时间：每个印成带下标的写法的运算多走一遍它的结构，只走选中的那个写法的，每处一次；结构是变量时只多一次判断，
-       里面每个有 printing table 的行匹配的运算照一个运算算。没有量。
+       里面每个有 printing table 的行匹配的运算照一个运算算。
+       2026-12-30 在 cslh19 上量过（单线程，不含 GC 的 CPU 时间，8 轮取最小；`concept_D_open_items_2026-12-15/print_timing/`）：
+       下标里每折回一个名字或运算多 31 至 42 µs，顶层多折回一个运算约 45 µs；套一、二、三层分别多 32、65、93 µs；
+       同一个项里 10 处与 50 处时每处 99、108 µs（改之前 59、70 µs）；下标里没有可折回的项改前改后一样。
     （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
     作者 2026-12-30 04:59:24 UTC 逐点「接受」。Fable 另列的一点（定理里的 `?G` 上印出的 `sub⇘?G⇙` 读回去要标 `?G` 的类型）在 8.1 的前提之内，不算代价：
     作者同日 04:19:59 UTC「我们可以假设 free or schematic variables 总是有 for clause 给类型信息的」。）
