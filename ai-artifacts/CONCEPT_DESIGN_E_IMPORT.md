@@ -52,6 +52,11 @@
     这一步不是 import site（3.9）。
   - theory 层的 concept intro rule 由 B 区补全（B 32.3、33.3）。导入只在 `use_concept` 里为 `[concept_intro]` 本身做副本；在 import site 上，只有标了 `[concept_export]` 的 note 才带这条声明（4.3）。
 - 导入不随 user-registered entailment 走，也不随 introduction rule about an arbitrary structure 走。
+  - Where a concept C is a D by its declaration (an abelian group is a commutative monoid), D is written as a parent edge,
+    a header assumption `D 𝒮` (design A 2.3); D is then on C's lookup chain and its rules are imported with C. The cost of
+    section 15 item 1 is for a structure that is a D only by a theorem; there `use_concept`, or the rule restated once in the
+    block of C by `[of_concept "D 𝒮"]`.
+    (`concept_E_import/derived_constants_parent_20261230/decision_fable.md`, run on the finite products of a library port.)
 - Nor does the premise of a selector equation make a place. An equation `p ⟹ l = r` acts in the copies of the places that give `p`
   (6.4 step 3); elsewhere the copies, and the rule itself, keep `l` (section 15 item 60).
   - 例一：登记了 `cc: cyc ?G ⟹ comm_group ?G`，`Z7` 是 cyc 的实例。comm_group 的 `inv_mult [simp]` 在 `Z7` 上没有副本。
