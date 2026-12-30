@@ -563,8 +563,10 @@ item 15 was found not natural and is gone since `generals` and step 2 follow the
    - Where the instance's concept adds only assumptions (an `abelian_group` in `group`), nothing is withheld and the copy is declared as today:
      the concept's own rule has the same left side, `?S` for `?S`, so the copy is not more general (2.3, first condition).
      It adds a search for the instance's fact at the same goals. A global abelian group with transparent fields has the copy beside its own rule, as today.
-   - No instance of this kind is planned or in the ported library. FLT's `monoid.unit_subgroup` has its set as a parameter
-     (`carrier = "H" … for H`) and belongs to item 1.
+   - The new library has one instance of this kind, `monoid.units` (`library_1230/group.thy`). Import registers no template rule at it (run, 2026-12-30).
+     The library states cancellation on the units as lemmas of the monoid's block, `Units_l_cancel [simp]` and `Units_r_cancel [simp]`, as above.
+     What makes simp climb at it is another matter: design E section 5, step 4a, and section 15 item 65.
+     FLT's `monoid.unit_subgroup` has its set as a parameter (`carrier = "H" … for H`) and belongs to item 1.
 3. **Withheld whether or not a rule of the host overlaps it.** The shipped pattern withholds a membership in a bare set parameter whatever stands left of `∈`,
    also where the direction check has no rule to compare with: `br.times ?S x y ∈ ?I` at `br.isub` (the host's own constants),
    `binv ?S x ∈ ?H` at `bm.usub` (an operation the host lacks), `c7a.at ?S x y ∈ ?K` at `c7a.av` (a parameter that a view lays bare).
@@ -999,6 +1001,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
   `wg (wg.sub M N)` gives no instance of it, `wg (wg.sub (wg.sub M N) A)` does;
 - the second premise, for a pattern without a variable with a prefix, on a copy that the check withholds as well:
   `q_own` at `wv.av`, where the check alone would give the first;
+- the third premise, as a premise of the rule's own gives no value: `inner` at `wg.sub` —
+  `wg (wg.sub M N)` gives no instance of it, `wg (wg.sub (wg.sub M N) A)` gives `?x ∈ A ⟹ ?x ∈ N`;
+  the same law as `[intro]`, and with the matched premise first as `[dest]`; a member of a family gives nothing until its fact is stated;
 - none, so no template rule is registered: `q_apart` at `wv.av`;
 - a concept fact of a theory (item 11), handed over by `template_instantiation`: closure is proved by simp,
   with the closure rule declared before the fact and after it.
@@ -1007,10 +1012,12 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
 1. **What.** Where a test withholds a declaration at a site, the site registers the copy as a template rule;
    its attributes are the withheld declarations as they go with the copy (4.6).
    **Trigger premise:** the first concept premise of the copy such that, with its variables left out (3.1), the two tests do not withhold the declaration,
-   and a match binds every other schematic variable, of terms and of types, of the concept premises (the first condition of "shows its structure").
+   and a match binds every other schematic variable, of terms and of types, of the concept premises.
+   Only a match counts: a premise of the rule's own, which determines such a variable for a declared copy
+   (the first condition of "shows its structure"), does not determine it here.
    Where there is none, no template rule is registered (item 5).
    In words: the first concept premise whose fact, once given, leaves an instance that is no longer too general
-   and has no variable for which the tool would have to look for a value.
+   and whose concept premises have no variable but those that a match binds.
    **Where a pattern without a variable with a prefix withholds the declaration**, which is never lifted (3.1), the trigger premise is instead
    the first concept premise that holds every schematic term variable of the copy's concept premises, whatever else withholds the declaration:
    such a premise ends every other withholding too, since the check, the patterns with such a variable and clause (b) read only these variables (3.1).
@@ -1028,6 +1035,17 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    - At every first site, where q qualifies by the sentence that applies, it is q, the copy's first premise.
    - Where the first premise leaves a variable that no match binds, it is a later one:
      at `⟦concept (s.group ?G ?H); concept (group.at_sub (s.group ?G ?H) ?Ha)⟧ ⟹ one ?G ∈ ?H` it is the second.
+   - A variable that the tool would take from a fact at hand, through a premise of the rule's own, is such a variable.
+     At the substructure sites the copies of `subgroup_mem [simp]: x ∈ H ⟹ subgroup H ⟹ x ∈ carrier`,
+     `⟦concept (subgroup⇘?S⇙ ?Ha); ?x ∈ ?H; group (subgroup⇘subgroup⇘?S⇙ ?Ha⇙ ?H)⟧ ⟹ ?x ∈ ?Ha`, are triggered by the third premise:
+     `group (subgroup⇘subgroup N⇙ A)` gives `?x ∈ A ⟹ ?x ∈ N`, and `subgroup N` gives no instance of them.
+     - Decided by a Fable agent, 2026-12-30 (`concept_E_import/trigger_20261230/fable/decision.md`), on B5's finding;
+       built and landed on the owner's word, 2026-12-30 (「可以，构建并在全部通过后提交推送」; `contrib/concept` 13ed656).
+     - Not taken: the first premise, which a premise of the rule's own would allow. Its instance `⟦?x ∈ ?H; group (subgroup⇘subgroup N⇙ ?H)⟧ ⟹ ?x ∈ N`
+       takes `?H` from every fact `_ ∈ _` at hand and searches, at each goal `_ ∈ N` (figures in item 9).
+     - Not taken either: no template rule for such a copy. It loses the membership where the fact on the inner substructure is stated, for no time that was measured.
+     - Cost: where the inner substructure is known only through a fact with premises (`⋀A. A ∈ F ⟹ group (subgroup⇘subgroup N⇙ A)`),
+       the membership in `N` is proved only once that fact is stated for the one at hand, as for closure (item 8). No step of the library is of this kind.
    - At a view, for a parameter of a note that came through a nested concept instance, it is the instance's premise, the second:
      `c7a ?S ⟹ concept (bm.cut (c7a.av ?S) ?K) ⟹ …` is triggered by a fact on `bm.cut (c7a.av M) A`;
      concept's hook then removes `c7a M` where concept's search proves it (item 11).
@@ -1083,7 +1101,8 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
 6. **Verdict and interface.** In `decide` the branch of the two tests gets a verdict of its own.
    By its place it is given only to a copy that the handler needs, the tool's own tests included; which of them are registered is item 12.
    The registration is a step of the call, through the ML interface of B3's package. Part 1 adds neither that verdict nor a hook.
-   For the trigger premise (item 1) the first condition of `shows_structure` becomes a function that takes the variables to leave out; part 1 is untouched by it.
+   For the trigger premise (item 1) the first condition of `shows_structure` is a function that takes the variables to leave out
+   and the terms that give values; the trigger premise hands it only what a match binds. Part 1 is untouched by it.
    The interface is B3's (`TEMPLATE_RULE_PLAN.md` section 8: `add_rule`, `del_rule`). Zone E passes the binding (item 10), the number of the trigger premise
    in the theorem as given, no chain, and the list. It relies on this: another list is a further rule; an equal key replaces the binding only,
    and an empty binding leaves a binding given before as it is (zone E never takes a name away without `del_rule`);
@@ -1168,7 +1187,8 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    - a substructure that the search finds only through a fact with premises (`kernel G K f`; `0 < n ⟹ group (Zmod n)`; `⋀H. H ∈ A ⟹ subgroup H G`);
      run for the last: closure is proved once `have "subgroup N"` states the fact for the one at hand.
      How often existing proofs need it (counted by reading, `W/fable_withhold/count_REPORT.md`): 7 of 118 uses of closure in six files of HOL-Algebra,
-     2 of 27 in six AFP files; 7 of these 9 are a member of a family of subgroups, none is a kernel;
+     2 of 27 in six AFP files; 7 of these 9 are a member of a family of subgroups, none is a kernel.
+     For the membership rule of a substructure it is the same one level further in (item 1);
    - the unit-group kind at a general host: the fact `bg (bm.units M)` must enter the context's table (6.2).
    The substructure's own instance context is restored: the axiom that opening a block or an instance context hands over is applied to the templates
    (the owner to B3, 2026-12-24 14:39:46; B3's plan section 5), so the withheld copies are instances on the fixed `H` there, as in `locale subgroup`.
@@ -1181,7 +1201,11 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    Design C 11.1 ("nothing is made at opening") is reworded by zone C, and the cost per opening is measured (design B 21); zone E adds nothing beyond the registration of item 1.
 9. **Cost.** Withheld copies per site in the migration library under the check: `group.subgroup` 4, `monoid.submonoid` 3, `ring.subring` 7, `module.submodule` 5.
    Measured 2026-12-27 with the parts not written yet emulated (`W/fable_withhold/growth_REPORT.md`, `DATA.md` there):
-   - about 0.2 ms an instance, linear; over the whole library 518 instances, 0.13 s of 7.2 s. The instances do not slow simp visibly.
+   - about 0.2 ms an instance, linear; over the whole library 518 instances, 0.13 s of 7.2 s.
+   - With what simp then does with the instances, 2026-12-30, the new library `library_1230` (24 files; cslh19, CPU, one thread, side by side)
+     takes 39.6 s, and 39.4 s with no registration at all; no step fails in either.
+     It took 58.6 s while a premise of the rule's own counted for the trigger premise (item 1):
+     15 of the 49 rules, the copies of `subgroup_mem` and `submonoid_mem`, then made simp search at each goal `_ ∈ N`.
    - On the implementation (2026-12-29, CPU, median of three commands): one command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
      where the theory has recorded five facts on the substructure 1.91 s and 0.65 s, as it makes 500 instances.
      With four facts 50, 100, 200 and 400 rules take 0.9, 1.7, 3.4 and 5.6 s: linear.
@@ -1230,7 +1254,7 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
       and each further nested instance above it makes the 7 once more (measured). B3 makes no test across rules
       (`concept_B3_activation_2026-12-24/equal_propositions_fable.md`), and zone E accepts the cost for now:
       over the rewritten library (2026-12-30) import's rules make 1397 of the 5415 instances, 351 of them a second time and none a third,
-      about 0.07 s of 130 s; most at `normal N` and `ideal I`, which are declared `= "subgroup …"` (transparent) and have that subgroup as a condition.
+      about 0.07 s of 130 s to make; most at `normal N` and `ideal I`, which are declared `= "subgroup …"` (transparent) and have that subgroup as a condition.
       The largest application has 49 instances, below the limit of 100 (`W/fable_withhold/register_once.md`; sections 10 and 11).
     - So instance and copy have one full name and one proposition, whichever binds second, and no order between `use_concept K:` and the handing over of `K` is needed
       (run, `Fab3_Shapes`: the copy is `dh.v.dz` at the view and `H.v.dz` after `use_concept H: "dh (dw.w M)"`).
@@ -1371,8 +1395,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
      that import's rules make a second time, or import's rules give one proposition three times in one application (today at most twice):
      then the copies that conditions already bring are left out (section 10).
      Their share among all instances is no sign: a tenth of all is under a thousandth of the library's time;
-   - a site has more than about ten withheld rules (today `ring.subring` 10, `module.submodule` 7, `group.subgroup`, `group.normal` and `ring.ideal` 6 each).
-   The count is taken again when zone B's step is built.
+   - a site has more than about ten withheld rules (today `ring.subring` 10, `module.submodule` 7, `group.subgroup`, `group.normal` and `ring.ideal` 6 each);
+   - a library takes visibly longer with the registration than without it, side by side, simp's use of the instances included (today 39.6 and 39.4 s, 9.9).
+   Both the count and this time are taken again when zone B's step is built.
 
 **For other zones:**
 - Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);

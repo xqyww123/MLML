@@ -1204,6 +1204,12 @@
   Where a pattern without a variable named `?var_…` or `?bare_var_…` withholds the declaration, which nothing lifts, it is the first concept premise
   with every term variable of the concept premises. Without such a premise nothing is registered.
   - It is the premise q at the usual site. At a view it can be a later one: `⟦wv ?S; concept (wm.cut (wv.av ?S) ?K); …⟧ ⟹ … ∈ ?K` is triggered by its second.
+  - Only a match gives a value here. A premise of the rule's own before the concept premise, which determines a variable for a declared copy
+    (condition 1 of 「看不出结构的」, section 5), does not: an instance gets its declarations without a test,
+    and the tool would take the variable from every fact at hand, at every goal.
+    So the copy of `subgroup_mem [simp]: x ∈ H ⟹ subgroup H ⟹ x ∈ carrier` at `group.subgroup`,
+    `⟦concept (subgroup⇘?S⇙ ?Ha); ?x ∈ ?H; group (subgroup⇘subgroup⇘?S⇙ ?Ha⇙ ?H)⟧ ⟹ ?x ∈ ?Ha`, is triggered by its third premise:
+    the fact `group (subgroup⇘subgroup N⇙ A)` gives `?x ∈ A ⟹ ?x ∈ N`; the fact `subgroup N` gives no instance of it.
 - **One rule for one copy and trigger premise.** Its list has all declarations that the site holds as withheld for them, whichever note gave them.
   - After the notes of a call the lists that no longer stand are taken back and the one that stands is registered, also where it was registered before:
     a declaration made again brings a rule back that the user has deleted with `[template del]`.
@@ -2092,11 +2098,14 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       - where the substructure is known only from a premise that simp or another proof method assumes (`subgroup N ⟹ …` as the goal);
         stated with `assumes` it is a fact (the owner, 2026-12-26, 「接受 1. simp 和证明方法内部」);
       - at a fact with premises (`⋀H. H ∈ A ⟹ subgroup H G`): the fact for the one at hand is to be stated;
+        likewise `x ∈ A ⟹ x ∈ N`, which comes at the stated fact `group (subgroup⇘subgroup N⇙ A)` and not at `subgroup N` (7.5, the trigger premise);
       - a copy without a trigger premise, and one that only the direction check withholds and that shows no structure.
     - On the ported library to `module_hom.thy` nine steps fail with every flag off, with the registration as without it. With `auto_apply_templates` on three do,
       and none once the library declares `normal N ⟹ subgroup N` as `[template_chain!]`. `auto_concept_extraction` alone restores nothing until zone B's step exists.
       The rewritten library, which has such declarations, has no failing step (2026-12-30).
-    - Time: about 0.2 ms an instance. One command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
+    - Time: about 0.2 ms an instance.
+      The new library (`library_1230`, 24 files) takes 39.6 s with the registration and 39.4 s without it (CPU, side by side, 2026-12-30).
+      One command with 100 rules that one site withholds takes 0.77 s, without the registration 0.85 s;
       where the theory has recorded five facts on the substructure, 1.91 s against 0.65 s, for 500 instances. It grows linearly with the rules (50 to 400 run).
     - An instance is made once for each rule that gives it: a subring fact with its conditions handed on makes 14 instances of 7 propositions.
       Over the rewritten library 351 of the 1397 instances of import's rules are such a second one, about 0.07 s of 130 s. Likewise after a merge of theories whose lists differ, until the site registers the copy again.
