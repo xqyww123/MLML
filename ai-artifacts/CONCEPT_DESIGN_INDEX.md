@@ -39,7 +39,8 @@
 - 用户只用 `concept_instance` 造实例；构造子与 `Abs` 对用户封死。
 - 带具体内容的值只有两个来历：`concept_instance` 定义出的常量（及其应用），与 projection 取出的 view。
 - 用户的文本里的 structure term 可以是任何类型为 concept 的类型的项（变量、实例、view 的项、`if`、`SOME`、用户的函数的值），但它们的值都来自上面两处。
-- `concept_fact` 只处理变量、`concept_instance` 定义出的常量及其应用、projection 取出的 view 这几种形状；其余的形状由用户自己证。
+- `concept_fact` 自己的规则只处理变量、`concept_instance` 定义出的常量及其应用、projection 取出的 view 这几种形状；
+  其余的形状（用户的函数、`if`、`SOME`）用以那个头部常量或固定变量为键的 `[concept_intro]` 规则（B 区文件 3.2），没有这样的规则时由用户自己证。
 - notation 与结构分开：notation 只按用户写出的 mark 与所在的块读到具体的结构（3.2，D 区文件）。
 - proof method 不猜结构：没有一个 proof method 自己消掉 concept 前提，也没有一个自己实例化结构变量；
   `rule`、`erule`、`drule`、`frule`、`OF` 把规则的每条 concept 前提都留成新的子目标。
@@ -84,7 +85,8 @@
 一句话：块里的短名怎样读（名字）、一条 concept fact 交给包之后拆出的每条 concept fact 怎样放进 intro table（activation，2.2）、
 一个 concept 的规则怎样在一个实例上得到副本（导入）、表里已有的规则碰上后来的声明时补什么（补全），是四件分开的事。它们各有各的触发、各读各的表：
 activation 不打开名字空间，也不触发导入；user-registered entailment 不改变短名，也不引起导入；导入不递归；补全不重做已做过的 activation。
-它们相接的地方：导入做出的副本、实例的等式补出来的规则进 intro table 时，与任何登记一样拆、做 activation（2.2、2.4）；
+它们相接的地方：导入做出的副本、实例的 `rewrites` 等式补出来的规则进 intro table 时，与任何登记一样拆、做 activation（2.2、2.4）；
+实例的源等式与 selector 的值补出来的规则只存下（2.4）；
 向前作用的规则晚声明时，补全的那一遍做的是 activation 的工作（B 区文件）；导入读哪些 concept 的表，照名字用的那条 lookup chain（2.3）。
 
 ### 2.1 名字
@@ -124,11 +126,11 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     放进去的不挂 `[intro!]`、不给 notation、不起名。
 - `C` 经 user-registered entailment 与 introduction rule about an arbitrary structure 够得着的 concept，它们的 activation list 里多出的条也一起用（向前的那一半，B 区文件）。
 - 进 intro table 的各条路都照同一套规矩拆、做 activation，如声明实例时、用户用 `[concept_intro]` 登记规则时、导入做出副本时、
-  证明里的 fact 交给包时、实例的等式补出来的规则进表时；全部的路在 B 区文件第 21 节。
-  登记时不拆结论的：item rule、introduction rule about an arbitrary structure、concept 的等式补出来的规则、
+  证明里的 fact 交给包时、实例的 `rewrites` 等式补出来的规则进表时；全部的路在 B 区文件第 21 节。
+  登记时不拆结论的：item rule、introduction rule about an arbitrary structure、concept 的等式补出来的规则、实例的源等式与 selector 的值补出来的规则、
   introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时存下的多出的条（B 区文件 31.2）。
 - 证明里得到的 concept fact 默认不交给包（选项 `auto_concept_extraction` 默认关）。交给包的办法：打开这个选项，在 fact 上写 `[extract_concepts]`，
-  或由代码调 `extract_concepts`。Minilang 计划把每条命令的新 fact 合成一批，用一次不带名字的 note 挂 `[extract_concepts]`（7.3）。
+  或由代码调 `extract_concepts`。Minilang 把每条命令的新 fact 合成一批，用一次不带名字的 note 交给包（7.3）。
 - activation 只往 intro table 里放规则；它不打开名字空间，也不触发导入。
 
 ### 2.3 导入
@@ -154,7 +156,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   (the direction check and the pattern test, E 区文件第 5 节).
 - 为这些声明做出来、又变了样的副本得到名字（`K.foo`），按 fact 给，不为起名多做副本；没有声明的 lemma 没有副本。
   标了 `[concept_export]` 的 lemma 在每个 import site 得到有名字的副本，原件的声明重挂到副本上。
-  其中 `[concept_intro]` 只在副本通过 B 区文件 33.1 的变量检查时才重挂；证明里显式写 `use_concept` 不做这项检查。
+  其中的 `[concept_intro]` 也照写的重挂：concept 前提里有一个结论与条件都没有的变量时，副本也登记（E 区文件 4.3）；
+  证明里显式写 `use_concept` 也一样。33.1 的变量检查只用于补全（B 区文件）。
+  【E 区的决定 A3（Fable，`concept_E_import/own_part_20261226/decision_fable.md`），作者 2026-12-27「按 Fable 的决策来」；`contrib/concept` c6d370d】
 - 导入不做 case 分解：用模式写的 field 的值在副本里原样留着。
 - 细节在 E 区文件。
 
@@ -657,9 +661,10 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 
 ### 7.3 concept fact 在 TAT 与 AoA 里怎样交给包
 
-- `auto_concept_extraction` 默认关，TAT 上不启用。
-- Minilang 计划在每条得到新 fact 的命令之后，把给后续证明用的全部新 fact 合成一批，再做一次不带名字、带 `[extract_concepts]` 的 note，不只交 concept fact。
-  证明开头交陈述的假设和外层证明已有的局部 fact（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节）。
+- `auto_concept_extraction` 默认关。TAT 的 base 在移植之后保留它打开（B 区文件 11.3，作者 2026-12-27 14:04:17「赞同 TAT base 里保留 auto_concept_extraction 打开」）；
+  TAT 的 base theory 现在还没有设它。
+- Minilang 在每条得到新 fact 的命令之后，把给后续证明用的全部新 fact 合成一批，用 `Concept.minilang` 的 `extract_concepts` 做一次不带名字的 note 交给包，不只交 concept fact。
+  证明开头交陈述的假设和外层证明已有的局部 fact（`CONCEPT_A_MINILANG_PLAN.md` 第 2 节；Isa-Mini 05c0050）。
 - 不经这些调用、自己也不调 `extract_concepts` 的证明，陈述里的 concept fact 不拆。
 - `Define` 的 termination 与完备性的两个 method 不经 Minilang，也不另交 fact：等式的条件是它们的子目标的前提，由 simp 的 mksimps handler 拆；
   证不出时目标交给 AoA（B 区文件第 22 节）。
@@ -730,6 +735,9 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
    【作者在 concept B1 会话（B1 转述）2026-12-27「建议先别动了，等最后一切收工时再重写重新组织所有各个分区的计划。但这工作要记着别忘了」】
 2. 整理最终版的计划：删掉其中的日志，整理，译成英文，上传到 concept 的仓库；在那之前不翻译，已有的中文不动。
    【作者 2026-12-26 13:21:09 UTC「现在先不翻译计划了，但记一下，最后 concept 机制完全完成后，必须整理最终版计划，删除其中的日志，进行整理并翻译成英文，然后上传到 concept 的仓库」】
+3. 上传的位置是 concept 仓库的 `docs/`（没有就新建），一份太大时分成几份；整理后由 Opus agent 校对。
+   B 区的设计现在已先由 concept B5 起草成几份英文的新文件（`ai-artifacts` 下），原文件不动，不删不提交。
+   【作者 2026-12-29 在 B5 会话（B5 转述）「一份会太大的话可以多份，最后放到 concept 仓库的 docs 目录下（无此目录的话要新建）」「整理后要 run Opus agents to proof read」】
 
 ## 待定
 
