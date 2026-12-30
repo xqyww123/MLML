@@ -1653,8 +1653,8 @@ rule has given (section 6); where another instance is about to be made, the ques
      one rule (`review_2/ruling.md` S3; command-3, names-4; runs of `D/review_2/defense_names-4`).
      - The questions are asked of all of them together, as they came out of their lists, the theorems that
        are named and declared (his 2026-12-26 09:47:06, 3.2; `standin_2_findings_fable.md` A 3).
-     - "These very theorems" means each of them: N holds them where each is among N's theorems, up to the
-       names of schematic variables (section 7, "Binding an instance"), and n was
+     - "These very theorems" means each of them, up to the names of schematic variables (section 7, "Binding
+       an instance"): N holds them where each is among N's theorems, and n was
        given to them where each is among the propositions entered with n. There nothing is bound
        (`standin_findings_fable.md` A 4). Each is among them, not the two lists equal: where one part was
        handed over before under another fact, only the other part is made, and the name that holds it binds
@@ -1762,7 +1762,11 @@ rule has given (section 6); where another instance is about to be made, the ques
        without a gap, and the propositions that they were given to. The search begins behind these
        names. Within them only the question "given to these very theorems" could end it, and it cannot
        where none of the theorems is among those propositions or among the propositions that got a name
-       in this walk; where one is, the search begins at the first name. So the questions of section 7
+       in this walk; where one is, the search begins at the first name.
+       Both sets hold the propositions with their variables named in the order in which they first occur
+       (section 7, "Binding an instance"). The second set has only those that got a name since the walk
+       found a sequence: an earlier one is among the propositions of the sequence, or the search meets it.
+       So the questions of section 7
        are asked as before and give the names they gave. A sequence that the record has from earlier
        walks is gone through from its first name once in a walk that adds to it.
        One saturated fact with a chain of k levels through k chain rules without names, small
@@ -1817,7 +1821,10 @@ rule has given (section 6); where another instance is about to be made, the ques
     - `[waits]` An argument is known by its whole proposition, premises included, with the indexes of its
       schematic variables set to zero: `RS` raises the index at every level, so by `aconv` the instance
       `N (F ?i1)` is not the fact `N (F ?i)` that the user states (r2 K1, K2). A look-up costs 3.0–6.6 µs among
-      100 to 10,000. A fact restated with another variable name is an argument of its own.
+      100 to 10,000. A fact restated with another variable name is an argument of its own
+      (`variable_names_fable.md`; body vn1 U): `pa: P (f ?x)` and `pb: P (f ?y)` give `pa.rq` and `pb.rq`. The
+      names of an argument's variables are the user's. Only the questions of a name ask up to these names
+      (section 7, "Binding an instance"); the other form of the key is in section 11.
     - `[waits]` What is recorded (`review_decide_mechanisms_fable.md` R22, which presupposes rulings R7 and R8;
       runs c1 and c2 of `D/review_1/decide_mechanisms`: one set of cases, 668 lines of what a user sees, on five
       stand-ins of the walk, stock tree. Worked in: rulings R6 and R27, `review_decide_names_fable.md` R26,
@@ -3633,6 +3640,8 @@ proposition across rules. So a theorem declared with n lists makes and counts n 
   given under the fact, already holds these very theorems; where it was given under the same fact to other
   theorems, the instance takes the next of the names `t`, `t'`, `t'1`, … (`standin_findings_fable.md` A 4;
   for a fact of several parts, 4.1 step 9).
+  `[owner]` "These very theorems" is asked up to the names of schematic variables (section 7, "Binding an
+  instance"): two rules of one name whose instances differ only in such a name give one name.
 - Why (ruling R31): of two rules that give one proposition at the same argument each keeps its name. With a
   test by proposition, which of the two names exists would depend on the order of declaration, and the
   missing one is "Undefined fact". The lists of two rules may differ. Isabelle binds equal theorems under
@@ -6529,25 +6538,44 @@ the tag on his leave of 15:52:22 (above; section 7).
           list on one theorem binds `fa.lw'` to the theorem that `fa.lw` holds (run n2 L2 of
           `D/joined_standin`), and a list added in a later theory or met at a merge binds a second name
           `h0.closed'` for one theorem (k1 NL, C4).
-        - `[waits]` A theorem with other names for its schematic variables is the same theorem there
-          (`check_faults_opus.md` B; `review_stage3_fable.md` B; bodies nb1 B and zq1 G of the package).
-          Isabelle's export names a variable after what a block or a `for` fixed, and a resolution
-          after the rule; neither name is the user's choice for the instance. After
-          `context fixes n begin lemma fb: "P n" … template_instantiation fb end` the theory has
-          `fb.rq: Q ?n`, and its record has nothing of the block, since the fact left it changed
-          (section 6, step 3). The command at `fb` on the theory makes `Q ?x`, applies its list and
-          notes it without a name. The same after `interpretation i: L w for w` and the command at
-          `i.p`. Section 6, step 3, relies on this question to find the names that exist where an
-          instance is made again.
-          - Not taken: the theorems compared as they stand (`Thm.eq_thm_prop`). The command then binds
-            `fb.rq': Q ?x` beside `fb.rq: Q ?n`, and whether it does depends on whether the block's
-            variable has the name of the rule's. It is his ruling for concept of 2026-12-25, as the
-            report cites it from the project's memory: "the same" is not asked by `aconv` where a
-            term has names that a package gave.
-          - The record's own entries are compared as they are: under one fact a rule gives a
-            proposition with the same names each time. Isabelle's nets of declared rules compare by
-            `Thm.eq_thm_prop`, on theorems as the user stored them; for facts by name it compares
-            nothing.
+        - `[owner]` (item 55 of section 12) A theorem with other names for its schematic variables is the same
+          theorem in both questions, where N holds and where n was given (`check_faults_opus.md` B;
+          `review_stage3_fable.md` B; `variable_names_fable.md`; bodies nb1 B, zq1 G and vn1 of the
+          package). The names are not the user's choice for the instance: Isabelle's export names a
+          variable after what a block or a `for` fixed, a resolution after the rule, and two rules of
+          one name can name one variable apart.
+          - Where N holds. After
+            `context fixes n begin lemma fb: "P n" … template_instantiation fb end` the theory has
+            `fb.rq: Q ?n`, and its record has nothing of the block, since the fact left it changed
+            (section 6, step 3). The command at `fb` on the theory makes `Q ?x`, applies its list and
+            notes it without a name. The same after `interpretation i: L w for w` and the command at
+            `i.p`. Section 6, step 3, relies on this question to find the names that exist where an
+            instance is made again.
+          - Where n was given. Concept registers the copies of one law at its sites under one name, and
+            in a copy a variable of the law has another name where a parameter of the site has that
+            name: `monoid.submonoid_mem` has `?Ha` at `group.subgroup` (parameter `H`) and `?H` at
+            `group.normal` (parameter `N`). A fact `N: normal N` gets an instance of both, equal but
+            for that name. The first made binds `N.monoid.submonoid_mem`, the other no name.
+          - The same where the two differ in the name of a type variable, where one theorem has two
+            trigger premises, and for a name that the running walk gave under another fact handed over
+            with this one (vn1 T, S, P). Another theorem of that name between the two takes the next
+            name, and the third still finds the first (vn1 Q).
+          - The second instance is made, counted and its list applied as before (section 6, "The same
+            rule"). `simp` and the classical reasoner have both, since Isabelle's tables compare by
+            `Thm.eq_thm_prop`; that is for the registering side to remove (section 9).
+          - How: both sides are compared with their variables named in the order in which they first
+            occur (`Forward_Loop_Detection.canonical`, by which the loop detection and concept's table
+            compare). The record keeps the propositions as they are; such a name has both in it.
+          - Cost: one such form in place of the key of the walk, 2.6–3.1 µs against 2.8–4.0 µs at 21
+            symbols (CPU). In a hand-over with 40 laws no difference that the runs resolve.
+          - Not taken: the theorems compared as they stand (`Thm.eq_thm_prop`, or `aconv` for the
+            propositions of the record). The command then binds `fb.rq': Q ?x` beside `fb.rq: Q ?n`,
+            and whether it does depends on whether the block's variable has the name of the rule's. It
+            is his ruling for concept of 2026-12-25, as the report cites it from the project's memory:
+            "the same" is not asked by `aconv` where a term has names that a package gave.
+          - Not taken: the propositions of the record kept in that form. The declaration of a command
+            finds an instance that is itself a fact under which names are given by its name and its key
+            (`instance_names`, `template_instantiation.ML`), so the record would hold each in both.
           - Known: it does not reach a later theory. There the command at the fact binds the instance
             under that theory's name: in zq1 G the theory `G2` gets `G2.pe.law: Z ?x e` beside
             `G.pe.law: Z ?n e` of the theory `G` that has the block, and `pe.law` reads the later one.
@@ -7837,6 +7865,11 @@ the tag on his leave of 15:52:22 (above; section 7).
     rules with `!`, and a site would test by proposition once, at its registration, what it need not
     register. Which copies a site registers is its 9.4 and 9.12, which he approved; a change of them is
     E2's to put to him.
+    `[waits]` Proposed to zone E (`variable_names_fable.md`; section 7, "Binding an instance"): a copy keeps
+    the names of the law's variables, and a parameter of the site that has such a name takes the new one.
+    Two copies of one law then give one proposition at one fact, `simp` and the classical reasoner have
+    one rule, and `where` at an instance reads the names that the author of the law wrote. Tried on a
+    stand-in only, not on `make_copy`. It is E2's to weigh and to put to him.
     `[waits]` The binding that zone E passes (its 9.10, as E2 reports): the name by which `use_concept K:`
     binds the copy below `K`. The owner to E2, 2026-12-26 16:31:09:「按 Fable 的决策来」. With it no order
     is needed between `use_concept K:` and the hand-over of `K` to the templates; its cost for a fact of
@@ -8279,6 +8312,20 @@ AoA, TAT, or rings and modules with instances as sides. All figures of this sect
       - The functions of the default qualifiers: only concept's tree has them, a second branch for concept.
       - The fact known by the proposition of the theorem: one fact then has two names, by the way in which
         it is handed over.
+    - For instances and facts that differ only in the names of schematic variables
+      (`variable_names_fable.md`; section 12 item 55):
+      - The key of the walk with the variables named in the order in which they first occur, for arguments,
+        parts, instances and nodes. The messages print the key and the generated name of a fact reads its
+        variables, so every table would hold a proposition in two forms; a fact stated again with another
+        name for a variable would lose its instances. The library has no such argument. It is the form to
+        take up if a library shows arguments that differ only so.
+      - The key of a rule in that form: the list names the variables of the rule (3.2), and `P ?x ?y` and
+        `P ?y ?x` with `[shows_arg "f x"]` would be one rule.
+      - The variables of an instance renamed: the names of the rule are the ones that a term of the list and
+        `where` at the instance use.
+      - The second instance not made: the test by proposition across rules (section 6).
+      - The names left to the registering side alone: the two halves of one question would go on comparing
+        differently, and the cases without concept stay (vn1 S, P, T).
     - For the premises of a goal in a proof (`if_names_fable.md`):
       - Left as it was, the instances named `that.r`, `that_1.r`: nothing written at `f` gave `f.r`, and an inner
         goal's `that.r` took the name of the outer one, whose instance then had none.
@@ -9378,6 +9425,11 @@ numbers 27 to 31 and 33 to 35 are not in use.
 54. As the report on the names of instances in a block of a concept decides (`[waits]`, his to overturn): the
     rule for `K`, and with it one name for the instances of a fact of the block by every way of handing it
     over (`names_in_block_fable.md`; section 7).
+55. `[owner]` As the report on instances that differ in the names of variables decides. 2026-12-30 11:24:22, to
+    that question:「可以，等 heap 建好后提交这两处并推送到 origin」. So whether a name was given to these very
+    theorems is asked up to the names of schematic variables, as whether a name holds them is; a fact stated
+    again with another name for a variable stays an argument of its own (`variable_names_fable.md`; section 7).
+    `[waits]` The names in a copy are proposed to zone E (section 9).
 
 Open:
 - Of the two rules of the walk for a node of concept (section 6), the second: a node without an estimate is
@@ -10465,8 +10517,8 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a0
   wf1 to wf4; af_stock and cr_stock run on the stock worktree alone. A block of
   a concept and the second package are emulated. Of the 48 bodies of the stand-in the package has 47: 130
   expectations are left out, controls of ways not taken, whose switches the package does not have, the
-  whole body smp among them. The current figure (2026-12-30 09:06 UTC, `JOBS=4 tests/all.sh`):
-  162 bodies, 6,737 expectations, none differs; the checks 57,778
+  whole body smp among them. The current figure (2026-12-30, `tests/all.sh`; af5 on
+  a tree with 2453553, run apart at 10:30 UTC): 163 bodies, 6,796 expectations, none differs; the checks 57,850
   steps, no fault. Of the saturated form the package has sa5 (the cut; sat6 of
   the copy `d8`), sa6
   and sa7 (the counts of their own; sat7), sa8 (the entries of another package; nz1 of the copy `p2`), sa9
@@ -11096,6 +11148,8 @@ Fixtures, each with the result that this plan gives it (N3, N4, D, M and F are t
     given" is where a list has values); ix2 (4.1 step 10 and section 5: the index after an
     entailment registered later, A to E; a merge, F; a change of the table of dest rules, G; an
     argument below a saturated fact, H); nb1 (sections 6 and 7; `check_faults_opus.md` A, B and C);
+    vn1 (section 7: a theorem with other names for its schematic variables where a name is asked for; facts
+    of the user that differ so, U);
     in iv1, D1.
   - Not in the suite: the review's own bodies and its two random series, rv1 and rv2
     (`D/code_review/stage3/work`), in which a test attribute checks that its term has the values of
