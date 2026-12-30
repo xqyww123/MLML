@@ -282,7 +282,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 每个 concept 一张，含符号与名字。theory 的数据存每个 concept 的各部分；表在用时算出并缓存，数据的值不变时有效。
   祖先后来声明的符号与名字因此进已有的后代的表（除非被挡住）。
 - entry 是 `key ↦ 项`，项以 `\<S>` 为唯一的自由变量，用 concept 的等式加 βη 规范化：
-  由 projection 的定义式读出的等式在每个 view 上都用，映射的 field 的等式只用在 header 里带名字的 view 上（`Concept_Type.node_leaf_conv`）。
+  由 projection 的定义式读出的等式在每个 view 上都用，映射的 field 的等式只用在 header 里带名字的 view 上（`Concept_Type.concept_equation_conv`）。
   不用实例的等式，所以 entry 里不出现实例给的值；实例上的 view 只化成下层的写法（view 上层的写法 `group_hom.GA (gp.h (gp.of2 K L))` 化成 `gp.G (gp.of2 K L)`）。
   （目的作者 2026-11-14 批：被映射的 field 指向 major 的 field；只用这一组是 D 区自决。
   由 projection 的定义式读出的等式原先只用在 view 没有 source 的地方；类型层改成处处先用它，`contrib/concept` f5b6714，
