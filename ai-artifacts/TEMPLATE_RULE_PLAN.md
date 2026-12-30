@@ -2406,6 +2406,25 @@ rule has given (section 6); where another instance is about to be made, the ques
     Run on the package, on the feature's tree (body af1): `note`, `using`, `assume`, `have`, an exported
     result and the facts of a header are handed over, each theorem that is no instance; the facts of a
     theory and the opening of a locale are not.
+  - `[owner]` The premises of a goal in a proof (`have`, `show`, `hence`, `thus` with `if` or `when`) are handed over
+    once each, under the names written at them, as those of the statement of a lemma are. 2026-12-30 08:21:07, to
+    that question:「可以，按你建议改」.
+    - Isabelle binds all premises of such a goal as `that` before it notes each under its own name
+      (`Proof.local_goal`, `Isar/proof.ML` 1087–1093). The feature's patch makes that first note outside
+      statement mode (section 8), so `that` is bound and not indexed, and the hook does not see it.
+    - In the statement of a theorem Isabelle does the same with `assms` and `that` (`specification.ML` 425–429,
+      `expression.ML` 485–487).
+    - What a user gets, with a rule `r` at `P` (`if_names_fable.md`; runs IF1 to IF10 of `D/if_names`):
+      - `have W if f: "P 1" and g: "P 2"` gives `f.r` and `g.r`; `if f: "P 1" "P 2"` gives `f_1.r`, `f_2.r`.
+      - A premise without a name gets the generated name (`if "P c"` gives `P_c.r`), one that the user calls
+        `that` gives `that.r`.
+      - In nested goals each premise keeps its instance, and Sledgehammer's collection has both.
+      - `if f [apply_templates k]` gives `k.r`; `if f [auto_apply_templates = false]` makes no instance there.
+    - Known with it, also with both flags off: where an attribute at a premise changes the theorem
+      (`if f [rule_format]: "∀x. …"`), the context indexes the changed theorem only.
+      - The premise as written stays bound as `that`; `fact` and a literal fact do not find it, and concept's
+        function and the templates do not get it unless it is handed over (`using that`).
+      - The statement of a lemma behaves so on stock Isabelle.
   - Needed: one `@{provide_feature …}` line for the hook's `add`, in `src/Pure/template_rules_export.ML` of the
     feature's patch (section 8); the package asks for it with `@{optional_feature …}` (client syntax from
     `Performant_Isabelle_ML`).
@@ -7026,6 +7045,10 @@ the tag on his leave of 15:52:22 (above; section 7).
         `hs.to_mono` is undefined, as with the rule declared before the `have`.
         Not taken: the later name where no instance was made before it came. One text would give
         `hs.to_mono` or `SM_f.to_mono` by the place of one declaration.
+      - Isar's own names for the premises, `that` and `assms`, are not handed over by the hook (section 5, "The
+        premises of a goal in a proof"): a premise arrives first under the name written at it, or without one.
+        After `assume that: "P 3"` a goal with premises binds `that` anew, and `that.r` still reads the
+        instance of the assumption (the case "`K` bound again", below).
       - The fact reference as written is not taken: only the command has one; the attribute and the hooks
         see a theorem.
       `[owner]` The command `template_instantiation K[…]` names its instances after `K`, the name read before
@@ -7160,6 +7183,9 @@ the tag on his leave of 15:52:22 (above; section 7).
     - the whole of concept patch 66b51ce: in `Isar/proof_context.ML` the structure `Indexed_Facts`, its signature
       entry and `add_facts`, its one invocation; in `Isar/proof.ML` the two lines of `global_goal` that restore
       statement mode; byte-equal to the concept branch at 456c1cc;
+    - `[owner]` in `Isar/proof.ML`, `local_goal`: the note of `that` stands between `Proof_Context.set_stmt false`
+      and `Proof_Context.restore_stmt` (four lines; section 5, "The premises of a goal in a proof";
+      `D/if_names/proof_local_goal.diff`), committed on the branch (2453553);
     - `src/Pure/hooks.ML`, the same file as concept's, loaded in `ROOT.ML` between `context.ML` and `config.ML` as
       there (the other users of `Hooks` in the concept branch are loaded from `Syntax/syntax.ML` on); it comes
       from the base `hooks` (below) and is no part of this patch;
@@ -8253,6 +8279,14 @@ AoA, TAT, or rings and modules with instances as sides. All figures of this sect
       - The functions of the default qualifiers: only concept's tree has them, a second branch for concept.
       - The fact known by the proposition of the theorem: one fact then has two names, by the way in which
         it is handed over.
+    - For the premises of a goal in a proof (`if_names_fable.md`):
+      - Left as it was, the instances named `that.r`, `that_1.r`: nothing written at `f` gave `f.r`, and an inner
+        goal's `that.r` took the name of the outer one, whose instance then had none.
+      - The package passing over a fact with the name hint `that`: it cannot tell Isar's `that` from a fact that
+        the user calls so, and concept's function would need the same filter.
+      - The later name bound (his 2026-12-25 11:35:11).
+      - `that` noted after the names, as `Specification` orders them: it replaces a premise that the user calls
+        `that`.
     - For an error while a list is read (A 2): under the one rule for the errors of a declaration, wrong
       lists are registered; with the sources reset after a failure the message is
       `Undefined attribute: "OF"`, and a clean form needs the package's own copy of the sources, a second
@@ -9717,6 +9751,9 @@ Others:
 - The package's errors and warnings are given only where the context is really visible (4.1 step 1); to check for the
   warnings given under `apply_templates?`: whether the context in which Minilang, AoA, concept's table and the hook
   apply the attribute is really visible (`two_forms_fable.md` §7).
+- Not built with the change of `local_goal` (section 5, "The premises of a goal in a proof"): concept and its tests, the
+  AFP. In the AFP two goals have a premise that an attribute changes (`Erdos_Milner.thy` 322, the copy of `Deriv.thy`
+  in Zippy 202); neither cites the premise as written by `fact` or literally (read).
 - Not run, of the completion behind concept's functions (section 5): joined places at a merge; a message that concept
   gives there. Concept's side is one statement in `Concept.thy`, with its own plan
   (`CONCEPT_TEMPLATE_RULES_AT_BEGIN_PLAN.md`); it lands before the package's side or with it, never after it.
@@ -10423,13 +10460,13 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a0
   on the feature's tree, which has the patch of Pure and the dynamic dispatcher; `<n>_stock` on the
   stock worktree; any other on both, in the console on the stock worktree unless `ISABELLE_TREE` names
   another. A body that this plan names without the suffix is the file `<n>_body.ML`, or
-  `<n>_patched_body.ML` for the 33 that run on the feature's tree: af1 to af4, b, b1, bd1, bh1, bk1,
+  `<n>_patched_body.ML` for the 34 that run on the feature's tree: af1 to af5, b, b1, bd1, bh1, bk1,
   cr1, cw1, du1, eq2, g3, hd1, iv1, iv10, ix1, ix2, ld3, li1, ml1, mo1, ne1, q2, re1, s01, t1, w1 and
   wf1 to wf4; af_stock and cr_stock run on the stock worktree alone. A block of
   a concept and the second package are emulated. Of the 48 bodies of the stand-in the package has 47: 130
   expectations are left out, controls of ways not taken, whose switches the package does not have, the
-  whole body smp among them. The current figure (2026-12-29 15:39 UTC, `JOBS=5 tests/all.sh`):
-  161 bodies, 6,692 expectations, none differs; the checks 57,694
+  whole body smp among them. The current figure (2026-12-30 09:06 UTC, `JOBS=4 tests/all.sh`):
+  162 bodies, 6,737 expectations, none differs; the checks 57,778
   steps, no fault. Of the saturated form the package has sa5 (the cut; sat6 of
   the copy `d8`), sa6
   and sa7 (the counts of their own; sat7), sa8 (the entries of another package; nz1 of the copy `p2`), sa9
@@ -11026,6 +11063,8 @@ Fixtures, each with the result that this plan gives it (N3, N4, D, M and F are t
     a fact beside another one of the same proposition). A real block is tested where concept is loaded too.
   - The completion behind the functions of the record's provider (section 5; `begin_loop_fable.md`): mo1. The tests'
     record registers it as concept does (`tests/common.ML`).
+  - The premises of a goal in a proof under the flag (section 5; `if_names_fable.md`): af5, on the feature's tree with
+    the change of `local_goal`.
   - The re-review (`rereview_opus.md`, `rereview_decide_fable.md`, `rereview_decide_2_fable.md`):
     eh1 (F1, section 5); nk1 (F2 and an instance as a fact under which names are given, section 7,
     with its cases E, F1, F2 and G1 to G3); na1 (F3) with zq1 and zt4 (section 6, step 3 of the
