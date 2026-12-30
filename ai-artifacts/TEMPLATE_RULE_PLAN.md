@@ -1700,6 +1700,9 @@ rule has given (section 6); where another instance is about to be made, the ques
      theory by its one note with the declarations left over (section 6). So no note is made inside a step, and
      concept's function on indexed facts is never re-entered. In a proof the note is outside
      statement mode, and an instance without a name is not noted (section 7).
+     `[waits]` With concept the command's note at theory level passes concept's function at the theory target, as
+     that of `lemmas` does; the note of a walk on a theory does not, as the facts of an interpretation do not
+     (`completion_notes_fable.md`, run; section 5 has what follows).
    - This is Isabelle's own note cut at its seam: `note_thms` and `Global_Theory.apply_facts` do name, attributes,
      name, store (`proof_context.ML` 1137–1146). It follows from what he decided: the names `t`, `t'`, `t'1`, …
      follow the order of making (2026-12-25 12:41:50), so the order of the names is that of making; a chain
@@ -2557,6 +2560,14 @@ rule has given (section 6); where another instance is about to be made, the ques
       under the same high limit, and with `(limit N)` the hook's walk has N.
     - Known with it: the facts of one header are handed over one after the other, as under
       `auto_apply_templates` (run h1 N1, N2 of `callers_fable.md`).
+      - So with concept an instance keeps a concept premise whose fact comes later in the same `assumes`. It
+        follows from his sentence that an instance is finished when its rule is applied to one argument
+        (section 1). Concept migration's trial (`holc_A1_2026-12-16/flt_plan_research/template_probe`):
+        `assumes hom: "monoid_hom G K f" and G: "group G" and K: "group K"` gives `hom.hom_inv` with the
+        premises `group G` and `group K`; with `hom` written last it has neither.
+      - `simp` proves the same goals either way. A deletion by the statement, as in
+        `simp flip: hom_inv[OF hom G K]`, reaches the instance in the second order only; one by the
+        instance's name, `simp flip: hom.hom_inv`, reaches it in both.
     - Read: the patch invokes the hook exactly where a fact is added with `index = true` (feature tree,
       `Isar/proof_context.ML` 1119–1132), and a header's elements are activated in statement mode
       (`Isar/expression.ML` 510–519). A goal's `assumes` is indexed in the same way (e6), so the hook alone
@@ -2685,6 +2696,23 @@ rule has given (section 6); where another instance is about to be made, the ques
         argument of its round was first opened by a longer way than the rule's own (section 6, "A loop of
         template rules in a saturated application"). Where one way leads to each argument of the round,
         the sentence holds in every order.
+      - `[waits]` Known beside his sentence too, for him to know (`completion_notes_fable.md`; section 12
+        item 53): the instance, its name and its list on the theory are the same in every order, but
+        concept copies to its import sites only an instance that the command stored, not one that a
+        completion made (4.1 step 9).
+        - Example: `tr [template on "QQ M" [simp]]: "QQ M ⟹ mag M ⟹ PP (mag.carrier M)"` and a fact
+          `h: "QQ S"` of the theory for every `S`, with a transparent instance `mi` of `mag` on
+          `UNIV :: int set`. With the rule before the command `simp` proves `PP (UNIV :: int set)`; with the
+          rule after it, or from another parent, it does not.
+        - It takes all of: one concept premise left on a variable, a tool's declaration in the list, a fact
+          of the theory, and an import site at which the term is written otherwise. A fact of a concept's
+          block has no such difference.
+        - The way round is `declare h.tr [simp]`, in every order and at a merge (run).
+        - Not taken: the completion by the command's function (it moves the difference to the hand-over from
+          ML, takes 0.8–1.3 s more at 3,000 instances, and runs another package's steps again at each
+          instance); a seventh field that tells concept of every instance (each would be copied to every
+          import site); concept passing over the command's note (nothing tells it from the user's
+          `declare`).
   - **The completion** `[waits]` (`completion_fable.md`, runs c1–c5 and i1 on a stand-in, stock tree; as
     `open_ends_fable.md` §1, §3 and §9 (b) have it with the decisions made since, runs e1 and e8 of
     `D/open_ends` on a stand-in, stock tree, no build; every timing was taken at a load of 8–28 on 14 cores,
@@ -2806,8 +2834,9 @@ rule has given (section 6); where another instance is about to be made, the ques
       the package in `Theory.at_begin`, as Isabelle completes class relations and arities (`thm.ML`
       2692–2759) and `Plugin` data (`Tools/plugin.ML` 119–183).
       - It is made once for the theory. The function has nothing to do where the theory has one parent,
-        where nothing is due, or where the completion of this theory has been made. Otherwise it records
-        that it is made, hands over again what is due, once, and gives the theory back.
+        where no parent lacks a template rule or a dest rule, or where the completion of this theory has
+        been made. Otherwise it hands over again what is due, once, and records that the completion is
+        made, also where nothing was due.
       - "It is made" is theory data that holds the long name of the theory at whose beginning the completion
         was made; a theory has made its completion where that name is its own. `Code` makes its data once
         per theory in this way (`Isar/code.ML` 466–483, read).
@@ -2839,10 +2868,37 @@ rule has given (section 6); where another instance is about to be made, the ques
           changes his sentence of 2026-12-25 11:07:31 (3.3), serves one of the two causes only (a raised
           limit completes nothing either), and is a mechanism for a case that the test at registration
           makes rare.
-      - It needs no order with concept's function there: `Theory.at_begin` applies its functions until none
-        has anything to do (`apply_wrappers`, `theory.ML` 83–84, called at 203), and once loses nothing
-        (inferred): after this completion, a rule and a recorded argument that have not met arise in that
-        theory only by a declaration or a hand-over, and each settles its own pairs.
+      - Once loses nothing (inferred): after this completion, a rule and a recorded argument that have not
+        met arise in that theory only by a declaration or a hand-over, and each settles its own pairs.
+      - It is made after what concept does at the beginning of a theory, so with what concept has
+        at the theory's first command (`merge_order_fable.md`, `begin_loop_fable.md`).
+        - `[owner]` By the order of registration: Concept registers `Template_Completion.complete_at_begin`
+          with `Theory.at_begin` behind its own functions there, and the package's own registration does
+          nothing where concept's record is. 2026-12-29 15:25:52, to that question:「好，按你建议来」.
+        - `Theory.at_begin` applies its functions in the order of their registration (`theory.ML` 83–84,
+          183–186). Isabelle puts a function that depends on another one behind it in the same way
+          (`complete_arities` behind `complete_classrels`, `thm.ML` 2758–2759).
+        - Isabelle applies the functions in passes until a pass changes nothing. So each function runs twice
+          at a theory, and three times where the completion makes an instance, as without concept's order.
+        - What it rests on: one pass of concept's functions, in their order, completes concept's work (read
+          by `begin_loop_fable.md` 3.1 and by an agent of concept B2).
+        - The ground is his sentence that a theory's instances do not depend on which came first (above).
+        - Example: `pr_left [concept_extraction]: "grp (pr G H) ⟹ grp G"` and
+          `pq [template on "Q G"]: "grp G ⟹ Q G ⟹ P G"` in A; `zw [concept_intro]: "grp (pr Z0 W0)"` and
+          the fact `qz: "Q Z0"`, handed over, in B. A theory that imports both has `qz.pq: P Z0`, as where one
+          of the two imports the other. In the other order it is `grp Z0 ⟹ P Z0`: `simp` proves the premise,
+          `rule qz.pq` leaves it, and the command written again does not remake the instance (both run).
+        - The same holds for the completions of concept against a pending equation of an instance (run). At the
+          import sites no case was found where the order changes an instance, also not where a marked note of
+          a concept carries an attribute of the package (run).
+        - Not taken:
+          - A sixth field `at_begin` of concept's record, which the package applies before it hands over what
+            is due. Concept's functions then stand in two places, each in a loop: four or five runs in place of
+            two or three, and the type of the record changes.
+          - A later pass (the instance exists by then, and nothing is made twice).
+          - A priority for `Theory.at_begin` (a change of Pure).
+        - Known with it: another package that completes its data there and gives no record has no order with
+          the completion.
       - Where a completion leaves an argument below a saturated fact, the limit of that stop is kept with
         the fact as the limit of every stop is (section 6, "The walk through the record"), so that a walk in
         a proof under a limit not above it says no stop of its own. The warning of the cut completion is
@@ -3404,10 +3460,9 @@ run s1 P1 of `size_curve/`).
 concept depends on the package; the three shapes in which it stops a round of a run that would have ended by
 itself are accepted. 2026-12-25 13:20:43:「赞同，建议重用代码，让 concept 依赖 template」「接受代价」.
 The text of its warning is in section 12 item 13.
-- It loads unchanged on stock HOL and names nothing of concept (run l0). One copy: the file moves into the
-  template package, and concept, which depends on the package, takes it from there (a fact for concept's zone).
-  In the package the file is byte for byte concept's (`cmp`; `impl_decide_2b_fable.md` C). `[waits]` Where
-  the code that goes with it lives: section 8.
+- It loads unchanged on stock HOL and names nothing of concept (run l0). One copy: the file is the
+  template package's, and concept, which depends on the package, takes it from there (`contrib/concept` 32fc47a).
+  `[waits]` Where the code that goes with it lives: section 8.
 - A chain is kept for each argument; the detection is asked where a rule that is already on the chain is about to
   finish another instance and can make a fact deeper; at a loop that rule is withheld there, all else is made;
   each loop makes one round; a warning names the rule and the round. The limit stays for what it does not see.
@@ -6893,23 +6948,24 @@ the tag on his leave of 15:52:22 (above; section 7).
       2026-12-25 08:35:54:「赞同」; 2026-12-25 05:05:33:「此时可以处理呀，例如绑定为 K1.xxx K2.xxx 不行吗？」.
       Likewise a rule `rules(2)` gives the last segment `rules_2`.
     - `K` is the name under which the context reads the fact handed over; it is a mandatory segment, so the rule's
-      name alone still denotes the rule. From the name hint `(N, i)` of the theorem: the shortest end of `N`
-      under which the context reads a fact that has this theorem (by its proposition). `N` is taken at its
-      dots and its ends are tried from the base name to `N` itself (`h`, `base.h`, `Lib.base.h`). `K` is then
-      the shortest name of the fact that the end found, E, denotes:
-      `Name_Space.extern_shortest ctxt space (Facts.intern facts E)`. Where no
-      end reads it, `K` is `N` without the context's prefix: the prefix of the naming in which the
-      command whose walk runs binds an instance, where `N` begins with it (in a named locale and in a
-      block of a concept the theory's name with the segment of the locale or of the block), else a first
-      segment `local` or the name of the context's theory ("The prefix of the command's naming", below).
-      `[waits]` (`standin_findings_fable.md` A 1, B 13; run p1 of
-      `D/joined_standin/decide`; for the last step from E to `K`, `review_2/ruling.md` S13; names-6; runs
-      v1–v3 of `D/review_2/defense_names-6`.) An ML caller may
+      name alone still denotes the rule. From the name hint `(N, i)` of the theorem.
+      - Where `N` is a fact of the context, one of its own or else of its theory's
+        (`Proof_Context.facts_of_fact`): of Isabelle's shortest name of that fact
+        (`Name_Space.extern_shortest`), the shortest end under which the context reads a fact that has a
+        theorem with the name hint `(N, i)`. The ends are tried from the base name on (`h`, `base.h`).
+      - Else, and where no end reads such a fact: `N` without the context's prefix. That is the prefix of
+        the naming in which the command whose walk runs binds an instance, where `N` begins with it (in a
+        named locale and in a block of a concept the theory's name with the segment of the locale or of
+        the block), else a first segment `local` or the name of the context's theory ("The prefix of the
+        command's naming", below).
+
+      `[waits]` (`names_in_block_fable.md`; before it `standin_findings_fable.md` A 1, B 13, and
+      `review_2/ruling.md` S13.) An ML caller may
       pass a binding in its place, and a registering ML caller a binding in place of the rule's last segment;
       an empty binding there means no name (`[waits]`, section 8).
-      - A user gets `h.R` in the locale, `base.h.R` outside it, `i.h.R` after `interpretation i:`. A fact
-        behind a later one of its name gets the longer name (`TA.fa.R`). Where a shorter end reads another
-        fact with the same proposition, `K` is that fact's name.
+      - A user gets `h.R` in the locale, `base.h.R` outside it, `i.h.R` after `interpretation i:`; in a
+        block of a concept `C` and in an instance context `h.R`, after `end` `C.h.R`. A fact
+        behind a later one of its name gets the longer name (`TA.fa.R`).
       - `[waits]` The prefix of the command's naming (`impl_decide_sat5_fable.md` 4; body ne1 of the
         package). An instance that the running walk has made is not bound while its list runs, and its
         hint is the full name that the questions give at that moment (4.1 step 9). With that prefix taken
@@ -6928,26 +6984,30 @@ the tag on his leave of 15:52:22 (above; section 7).
         - Known: an instance that `interpret` in a proof gives and that the morphism has changed keeps
           the locale's hint, since Isabelle keeps the hint in a local note (`Proof_Context.note_thms`,
           read, not run); an entry below it stands under the locale's name of the fact.
-      - Why the last step: every instance is bound as `K.[thy].t`, with an optional segment in the middle,
-        and an end of a name drops segments from the left only. With the end itself as `K`, an instance
-        handed over by its own name (`template_instantiation pe.r1`, the way one layer deeper of section 6)
-        gets `K` = `pe.Lib.r1`: its instance is `pe.Lib.r1.qv`, and `pe.r1.qv` is undefined. With the
-        last step `pe.r1.qv`, in a proof `hf.r1.qv`, in a locale `h.r1.qv`, outside it `base.h.r1.qv`,
-        after an interpretation `i.h.r1.qv`; below `sublocale M < s?: base k` and `interpretation j: M e`,
-        `j.h` gives `j.h.r1`. An optional prefix that stands first was read by the ends already.
+      - Why Isabelle's shortest name first and then its ends.
+        - The name space leaves out the segments that can be left out: an instance is bound as `K.[thy].t`,
+          so `pe.Lib.r1` is `pe.r1`, and an instance handed over by its own name (the way one layer deeper
+          of section 6) gives `pe.r1.qv`, in a proof `hf.r1.qv`, in a locale `h.r1.qv`, outside it
+          `base.h.r1.qv`, after an interpretation `i.h.r1.qv`; below `sublocale M < s?: base k` and
+          `interpretation j: M e`, `j.h` gives `j.h.r1`.
+        - An end leaves out what the context supplies when it reads a name: a locale reads `Lib.base.h` as
+          `h` by its own entry, a block of a concept reads `T.C.h` as `h` by its default fact qualifiers,
+          which are in no name space. So `K` never begins with a segment that the naming of the context
+          puts in front again.
+        - The package calls no function of the default qualifiers. Sledgehammer names a fact in the same
+          order (`sledgehammer_fact.ML` 496–519).
+      - The fact is known by its name hint, not by the proposition of the theorem. Another form of a fact
+        that keeps the hint, as `of_concept` gives one, is named after the fact. `K` is not the name of
+        another fact with the same proposition: after `lemmas h = i.h` the command at `i.h` gives `i.h.R`.
+      - A hint that names no fact of the context is not looked for under its ends: an instance of the
+        running walk, and a fact that its own statement is binding while the attribute runs.
       - Known with it: `K` is the shortest name that reads the fact, not the text written. After
         `template_instantiation pe.Lib.r1` the instance is `pe.r1.qv`, and `pe.Lib.r1.qv` is undefined;
         likewise `j.s.h` gives `j.h.r1`. Where `pe.r1` reads another rule's instance, `K` keeps the
         segment (`pe.Lib.r1`).
-      - `Name_Space.extern_shortest` is wrong for `N` and right for the entry that the context reads. It
-        prints the entry that it is given, and for a fact of a
-        locale the entry that `N` names is the exported theorem, while inside the locale the fact is another
-        entry (`local.h`). Applied to `N` it gives `b2.g` in the locale's own theory and, through the
-        fallback, `Lib.base.h` in a
-        later one; the instances are then `…b2.g.R` and `…Lib.base.h.R`, and `h.R`, `L.h.R`, `i.h.R` are
-        undefined (p1: `i.h.r1 reads Undefined fact`, `g.r1 reads Undefined fact`; with the shortest end,
-        `i.h.r1 reads Q e` and in `base` `h.r1 reads Q n`). So the ends find the entry, and Isabelle
-        prints its name.
+      - `Name_Space.extern_shortest` alone is not enough: for a fact of a locale it prints the exported
+        theorem (`b2.g` in the locale's own theory), while the locale reads the fact as `g`. The instances
+        would be `…b2.g.R`, and `g.R`, `L.g.R`, `i.g.R` undefined (run p1).
       - `[waits]` `K` is read for a fact that the record does not have (`standin_3_findings_fable.md` A).
         Where the record has the fact handed over as an argument, the name recorded with it holds: not the
         name under which the context reads the fact now, and not a name that a caller gives at this
@@ -6968,8 +7028,6 @@ the tag on his leave of 15:52:22 (above; section 7).
         `hs.to_mono` or `SM_f.to_mono` by the place of one declaration.
       - The fact reference as written is not taken: only the command has one; the attribute and the hooks
         see a theorem.
-      - Not checked: the cost (at most one look-up per segment of `N`); generated names; a block of a
-        concept.
       `[owner]` The command `template_instantiation K[…]` names its instances after `K`, the name read before
       the attributes in its brackets act: `idh[of_concept _]` gives `idh.R` (`monoid.idh.R` after the
       block), `foo[OF h]` gives `foo.R`, `two(2)[of x]` gives `two_2.R`. A second argument made of the same
@@ -6983,7 +7041,9 @@ the tag on his leave of 15:52:22 (above; section 7).
       - A note puts its own name on a theorem, so this is the name under which the fact was bound: after
         `lemmas g = foo`, `g[OF h]` gives `g.R`.
       - The attribute cannot do this: it sees the theorem after the brackets, and a derived theorem carries no
-        name hint (below). Its name argument stands for that (`apply_templates K`).
+        name hint (below). Its name argument stands for that (`apply_templates K`). `of_concept` keeps the
+        hint of the lemma, so in a block of a concept and in an instance context the attribute, also behind
+        `using` and by the flag, names as the command does: `idh.R`.
       - A literal fact at theory level is "Failed to retrieve literal fact", so the command's facts are
         named references in practice.
     - The instance is bound in the root naming of the context: in a proof context by `Proof_Context.note_thms`, in a
@@ -6993,7 +7053,8 @@ the tag on his leave of 15:52:22 (above; section 7).
       05:07:07:「我觉得出错就是出错在这里。concept 那段出现两次是一个 bug 我相信你能找到正确的优雅的方式去解决」).
       `[waits]` By the command the lemma of the block is handed over as `mono_blk[of_concept _]` (section 6,
       the command in a block of a concept); by its plain name it is the stored form with the block's premise,
-      which R1 refuses.
+      which R1 refuses. Its instance handed over by its own name gives `idh.R.R2` in the block and
+      `monoid.idh.R.R2` after it, also in a child theory that opens the block again.
     - `[owner]` The instances that the parts of one argument give at one rule are one fact, in the order of the parts
       (`h.leD(1)`, `h.leD(2)`); the names `h.leD`, `h.leD'`, `h.leD'1`, … are for the instances that one rule
       gives at different arguments under one fact. Whether the parts share one fact was left to B3, 2026-12-25
@@ -7164,11 +7225,11 @@ the tag on his leave of 15:52:22 (above; section 7).
       for concept as long as the session `Concept` does not import `Template_Rules`: run on the merged tree with
       `contrib/concept` 11c2f25, Concept and its 14 test sessions pass, and the 32 patched bodies of the package
       too. With the import alone added (at 3090c18) the 14 sessions pass as well.
-    - Concept B2 does that step in `contrib/concept`, all of it in one commit: the import of `Template_Rules`, the
-      record `Concept.template_rules`, and the deletion of concept's own function on the hook. With only a part of it,
-      concept's work at an indexed fact is done twice or not at all.
-      Before that commit the line's `daily` must have the merge, its heaps rebuilt, and `Template_Rules` must be
-      registered for the shared tree, which loads `contrib/concept`. The move is on the owner's order.
+    - Concept B2 did that step in `contrib/concept`, all of it in one commit (32fc47a, on origin): the import of
+      `Template_Rules`, the record `Concept.template_rules` with its five fields, and the deletion of concept's own
+      function on the hook and of its own `forward_loop_detection.ML`.
+      - Whoever loads `contrib/concept` needs the package too. `[owner]` It is a component of the shared tree,
+        whose `daily` has the merge since 80513d3. 2026-12-29 11:01:58:「可以，登记吧」.
     - B3 then runs the package's tests with concept's own code.
     The commits and the pushes are on the owner's order.
   - At that merge three files stop at one conflict each (cfae52c into f4e21f3): in `proof.ML` (`global_goal`) and in
@@ -7199,7 +7260,8 @@ the tag on his leave of 15:52:22 (above; section 7).
   record `Concept.template_rules` (below; `dispatcher_shapes_fable.md` §11; decided by B3, to whom he left
   it, 2026-12-27 05:12:35; section 12 item 43).
   - `[waits]` The code that goes with `forward_loop_detection.ML` (`impl_decide_2b_fable.md` C). The file
-    stays byte for byte concept's (`cmp` against `contrib/concept/forward_loop_detection.ML`: identical).
+    came from concept unchanged, and concept has no copy of it any more (32fc47a). It serves both packages:
+    a change of it is agreed with zone B.
     What the detection needs beside it lives once, in the package's file of the walk (`forward_walk.ML`),
     beside the type of a label on which both pieces rest: `is_choice`, which says which rule of a round is
     withheld, and `round_lines`, the lines of a round's block in the warning.
@@ -7275,6 +7337,9 @@ the tag on his leave of 15:52:22 (above; section 7).
   `{indexed_facts: thm list -> Proof.context -> Proof.context,
   post_processing: Proof.context -> thm -> morphism, fitting: Proof.context -> thm -> thm list,
   block_of: Proof.context -> (string * string) option, open_block: string * string -> theory -> local_theory}`.
+  - `[owner]` Who provides the record also registers the package's completion with `Theory.at_begin`, behind its
+    own functions there (section 5; 2026-12-29 15:25:52). Concept does both in one `Theory.setup`. Without that
+    registration no completion is made at a merge; concept's tests of the merges fail then.
   - The package asks for it once, in a `val` of its ML:
     `@{optional_feature Concept.template_rules :: ‹that type›}`, which gives `theory -> … option`. It looks
     it up at use, in the theory of the context, since Concept is loaded after the package: at each indexed
@@ -7310,8 +7375,8 @@ the tag on his leave of 15:52:22 (above; section 7).
     whom he left them, 2026-12-27 05:12:35; section 12 item 43).
   - Compiled against the dispatcher and run on the feature's tree with the tests' record
     (`impl_stage3b_opus.md`; the bodies of the package named `…_patched`, section 14; body cr_stock for
-    an Isabelle without the dispatcher, where nothing of the record is found). Not run: concept's own
-    record (section 13).
+    an Isabelle without the dispatcher, where nothing of the record is found). With concept's own record:
+    `real_record_opus.md`.
   - `[waits]` What each field is called with, when, and what it must hold to, for concept's zones
     (`impl_stage3b_opus.md` 6, read in the package and run with the tests' record, with
     `impl_decide_way_fable.md` 3 and 4 for the two last sentences on `fitting`; the zones as section 14
@@ -8177,9 +8242,17 @@ AoA, TAT, or rings and modules with instances as sides. All figures of this sect
     check. The block of a context learned through hooks of the package that concept adds to: he has the
     dynamic dispatcher's standard way (2026-12-26 16:25:53, section 6).
   - From the joined stand-in's points (`standin_findings_fable.md`):
-    - For `K` (A 1): `Name_Space.extern_shortest` applied to the name hint `N`, which fails for every fact
-      of a locale handed over in the locale. Applied to the entry that the context reads it is the last
-      step of the rule for `K` (section 7; `review_2/ruling.md` S13).
+    - For `K` (A 1; `names_in_block_fable.md`):
+      - `Name_Space.extern_shortest` of the name hint `N` alone, which fails for every fact of a locale
+        handed over in the locale.
+      - The ends of `N` first and then the shortest name of the fact that the end denotes. In a block of a
+        concept the segment of the block then stands twice (`cc.cc.h.r`): the block reads `h` by its
+        default fact qualifiers, and the name space of the context has no entry for it. A second search in
+        the name space of the theory mends the command only; in a proof of the block it gives `cc.h.r`.
+      - Isabelle's printing of a fact (`Proof_Context.markup_extern_fact`): `cc.h.r` where `h.r` reads.
+      - The functions of the default qualifiers: only concept's tree has them, a second branch for concept.
+      - The fact known by the proposition of the theorem: one fact then has two names, by the way in which
+        it is handed over.
     - For an error while a list is read (A 2): under the one rule for the errors of a declaration, wrong
       lists are registered; with the sources reset after a failure the message is
       `Undefined attribute: "OF"`, and a clean form needs the package's own copy of the sources, a second
@@ -8660,8 +8733,8 @@ numbers 27 to 31 and 33 to 35 are not in use.
       makes `pe.R`; in a proof that interprets the locale, and below a `sublocale`, the instances are the
       interpretation's (`j.pe.R`) and `pe.R` is no name; a rule declared later there names its instance
       under `pe` (item 46, A).
-    - The others: `K` is found by the shortest end of the name hint under which the context reads this
-      theorem, and is the shortest name of the fact that this end denotes (A 1, section 7; item 45, S13);
+    - The others: `K` is the shortest end of Isabelle's shortest name of the fact under which the context
+      reads the fact (A 1, section 7; item 45, S13);
       the order of binding within a level and when what a rule with `!` hands on is opened: after the
       node's own rules, and at level 0 after the own rules of all the facts handed over together, so that
       of two facts of one command the law is named after the fact itself in both orders
@@ -9264,6 +9337,13 @@ numbers 27 to 31 and 33 to 35 are not in use.
       `Adhoc_Overloading.uncheck` (`src/Pure/Tools/adhoc_overloading.ML` 203–205) lacks the guard
       `no_variants` that `check` has, which makes the printing of a deep term quadratic
       (`review_stage3_fable.md`, "For the owner" 2).
+53. As the reports on the work of concept at the beginning of a theory decide (each `[waits]` in its place, his to
+    overturn): that the completion comes after concept's work there (`merge_order_fable.md`; the way is his,
+    section 5), and the instance that a completion makes, which concept does not copy to its import sites
+    (`completion_notes_fable.md`; section 5, "Known beside his sentence too").
+54. As the report on the names of instances in a block of a concept decides (`[waits]`, his to overturn): the
+    rule for `K`, and with it one name for the instances of a fact of the block by every way of handing it
+    over (`names_in_block_fable.md`; section 7).
 
 Open:
 - Of the two rules of the walk for a node of concept (section 6), the second: a node without an estimate is
@@ -9623,9 +9703,8 @@ The package's texts, names and words:
 14. If the package gets a trace option: the line for a rule withheld at a loop, and the line for R3.
 
 Others:
-15. The features `template_rules` and `hooks` (section 8). On his order: the move of `dev_patches` and `daily`
-    to concept's branch with this feature in it (section 8), when concept B2's step is ready to be
-    committed; for `template_rules`, whose patch is committed and on
+15. The features `template_rules` and `hooks` (section 8). On his order:
+    for `template_rules`, whose patch is committed and on
     origin (cfae52c), the other files of the first release (`tools/*.txt`), and
     the release; for `hooks`, which is committed,
     on origin and registered in `contrib/isabelle-base-features` (his 「可以」 of 2026-12-27 05:06:52,
@@ -9638,6 +9717,9 @@ Others:
 - The package's errors and warnings are given only where the context is really visible (4.1 step 1); to check for the
   warnings given under `apply_templates?`: whether the context in which Minilang, AoA, concept's table and the hook
   apply the attribute is really visible (`two_forms_fable.md` §7).
+- Not run, of the completion behind concept's functions (section 5): joined places at a merge; a message that concept
+  gives there. Concept's side is one statement in `Concept.thy`, with its own plan
+  (`CONCEPT_TEMPLATE_RULES_AT_BEGIN_PLAN.md`); it lands before the package's side or with it, never after it.
 - Not checked, of `concept_integration_fable.md`: its stand-in's `hand_on` has no chains, and the completion is not
   in its `walk2.ML` (run p5 T2 hands the recorded arguments over again by hand); nothing ran with concept, the
   hook, Minilang or AoA; the way with concept's real rules and what making and keeping them costs; whether the
@@ -9686,7 +9768,7 @@ Others:
 - Not checked, of `open_ends_fable.md` (none of its runs is on the package: every run is on a stand-in or on
   stock Isabelle, in the console of the stock worktree, without a build, at a load of 10–12.6 on 14 cores):
   - the completion at the beginning of a theory: the dest limit and a hook failure at a merge (the stand-in
-    has neither); `Context.join_thys`; concept's own function in `Theory.at_begin`;
+    has neither); `Context.join_thys`, which runs no function of `Theory.at_begin`;
   - the warning where a dest rule cuts a completion: nothing run; that a late dest rule goes on at a
     saturated argument is reasoned and run by no report;
   - what a completion says: no stand-in has a message but the three saturated texts; where a warning given
@@ -9954,7 +10036,7 @@ Others:
   - The uses of `RS` and `RSN` that read the theory (no case; at their patterns the unifier does not
     search, inferred): the `RS` of a dest step (`dest_results` in `template_store.ML`), which reads the
     theory as `mk_atomize`'s does (`impl_decide_2c_fable.md` D 2); `th RS rule` with `conjunct1`,
-    `conjunct2` and `spec` in `open_moves` of `forward_loop_detection.ML`, concept's file; and
+    `conjunct2` and `spec` in `open_moves` of `forward_loop_detection.ML`, which came from concept; and
     `Drule.compose` in `own_instance` of `template_declaration.ML`, at a declaration
     (`impl_fix_2c_opus.md`, "For you to know" 1; `code_review/ruling.md` C18).
   - `impl_decide_2c_d_fable.md`: a fact reference with attributes in its brackets (`g[OF …]`), and a fact
@@ -10175,7 +10257,7 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a0
     completion at a change of the table, at `del` too and at the beginning of a
     theory whose parents' tables differ; the name of a rule in a message (section 8); `cond_warning` for
     a step (section 6).
-  - The loop detection (section 6): `forward_loop_detection.ML`, byte for byte concept's, loaded before
+  - The loop detection (section 6): `forward_loop_detection.ML`, taken over from concept unchanged, loaded before
     the file of the walk; the walk's loop entries `chain`, `extend`, `loop_at`, `with_origin`; the question
     asked for a template step in a walk under the limit and in a saturated one, and for a step of another
     package in every walk, after the hooks and after the look-up of the propositions given; the rules withheld at an
@@ -10341,13 +10423,13 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a0
   on the feature's tree, which has the patch of Pure and the dynamic dispatcher; `<n>_stock` on the
   stock worktree; any other on both, in the console on the stock worktree unless `ISABELLE_TREE` names
   another. A body that this plan names without the suffix is the file `<n>_body.ML`, or
-  `<n>_patched_body.ML` for the 32 that run on the feature's tree: af1 to af4, b, b1, bd1, bh1, bk1,
-  cr1, cw1, du1, eq2, g3, hd1, iv1, iv10, ix1, ix2, ld3, li1, ml1, ne1, q2, re1, s01, t1, w1 and wf1 to
-  wf4; af_stock and cr_stock run on the stock worktree alone. A block of
+  `<n>_patched_body.ML` for the 33 that run on the feature's tree: af1 to af4, b, b1, bd1, bh1, bk1,
+  cr1, cw1, du1, eq2, g3, hd1, iv1, iv10, ix1, ix2, ld3, li1, ml1, mo1, ne1, q2, re1, s01, t1, w1 and
+  wf1 to wf4; af_stock and cr_stock run on the stock worktree alone. A block of
   a concept and the second package are emulated. Of the 48 bodies of the stand-in the package has 47: 130
   expectations are left out, controls of ways not taken, whose switches the package does not have, the
-  whole body smp among them. The current figure (2026-12-29 04:35 UTC, `JOBS=5 tests/all.sh`):
-  159 bodies, 6,641 expectations, none differs; the checks 57,594
+  whole body smp among them. The current figure (2026-12-29 15:39 UTC, `JOBS=5 tests/all.sh`):
+  161 bodies, 6,692 expectations, none differs; the checks 57,694
   steps, no fault. Of the saturated form the package has sa5 (the cut; sat6 of
   the copy `d8`), sa6
   and sa7 (the counts of their own; sat7), sa8 (the entries of another package; nz1 of the copy `p2`), sa9
@@ -10939,6 +11021,11 @@ Fixtures, each with the result that this plan gives it (N3, N4, D, M and F are t
     a list given from ML), iv6 (a type variable that the text of a list has of its own; a rule
     whose trigger premise is an assumption of an unnamed block), iv11 (a pattern at a rule whose
     variables have an index, 3.1).
+  - The names in a block (`names_in_block_fable.md`; section 7): nt1 (a fact that stands in the table of the
+    theory alone, as a block of a concept stores its facts; another form of a fact that keeps the name hint;
+    a fact beside another one of the same proposition). A real block is tested where concept is loaded too.
+  - The completion behind the functions of the record's provider (section 5; `begin_loop_fable.md`): mo1. The tests'
+    record registers it as concept does (`tests/common.ML`).
   - The re-review (`rereview_opus.md`, `rereview_decide_fable.md`, `rereview_decide_2_fable.md`):
     eh1 (F1, section 5); nk1 (F2 and an instance as a fact under which names are given, section 7,
     with its cases E, F1, F2 and G1 to G3); na1 (F3) with zq1 and zt4 (section 6, step 3 of the
