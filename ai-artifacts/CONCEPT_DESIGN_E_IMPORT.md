@@ -2121,8 +2121,9 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       membership as a fact at hand (`using z`), by the library's own template rule.
     - Silent, as every declaration that is not declared.
     - A global instance of the host whose `rewrites` change the defined set no longer gets its own copy, as the note is not
-      passed on (inferred, not run).
+      passed on; it gets no name of it either (`lykr` in `tests/Import/Import_Test.thy`).
     - On the library as it was (2026-12-30) nothing changes: the same 5206 simp rules. Cost of the test: about 45 µs a copy.
+    - Implemented in `contrib/concept` 4874779.
     - The owner 2026-12-31: 「准许按 Fable 的改法实施，代价签收」 (`concept_E_import/units_copy_loop_20261230/decision_fable.md`, 4.2).
 
 ## 待定
