@@ -1218,6 +1218,13 @@
 - 一个 theory 导入了几个互不导入的 theory 时（一个加了规则，一个声明了实例），在它开头把各 import site 没处理过的 note 处理掉。
   这样做出的 note 又是所在 concept 的新 note，像当场一样一层层传下去，直到不再有新 note。
   【待定：合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里（与 B 区一起定）】
+- The catch-up at the beginning is made once for a theory. After it no note waits at any site until the first command, since
+  whatever adds a note or a site completes the sites in the same step (8.1, 8.2). `Theory.at_begin` asks its functions again
+  whenever one of them has changed the theory; the theory is marked, so that a later ask is one look-up.
+  - The template rules' completion, registered in `Concept.thy` behind this function, relies on that sentence (concept B3,
+    B2); a way of adding a note or a site without completing the sites is to be told to them first.
+  - Plan `concept_E_import/sites_test_at_begin_20261229/SITES_TEST_AT_BEGIN_PLAN.md` (its decision `decision_fable.md`; the
+    owner's 「可以」, 2026-12-29); `contrib/concept` 83dd824.
 - 例：T1 给 monoid 加了 `foo [simp]`，T2 声明了 ring（加法 view `add`）与它的实例 `M`，T3 导入两者：
   T3 开头 `foo` 在 view 处 `ring.add ?S` 上做出 ring 的一条 note，这条 note 再处理到 `M`，`M` 才有 `myadd` 上的那条副本。
 - 合并时一个分支上的删除不另设规矩：一个 import site 照 note 到达它的先后把每条 note 处理一次；合并时补齐与别的调用是同一种调用，删除也在内。
@@ -1249,6 +1256,12 @@
 - 每个 import site 取了哪些组、各经哪条路径（读这一组的那一处与它从哪个 concept 的 notes 读）。
   每个 import site 在声明时记下它 lookup chain 上的各组，连同链上各 concept 已经记下的组（nested concept instance 处不记带 `through_body` 的组）；
   所以两条路径到达同一组时，不论当时有没有规则，都是先到的那条取着。
+  - A group that reaches the lookup chain of an import site through a merge of theories, with no note of it (one parent
+    declares a nested concept instance, the other the site), is not recorded at the beginning of the merged theory, where only
+    notes are caught up (8.4). The next call that completes the sites records it, before a note of the group is read there;
+    nothing reads the record before. The way recorded is the same whenever it is recorded: as structure terms are compared
+    today (section 14 item 7), the term of such a group names the site that reads it and the site whose notes it reads.
+    (`concept_E_import/group_record_at_merge_20261229/decision_fable.md`: run in six worlds, nothing differs; no change.)
 - 一个 concept 的各 view 与其中是 import site 的各 nested concept instance 共用一份"取了哪些组"的记录。global concept instance 各自记。
 - 一条 note 有效，要它的身份里每一步都合记录：它进它所属的 concept 的 notes 走的路径就是这个 concept 为它的组记下的那一条，
   并且它由之做出的那条 note 也有效，一直追到 concept 自己的规则。每一处只读有效的 note。
@@ -1630,6 +1643,8 @@ _ ∈ ?var_X
       - 都不行时的退路：由 projection 的定义式读出的等式不喂进补全，导入在 view 处照旧做副本，作为两条路报给作者。
 6. `use_concept` 命题上的 mark 见 D 区文件。3.8 的 notation table 归 D 区，与导入无关。
 7. 判"同一组不重复做"之前把 structure term 用 selector Simpset 改写一次（第 5 节）：第一版照写的样子比。
+   Before it is done, decide when a group that a merge brings without a note is recorded (8.6); the worlds S2–S6 of
+   `concept_E_import/group_record_at_merge_20261229/` are the cases.
 8. `of_concept` and xOF make the copy now (10.3), a site holds what it declares and the copy of a note with inner attributes
    (7.3), and the Index holds the named copies (7.3): implemented, `contrib/concept` 0be96bc (plan
    `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md`, plan review and code review in that directory).
@@ -2049,6 +2064,12 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
       where the theory has recorded five facts on the substructure, 1.91 s against 0.65 s, for 500 instances. It grows linearly with the rules (50 to 400 run).
     - An instance is made once for each rule that gives it: a subring fact with its conditions handed on makes 14 instances of 7 propositions.
       Likewise after a merge of theories whose lists differ, until the site registers the copy again.
+64. Where the catch-up at a theory's beginning on several parents makes a copy (stores a fact), the beginning takes one round of
+    `Theory.at_begin` more: Pure's function that empties the table of registered proofs (`thm.ML` 999–1004) changes the theory
+    in the next round. The round costs 11–30 ms, nearly all of it Pure's completions of class relations and arities; E's own
+    test is one look-up there (8.4). Only at such beginnings, at most one round each.
+    - The owner 2026-12-29: 「先接受」. Measured by the Fable agent of `concept_E_import/sites_test_at_begin_20261229/decision_fable.md`
+      (2.1, 8). A mark in Pure's completions might spare most of a beginning; not verified, a matter for the Isabelle tree.
 
 ## 待定
 
