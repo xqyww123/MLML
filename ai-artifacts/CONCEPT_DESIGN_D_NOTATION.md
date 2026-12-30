@@ -2703,7 +2703,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 局部上下文的 warning（第 11 节）：已经实现。
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
-  类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：还没有实现；代码照实际类型取。
+  类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
 - 列表末尾的 term abbreviation（8.7）：还没有实现。要 A 区导出"这个上下文所在的块的 term binding"。
 - 已知的 bug（待修）：结构里有一个变量，它的类型带着运算的类型里没有的 schematic 类型变量时（定理里的 `efstx ?G ?z`，`?z :: ?'b`），
   任何带下标的写法都读不回来，印成长名；原因（推断，未证）：`at_type` 把候选的项里的类型变量全部改名，只按运算的类型改回来。
@@ -3328,9 +3328,10 @@ projection 的插入（续）：
        同一个结构上 owner concept 自己的 key 照旧印 `k⇘K⇙`，两种写法并排出现。
        单独推断出的类型只是一个类型变量的结构（`undefined`）上一律印 `k⇘C K⇙`，只有一个 owner concept 有这个 key 时也是。
      - 这一条的时间：按类型读的 `k⇘K⇙` 每个多一次判断（从 `K` 的头走到定它类型的变量，每个常量查一次类型推断给它的类型；`K` 是变量时不查）；
-       类型不由变量的类型定下的结构多一次对 `K` 的类型推断与一次取候选。
-       2026-12-30 在 cslh19 上量过（单线程；`print_timing/results_rop2.txt`，基准 `results_rop_base.txt`）：类型由变量定下的结构多 1 至 3 µs；
-       `ec n` 上一处由 36.4 µs 到 63.0 µs，一个项里 50 处由 1372 µs 到 2079 µs（同一个结构在一次打印里只推断一次）。
+       类型不由变量的类型定下的结构在一次打印里多一次对 `K` 的类型推断，每个 key 多一次取候选（结论按结构与 key 记下）。
+       2026-12-30 在 cslh19 上量过（单线程；`print_timing/results_rop3.txt`，基准 `results_rop_base.txt`）：类型由变量定下的结构多不到 1 µs；
+       `ec n` 上一处由 36.4 µs 到 55.0 µs，一个项里 50 处由 1372 µs 到 1420 µs。
+       作者签时看的是先前的一版（一处 63.0 µs，50 处 2079 µs）；之后按结构与 key 记下结论，降到上面的数。
     （第 118 条：Fable agent 2026-12-29 定这件事时接受，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
     作者 2026-12-30 04:59:24 UTC 逐点「接受」。Fable 另列的一点（定理里的 `?G` 上印出的 `sub⇘?G⇙` 读回去要标 `?G` 的类型）在 8.1 的前提之内，不算代价：
     作者同日 04:19:59 UTC「我们可以假设 free or schematic variables 总是有 for clause 给类型信息的」。
