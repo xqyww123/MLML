@@ -1451,8 +1451,6 @@ Locales are disabled and replaced by the concept command
 - 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
   Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
   测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
-- `print_concept` 的 term binding（7.12）：`show_term_bindings` 固定开着，与末尾的那几行。
-  末尾的那几行等 D 区的 `Concept_Notation.abbrevs` 与 `abbrevs_lines`（D 区文件 8.7）；两处一起实现，测试加进 `Print_Concept_Test.thy`。
 
 ## 14. 已接受的代价
 
@@ -1517,7 +1515,11 @@ header 假设的 attribute（4.1、4.5）：
 41. 末尾的那几行在 `print_concept C`、`print_concept_notations C` 与 `context C begin` 三处都印。
 42. 末尾的那几行不分自己的与继承来的，不标来自哪个 concept；header 里被盖住的 `+ abbrevs` 与子句的 `where` 不列，要看只有读声明的原文。
 43. 同一份输出里两种排法：`assumes` 等照 7.12 的子句排法，末尾的那几行照 D 区的对齐。
-44. 时间：每条 term binding 多印一个项，`print_of` 每次都算（TAT 在每次声明之后调它，只用其中的 component）；还没有量，实现时量 0、10、50、100 条。
+44. 时间：每条 term binding 多印一个项，`print_of` 每次都算（TAT 在每次声明之后调它，只用其中的 component）。
+    量到的（单线程，CPU 时间的中位数，每格 202 次，机器空闲、load 1.7 至 3.7；`concept_A_print_concept_abbrevs_2026-12-30/timing_report.md`）：
+    - 自己的 10、50、100 条：`print_of` 多 0.8、4.6、7.5 ms（原来 1.5、2.9、3.6 ms）；声明本身约 75、80、105 ms。
+    - 继承来的 10、100 条：多 1.1、12 ms（原来 1.1、3.3 ms）；声明本身约 57、62 ms。
+    - 没有 term binding 时不变。多出的时间几乎都是印各条的项（`abbrevs_lines`）；排版成字符串不另外多花。
 - 第 37 至 44 条：作者 2026-12-30 12:06:05 UTC「同意；全部接受」。
 
 ## 待定
