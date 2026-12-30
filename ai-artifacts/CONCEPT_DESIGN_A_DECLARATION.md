@@ -574,6 +574,12 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 打开 `global_form` 的开关；
   - 放好 lookup chain。
 - 另往 theory 里记一样：这个块的前缀（7.4）。
+- "这是哪个 concept 的块"那一格在 `C_axiom` 进上下文之前放好：在那一刻起作用的函数（如 template rules 的包登记在 `Proof_Context.Indexed_Facts` 上的）已经认得这个块。
+- 打开处的 theory 里开着 `auto_apply_templates_at_context` 时，`C_axiom`（实例的 context 里是实例的那条 fact）在"头部"的记号之下进上下文，与原版 `context … begin` 里的 `assumes` 一样；
+  从那里开始的遍历读高上限 `forward_app_limit_at_context`（B 区文件 38.1）。
+  - 每一次打开都读：声明时、`context C begin`、实例的 `context x begin`，命令上写的 `(in C)`、`(in x)` 也读
+    【作者 2026-12-26 16:08:46 UTC「我改变主意了，接受 lemma (in group) 享受高上限」】。
+  - 开关在 theory 里读：`context C opening b begin` 里由 `b` 打开开关，对这次打开不起作用。
 - 没有另外的"打开 concept"的机制：`C_axiom` 照常走 assumption destruction。
 - `C_axiom` 是 classical 的 safe introduction rule（`intro!`），不挂 `[simp]`；simp 一侧由 solver `concept_fact` 负责（B 区文件）。
 - 祖先的 fact、parent 边的 fact、view 的 fact、header 里说别的结构的 concept fact，都不预先放进上下文、不挂 `[intro!]`、不起名。
@@ -662,7 +668,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 包替用户作用 attribute 的每一处都照这一条：
     - header 假设（4.5），与经 `notes` 存的一切（块与 instance context 里的 `lemma`、`lemmas`、`declare`、`unbundle`、`open_bundle`，`(in C)`），都经 `Concept_Package.Global_Facts` 的值；
     - bundle 的定义经同一个模块给出的块往 theory 的 morphism 离开块（7.6）；
-    - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）。
+    - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）；
+    - `concept_instance` 的 `if` 子句上的 attribute，属于它的 destruction lemma：在证条件的 obligation 的上下文里、条件作为假设时算一次，改写定理的作用在它上面；
+      声明性的作用在存下的 lemma 上，theory 里与块的每一层都作用；包自己用的是这些 attribute 作用之前的 lemma（C 区设计 7.5，`contrib/concept` 08d243c）。
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
