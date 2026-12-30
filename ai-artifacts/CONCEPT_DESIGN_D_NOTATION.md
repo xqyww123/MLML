@@ -1396,7 +1396,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     key 的行照旧用 stock 的写法：它说这个 key 读成什么，不能用这个 key 来写；这几行说 `?x` 是什么，照此处的写法写。
   - 整张列表的项里都不把子项印成 `?x`（关着 `show_term_bindings` 印，key 的行也是）：这几行是 `?x` 的定义，折回会让一条用另一条来写（`?N = {x ∈ ?C. x ≠ 𝟬}`）。
   - 右边印 `+ abbrevs` 检查之后的项本身，不印绑定里封闭过的那一份（`?n = length []`，不是 `λ_. length []`）。
-  - `Concept_Notation.notations` 不变：term abbreviation 不是 key，没有候选。`print_concept` 的各节因此不变。
+  - `Concept_Notation.notations` 不变：term abbreviation 不是 key，没有候选。`print_concept` 的各节列的东西因此不变；
+    它的 other symbols 用的是同一个印 key 的行的函数，所以也不再把子项印成 `?x`（块里 `+ abbrevs ?M = "group.monoid \<S>"` 时原先印 `pm.mult ?M`，现在印出项本身）。
+    `print_concept` 末尾另列块的 term abbreviation（用 `abbrevs_lines`），它的 assumes 照旧折成 `?x`：见 A 区文件 7.12。
     导出两个函数：`Concept_Notation.abbrevs ctxt` 给出列出的各条（名字与项，照上面的先后），`Concept_Notation.abbrevs_lines ctxt bs` 印给定的几条；
     `notation_lines` 就是 key 的行接上 `abbrevs_lines ctxt (abbrevs ctxt)`。
   - （作者 2026-12-30 06:39:45 UTC 在 TAT 的会话：「abbrevs 应该是更类似于 notation 之类的，我们也许应该在每个打印 notation 的地方也打印 abbrevs？」「基本上是把 abbrevs 视作 syntax 的一部分」，
@@ -2713,7 +2715,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
-- 列表末尾的 term abbreviation（8.7）：还没有实现。要 A 区导出"这个上下文所在的块的 term binding"。
+- 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
   先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
 - 语句的 structure 子句的 `(is ?X)`（4.2）：已在 concept 的 Isabelle 树里（098c10b）。
@@ -3348,7 +3350,9 @@ projection 的插入（续）：
      - 只列块给的、此处仍绑着的。语句自己的与 `context` 的 `abbrevs`、证明里的 `let` 与 `(is …)` 不列；被它们重新绑过的块的那一条在那里不列，列表不说谁盖住了它。要看全部用 `print_term_bindings`。
      - 同一条在不同的上下文里印法不同：此处另有排在前面的同类型的结构时带下标（`carrier⇘𝒮⇙`）。
      - 列表的 key 的行不再把子项印成 `?x`；原先随上下文的 `show_term_bindings`。
-     - 时间：块外、没有 term abbreviation 的块里不花；每条一次查绑定、一次比较、印一个项，与条数成正比。没有量，实现时量 0、10、50、100 条。
+     - 时间：块外、没有 term abbreviation 的块里不花；每条一次查绑定、一次比较、印一个项，与条数成正比。
+       2026-12-30 在 cslh19 上量过（单线程；`print_timing/abbrevs/abbrevs_results.txt`；每条的项形如 `card {x ∈ tc. x ⊙ tu = x} = 1`）：
+       整张列表在块外 0.3 µs、没有缩写的块里 19.8 µs（只有 key 的行）；10、50、100 条时 581、2882、5783 µs，每条 55 至 57 µs，几乎全是印那个项；挑出仍绑着的几条 100 条共 51 µs。
     （第 119 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/abbrevs_in_list.md`；
     作者 2026-12-30 08:34:50 UTC「赞同」只列块给的，又对单列一条与带下标的两点「可以」「接受」，08:48:37 UTC「签 119 号代价」。
     Fable 原列的"每张列表多出那么多行""块里每条带 mark 的命令重印一次"两点，作者指出前者是要的功能、后者是 8.7 原有的自动打印，不算代价；
