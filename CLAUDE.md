@@ -49,7 +49,7 @@ Monitor Long-Running Tasks 监视间隔不超过 20 分钟。**例外**：`Workf
 Before a heavy job, wait until the machine is idle. Run it
 with `systemd-run --user --scope nice -n 19 choom -n 1000 -- <cmd>`
 so that it is OOM-killed first.
-Take a timing with `flock -o /tmp/cpu.lock sh -c 'echo "<your session>, <what>, <how long>" > /tmp/cpu.lock; <cmd>'`;
+Take a timing with `flock -o /tmp/cpu.lock sh -c 'echo "<your session ID>, <what>, <how long>" > /tmp/cpu.lock; <cmd>'`;
 before any other heavy job, `flock /tmp/cpu.lock true` waits for its end.
 If the wait is long, read /tmp/cpu.lock and ask its holder. Be cooperative.
 
