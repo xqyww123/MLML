@@ -940,14 +940,23 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   说到 `e` 里面的某个写法的两句（另一个 mark 写在里面，12.2；里面的 key 只由后面的 mark 提供，12.2）把这个 mark 引成写出来的 "e"：那时 `C` 还不知道。
   例：group 的块里 `sub K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub K) ⟦structure⟧ ⟹ twice x = y` 读法相同；
   `G :: 'a group` 时 `sub⇘G⇙ K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub⇘G⇙ K) ⟦structure⟧ ⟹ twice x = y` 读法相同。
-  在 `∧`、`⟶` 等 HOL 的连接词底下（不是一整条 `Trueprop e`）的 `e ⟦structure⟧` 与注解仍要写 `C K`。（Fable agent 2026-12-15 受作者委托定。）
+  注解仍要写 `C K`。（Fable agent 2026-12-15 受作者委托定。）
+- 本节与 5.1、5.6、5.8、12.1、12.2、第 14 节说的"整条命题的位置"（`Trueprop e` 的 `e`）指每个**要 `bool` 的位置**，判法同 7.2（看头自己的类型，在类型推断之前）：
+  - 一个应用的第 i 个参数，头自己的类型的第 i 个参数类型恰是 `bool`（展开类型缩写；类型变量不算）。头自己的类型：常量声明的类型（abbreviation 也算）、声明了类型的变量、bound 变量的类型槽、写了类型的头。
+  - 站在要 `A ⇒ T` 的位置上、没有作用的 λ 的体，要 `T`；位置约束与写在后面的 mark 透明。
+  - 所以 `∧ ∨ ⟶ ¬ ⟷` 的两边、`∀ ∃`、`∀x∈S.`、`{x. …}` 的体、`if` 的条件都是；`Trueprop` 本身也是这样一个头，原来的规则是特例。
+  - 不是的：D 区自己读的名字或符号的参数、类型是类型变量的位置（`=`、`≠`、`∈`、序对、`if` 的两支、`≡`）、不是命题的项的顶上（`term "sub H"`）、注解的槽。
+  - 例（`group` 的块里）：`subgroup H ∧ subgroup K` 读成 `group (subgroup H) ∧ group (subgroup K)`；`subgroup⇘units⇙ H ⟷ subgroup H` 两边都读成 `group (…)`；
+    `subgroup H = subgroup K` 仍是两个群相等。打印照同一判法问读回（8.4）。
+  - （Fable agent 2026-12-30 定，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`，起因是 concept migration 移植代数库的第 9 件；
+    作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现，签第 115 条扩大」。）
 - 代价：
   - 下面几种仍报 "must be a concept fact"，报错不说为什么：
     - concept 不同的两条 implicit structure 各提供一个同名的实例：在头上写结构（`sub⇘G⇙ K ⟦structure⟧`），在 `e` 上写类型（`(sub K :: 'a group) ⟦structure⟧`），
       或写 `C e ⟦structure⟧`；
     - 提供这个名字的 mark 写在后面：在头上写结构，或把那个 mark 写到前面（写成 `C e ⟦structure⟧` 时报 5.5 的那个错）；
     - 头写了结构、结构的类型在 stage −200 还不知道、有这个名字的几个 owner concept 给出的 `C` 不同：给结构标类型，或写 `C e ⟦structure⟧`；
-    - `e` 是变量、头是别的常量或没有带齐参数的这种常量、在连接词底下，或是注解：写 `C e ⟦structure⟧`；
+    - `e` 是变量、头是别的常量或没有带齐参数的这种常量、不在要 `bool` 的位置上，或是注解：写 `C e ⟦structure⟧`；
     - `e` 上写的类型对不上任何读成 concept fact 的候选：改类型，或写 `C e ⟦structure⟧`（头只有一个候选、已当场代入时不报这一句，是写出来的 `C (e :: T)` 的 Isabelle 的类型错误）；
   - 头写了结构时，候选里既有读成 concept fact 的、又有别的类型是 `bool` 的，两者都对得上就是歧义，报 12.2 那几段；写 `k⇘C r⇙` 或给 `r` 标类型。
   - 要按实例的 concept 以外的 concept 读时（它的祖先或一个 refinement），mark 不报错地取实例的 concept，要写 `C e ⟦structure⟧`。
@@ -2715,6 +2724,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
+- 5.10 扩到每个要 `bool` 的位置（读入与打印）：还没有实现。读入与打印共用的位置判断是 `whole_operands`（contrib/concept 6fb9792，今天只认 `Trueprop`）；
+  `whole_proposition`（mark）与 `expand_propositions`（长名）各自另认整条语句，要一起改。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
   先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
@@ -2798,7 +2809,7 @@ mark 与读入（续）：
     - concept 不同的两条 implicit structure 各提供一个同名的实例时，或提供这个名字的 mark 写在后面时，报 "must be a concept fact"，不说为什么；
       头写了结构、结构的类型还不知道、几个 owner concept 给出的 `C` 不同时也是；
     - 头写了结构时，读成 concept fact 的候选与别的类型是 `bool` 的候选都对得上就是歧义（不写 mark 时也是）；
-    - `e` 是变量、头是别的常量或没有带齐参数、在连接词底下或是注解时，照旧要写 `C K`；
+    - `e` 是变量、头是别的常量或没有带齐参数、不在要 `bool` 的位置上（5.10）或是注解时，照旧要写 `C K`；
     - `e` 上写的类型（整个 `e` 外面的、头上的）不妨碍这一步，带不带 mark、头是写明的常量还是 trigger shape 都一样
       （`(group.sub G K :: 'a group)` 与 `(sub⇘G⇙ K :: 'a group)`）；头是 trigger shape 时它只约束候选自己的类型，对不上的候选出局，
       定 `C` 的只是对得上的候选（5.10）；写的类型的名字不选 concept；余下的代价见第 116 条；
@@ -3289,7 +3300,8 @@ projection 的插入（续）：
      一条 implicit structure 提供实例名 `k`、另一条提供同名而操作数类型相同的 `bool` 的名字时，整条命题 `k as` 读成靠前那一条的，
      先写的 mark 的实例读走后写的 mark 的命题，反过来也是；Isabelle 的同名常量排最后，实例的那一条对得上时读成 `C (k as)`。
      同一个名字不在整条命题的位置上时两者类型不同，由类型分（类型未定时报 12.2 类型未定的那一段）。
-     在 `∧`、`⟶` 等连接词底下候选不包（5.10），同一段文本在那里读成那个 `bool` 的。
+     要 `bool` 的位置都算（5.10），所以 `∧`、`⟶` 等连接词底下也照此：`wp1 A` 在 `wp6 F` 前时 `wsub K ∧ True` 读成 `wp1 (wp1.wsub A K) ∧ True`，原先读成 `wp6.wsub F K ∧ True`。
+     （扩大到连接词底下：作者 2026-12-30 16:19:11 UTC「签第 115 条扩大」，`fable/proposition_in_formula.md`。）
      要另一个的写结构（`wsub⇘F⇙ K`、`wsub⇘A⇙ K`），或在名字上写它自己的类型（`(wsub :: 'a set ⇒ bool) K`，5.10）；要 Isabelle 的常量写 `k⇩∅` 或长名。
      （2026-12-28 量过，`concept_D_open_items_2026-12-15/wrap_probe3/results.txt`；连接词底下的那一句由测试确认，Instance_Test。）
     （第 115 条：Fable agent 2026-12-28 定这件事时接受，`concept_D_open_items_2026-12-15/fable/wrapped_followups.md`；
@@ -3371,6 +3383,12 @@ projection 的插入（续）：
      - 时间：不花。
     （第 120 条：Fable agent 2026-12-30 受作者委托定，`concept_D_open_items_2026-12-15/fable/placeholder_operand_coercion.md`；
     起因是 coercion 会话的 r8 探针；作者 2026-12-30 10:23:10 UTC「接受代价，准许写进设计 D」。）
+
+121. 5.10 扩到每个要 `bool` 的位置：
+     - 仍要写 `C e` 的位置：类型是类型变量的（`P (subgroup H)` 而 `P` 没声明、`if` 的两支）、`{(H, K). …}` 那样直接在 `case_prod` 底下的体、concept 自己的符号的操作数、`Collect subgroup`。
+     - 有几棵 parse tree 的文本，可能多一棵通过类型检查，报 "Ambiguous input"（同第 62 条）。
+     - 时间：没有量；实现时照 `fable/proposition_in_formula.md` 第 6 节量（不带 concept 的文本、50 与 100 个合取、inductive 50 与 100 条、打印）。
+    （第 121 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`；作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现」。）
 
 ## 待定
 
