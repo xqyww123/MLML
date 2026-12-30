@@ -2705,9 +2705,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
 - 列表末尾的 term abbreviation（8.7）：还没有实现。要 A 区导出"这个上下文所在的块的 term binding"。
-- 已知的 bug（待修）：结构里有一个变量，它的类型带着运算的类型里没有的 schematic 类型变量时（定理里的 `efstx ?G ?z`，`?z :: ?'b`），
-  任何带下标的写法都读不回来，印成长名；原因（推断，未证）：`at_type` 把候选的项里的类型变量全部改名，只按运算的类型改回来。
-  探针 `concept_D_open_items_2026-12-15/probe_sch/`。
+- 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
+  先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
 - 语句的 structure 子句的 `(is ?X)`（4.2）：已在 concept 的 Isabelle 树里（098c10b）。
   写出的结构里绑定了项的变量按那个项读（5.1），以及打印处类型错误的运算符缺了副本时照写法补齐（5.8）：已经实现（contrib/concept ce27b71）。
 - 命令的括号里的 mark 逐个读，每个 mark 的类型看得见括号里写在前面的 mark；语句的 mark 记下它写在命题后面、
