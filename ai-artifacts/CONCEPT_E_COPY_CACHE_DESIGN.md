@@ -139,6 +139,10 @@ type trigger_input =
 
 ## 8. xwhere
 
+- Withdrawn. The owner 2026-12-31: 「那就不做了」 (after 「xwhere 那个其实我想也许别做自动 concept premise 消除了，有点怪，不好控制对吗？」).
+  xwhere stays the pure instantiation. A user who wants the copy writes `r[of_concept "C t"]`, or gives the concept fact to xOF.
+  The design work and prototypes are in `concept_E_import/xwhere_fill_20261231/` (not committed). The draft below is kept as a record.
+
 - 照 Minilang 现在的 `xwhere` 代入，结果留着规则的名字。
 - 然后，结果里每条没有 schematic 变量（项的与类型的）的 concept 前提，用 `concept_fact` 不留条件地证；证出的照 xOF 的那一步填进去，证不出的留着，不出消息。
 - 所以 `r[xwhere G = "int.group"]` 就是 `r[where G = "int.group", of_concept "group int.group"]`，使用也由那一步记。
