@@ -845,9 +845,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   D 区不悄悄重选。
 - 开着与不开 coercion 都先按合一挑候选（5.6 与本节上面几条不变）：合一得上的候选从不让给只经 coercion 才对得上的。提前定下与一起看几个 placeholder 也只看合一。
   挑定之后，引擎把所选的项当写下的文本读，操作数上的 coercion 照插（所以只有一个候选、写了结构 `k⇘r⇙` 时，操作数上照样插 coercion）。
-- 单独看一个 placeholder 时，一个候选都合一不上它的类型，kind 就对每个候选问接口一句 `fits P`（9.2），`P` 是这个候选照本节比较时的类型：
+- 单独看一个 placeholder 时，一个候选都合一不上它的类型，kind 就对每个候选问接口一句 `fits t`（9.2），`t` 是这个候选的项：
   - 写出的结构从不经 coercion：候选的类型先要在结构那个参数上合一得上（5.11 第 7 条）。
-  - 候选的项在一个写了类型的操作数上 abstract 时（没 η 收缩的 λ 的 entry、5.10 包着的候选）不问：9.2 让那个类型与操作数的类型相等。
+  - 候选的项在一个写了类型的操作数上 abstract 时（没 η 收缩的 λ 的 entry、5.10 包着的候选）不问：9.2 让那个类型与操作数的类型相等。【待定，见"待定"第 16 条】
   - 恰好一个候选的回答是"对得上"（带类型的项相同的候选算一个）：定下它，引擎把它当写下的文本读、插 coercion；读不出时报引擎自己的错。
   - 一个都没有或不止一个：不定，最后照 5.8 报"没有候选对得上"那一段，一字不改；不按先后、也不按最小的类型挑。
   - 只在单独看一个 placeholder 时问；一起看几个与最后的检查里不问。不开 coercion 时 `fits` 就是合一，什么都不变。
@@ -1538,9 +1538,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     这就是各个类型参数相等，由引擎不经 coercion map 直接合一的那一步得出（coercion 的计划 7.5 的 F2）。
     concept 的类型都没有 coercion map。
   修好的引擎下两处都带 concept 的 type constructor 而测出不等时，是 coercion 一侧的缺陷，报给 coercion，D 区不绕。（Fable agent 2026-12-16 受作者委托定。）
-- kind 的 `examine` 拿到的记录里要有一个只读的入口 `fits: typ -> bool`（名字暂取 coercion 计划 7.6 的 "fit"，由 coercion 一侧定）：
-  一个类型为 `P` 的头作用到 node 的参数上，在 node 的位置能不能站上去。
-  引擎在 −100 用已有的 forced step 在丢弃的副本上答，不加约束、不进 stamp；stage 0 与 7.1 的那次尝试里由 `Deferred_Node` 答，就是合一。
+- kind 的 `examine` 拿到的记录里要有一个只读的入口 `fits: term -> bool`（`examine_final` 里没有）：
+  `fits t` 答"现在对这个 node 用 `Decide t` 会不会相抵"：读 `t`、它写出的 slot 类型与头的操作数类型相等、在这个 node 与同一个 schematic 头的其余未定 node 上生成、结果相等、随后的 forced step。
+  在副本上试，什么都不改、不进 stamp；答"否"是最终的，答"是"只保证此刻单独用 `Decide t` 不会当场失败；同一个 schematic 头的各个 node 答得一样。
+  引擎在 −100 答；stage 0 与 7.1 的那次尝试里由 `Deferred_Node` 在存下的状态上试着 decide 再复原，就是合一。
+  回答只在 stamp 或标记引起的那几次 examine 里取：几个候选都对得上而等着的 node，后来其中一个对不上了也不再被看，最后报 kind 自己的错（5.8 那一段）。
+  （coercion 一侧的决定：`coercion_feature_team_2026-11-30/stage3/fits_review/FABLE_DECISION.md`，作者 2026-12-31 准许，coercion 会话转告；取代先前的 `fits: typ -> bool`。）
   理由不提 concept：按 node 的类型挑项的 kind 要知道一个类型能不能站在 node 上，在引擎底下只有推断说得出，而 kind 的回答不许依赖 `coercion_enabled`（coercion 计划 11.2）。
   D 区只要这一个入口，不要求 node 的操作数的类型为此留着不定（5.7；`fable/coercion_aware_reading.md` 第 1.2、1.5 节）。
 
@@ -3490,6 +3493,8 @@ projection 的插入（续）：
     同一套量法，含 GC 的经过时间，带对照）：没有用到 concept 的文本 string_of_term 1.04 倍（约 29 µs，基准约 28 µs），在指引之内；
     借用了符号的普通文本 1.17 倍（约 43 至 45 µs，基准约 37 至 39 µs），在指引之内，103 个 key 时算上对照的波动贴着上限；
     比 1.13 至 1.15 高，是因为基准（folding off）自己也走了提前返回、变快了。
+16. `fits` 改成 `term -> bool` 之后（9.2），5.7 里"候选的项在写了类型的操作数上 abstract 时不问"还留不留：接口已能按候选的项把写出的 slot 类型算进去；
+    留的话，coercion 一侧要求不问的候选算"对得上"。等 Fable 限额重置（2027-01-03）后交 Fable，再请作者定。
 ## 已知、暂未签收的代价
 
 原先的 27 条都已由 Fable agent 2026-12-16 受作者委托定下：接受的在第 14 节第 43 至 74 条、第 79 条与第 80 条；
