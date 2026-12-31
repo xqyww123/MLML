@@ -2737,7 +2737,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   点名写在后面的、头是 trigger shape 的第 4 类假设，经缩写写的、`C` 上写了类型的照展开之后的 `C K`）；
   判第 4 类时只把读不出的部分当作未知；5.10 里 `e` 上写了类型时的两种头（注释与测试）。
 - 块里的 `record`（2.4）：Pure 的两个钩子（9.1）已在 concept 的 Isabelle 树里（0d4a2b7），D 区与 A 区的应答已实现（contrib/concept 26f6863、191e2c4）；
-  `localized_record` 那一侧还没有做完。
+  `localized_record` 那一侧也已做完：concept 的 Isabelle 树合进了 Isabelle2026/localized_record（12afdd1），块里的 record 由 `contrib/localized_record/tests/Concept/Concept_Test.thy` 测。
 - 块的层上删除规则时的收回（11.4，B 区文件 32.7）：已实现（contrib/concept c619521，B1）。
 - 2026-12-16 定下的三件已实现：mark 的 structure term 在写出来的那一处与候选里是同一个类型、同一个 structure term 上的几个 mark 共用推断参数（5.5；
   候选定下之前那段带约束的文本是 placeholder 的参数，stage −1 的检查与 Isabelle 的 coercion 都带着它；contrib/concept a1a932b）；
