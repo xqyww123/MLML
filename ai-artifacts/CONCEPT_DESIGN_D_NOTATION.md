@@ -870,6 +870,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 后果：开着 coercion，操作数的类型（`x y :: nat`）不对任何候选、经 coercion 对得上的候选不止一个时（结构在 `real` 与 `complex` 上），报"没有候选对得上"那一段（12.2）；
   只有一个经 coercion 对得上时读成它（5.7）。
   出路：写结构 `x ≼⇘O2⇙ y`（当场代入，引擎插 coercion），或在操作数上写转换或类型（`real x ≼ real y`、`(x :: real) ≼ y`），或写长名（第 14 节第 120 条）。
+- 后果：几个候选都合一不上、其中一个插上 major view 的 projection 才对得上时，靠的也是 5.7 问 `fits`（major view 默认登记为 Isabelle 的 coercion，开关 `concept_major_view_coercions`，`concept_type.ML`），D 区不另做。
+  - 例（group 的块里，`subgroup` 既是 instance `group.subgroup`，又是库里一个结果为 `bool` 的 relation）：`monoid (subgroup H)` 开着 coercion 时读成那个 instance、插上 `group.monoid`；
+    关着 coercion 时报"没有候选对得上"那一段。只有一个候选的 `monoid (normal H)` 关着 coercion 也读得通（7.2 插 projection）。
+  - 出路：写结构 `subgroup⇘\<S>⇙ H`、写出 projection `group.monoid (subgroup H)`、写长名，或打开 coercion（HOL 的 `Real.thy` 打开它）。
+  - （Fable agent 2026-12-31 定的是 D 区自己在合一不中处按 7.2 再问一次，`concept_D_open_items_2026-12-15/fable/view_step_candidates.md`；
+    作者改为交给 coercion、关着 coercion 时不支持，2026-12-31 12:48:12 UTC「好，定，准许」，代价见第 14 节第 124 条。）
 - 引擎的报错里，D 区把 placeholder 印成用户写的样子（带结构；`k⇩∅` 印回 `k⇩∅`）。
 - 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙`，每处照 5.4 对类型还不知道的结构的规则读，即使语句别处说了 `G` 是什么：
   有这个 key 的 owner concept 不止一个（或有被 displace 的 indexed 常量）时是一个 node；只有一个候选时，也要它把 `G` 和写出的各操作数恰好各用一次才当场代入（5.3 (d)）；
@@ -2763,6 +2769,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 5.10 扩到每个要 `bool` 的位置（读入与打印），含 (a)(b)(c)：已经实现（contrib/concept 5f1636a）。
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
+  实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
 - 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：还没有实现；判据的代码由 B2 改，信号 `Template_Rules.running` 由 B3 改成 `Config.T`。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：还没有实现（`nested_instance_defined` 查过当场写，去掉 `nested_instance_declared`；Table_Test 那一处断言反过来）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
@@ -3455,6 +3462,10 @@ projection 的插入（续）：
      - 块里，concept 在这样的实例上停下或打转，提示说两遍：命令的遍历说一次（如对 `HH (m + 3)`），theory 上的 note 对导出的形式说一次
        （`HH (?m + 3) ⟹ GR (?m + 3)`）；在 theory 上只说一遍。包是否该知道导出的形式归 B3。
     （第 123 条：B2 的 JW6，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/JW6/REPORT_fable_2026-12-31.md`；作者 2026-12-31 12:42:48 UTC「接受」，B2 的会话。）
+124. 只插上 major view 的 projection 才对得上的候选交给 coercion（5.8 的后果）：关着 coercion 时，只有一个候选的写法读得通（`monoid (normal H)`，7.2 插 projection），
+     多出一个不可能站在那里的候选就报"没有候选对得上"（`monoid (subgroup H)`，`subgroup` 另有一个结果为 `bool` 的 relation）。
+     开着 coercion 时的其余代价同第 120 条。
+    （第 124 条：作者 2026-12-31 12:48:12 UTC「好，定，准许」。）
 
 ## 待定
 
