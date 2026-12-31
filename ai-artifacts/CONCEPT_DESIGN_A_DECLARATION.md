@@ -650,6 +650,8 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 没有 hyps 的：原样存，只把固定的变量换成 schematic 变量，不贴任何前提；
   - 只带块的假设这一条 hyp 的：先把它变回前提，再原样存，规则的标签抄回，已有的 `consumes` 加 1；
   - 其余照 stock 的导出。
+  - A theorem with the tag of `forward_format` (B 区文件第 10 节) gets the premises put in front behind its major premises again, the tag kept,
+    on both paths: a fact that exists already, also as an argument of an attribute, and a result (`contrib/concept` e228328).
   - 所以前提带且只带一次；本来不依赖块的定理不带前提：块里 `declare group.assoc [simp]` 登记的就是 `group.assoc` 本身；
     `lemmas bar = foo` 与 `lemmas bar = foo[OF C_axiom]` 存下的命题相同。
 - attribute 在块的上下文里（带 lookup chain）算一次，参数也在那里读：field 与 view 的短名、`\<S>`、D 区的 notation 都照块里的读法（作者 2026-12-13）。
@@ -711,7 +713,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 在块里包在 `global_form` 里跑，结果不带 concept 前提。
   - `definition double where …` 得到全局的常量 `monoid.double`，第一个参数是 `\<S>`：`monoid.double ?\<S> ?x = …`。
   - 右边不用 `\<S>` 的定义，参数照 stock 的规则只取用到的固定的变量，得到 `C.two` 这样不带 `\<S>` 的常量。
-  - `record` 在 `localized_record` 做好之后同样包进去。它在 background theory 里建常量，到不了块的定义入口，所以经 Pure 的钩子 A（11.1）登记：
+  - `record`（`localized_record`，已合进 concept 树，测试在 `contrib/localized_record/tests/Concept`）同样包进去。它在 background theory 里建常量，到不了块的定义入口，所以经 Pure 的钩子 A（11.1）登记：
     - 块与 instance context 里，A 区应答钩子 A，只登记字段的 selector。应答做定义入口在常量建好之后做的事：先 `check_constant`（concept 的块里），再调 `Defined`。
       所以字段在块里有短名，字段的 mixfix 进 concept 的表，theory 得 `NoSyn`，与块里的 `definition` 相同。
     - record 的其余常量（`px_update`、`p.more`、`p.more_update`、`p.make`、`p.fields`、`p.extend`、`p.truncate`、`p_ext`）不登记，块里也写长名：
@@ -751,7 +753,13 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `fun` 的自动的终止性证明在定义函数的块里照常。
 - `termination` 必须写在定义函数的那个块里、在 `function` 之后。
 - `fun_cases` 只在定义函数的块里、对不用 `\<S>` 的函数可用；用到 `\<S>` 的函数处处不能用（stock 的 locale 同样）。
-- `inductive_cases`、`inductive_simps` 在块里不能用，在定义谓词的块里也不行；按长名写 `erule C.p.cases[OF C_axiom]` 可以。
+- `inductive_cases` 在块里可用，得到的规则先是 concept 前提、再是主前提（concept 树 083d286，测试 `tests/Methods/Methods_Test.thy`）。
+- `inductive_simps` works in a block, also in the one that defines the predicate: the equation is stored with the concept premise once, and its local form has none
+  (concept tree 75e3a7f; tests in `tests/Methods/Methods_Test.thy`, `contrib/concept` 51f866b).
+- `inductive_set` and `coinductive_set` in a block give their rules in set form (concept tree 75e3a7f; the same tests).
+  - After the defining command, the conversion rule of a set defined in a block is not in `inductive_set`'s data:
+    a later `[to_set]`, `[to_pred]` or `mono_set`, or an `inductive_set` that uses the set around its own recursive set, does not convert it.
+    A user's `[pred_set_conv]` on the stored rule warns. 【未签】
 - 块里 `fun` 定义的函数不能直接执行：它的等式带着 `C ?\<S>` 前提，在实例上得到的等式也被代码生成拒绝。
   行得通的写法：在块里用 `primrec`；把 `fun` 写在块外、结构作参数；或在实例上定义一个常量、给它自己的 `[code]` 等式。
 - 从已有的定理推出新定理的命令（`simps_of_case`、`case_of_simps` 等）不设 7.5 的标记，结果会再贴一次 `C ?\<S>`；用到时逐个在这些命令里打开标记。
@@ -1456,9 +1464,7 @@ Locales are disabled and replaced by the concept command
 
 ## 13. 还没有实现的部分
 
-- 块里的 `record`（7.7）：只等 `localized_record` 那边接上。
-  Pure 的两个钩子已经加了（11.1），A 区对钩子 A 的应答也已经有了（`contrib/concept` 191e2c4），D 区对钩子 B 的应答在 26f6863。
-  测试用 ML 的替身：在 background theory 里、在不必写的 qualifier 下建一个常量，再经钩子登记（`Command_Test`）。
+没有。
 
 ## 14. 已接受的代价
 
@@ -1485,7 +1491,7 @@ Locales are disabled and replaced by the concept command
 18. `simps_of_case`、`case_of_simps` 一类命令的结果多贴一次前提（7.9）。
 19. `termination` 必须写在定义函数的那个块里、在 `function` 之后，中间不隔带 `(in …)` 的命令（7.9、7.10）。
 20. `fun_cases` 只在定义函数的块里、对不用 `\<S>` 的函数可用；用到 `\<S>` 的函数处处不能用（7.9）。
-21. `inductive_cases`、`inductive_simps` 在块里不能用，在定义谓词的块里也不行（7.9）。
+21. Withdrawn: `inductive_simps` works in blocks since concept tree 75e3a7f, `inductive_cases` since 083d286 (7.9).
 22. `time_fun` 在块里不能用（7.11）。
 23. 短名照 lookup chain 读带来的：靠前的前缀遮住靠后的与全局的名字，不出声（7.4）。
 24. 与 Main 的常量同名的谓词，在没有隐藏 locale 的 theory 里印成带 theory 名的长名（7.13）。
@@ -1502,7 +1508,7 @@ Locales are disabled and replaced by the concept command
 32. 没有测试直接断言"各 parent theory 隐藏了同一组 locale 时，开头不再补隐藏"（10.9）。
 - 第 29 至 32 条：作者睡前授权 Fable agent 决策，由一个 Fable agent 签收。
 
-块里的 record（7.7；还没有实现）：
+块里的 record（7.7）：
 33. 只有字段有短名：`px_update f r`、`p.make` 之类在块里也要写 `C.px_update`、`C.p.make`。
 34. record 没有登记的常量不与 concept 的常量比名字：concept 有叫 `make`、`more`、`fields`、`extend`、`truncate` 的 component 或定义时，
     长名 `C.make` 被 record 的同名常量占去（theory 层的 record 对 `T.make` 也是这样）。
@@ -1581,4 +1587,6 @@ header 假设的 attribute（4.1、4.5）：
    - `for` 里有、子句的命题里都没有的变量不出声地收下，类型写的是什么都一样（与 `lemma … for x` 相同）：
      `+ assumes a: "0 ≤ norm y" for x :: 'b` 收下，本想写 `y` 却写了 `x` 的人得不到提示，不是类型参数的 `'b` 也不报；
      同一个 `'b` 写在命题里的 binder 上（`"∀x :: 'b. 0 ≤ norm y"`）报 `Extra type variable`（12.21）。
+10. The conversion rule of a set defined in a block is not in `inductive_set`'s data after the defining command (7.9):
+    a later `[to_set]`, `[to_pred]`, `mono_set`, or an `inductive_set` around it does not convert the set; supporting it needs `inductive_set` to accept conditional conversion rules.
 
