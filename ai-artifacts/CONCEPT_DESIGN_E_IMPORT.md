@@ -1648,20 +1648,30 @@ _ ∈ ?var_X
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3 项只剩在第一个移植的库上量的结果；
+下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3、13 项在移植的库上量过（2026-12-31），第 2 项的结果待作者答复；
 第 5 项的对照检查做过了，两步都通过；第 11 至 15 项已经实现；第 6、7、9 项还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在由 projection 的定义式读出的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
    - 扫 notes 超过约 10 ms 时先给每个 import site 加一个游标，或加"concept 到读它的 notes 的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
    - 做副本的时间：改为自动导入前，三个带参数的 import site 上每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
-   - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。【待定：结果】
+   - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。
+     Measured 2026-12-31 on the ported library (`library_next_fast`, 22 files, `contrib/concept` 4874779;
+     `concept_E_import/library_figures_20261231/report_opus.md`): 17 commands record 17 notes.
+     - The hook adds 146–177 ms in all: 99–110 ms in those commands (0.8–18.5 ms each, mostly making 33 copies at body sites, none
+       of them declared) and 41–58 ms where later places judge and copy these notes. That is 13–14% of the import time
+       (1.0–1.4 s), above the bound; 0.23–0.27% of the library's time (54–77 s).
+     - The scan of the notes stays under 1.1 ms everywhere. One instance declaration spends 12.7–14.4 ms in the visits of its
+       sites, nearly all of it the recording of groups (8.6), which runs whether a note waits or not.
+     - Told to the owner on 2026-12-31.【待定：作者的答复】
    - theory 层写的、形状合适或已经是 note 的规则上的 `[concept_export]` 也记在 note 上（3.2）。
    - 块里写的删除也照 3.7 的"找哪些 note"找 note，header note 不另设规矩（3.6）：用的是这一项的找法。
 3. 块在 concept 自己的结构变量上导入（3.9）：已经实现。`iff` 的 classical 一半由 Isabelle 树导出一个函数；
    挑出要改写的 note 用类型层随"simp 规则先化成下层的写法"一起给出的那道不改写的检查；改写经做副本的那一个函数（6.1），不另开一条路。
    每条要改写的 fact 超过约 5 ms，或导入时间多 5% 以上，回到统筹补全的会话 concept B2。
-   量过的没有超过门槛；导入时间在第一个移植的库上再核。【待定：结果】
+   量过的没有超过门槛；导入时间在第一个移植的库上再核。
+   On the ported library (2026-12-31, as in item 2): no own note has a redex of its concept's equations, so nothing is rewritten;
+   the filter costs 0.5–0.6 ms in all (about 6 µs a note). Nothing goes to concept B2.
 4. `[concept_intro]` 的 handler 在所有 import site 上都不为未标记的规则登记副本（4.3）：已经实现。
    - view 与全局实例的对照检查见第 5 项。nested concept instance 处也不登记，理由与代价见 B 32.3、33.3。
      view 处照做 note；`use_concept` 仍按结论的 selector-normalized form 判。
@@ -1691,6 +1701,8 @@ _ ∈ ?var_X
    `concept_E_import/of_concept_make_now_20261229/OF_CONCEPT_MAKE_NOW_PLAN.md`, plan review and code review in that directory).
 9. 移植库时查第 15 节第 25 项那种情形多不多：parameterized concept instance 用在有 source 的实例上（如两个群的直积用在 `int.group` 上），副本碰不到目标。
    多就报作者。【待定：结果】
+   The ported library has no such instance yet: the products of groups and rings come at a later stage of concept migration,
+   which tells zone E when the first is written (2026-12-31).
 10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：已经实现。cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
     extended cong 给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加了与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
     结论是等式、前提里先有已登记的关系、后有没登记的关系的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记）：
@@ -1704,7 +1716,9 @@ _ ∈ ?var_X
     4. E：`[concept_export]` 的 attribute 参数（3.2）：implemented (`contrib/concept` ee26232, concept B2; the theory-level part in the
        concept Isabelle tree 033dd4e; plan `CONCEPT_EXPORT_INNER_ATTRIBUTES_PLAN.md`).
 13. Calculation 的 `trans`、`sym` 的 handler（3.1、4.4）：已经实现（`contrib/concept` bdd70a7，concept B2 做；计划 `CONCEPT_IMPORT_TRANS_SYM_PLAN.md`）。
-    13 个测试 session 上量不出时间差（第 15 节第 37 项）；副本的条数在第一个移植的库上数（第 15 节第 46、47 项）。【待定：结果】
+    13 个测试 session 上量不出时间差（第 15 节第 37 项）；副本的条数在第一个移植的库上数（第 15 节第 46、47 项）。
+    On the ported library (2026-12-31, as in item 2): 0. Its 8 `[trans]` and 4 `[sym]` rules are written at theory level without
+    a concept premise, so none is a note.
     `also`、`finally` 按 B 10 处理 concept 前提（那份计划的 Part B）另做，归 B 区文件。
 14. 声明 source 参数里的值随副本走（4.6）：已经实现（`contrib/concept` e55deb3，concept B2 做；计划 `CONCEPT_IMPORT_ARGUMENT_MORPHISM_PLAN.md`）。
     `concept_package.ML` 里把值统一成 index 0 变量的那一步归 A 区文件。代价在第 15 节第 48 至 56 项。
@@ -2130,9 +2144,9 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
 
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-4. 写在 theory 层的库上、第一个移植的库上两次量导入时间的结果（第 14 节）。
+4. The owner's word on the import time that rules written at theory level add on the ported library, above the 5% bound
+   (section 14 item 2).
 5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
-6. 第一个移植的库上 `trans`、`sym` 的 note 与副本的条数（第 14 节第 13 项；第 15 节第 46、47 项）。
 7. Concept hands to the templates each concept fact that enters the intro table of a context, and each entry of a theory's table: zone B's step, decided, not built
    (plan `CONCEPT_E_DIRECTION_PLAN.md` section 9, item 11). It gives the withheld rules (7.5) in the instance context without anything written by the user:
    the axiom handed over at the opening of a block or an instance context is applied to the templates.
