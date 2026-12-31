@@ -387,8 +387,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - key 属于 concept，不属于类型：comm_group 自己的 key 只在 comm_group 与它的后代的块里、以及标为它们的结构上能裸写。
 - D 区提供一个声明处的检查函数，A 区与 C 区的命令在每处写下一条绑定时调它
   （块里与 `(in C)` 的 definition、abbreviation，含包生成的常量；块里的 `notation`；
-  nested concept instance 的名字，在定义了实例的常量之后、证明之前查，证明之后才写进表；instance context 里的同类声明）；
+  nested concept instance 的名字，在定义了实例的常量之后查、查过当场写进表，与块里的 definition 一样；instance context 里的同类声明）；
   违反不变式的命令被拒绝。
+  - nested concept instance 的声明自己的文本里，常量定义之后读的部分（`rewrites`、`shows`、它们上面的 attribute、证明）读短名就是新实例，与块里此后的文本一样；
+    常量定义之前读的部分（`for`、`if`、`where`、`= t`）照声明之前的读法。证明失败或 `oops` 时这条命令对 theory 的改动整个丢掉，表里这一项随常量一起消失。
+    两条命令的写法里，短名从 `concept_instance` 结束起就在表里（第 14 节第 122 条）。
+    （Fable agent 2026-12-30 定，`concept_D_open_items_2026-12-15/fable/nested_instance_name_timing.md`，起因是 B5 的 CONCEPT_INSTANCE_RULE_SWITCH_PLAN.md 2.10；
+    作者 2026-12-31 11:47:03 UTC「准许并签」。）
   - 它比三样：同一个类型上别的 concept 自己的声明；这个 refinement 拿到的 entry；会因这条声明多拿到一条、自己又声明过这个 key 的别的 refinement。
     同一个类型上不相干的另一个 concept，只是经它的 header 从别的类型拿到、自己没有声明的 entry 不比（第一样与第三样都不算它）；那样的冲突在用到处报。
     例：`cm` 是 `'a monoid` 上的 refinement、声明了 `k`；`both = "'a group" + assumes "cm (group.monoid \<S>)"`；`'a group` 上不相干的 `r2` 也声明 `k`：
@@ -2749,6 +2754,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 5.10 扩到每个要 `bool` 的位置（读入与打印）：还没有实现。读入与打印共用的位置判断是 `whole_operands`（contrib/concept 6fb9792，今天只认 `Trueprop`）；
   `whole_proposition`（mark）与 `expand_propositions`（长名）各自另认整条语句，要一起改。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
+- nested concept instance 的短名在常量定义之后就写进表（3.7）：还没有实现（`nested_instance_defined` 查过当场写，去掉 `nested_instance_declared`；Table_Test 那一处断言反过来）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
   先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
@@ -3425,6 +3431,14 @@ projection 的插入（续）：
        写 `P (pg (psub K)) G`，或把类型写在头上：`∀P. (P :: bool ⇒ 'a pg ⇒ bool) (psub K) G`。
     （第 121 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`；作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现」。
     末两点：Fable agent 2026-12-31 定，`fable/bool_positions_choices.md`；作者 2026-12-31 10:47:58 UTC「准许 (a)(b)(c) 写进设计 D，签 (a)(b) 的代价」。）
+
+122. nested concept instance 的短名在常量定义之后就写进表（3.7）：
+     - 两条命令的写法（`concept_instance` 之后再 `satisfies_concept_axioms`）里，短名从第一条命令结束起就在表里，那时实例还没有 concept fact；
+       第二条一直不写时名字一直留着（常量本来就留着，C 区文件第 17 节第 22 条）。
+     - 同一条声明里名字有两种读法：常量定义之前读的（`where`、`= t`、`if`）照声明之前的意思，之后读的（`rewrites`、`shows`、证明）是新实例。
+       以前在后面这些地方把这个名字当变量或祖先的名字用的文本，现在读成新实例，或因类型定不下报歧义；那里的报错改印短名。
+     - 时间：不花，只是一次写入挪了地方。
+    （第 122 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/nested_instance_name_timing.md`；作者 2026-12-31 11:47:03 UTC「准许并签」。）
 
 ## 待定
 
