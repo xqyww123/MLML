@@ -828,7 +828,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   报错按 5.8 的规则各报一段；定下之后交回 entity markup。
 - 定下的原则：一个 placeholder 只在"这一批里还没定的类型不论取什么值，只要每个 placeholder 都读得出，它读出来都是同一个读法（带类型的项）"时定下。
 - 单独看一个 placeholder：一个候选 g，若剩下的每个别的候选要么项是 g 的项的类型实例、要么在任何取值下都胜不了，就定下 g；不另问 g 对不对得上 τ。
-  排除了的候选不再回来。后来类型相抵时报 Isabelle 的合一错误（点名所选的项），不是"没有候选对得上"那一段；
+  排除了的候选不再回来（这说的是合一；合一都不中时问 `fits` 的那一步看全部候选，见下面开着 coercion 的那几条）。后来类型相抵时报 Isabelle 的合一错误（点名所选的项），不是"没有候选对得上"那一段；
   开着 coercion 时引擎先把所选的项当写下的文本读（下面"开着 coercion 时"两条），只在那样也读不出时报它自己的错。
 - anti-unifier 的新类型变量：全部组成部分都是 concept 的类型时带 sort `concept`，否则不带 class；最后还自由、又不带 class 的变量在 object logic 的 base sort 上判。
 - 一个一个看到不动点、还有 placeholder 定不下时，在推断出的类型状态上一起看：试的只是共用类型变量的 placeholder；
@@ -838,11 +838,21 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 候选的项最外层的 λ 上写的类型与 placeholder 的类型合一；λ 的 entry 可以丢掉或重复参数。
 - 开着 coercion 时，每个被接受的一批必须等于"把每个 placeholder 换成所选的项之后"引擎对文本的读法；所选的候选过不了引擎最后的核对时报引擎自己的错，
   D 区不悄悄重选。
-- 开着 coercion 时也只按合一挑候选：只经 coercion 才对得上的候选不算对得上。挑定之后，引擎把所选的项当写下的文本读，操作数上的 coercion 照插。
-  所以只有一个候选、写了结构（`k⇘r⇙`）、各候选在那个操作数上类型相同时，操作数上照样插 coercion；
-  不做的只有一样：操作数的类型谁都没挑中时，让某个候选把操作数拉到它自己的类型上（第 14 节第 120 条）。
-  与 5.6 的"类型已定时挑哪个"、第 14 节第 116 条（只有经 coercion 才对得上的类型不算对得上）同理，也与 Isabelle 的 adhoc overloading 相同。
-  （Fable agent 2026-12-30 受作者委托定，`concept_D_open_items_2026-12-15/fable/placeholder_operand_coercion.md`；作者 2026-12-30 10:23:10 UTC「接受代价，准许写进设计 D」。）
+- 开着与不开 coercion 都先按合一挑候选（5.6 与本节上面几条不变）：合一得上的候选从不让给只经 coercion 才对得上的。提前定下与一起看几个 placeholder 也只看合一。
+  挑定之后，引擎把所选的项当写下的文本读，操作数上的 coercion 照插（所以只有一个候选、写了结构 `k⇘r⇙` 时，操作数上照样插 coercion）。
+- 单独看一个 placeholder 时，一个候选都合一不上它的类型，kind 就对每个候选问接口一句 `fits P`（9.2），`P` 是这个候选照本节比较时的类型：
+  - 写出的结构从不经 coercion：候选的类型先要在结构那个参数上合一得上（5.11 第 7 条）。
+  - 候选的项在一个写了类型的操作数上 abstract 时（没 η 收缩的 λ 的 entry、5.10 包着的候选）不问：9.2 让那个类型与操作数的类型相等。
+  - 恰好一个候选的回答是"对得上"（带类型的项相同的候选算一个）：定下它，引擎把它当写下的文本读、插 coercion；读不出时报引擎自己的错。
+  - 一个都没有或不止一个：不定，最后照 5.8 报"没有候选对得上"那一段，一字不改；不按先后、也不按最小的类型挑。
+  - 只在单独看一个 placeholder 时问；一起看几个与最后的检查里不问。不开 coercion 时 `fits` 就是合一，什么都不变。
+  - kind 自己从不读 `coercion_enabled`。
+  - 例（`ord1`、`ord2` 各给 `≼` 一个意思，`O1 :: 'a ord1`、`O2 :: real ord2` 都标了，`x y :: nat`）：`x ≼ y` 读成 `ord2.le2 O2 (real x) (real y)`；
+    `O1 :: complex ord1` 时两个都对得上，报错（第 14 节第 120 条）。
+  - 与 5.6 的"类型已定时挑哪个"、第 14 节第 116 条（写在 `e` 上的类型只按合一对）不冲突：那两处都不问 `fits`。
+  （只按合一挑：Fable agent 2026-12-30 受作者委托定，`concept_D_open_items_2026-12-15/fable/placeholder_operand_coercion.md`；作者 2026-12-30 10:23:10 UTC「接受代价，准许写进设计 D」。
+  合一都不中时问 `fits`：Fable agent 2026-12-30 受作者委托定，`fable/coercion_aware_reading.md`，探针在 cslh19 上量过（`concept_D_open_items_2026-12-15/fit_timing/`）；
+  作者 2026-12-31 11:09:03 UTC「好，接受并采纳」，取代前一条里"只经 coercion 才对得上的候选不算对得上"。）
 - coercion 独立于 concept：D 区只对通用的接口提要求（9.2），属于接口的修正在 coercion 一侧通用地做；D 区不做变通，不为此给用户加限制。
 
 ### 5.8 最后的检查
@@ -852,7 +862,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   类型未定；mark 的结构里那部分类型未定；整条命题的位置上包着的候选给出的结构的类型不同（5.10）。嵌套的 placeholder 只报里面的。
 - 后果：借用 stock 的符号（`+`、`*`）的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型；
   要选 original constant 也可写 `x +⇩∅ y`，要选块的结构或 mark 的结构的写 `x +⇘\<S>⇙ y`、`x +⇘G⇙ y`。用自己的符号（`⊗`）的不受影响。
-- 后果：开着 coercion，操作数的类型（`x y :: nat`）不对任何候选、只经 coercion 才对得上某个候选（结构在 `real` 上）时，报"没有候选对得上"那一段（12.2）。
+- 后果：开着 coercion，操作数的类型（`x y :: nat`）不对任何候选、经 coercion 对得上的候选不止一个时（结构在 `real` 与 `complex` 上），报"没有候选对得上"那一段（12.2）；
+  只有一个经 coercion 对得上时读成它（5.7）。
   出路：写结构 `x ≼⇘O2⇙ y`（当场代入，引擎插 coercion），或在操作数上写转换或类型（`real x ≼ real y`、`(x :: real) ≼ y`），或写长名（第 14 节第 120 条）。
 - 引擎的报错里，D 区把 placeholder 印成用户写的样子（带结构；`k⇩∅` 印回 `k⇩∅`）。
 - 没有声明类型、也没有 mark 的结构变量上的 `k⇘G⇙`，每处照 5.4 对类型还不知道的结构的规则读，即使语句别处说了 `G` 是什么：
@@ -1516,7 +1527,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     这就是各个类型参数相等，由引擎不经 coercion map 直接合一的那一步得出（coercion 的计划 7.5 的 F2）。
     concept 的类型都没有 coercion map。
   修好的引擎下两处都带 concept 的 type constructor 而测出不等时，是 coercion 一侧的缺陷，报给 coercion，D 区不绕。（Fable agent 2026-12-16 受作者委托定。）
-- 挑候选不经 coercion（5.7），所以 D 区不要求接口告诉 kind 一个候选经 coercion 够不够得着，也不要求 node 的操作数的类型为此留着不定。
+- kind 的 `examine` 拿到的记录里要有一个只读的入口 `fits: typ -> bool`（名字暂取 coercion 计划 7.6 的 "fit"，由 coercion 一侧定）：
+  一个类型为 `P` 的头作用到 node 的参数上，在 node 的位置能不能站上去。
+  引擎在 −100 用已有的 forced step 在丢弃的副本上答，不加约束、不进 stamp；stage 0 与 7.1 的那次尝试里由 `Deferred_Node` 答，就是合一。
+  理由不提 concept：按 node 的类型挑项的 kind 要知道一个类型能不能站在 node 上，在引擎底下只有推断说得出，而 kind 的回答不许依赖 `coercion_enabled`（coercion 计划 11.2）。
+  D 区只要这一个入口，不要求 node 的操作数的类型为此留着不定（5.7；`fable/coercion_aware_reading.md` 第 1.2、1.5 节）。
 
 ### 9.3 与 A、C 区
 
@@ -1814,7 +1829,7 @@ Please annotate it with its type
 
 - `k⇩∅` 的变体：首行 `Ambiguous notation "+⇩∅"⌂`，候选行都是 `(without a structure)`，末行照符号的规则。
 
-类型已定、没有候选对得上（只对 placeholder）：
+类型已定、没有候选对得上（只对 placeholder；开着 coercion 时还要经 coercion 对得上的不是恰好一个，5.7）：
 
 ```
 Notation "⊗"⌂ cannot be resolved: no candidate fits its type "int ⇒ int ⇒ int"
@@ -2733,6 +2748,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
 - 5.10 扩到每个要 `bool` 的位置（读入与打印）：还没有实现。读入与打印共用的位置判断是 `whole_operands`（contrib/concept 6fb9792，今天只认 `Trueprop`）；
   `whole_proposition`（mark）与 `expand_propositions`（长名）各自另认整条语句，要一起改。
+- 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
   先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
@@ -3376,20 +3392,28 @@ projection 的插入（续）：
     作者 2026-12-30 08:34:50 UTC「赞同」只列块给的，又对单列一条与带下标的两点「可以」「接受」，08:48:37 UTC「签 119 号代价」。
     Fable 原列的"每张列表多出那么多行""块里每条带 mark 的命令重印一次"两点，作者指出前者是要的功能、后者是 8.7 原有的自动打印，不算代价；
     "单列时以 `abbrevs` 开头、整张里以 `and` 开头"一点随作者定的版式（8.7）不再有。）
-120. 开着 coercion 也只按合一挑候选（5.7）：操作数的类型谁都没挑中、只经 coercion 才对得上某个候选时报错，不让候选把操作数拉到它的类型上。
-     - 例（`ord1`、`ord2` 各给 `≼` 一个意思，`x y :: nat`），在 cslh19 上实际印出（`concept_D_open_items_2026-12-15/probe_err/`）：
+120. 开着 coercion 时先按合一挑候选，合一都不中时只在恰好一个候选经 coercion 对得上时选它（5.7）：
+     - 经 coercion 对得上的不止一个时报错。例（`ord1`、`ord2` 各给 `≼` 一个意思，`O1 :: complex ord1`、`O2 :: real ord2` 都标了，`x y :: nat`），
+       在 cslh19 上实际印出（`concept_D_open_items_2026-12-15/fit_timing/readings_concept.txt` 的 text 3）：
        ```
        Notation "≼" cannot be resolved: no candidate fits its type "nat ⇒ nat ⇒ bool"
        Candidates:
-         ord1.le1 O1  : 'a ⇒ 'a ⇒ bool        (from "ord1 (O1::'a ord1)")
-         ord2.le2 O2  : real ⇒ real ⇒ bool    (from "ord2 (O2::real ord2)")
+         ord1.le1 O1  : complex ⇒ complex ⇒ bool    (from "ord1 (O1::complex ord1)")
+         ord2.le2 O2  : real ⇒ real ⇒ bool          (from "ord2 (O2::real ord2)")
        ```
-       留余地的话这里读成 `ord2.le2 O2 (real x) (real y)`；`O1` 也在 `complex` 上时两个都够得着，留余地也只能按次序猜或另报歧义。
-     - 出路见 5.8 的"后果"：写结构、在操作数上写转换或类型、写长名。
-     - 受影响的文本要同时满足：两个以上的结构给同一个自己的符号或名字、结构的元素类型是有 coercion 进来的具体类型、操作数是更小的类型。Fable 判断少见，没有量。
-     - 时间：不花。
-    （第 120 条：Fable agent 2026-12-30 受作者委托定，`concept_D_open_items_2026-12-15/fable/placeholder_operand_coercion.md`；
-    起因是 coercion 会话的 r8 探针；作者 2026-12-30 10:23:10 UTC「接受代价，准许写进设计 D」。）
+       出路见 5.8 的"后果"：写结构、在操作数上写转换或类型、写长名（`x ≼⇘O2⇙ y` 与 `(x::nat) ≼ (r::real)` 实测读得出）。
+       首行只说合一不上，不说两个都经 coercion 对得上，也不点出路。
+     - 这样读出的文本，再标一个也经 coercion 对得上的结构、或新声明一条 coercion，就变成上面的报错。
+     - 操作数变量的类型在哪里都没给出时，取挑选之前的类型再被转换：`u ≼ (x::nat)` 里 `u :: nat`，读成 `ord2.le2 O2 (real u) (real x)`；手写 `ord2.le2 O2 u x` 时 `u :: real`。
+       `u` 声明了类型时照声明。
+     - 漏标的结构可能被别的结构经 coercion 不出声地读走：`N :: nat ord1` 是想用的、没标，`O1 :: 'a ord1`、`O2 :: real ord2` 标了，`x ≼ y` 读成 `O2` 的；
+       今天只标 `O2` 一个时已是如此（唯一的候选当场代入）。
+     - 这类文本有多常见没有量。
+     - 时间（`fit_timing/results.txt`，cslh19 单线程，不含 GC 的 CPU 时间，8 轮取最小；D 区的 node kind 还没做，量的是真引擎上的替身 kind，基准是手写常量）：
+       走这条路的 1.01–1.12 倍（`x ≼ y` 171.9 µs 对 170.0 µs，`k ⊙ v = v` 255.8 对 227.8）；每处多 1–6 µs，不随处数涨；不走这条路的 1.02 倍；问一句约 0.09 µs。
+    （第 120 条：只按合一挑，Fable agent 2026-12-30 受作者委托定，`concept_D_open_items_2026-12-15/fable/placeholder_operand_coercion.md`，起因是 coercion 会话的 r8 探针；
+    作者 2026-12-30 10:23:10 UTC「接受代价，准许写进设计 D」。合一都不中时问 `fits`，Fable agent 2026-12-30 定，`fable/coercion_aware_reading.md`；
+    作者 2026-12-31 11:05:57 UTC「接受此代价，也接受上一点」（前两点），11:09:03 UTC「好，接受并采纳」（漏标一点与规则）。）
 
 121. 5.10 扩到每个要 `bool` 的位置：
      - 仍要写 `C e` 的位置：类型是类型变量的（`P (subgroup H)` 而 `P` 没声明、`if` 的两支）、`{(H, K). …}` 那样直接在 `case_prod` 底下的体、concept 自己的符号的操作数、`Collect subgroup`。
