@@ -530,8 +530,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 括号是多个 clause 的命令里唯一管得到几条 clause 的写法（4.8）；保留（作者 2026-12-20 14:04:17 UTC：「先按你建议来」）。
 - 写错位置、写两处：由命令自己的 parser 拒绝，不另设文句；`lemma` 一族不接受括号。
 - 括号里的名字指括号所在处的变量，项里的 binder 不截走它。
-- 括号里的 mark 在命令自己读的项里都在第 3 级的最前（4.7），先于语句自己的与 clause 自己的 mark，彼此按括号里写的先后；
-  读出的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住的，范围是那条 clause，先后不因此变（4.3）。
+- 括号里的 mark 在命令自己读的项里与语句自己的、clause 自己的 mark 同一级（4.7 第 2 级），不分先后；
+  读出的 structure term 里的变量被 `fun`、`inductive` 给 clause 加的封闭绑住的，范围是那条 clause，级不因此变（4.3）。
 - 括号里的 mark 自己的 structure term 也按括号里写的先后读，每条 clause 都一样：只用括号里写在它前面的 mark 与上下文给的（5.5）。
   读出的结果与报的错，都与在每条 clause 里把括号里的每个 mark 各读一次相同。
   一个 mark 的读法可能用到括号里写在前面的、说到 clause 的变量的 mark 时，它每条 clause 读一次；
@@ -551,8 +551,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 证明里只有写出来的 mark 添 implicit structure：调整不带 mark 的语句的顺序不改变读法，后写的 mark 也从不改变证明块里已经读过的文本；
   挪动一条带 mark 的 `assume` 可以改变读法。
-  同一个证明块里先写的 mark 在前，所以后写的同类型的 mark 对两者都提供的符号不起作用，要写下标；
-  正在读的语句自己的管整条语句的 mark 也排在它们之后（第 14 节第 56 条）。
+  同一个证明块里的 mark 同一级、不分先后：两个同类型的 mark 都提供的裸符号报歧义，要写下标；
+  正在读的语句自己的管整条语句的 mark 排在它们之前（4.7 第 2、3 级）：`assume "group G" (structure)` 之后 `have "group H ⟦structure⟧ ⟹ x * y = y * x"` 里 `*` 是 `H` 的。
   标准的写法是 `assume "group G" (structure)`，与 `assume "group G ⟦structure⟧"` 同义；`fix M assume "group M ⟦structure⟧"` 可写：
   这条 `assume` 里 `M` 还没有声明类型（5.5），做完之后有了。
 - `fix`、`obtain`、`define` 的变量上可以写 `x :: T (structure)`（必须带类型），在命令做完时生效：不管 `obtain` 自己的 `where` 子句，不管 `define` 自己的等式；
@@ -589,7 +589,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - `where` 的每个值（`= t` 的 `t` 与 `others = t` 也算）对写在它里面的 mark 是一条单独的语句，与 header 的 `where` 的右边一样（4.3）：
     没有被绑定的变量的 `C K ⟦structure⟧` 只管这个值，不管别的值、`if`、`rewrites` 等式与命令开的证明；
     声明里有没有没写出的类型（那时值与条件一起推断一次，C 区文件第 4 节）都是这样。（Fable agent 2026-12-15 受作者委托定。）
-  - 一个值里的 implicit structure 列表：命令的括号在最前（4.4），然后是值自己的 mark，然后是参数上与条件上的 mark（作外层语句的 mark，4.7 第 4 级）。
+  - 一个值里的 implicit structure 列表：命令的括号、值自己的 mark、参数上与条件上的 mark 同一级（4.7 第 2 级），不分先后；同类型时裸写共有的 key 报歧义。
     值单独读与和条件一起读时这张列表相同；一起读只共用类型推断与 placeholder；值里的 mark 不交回声明的上下文。
   - 要让它管别的部分，写在 `for` 的变量上、`if` 后面，或写在 `where` 之后的括号里；只给另一个值用时在那里再写一次、写注解或写下标。
     以为值里的 mark 管到别处时，那里与没有这个 mark 时一样读：concept 自己的符号报 12.2 的"没有写结构、没有任何候选"那一句，
@@ -611,20 +611,27 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 列表里的一条：structure term `K`、一个或几个 concept、出自哪里。写在同一个 structure term 上、concept 的类型有同一个 owner concept 的几个 mark 是一条，
   位置取最靠前的；块的结构，项与 owner concept 都相同时也并进去。structure term 按不计类型的相等比；owner concept 不同的是不同的条。
 - 物理上的表只有各 concept 的 static notation table 与实例的表；一个位置的逻辑的表是对这张列表的两级查找，不拼出来。
-- 列表，靠前的在先：
-  1. 被写出来的 binder 限住、范围盖住这里的 mark（含注解）：范围（直接套在一起的 binder 算一个，4.3）靠里的在前，范围相同的按书写的先后；
+- 列表分级，靠前的级在先；同一级里不分先后：
+  1. 被写出来的 binder 限住、范围盖住这里的 mark（含注解）：范围（直接套在一起的 binder 算一个，4.3）靠里的在前；
      clause 的封闭与 `obtains`、`consider` 的分支的量词不算（4.3）；
-  2. 当前证明块里已写下的 mark，按书写的先后；
-  3. 正在读的语句里管整条语句的 mark，按书写的先后（语句头的与引号里的同一层；命令的括号在命令自己读的项里排最前，括号里的按括号里写的先后）；
-     多个 clause 的命令里"正在读的语句"是这条 clause（4.8），别的 clause 里的 mark 不在列表里；
-     被分支的量词限住的 mark 在它的分支里也在这一级，照它写的位置排（4.3）；
-  4. 外层语句与 `context … begin` 的 mark，靠里的在前；
+  2. 正在读的命令自己的 mark：语句头的、引号里的、命题后面的、`for` 与 `if` 上的、命令的括号；
+     多个 clause 的命令里是这条 clause 的与括号的（4.8），别的 clause 里的 mark 不在列表里；
+     `concept_instance` 里是括号的、参数与条件上的、正在读的那个值里的（4.6）；被分支的量词限住的 mark 在它的分支里也在这一级（4.3）；
+  3. 当前证明块里已写下的 mark；
+  4. 外层语句与 `context … begin` 的 mark，靠里的在前；每个外层语句或块自己是一级，它里面的不分先后；
   5. 所在的块的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
      nested concept instance 的 instance context 里先是实例的 structure term、再是 ambient structure
      （`context group.sub` 里是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`），ambient structure 的 concept 取自实例声明的 `(in C)`，不看 fact。
 - 列表之后：块外是 Isabelle 的默认结构（2.11）；最后是类型自带的那一条（2.4 的例外除外）。
+- 靠前的级胜出，不出声。同一级里几条都在出现处的类型上给出这个 key 时，裸写的 key 报几个意思的歧义（12.2），要写结构；从不按书写的先后挑。
+  例（`G K :: 'a group`）：`lemma "f 1 = 1" if "group_hom G K f" for G :: "'a group" (structure) and K :: "'a group" (structure)` 两处 `1` 都报歧义，要写 `1⇘K⇙`；
+  `K :: 'b group` 时类型分得开，照常读。出路：写结构；只给想作默认的那个标 mark；把公共的结构放到外层（块、`context`、lemma 头），局部的放在语句里。
+  （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/same_type_marks.md`，推翻作者 2026-11-27 的「(a) 跟我们以前讨论的机制一样，左边的胜出」；
+  作者 2026-12-31 14:40:13 UTC「签」，14:46:35「反转 1 接受」（证明块的 mark 排到正在读的语句自己的之后），并改为括号与 clause、值自己的 mark 同一级、
+  类型相同时报错（Fable 原定把后者排在括号之前），14:49:00「好。准许」。）
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
-- "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
+- 书写的先后不在 mark 之间挑读法，只管下面两件：先写的 mark 帮着读后写的 mark 的 structure term（5.5）；mark 的位置的配对。
+  "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
   `definition … where "C" if "A"` 例外，先读结论。
   `concept_instance` 照命令读的次序：括号在最前；然后参数上的 mark（`if K: "类型"` 引入的在前，然后 `for` 的变量）；
   然后各条 `if` 条件；`= t` 与 `where` 的值各自是单独的语句（4.6），`rewrites` 不在这一批里。
@@ -638,7 +645,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   某棵树用到只有它们提供的符号时每棵树都失败，语句读不出；绕法是消掉歧义或写下标。
 - 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
   没写 mark 时 `*` 悄悄读成 Isabelle 的 `times`，名字照 2.4 读成 Isabelle 的常量或自由变量（TAT 给 notice，9.5）。写了结构的写法与不写结构的写法不保证读成同一个常量。
-- 先后只在两处起作用：key 重合（key 名相同、实例化之后 pattern 相同）时留靠前的；类型已定、几条各有 entry 匹配时取最靠前的那一条（5.6）。
+- 级的先后只在两处起作用：key 重合（key 名相同、实例化之后 pattern 相同）时留靠前一级的；类型已定、几条各有 entry 匹配时取最靠前一级的（5.6）。
+  两处都是同一级里不止一条时报歧义。
 
 ### 4.8 多个 clause 的命令；语句与它的证明
 
@@ -653,7 +661,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   类型里的类型变量照命令的 `for` 上的读：没写 sort、命令的变量与上下文也没定它的 sort 时取默认的 sort。
   例：`inductive rw :: "nat ⇒ bool" where "rw (x * y)" if "sring G" (structure) for G :: "nat sring"` 里 `*` 是 `G` 的，与 `G` 由上下文固定在 `nat sring` 上时相同。
   （Fable agent 2026-12-20 受作者委托定，`concept_D_open_items_2026-12-15/fable/clause_for_types.md`。写进设计：作者 2026-12-21 14:15:56 UTC「批准」。）
-- 先后：被写出来的 binder 限住的 mark 与注解在前（4.7 第 1 级）；然后括号里的，按括号里写的先后；然后这条 clause 自己的，按书写的先后，`if` 的前提先于结论。
+- 先后：被写出来的 binder 限住的 mark 与注解在前（4.7 第 1 级）；括号里的与这条 clause 自己的同一级、不分先后（4.7 第 2 级）：
+  `(structure "G" :: "'a group") "R G H (x * y)" if "group H" (structure)`，`H :: 'a group` 时 `*` 报歧义，要写 `x *⇘H⇙ y` 或不把 `G` 放进括号。
 - 以为一条 clause 里的 mark 管到别的 clause 时，那里与没有这个 mark 时一样读：concept 自己的符号报 12.2 的"没有写结构、没有任何候选"那一句，
   借用的 stock 符号读成 Isabelle 的，名字照 2.4 读（第 14 节第 96 条；TAT 给 notice，9.5）。
 - 例（`R :: 'a group ⇒ 'a group ⇒ 'a ⇒ bool`）：
@@ -813,7 +822,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 5.6 类型已定时挑哪个
 
-- 取最靠前、有 entry 匹配出现处的类型 τ 的那一条 implicit structure。
+- 取有 entry 匹配出现处的类型 τ 的最靠前一级的 implicit structure（4.7）；那一级里不止一条有 entry 匹配时报几个意思的歧义（12.2），不按先后。
 - 整条命题的位置上照 5.10 包着的两个候选之间，entry 与出现处的类型都照没包着时算（5.10）。
 - 同一条的一个 concept 里，符号的匹配的 pattern 中最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
   名字的两条不按具体程度排（3.3 第 2 条）。
@@ -832,6 +841,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - node kind 答"等""细化（anti-unifier）""定下"；答案里的类型只由 schematic 的类型变量与写出来的类型参数造出，从不用从 node 上读到的类型；
   报错按 5.8 的规则各报一段；定下之后交回 entity markup。
 - 定下的原则：一个 placeholder 只在"这一批里还没定的类型不论取什么值，只要每个 placeholder 都读得出，它读出来都是同一个读法（带类型的项）"时定下。
+  "每个 placeholder 都读得出"含正在看的这一个：它自己在那里有歧义的取值没有读法，不算数。
+  所以一个候选 `h` 只在与 `g` 打平（`g` 或项相同的候选也对得上、5.6 不分先后）的地方才对得上时，挡不住 `g`。
+  （两个 mark 的类型都没写那件的规则 A，Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/open_mark_types.md`；是本条原意，代码 `examine` 的注释已这样写、实现漏了；
+  随同一级不分先后一起准许写入：作者 2026-12-31 14:49:00 UTC「好。准许」。那件的例外 B 另问。）
 - 单独看一个 placeholder：一个候选 g，若剩下的每个别的候选要么项是 g 的项的类型实例、要么在任何取值下都胜不了，就定下 g；不另问 g 对不对得上 τ。
   排除了的候选不再回来（这说的是合一；合一都不中时问 `fits` 的那一步看全部候选，见下面开着 coercion 的那几条）。后来类型相抵时报 Isabelle 的合一错误（点名所选的项），不是"没有候选对得上"那一段；
   开着 coercion 时引擎先把所选的项当写下的文本读（下面"开着 coercion 时"两条），只在那样也读不出时报它自己的错。
@@ -903,12 +916,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   给出的结构的类型不同、操作数又分不开它们时报歧义（12.2），不按先后取。
   包着的候选与没包着的候选之间不变，照 5.6：两者在这里都是命题。
   例（`A :: 'a wp1`、`F :: 'a wp6` 都标了；`wsub` 是 `wp1` 的带一个操作数的实例，`wp6` 有 field `wsub :: 'a set ⇒ bool`）：
-  整条命题 `wsub K` 读成先写的那个 mark 的，`wp1 A` 在前是 `wp1 (wp1.wsub A K)`，`wp6 F` 在前是 `wp6.wsub F K`，都不出声；
+  两个 mark 同一级时整条命题 `wsub K` 报歧义（4.7），不按先后读；分在两级时读成靠前一级的，`wp1 A` 在前是 `wp1 (wp1.wsub A K)`，`wp6 F` 在前是 `wp6.wsub F K`，不出声；
   `F :: 'b wp6` 时两者的操作数类型不同，照 12.2 类型未定的那一段报，请用户标操作数。
   Isabelle 的同名常量是类型自带的那一条，排最后（第 14 节第 115 条）。
   例（`A :: 'a wp1`、`A2 :: 'b wp1` 都标了；`wsame` 是没有操作数的实例，`wp1.wsame :: 'a wp1 ⇒ 'a wp1`）：
   整条命题 `wsame` 报歧义，不读成先写的那个 mark 的，与写出来的 `wp1 wsame` 一样；要 `A2` 的写 `wsame⇘A2⇙`，或在名字上写类型：`(wsame :: 'b wp1)`（写成 `wp1 (wsame :: 'b wp1)` 也一样）。
-  `A`、`A2` 类型相同时，或实例的类型不随结构的类型变时（`wp1.wfull :: 'a wp1 ⇒ 'c wp1`），是 key 重合（4.7），照旧读成先写的那个 mark 的（第 14 节第 56 条）。
+  `A`、`A2` 类型相同时，或实例的类型不随结构的类型变时（`wp1.wfull :: 'a wp1 ⇒ 'c wp1`），是 key 重合（4.7）：同一级时报歧义，分在两级时读成靠前一级的。
   concept 不同的两条 implicit structure 各提供一个同名的实例、操作数的类型相同时也报这一段。
   （Fable agent 2026-12-27 定，`concept_D_open_items_2026-12-15/fable/wrapped_no_operand.md`；改之前在 cf866db 上量过，
   `concept_D_open_items_2026-12-15/wrap_probe/results4.txt`：`… ⟹ wsame` 不出声地读成先写的那个 mark 的，`… ⟹ P wsame` 报歧义。
@@ -2773,6 +2786,11 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
   实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
+- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），与 5.7 定下原则的规则 A：还没有实现。
+  要改：每条来源带上级；`earlier_sources`、`precedes`、`in_level_order`、`batch_sources_at`（concept_notation.ML）；Pure 补丁 `proof_context.ML` 的 `Marks` 的 `outer`
+  按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
+  测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
+  用户指南第 246 行"With the same element type the first mark takes every symbol"要改。
 - 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：还没有实现；判据的代码由 B2 改，信号 `Template_Rules.running` 由 B3 改成 `Config.T`。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：已经实现（contrib/concept 2764287）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
@@ -2961,7 +2979,7 @@ mark 与读入（续）：
     与 mark 无关的两件：Isabelle_DOF 把 `doc_class` 的属性的默认值存成 parse 过、没有检查的项，在使用处检查，其中的 trigger shape 照使用处的上下文读；
     Sepref 的 `sepref_decl_op` 不写 basename、操作是裸写的名字类 key 或被 displace 的符号的 section 时，报它自己的 "Could not infer basename"，写上 basename 就行。
 52. 管整条语句的 mark 的位置在检查结束时按次序配对：缩写或 `case` 在 stage 0、1 换了两个这样的 mark 所在的参数的次序时，
-    两个 mark 的位置对调，证明里两者的先后也与读语句时相反，两者都提供的 key 在证明里读成另一个的。
+    两个 mark 的位置对调（报错的 `⌂` 指错地方）；两者同一级，不因此改读法（4.7）。
     另一件：会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同（4.7）。
 53. 只问类型对不对得上的读法（5.9）：类型推断之后的检查的 stage 不跑，只有后面的 stage 才报的错不算对不上；
     别的 node kind 的 node 先定不下时算对不上（现在没有别的 node kind，dot syntax 启用之后有）。
@@ -2973,9 +2991,13 @@ mark 与读入（续）：
       共看 N + N·c·(N−1) 次；看的次数随 N 平方涨，没有上限。这一步在 N = 30 时约 12–15 毫秒，N = 50 时约 24 毫秒。
 55. 抄了读语句代码的 AFP 工具（AOT 等）里，引号里的 mark 只管那条语句，structure 子句抛 `Match`；
     开着 `pattern_aliases` 时，被括号套住的等式里的 `=:` 留着，`fun` 拒绝这条等式，绕法是在右边写注解 `t ⟦structure: C K⟧` 或写下标（4.4）。
-56. 同一个证明块里先写的 mark 在前（4.5；4.7 第 2、3 级）：后写的同类型的 mark 对两者都提供的 key 不起作用，不出声。
-    正在读的语句自己的管整条语句的 mark 也排在证明块里已写下的 mark 之后：`assume "group G" (structure)` 之后，`have "group H ⟦structure⟧ ⟹ x * y = y * x"` 里的 `*` 是 `G` 的。
-    要后一个结构的，写下标或注解，或把 binder 写出来。Isabelle 自己的 `(structure)` 同样以先声明的为默认结构。
+56. （改写，作者 2026-12-31 14:40:13 UTC「签」，4.7）同一级的两个 mark 在同一个类型上都给出的裸 key 报歧义，要写下标：今天读得通的这种写法改报错
+    （库里只见于探针 `product/o_1.thy`）。两个都要用时（同一个 `'a` 上的 group 与 ring）共有的 key 都得写下标。
+    加一个 mark 可能让同一级后面的裸符号报错，不会不出声。证明块的 mark 排到正在读的语句自己的之后，这一处改读法不出声，
+    只在语句自己的 mark 原先不起作用的地方（`assume "group G" (structure)` 之后 `have "group H ⟦structure⟧ ⟹ x * y = y * x"` 的 `*` 改为 `H` 的）。
+    括号与 clause、值自己的 mark 同一级后，括号给了一个结构、clause 又标了同类型的另一个时，今天读成括号的写法改报错；库里有多少没查。
+    仍不出声：靠前一级胜过靠后一级；一个标了、一个没标的同类型结构。
+    时间：读得通的文字预计不变；这种场合打印时每个运算写下标，约 30 至 45 µs（第 118 条量过的数）。Pure 补丁里存 mark 的地方要按外层语句分组（E 区读它的代码跟着改）。
 
 header（续）：
 57. X 的 header 里，继承的名字与 Isabelle 的常量同名时（`inv`、`sup`、`norm`），与在块里一样有两个候选（2.4、5.6）：
@@ -3346,10 +3368,9 @@ projection 的插入（续）：
      名字的 `inv⇩∅` 不列：要写 Isabelle 的那个常量，照列表里那一行的长名写。
     （第 114 条：Fable agent 2026-12-28 定这件事时接受，出处同 8.7；作者 2026-12-28 08:19:04 UTC「3. 接受」。）
 115. 整条命题的位置上，照 5.10 包着的候选与没包着的候选之间照 5.6 的先后，不出声（5.10）：
-     一条 implicit structure 提供实例名 `k`、另一条提供同名而操作数类型相同的 `bool` 的名字时，整条命题 `k as` 读成靠前那一条的，
-     先写的 mark 的实例读走后写的 mark 的命题，反过来也是；Isabelle 的同名常量排最后，实例的那一条对得上时读成 `C (k as)`。
+     一条 implicit structure 提供实例名 `k`、另一条提供同名而操作数类型相同的 `bool` 的名字时，分在两级的读成靠前一级的，同一级的报歧义（4.7）；Isabelle 的同名常量排最后，实例的那一条对得上时读成 `C (k as)`。
      同一个名字不在整条命题的位置上时两者类型不同，由类型分（类型未定时报 12.2 类型未定的那一段）。
-     要 `bool` 的位置都算（5.10），所以 `∧`、`⟶` 等连接词底下也照此：`wp1 A` 在 `wp6 F` 前时 `wsub K ∧ True` 读成 `wp1 (wp1.wsub A K) ∧ True`，原先读成 `wp6.wsub F K ∧ True`。
+     要 `bool` 的位置都算（5.10），所以 `∧`、`⟶` 等连接词底下也照此：`wp1 A` 在比 `wp6 F` 靠前的一级时 `wsub K ∧ True` 读成 `wp1 (wp1.wsub A K) ∧ True`，原先读成 `wp6.wsub F K ∧ True`。
      （扩大到连接词底下：作者 2026-12-30 16:19:11 UTC「签第 115 条扩大」，`fable/proposition_in_formula.md`。）
      要另一个的写结构（`wsub⇘F⇙ K`、`wsub⇘A⇙ K`），或在名字上写它自己的类型（`(wsub :: 'a set ⇒ bool) K`，5.10）；要 Isabelle 的常量写 `k⇩∅` 或长名。
      （2026-12-28 量过，`concept_D_open_items_2026-12-15/wrap_probe3/results.txt`；连接词底下的那一句由测试确认，Instance_Test。）
