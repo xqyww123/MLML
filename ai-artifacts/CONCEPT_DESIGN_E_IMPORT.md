@@ -1668,7 +1668,16 @@ _ ∈ ?var_X
        (1.0–1.4 s), above the bound; 0.23–0.27% of the library's time (54–77 s).
      - The scan of the notes stays under 1.1 ms everywhere. One instance declaration spends 12.7–14.4 ms in the visits of its
        sites, nearly all of it the recording of groups (8.6), which runs whether a note waits or not.
-     - Told to the owner on 2026-12-31.【待定：作者的答复】
+     - Told to the owner on 2026-12-31; he had a larger library measured before deciding.
+     Measured again on the larger library `snapshot_1231` (32 files, about 5000 lines, packages da10632 and af3f4da, tree
+     b08de6e; `concept_E_import/library_figures_20261231/snapshot_1231/report_opus.md`): the same 17 notes; the hook adds
+     149–154 ms, 1.2–1.3% of the import time (11.8–12.3 s), within the bound; 0.16% of the library's time (93–99 s).
+     - The import time there is nearly all block notes (11.0–11.4 s in 362 calls), most of it in the chapters on translations,
+       orders, finite products, generated subgroups, powers and actions.
+     - The narrow scan stays under 0.5 ms in the hook's commands, but goes over 10 ms in 10–16 commands that import a block's
+       notes (at most 21.5–24.6 ms, 60–120 site visits each); with the recording of groups (8.6), 89–90 such commands are over
+       10 ms (at most 64.5–67.6 ms). By the first bullet of this item, the remedy is a cursor per import site or an index from
+       concept to sites.【待定：做哪一个，与它对加上记组那部分的效果】
    - theory 层写的、形状合适或已经是 note 的规则上的 `[concept_export]` 也记在 note 上（3.2）。
    - 块里写的删除也照 3.7 的"找哪些 note"找 note，header note 不另设规矩（3.6）：用的是这一项的找法。
 3. 块在 concept 自己的结构变量上导入（3.9）：已经实现。`iff` 的 classical 一半由 Isabelle 树导出一个函数；
@@ -1708,6 +1717,15 @@ _ ∈ ?var_X
    多就报作者。【待定：结果】
    The ported library has no such instance yet: the products of groups and rings come at a later stage of concept migration,
    which tells zone E when the first is written (2026-12-31).
+   On `snapshot_1231` (as in item 2), with its trial products `group_product` and `group_family`:
+   - In the material, 3 such uses (`use/goals.thy`, n5, n6, i5): all proved by simp, without any copy; 0 misses.
+   - The trial products have opaque clauses, so they get no import site and no copies; 41 laws written at them are proved by the
+     rules written at theory level.
+   - With every clause made transparent (an agent's variant, not the library's): 34 of 34 laws at the products miss. 11 of 28
+     only because the copies keep `fst (a, b)`, `snd (a, b)` and `(a, b) ∈ A × B`, which the user's simp normalises first (the
+     fixed rules of 6.6 have no `fst_conv`, `snd_conv`, `mem_Sigma_iff`); the other 17 are this item's loss proper (normal,
+     ideal, subgroup, units, the ring's `add`).
+   - Reported to the owner on 2026-12-31. How products are written in the end is not settled.
 10. extended cong 的规则先于它的关系存下（`[cong "R"]` 在 R 登记之前）：已经实现。cong 的副本照 4.4 用副本形状里的关系读、登记、删除，带下标前提的那一步也是；比较时两条都用一般形式形状里的关系读。
     extended cong 给 `add_extended_cong`、`del_extended_cong`、`covers_extended_cong` 加了与 `read_cong` 一样的关系参数（`SOME R` 照 `[cong "R"]` 读，`NONE` 照已登记的关系读）；关系取 `rule_kind` 给的那一个。
     结论是等式、前提里先有已登记的关系、后有没登记的关系的规则（如 `ueqx x x' ⟹ ueqy y y' ⟹ op x y = op x' y'`，ueqy 没登记）：
@@ -2151,9 +2169,8 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
 
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-4. The owner's word on the import time that rules written at theory level add on the ported library, above the 5% bound
-   (section 14 item 2).
-5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）。
+4. Which remedy for the scan of notes over 10 ms in commands that import a block's notes (section 14 item 2).
+5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）：on the trial products, opaque, none; transparent, most laws miss.
 7. Concept hands to the templates each concept fact that enters the intro table of a context, and each entry of a theory's table: zone B's step, decided, not built
    (plan `CONCEPT_E_DIRECTION_PLAN.md` section 9, item 11). It gives the withheld rules (7.5) in the instance context without anything written by the user:
    the axiom handed over at the opening of a block or an instance context is applied to the templates.
