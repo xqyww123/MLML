@@ -790,6 +790,12 @@ This file states the design as it stands. It is not a log: what is replaced is r
     source is kept, those of rule attributes too; then its terms and types get the rule's variables
     back (above). A list whose sources are already checked is taken as it
     stands, so interpretations and later applications do not read it again.
+    - In that run a hand-over begins no walk: it is only queued, as where a list is applied to an instance, and
+      goes with the context, which is dropped (`Forward_Walk.begin_queue`; body hw1 G; asked for by zone B's
+      item JW12, `Z/owner_items_2026-12-26/JW12/REPORT_fable_2026-12-31.md`). Without it an attribute of
+      another package in the list (`extract_concepts`) began a whole walk at the rule's own instance, once
+      for `declare` on a theory and in a proof, three times for a `lemma` on a theory, and all it made was
+      dropped. The checks of that attribute still run, and what they refuse is the declaration's error.
     - Not taken (the package that `D/code_review` read): the premise assumed in a context that still
       counts as a local theory, and resolved into the rule by `RSN`. The assumptions of the trigger
       premise then came back as premises of the instance, so that `[OF pc]` behind such a premise was
@@ -2482,8 +2488,9 @@ rule has given (section 6); where another instance is about to be made, the ques
     (`dispatcher_shapes_fable.md` §2; `callers_fable.md` §3; run h1 O1, O2: at the fact `mon G ∧ hom G K f`
     the other order leaves `mon G` on the instance; on the package body cr1 O1 and O2, with the record
     of the tests under concept's name). The order is written there, in one place; no priority is
-    agreed between two packages. Each of the two hands the theorems over and each hand-over is a walk; the
-    second starts at the width the fact has. Not taken: one walk with the fact as root for both packages; two
+    agreed between two packages. Each of the two hands the theorems of the fact over together, in a walk of
+    its own; the second starts at the width the fact has. Not taken: one walk with the fact as root for both
+    packages (`walk_interface_fable.md` 6 finds nothing new for it: the two differ only where the limit cuts); two
     functions on the hook, ordered by priorities; Pure asking both packages by name (section 11).
     - Cost, emulated on stock (run p1 of `D/dispatcher_shapes`; least of 7 rounds of 1,000,000 calls, load
       17–20, so orders of magnitude; µs per call): the lookup alone 0.074 found and 0.056 not found; one
@@ -2644,7 +2651,8 @@ rule has given (section 6); where another instance is about to be made, the ques
   (b), the completion at theory level is taken, and the template application there goes one layer
   (2026-12-26 12:44:06, section 6, "One layer only").
   - The table of a context: in proofs, in unnamed contexts, and at the opening of a block or an instance context,
-    whose axiom enters the intro table. At an opening it is under the ordinary limit `forward_app_limit`,
+    whose axiom enters the intro table, but for an instance without a condition, where the theory's table has
+    it and concept hands it on all the same (section 5, "Handed on"). At an opening it is under the ordinary limit `forward_app_limit`,
     and under the high limit where the flag `auto_apply_templates_at_context` is on (above, 2026-12-26
     11:08:55).
   - R3 holds for this application (4.2). It is measured before it is fixed (design B 21).
@@ -3098,6 +3106,15 @@ rule has given (section 6); where another instance is about to be made, the ques
     - Needed of zone B: each entry that `write_theory` puts into the theory's table (`concept_reasoner.ML`
       1682–1692, read) handed over on the theory, also the entries that concept's own completion writes; zone B
       makes no completion of its own for template rules. An entry deleted from the table takes no instance back.
+      - `[waits]` Three kinds of entry are not handed on, as a context's table treats them (zone B's decision,
+        its item JW9, `Z/owner_items_2026-12-26/JW9/REPORT_fable_2026-12-31.md`; not built; it narrows the
+        words he adopted on 2026-12-26 06:19:06, "every entry", his to overturn):
+        - An introduction rule about an arbitrary structure (`⟦grp ?x; cmon ?x⟧ ⟹ cgrp ?x`) and a registered
+          entailment: what they give at a fact is handed on. Lost: a template rule whose trigger premise is
+          such a rule itself; the command at it gives the instance.
+        - The simplified shape of an entry (`cgrp (tk (Suc 0))` beside the stated `cgrp (tk 1)`): one
+          instance, not two.
+        - What concept puts back into the table after a deletion.
   - (d) Concept zone B's, not the package's: an item of an activation list that the gate or an item rule passes
     over is no entry and is not handed over. `subgroup N` is stored when `normal N` is handed over (read
     `concept_reasoner.ML` 4142–4149, 6411–6440; not run), and only where the count allows: at a full count the
@@ -3136,20 +3153,35 @@ rule has given (section 6); where another instance is about to be made, the ques
       No limit is given with the hand-over (rulings R23 and R25): in a walk that it begins the limit of the
       fact is read as for every fact handed over, the N recorded with it, else the option's by the
       header's flag (section 6; `review_2/ruling.md` S5).
+    - `[waits]` `name` is a name that a user wrote, used as written; concept passes `NONE`
+      (`walk_interface_fable.md` 5; body hw2 of the package).
+      - A name that concept holds as a `Thm_Name.T` goes on the theorem as its name hint, which the package
+        reads with its index: `kk(2)` gives `kk_2.lb`.
+      - An entry is handed on under the fact it came from, so an entry without a name needs none: in the
+        step, the theorem received; for a late pass or a completion, the stored entry at which it was made;
+        its own theorem only where no fact started the writing.
+      - Not taken: a `Thm_Name.T` as `name`, a second way to shorten a name to what the user reads.
     - The place is the step of concept's node, after the traversal returns, from what it has put: for each
       registration the theorem `Form.thm_of (#fact registration)`, with its chain. Inside the traversal the
       fact exists only normalized, without its name hint. The error branch of `take_facts` hands nothing on.
     - `K` is read as the caller sees the theorem: `note K [extract_concepts] = L` gives `L.R` and the hook gives
       `K.R`, as for `apply_templates` itself; a result that a block exports reaches the hook without a hint and
       gets a generated name.
-    - Handed on: every registration that the traversal has put, the fact, a companion and a base fact alike,
-      with or without premises, and only entries that were added. With the completion: every entry that
+    - Handed on: every registration that the traversal has put, a companion and a base fact alike,
+      with or without premises; an entry that is reached below the fact only where it was added.
+      `[waits]` The entries of the fact handed over to concept itself always, also where a table had them (zone
+      B's decision, its item JW7, `Z/owner_items_2026-12-26/JW7/REPORT_fable_2026-12-31.md`; not built). The
+      record passes what it has opened, so nothing is made twice; what is made is what the record lacks, in a
+      context the layers below the first. For `concept_instance zi: mon …` without a condition the theory has
+      `zi.wm`; `context zi begin` makes no `zi_axiom.wm`, and makes there what follows by a chain rule.
+      With the completion: every entry that
       concept adds to an intro table, of a context, of a level of a block (`complete_layer`) or of a theory
-      (`write_theory`), whichever writer adds it; for an entry of the theory's table the entry's theorem with
+      (`write_theory`), whichever writer adds it, but for the three kinds above ("The completion", what is
+      needed of zone B); for an entry of the theory's table the entry's theorem with
       the entry's name as its hint. Also from `concept_intro` in a proof and from the obligation context of an
       instance. Products are not handed on. With the decision of section 6 for an instance that a rule's list
-      hands to concept, "only entries that were added" loses template instances in three rare orders
-      (section 6, "One layer only", O1–O3).
+      hands to concept, "only where it was added" loses template instances in two rare orders
+      (section 6, "One layer only", O2 and O3).
     - `[waits]` What is recorded at a hand-on by concept (ruling R32; zone B's two reports of 2026-12-26,
       `Z/shared_walk_check/saturated/REPORT_fable_2026-12-26.md` and
       `Z/owner_items_2026-12-26/B3X/REPORT_fable_2026-12-26.md`, neither approved by the owner):
@@ -3158,11 +3190,19 @@ rule has given (section 6); where another instance is about to be made, the ques
       - the entries stand in the record as handed on by concept's node of the fact. That holds also under the
         node of concept of a template instance that a rule's list handed to concept, so that the saturated
         form and a hand-over in a proof open them (the second report, point 4);
-      - not designed: what `hand_on` records where no walk runs, for the entries that concept adds below a
-        fact outside a walk (its pass for a rule declared late; the first report, point 6). Suggested by
-        `review_decide_mechanisms_fable.md` and not decided: `hand_on` enters them as handed on by concept's
-        node of the fact; every later walk at the fact then reaches them, since a walk always goes through
-        the record (inferred).
+      - where no walk runs, for the entries that concept adds outside a walk (its pass for a rule declared
+        late; the first report, point 6): each is handed over itself, as the owner has it for an entry that
+        concept adds to a table (section 6, "One layer only"). It is recorded as a fact handed over to the
+        templates, its instances named under `fact`, and it stands under no node; a rule declared later
+        reaches it (`walk_interface_fable.md` 8; body hw2 of the package).
+        - Concept puts the hand-ons of one writing inside one `together`, so that the parts of one fact at
+          one rule are one fact.
+        - The chain of the loop detection begins at the entry; concept gives none with it (zone B's item
+          JW15, `Z/owner_items_2026-12-26/JW15/REPORT_fable_2026-12-31.md`).
+        - Known: `template_instantiation (saturated) K` written again does not open such an entry further
+          (inferred); the way is the command at a theorem that states it, as at O1 to O3.
+        - Not taken: the entries under concept's node of the fact, a parameter more for that rare order;
+          the entries under the template node of `fact`.
     - An entry is an argument by its own proposition; the record's key and "the same proposition from the same
       rule once" stand. An entry that is another form of the fact as written is a second argument: with a
       hook that brings both to one writing the second instantiation is made and dropped (2 instantiations,
@@ -3191,11 +3231,22 @@ rule has given (section 6); where another instance is about to be made, the ques
       registered later: with the entailment and the rule in one parent and the fact handed over in
       the other, the instance is made when the fact is handed over in the merging theory (ix2 F6, F7;
       wf2 M2).
-    - For zone B to design: when a fact and what its extraction gave enter concept's lookup table under the
-      walk. Inside `together` or a running walk a hand-over is only queued, so at Minilang's note concept's
-      function on indexed facts runs before any extraction of the batch. The signature carries it without a
-      new entry, by a node of a second kind handed over after the extraction nodes (S3: `L h0 g0`; with the
-      table written by `at_end`, `G g0 ⟹ L h0 g0`).
+    - `[waits]` When a fact and what its extraction gave enter concept's lookup table under the walk (zone B's
+      decision, its item JW1, `Z/owner_items_2026-12-26/JW1/REPORT_fable_2026-12-30.md`; not built).
+      - Inside `together` or a running walk a hand-over is only queued, so at Minilang's note concept's
+        function on indexed facts runs before any extraction of the batch.
+      - In a proof a fact handed to concept gets its extraction node and a node of a second kind of
+        concept's, whose step enters what extraction gave and then the fact. It counts nothing, hands
+        nothing on and always begins.
+      - Facts handed over together get all their extraction nodes first, then all the second nodes, at
+        level 0. So the batch enters before any template rule is applied to it (S3: `L h0 g0`; with the
+        table written by `at_end`, `G g0 ⟹ L h0 g0`).
+      - What a rule's list hands to concept inside a walk gets no second node: when the walk has ended
+        (`when_ended`) concept enters it into the table itself, and hands nothing over there (zone B's item
+        JW17, `Z/owner_items_2026-12-26/JW17/REPORT_fable_2026-12-31.md`; not built). At the end of a
+        command's walk that entry goes with the context, which is dropped (110–127 µs for each such
+        instance). Not taken: no `when_ended` at the end of a command's walk; an instance that such a
+        function makes there is noted by the command (its run S7).
     - For concept's zone A: a rule of a block with case names gets its `concept_consumes` tag behind the
       attributes of its list, and the declarations at the levels do not have it (`concept_package.ML`
       1606–1628, read). `template` in that list then registers the rule without the tag, and the instance of
@@ -3547,10 +3598,16 @@ on the same copy):
 - The detection knows a rule by its key (below, "The same rule"), given to it as a text that is equal for
   equal keys. A dest rule other than those of `∧` and `∀` is a step of its own, known by its proposition,
   and is never withheld.
-- The detection's bound is the size of the fact handed over plus 64 times its limit (in a saturated
-  application N for a template step; for a step of concept with a count of its own, in a saturated
-  application and in a walk of one layer, its own fact and limit): under the curve no larger argument
-  begins a step. It only cuts the trial of the next round.
+- The detection's bound is given by the step that asks: the size of the largest proposition at which that
+  step applies a rule (`walk_interface_fable.md` 4). It only cuts the trial of the next round.
+  - A step that counts by the curve gives `curve_bound walk`: the size of the fact that it counts to plus 64
+    times its limit (in a saturated application N). The template step gives that.
+  - Concept's step gives the bound that it has outside a walk, the size of the node's fact plus the step's
+    limit, as long as it refuses by size; with the curve in that place it gives `curve_bound`.
+  - With the walk's number at concept's step the trial would be made at facts where concept applies no rule:
+    about 0.25 s against 0.001 s for one question, at a constructed round of two rules (run lb3 of
+    `D/walk_interface`, one load).
+  - Not taken: the walk's number for every step.
 - One warning for each fact handed over whose walk stopped a round, with its first three rounds; facts
   handed over together each give their own, in the order handed over, as the stop is per fact (run ld3,
   "3 two facts in one walk" and 6d).
@@ -4025,18 +4082,43 @@ tree; `level_walk/fix.thy`, runs c1–c3 with concept's real code):
     (said in the two cases given above, "The walk through the record"; it marks nothing on the node),
     `at_end action` (run when the walk has ended and its record is written: the fixing of the names and
     their binding are this, in the order of 4.1 step 9); `cond_warning msg` (as the simplifier's
-    `cond_warning`, `raw_simplifier.ML` 835), a warning given where the context of the hand-over that began
-    the walk speaks; for the loop detection `chain`, `extend`, `loop_at`, and `with_origin` around a
-    hand-over.
+    `cond_warning`, `raw_simplifier.ML` 835), a warning given where the walk speaks; `is_visible`; for the
+    loop detection `chain`, `extend`, `loop_at`, `curve_bound`, and `with_origin`
+    around a hand-over; `is_handed_over`.
+    - `[waits]` `is_handed_over` (`walk_interface_fable.md` 3; body hw1 of the package): whether the node is
+      a fact handed over itself, at which the rules of its package always begin. It is false at the root of
+      the first walk of a command's note, which applies a list again. The template step and a step of another
+      package ask the same function. Not taken: that mark given out by itself, so that each package puts
+      the tests together.
+    - `[waits]` `is_visible` (`D/visibility/visible_fable.md`; body hw4 of the package): whether the context of
+      the hand-over that began the walk is visible, as `Context_Position.is_visible_generic` reads it there. It
+      is true also in a walk that says nothing: the first walk of a command's note, and a walk at theory
+      level that ends with the command. An action of `when_ended` reads the same from its context.
+      - What it is for (zone B's item JW14, `Z/owner_items_2026-12-26/JW14/REPORT_fable_2026-12-31.md`): on
+        a theory concept's step writes the table of concept with this visibility and puts the walk's back
+        after it. So the warnings of that writing come once at the command, from its note.
+      - An attribute that a list applies while a walk runs has no `walk`; what it has to say it gives to
+        `when_ended`. Whether concept's late pass does so is zone B's.
+      - Not taken: a reader of the context, which cannot tell the walk's hiding from one made inside the walk;
+        a function that restores the visibility or runs the writing, a wrapper around two functions of
+        `Context_Position`.
+    - `[waits]` A step of another package uses `Template_Rules` and `Forward_Loop_Detection` alone
+      (`walk_interface_fable.md` 7): the functions of `Forward_Walk` under those of `Template_Rules` do not
+      enter the record of the context first. For concept `Template_Rules` also gives `one_line`, `running`,
+      `when_ended` and `key_of`. A change of what concept calls there is agreed with zone B.
     - `cond_warning` (`impl_decide_2a_fable.md` B, of the stage of the stand-in): the walk runs in the context of
       the hand-over that began it, made not visible, the steps of every package included; what a step has
       to say it says through the walk. Not taken: only the list, the hooks and the probe not visible; it
-      needs a set and restore around each of them and gives a user the same messages. For concept B2 to
-      confirm that its step needs no visible context (section 13).
+      needs a set and restore around each of them and gives a user the same messages. Concept's step needs
+      no visible context for its own traversal (confirmed by reading, zone B's item JW10,
+      `Z/owner_items_2026-12-26/JW10/REPORT_fable_2026-12-31.md`): it says its stop and its loops through
+      `left` and `loop_at`. Its writing of a theory needs `is_visible` (above).
+      Known: its trace prints by the option `concept_extraction_trace` alone, so also
+      in a walk that says nothing.
     - The loop entries (`impl_decide_2b_fable.md` B 2). `chain walk (moves, part)` is the chain that ends
       at the part of the node's fact which these moves took out; `extend walk step chain` adds a step;
-      `loop_at walk ctxt chain key` says whether the rule of the key, about to be applied at the end of the
-      chain, is withheld. `with_origin origin f` says where the facts that `f` hands over come from:
+      `loop_at walk ctxt bound chain key` says whether the rule of the key, about to be applied at the end
+      of the chain, is withheld. `with_origin origin f` says where the facts that `f` hands over come from:
       `Chain`, a chain that ends at the fact, or `Step`, the step that gave it, with the rule's key for the
       detection, its label, the rule with the trigger premise in front, the chain it was applied at and
       the conclusion it gave. A fact handed over there with a premise, or with another proposition than
@@ -4133,11 +4215,13 @@ tree; `level_walk/fix.thy`, runs c1–c3 with concept's real code):
       instantiation makes the law's instance at the entry of the earlier walk).
     - It says `left` where it refuses work for the count, and where it still holds work that it refused in an
       earlier walk and does not do under the limit of now either. So a fact that concept's limit stopped is
-      taken apart again under a higher limit (S2: at the limit 3 the step refuses its fourth entry; at 100
-      the step is called, gives the
-      entry, and `h.law_d_1` reads). Needed of zone B's step for the second case: today the branch for a fact
-      stopped at a limit not below the present one returns nothing silently (`concept_reasoner.ML` 7070–7089,
-      read).
+      taken apart again under a higher limit, while the walk's count at the node is below it (S2: at the
+      limit 3 the step refuses its fourth entry; at 100 the step is called, gives the
+      entry, and `h.law_d_1` reads). `[waits]` In a proof concept then runs again from what it kept at the
+      stop, and adds to the walk's count only what goes beyond the fact's earlier count (zone B's decision,
+      its item JW4, `Z/owner_items_2026-12-26/JW4/REPORT_fable_2026-12-31.md`; not built).
+      Needed of zone B's step for the second case: today the branch for a fact stopped at a limit not below
+      the present one returns nothing silently (`concept_reasoner.ML` 7070–7089, read).
     - It calls nothing of the walk at its declarations. What its way of fitting gives is asked
       each time a node is taken apart, so for concept an entailment registered or deleted is seen at the next
       hand-over. Its other declarations change its own step or its hook, and an instance is not made again
@@ -4146,8 +4230,20 @@ tree; `level_walk/fix.thy`, runs c1–c3 with concept's real code):
       what it hands on again is dropped by the walk's record (p5 T1, three hand-overs of one fact: the step
       called 1, 1, 1 times; 2, 0, 0 instances). The walk counts nothing for a call; only `add` counts (run T1
       of c1: the step called 1, 1, 1 times and the width of the fact 4, 4, 4, with a stand-in step that adds
-      only for new entries). For zone B to design: what a repeated call of that step costs, and that it adds
-      nothing to the fact's count where it makes nothing new.
+      only for new entries).
+      `[waits]` Zone B's decision on a repeated call on a theory (its item JW2,
+      `Z/owner_items_2026-12-26/JW2/REPORT_fable_2026-12-30.md`; not built, no walk has concept's step yet):
+      - Where the walk comes back by itself to a node that concept has taken apart on this theory (a
+        completion, a walk through the record), concept does nothing: one lookup in a set of its own. Where it
+        was stopped there at a limit, it says `left`, and goes on only under a higher limit.
+      - Where a walk comes on a theory to a node that concept has not taken apart there, before the
+        command's note has applied the list that hands it to concept, concept does nothing either; the
+        same note applies that list next, and concept acts then (its item JW18,
+        `Z/owner_items_2026-12-26/JW18/REPORT_fable_2026-12-31.md`). It is so where the note first
+        applies a list that declares a template rule, whose completion walks through the record.
+      - A fact handed over to concept itself is taken apart as today, and counts only beyond what it has
+        counted before.
+      - Nothing of the package's interface changes for it.
     - Inside the walk concept's stop and its loops go through `left` and `loop_at`; its own print sites are
       zone B's to remove there.
   - The template step: `one` is what one instance at the argument counts, `all` that times the number of rules
@@ -4188,11 +4284,12 @@ concept B2's session, as concept B2 reports it (design B 38.1, MLML d77231f4), 1
   concept's refusal by size and the detector's bound keep their meaning until the stage in which concept's
   steps weigh the size by the curve (that report's stage 3). Its estimates for concept: the shared count and
   queue 110–170 lines; chains passing 90–140; the stage for the size 40–70.
-- `[waits]` (ruling R11; figures reported by `D/review_1/defense_walk-limits-6`) Concept's count takes the
-  curve in the same change in which it joins the walk's count, so before the high limit reaches concept's
-  step; concept's refusal by size (`fits`) can stay until its own stage, as zone B decided. Without the curve
-  a rule of concept that does not end and that the loop detection does not see costs 181 ms at the limit 100
-  and 7.6 s at 800 (run c1 R1, below); with the curve the limit 700 is passed after 273 facts, in about 1 s.
+- `[waits]` Concept's count takes the curve at its size stage, in one design with its refusal by size
+  (`fits`), not in the change in which it joins the walk's count (zone B's decision, its item JW8,
+  `Z/owner_items_2026-12-26/JW8/REPORT_fable_2026-12-31.md`). Beside `fits` the curve only takes: a chain of 95
+  steps that ends, made whole today at the limit 100, would be cut at step 82. Until that stage a rule of
+  concept that does not end and that the loop detection does not see costs about 3.0 s at 500 and 0.12–0.15 s
+  at 100; with the curve about 0.6 s at 500. Not taken: the curve in the same change (ruling R11).
   For zone B, as a note: concept's step reads `limit` and `count` from the walk when it begins, at each
   node; N does not reach it (below, at the saturated form).
 - Concept's node at a full count, as decided in concept B2's session and as concept B2 reports his words
@@ -4257,7 +4354,8 @@ concept's tree with concept's real code, the template side a stand-in `shared_wa
   one chain per node through both packages, one record of where a walk stopped, one warning.
 - Each package supplies its step: the templates the opening of an argument, concept its extraction of the fact as
   implemented. A template instance counts as decided; concept's work counts in its own units (a concept fact 1 and
-  the items formed, a batch 1, further work 1), weighted by the same curve, into the same number.
+  the items formed, a batch 1, further work 1), from its size stage on weighted by the same curve, into the
+  same number.
 - Not as he put it, in four places. Concept's rules do not become template rules (concept keeps the fact's premises
   on the product and names nothing; R1 refuses an argument with a premise). Concept's extraction of one fact is one
   traversal to its end and as one step can take the whole count before the later levels (run w1 X3b; accepted,
@@ -4375,8 +4473,13 @@ the tag on his leave of 15:52:22 (above; section 7).
       where the rules make a cycle: "What remains", above.
     - The chain of the loop detection is not read on the way: the chain of an argument is that of the step
       that first opened it, kept with the argument (ruling R6; 4.1 step 10; "A chain is kept for each
-      argument", above), and at a fact handed over it begins. Nothing at theory level depends on it, since
-      no template step asks there; under the limit, which of two chains reaches an argument first decides a
+      argument", above), and at a fact handed over it begins. In a walk of one layer no template step asks
+      for it, but the step of another package does.
+      `[waits]` Known (`Z/owner_items_2026-12-26/JW15/REPORT_fable_2026-12-31.md`, run p2 A3 with a stand-in
+      for concept's step): where a template rule hands its instance to concept, goes round with a rule of
+      concept's and is declared after the fact, the completion begins the chain at that fact. The round goes
+      once more than with the template rule declared first, and nothing is said.
+      Under the limit, which of two chains reaches an argument first decides a
       round, as he accepted with the three shapes (above). With the chain taken from the hand-on by which
       each walk reaches the argument, the ten bodies that have loops or two ways give the same
       expectations (`impl_decide_2b_fable.md` B 1; run on the copy `d5way` of `D/impl_decide_2b/work`, 473
@@ -5081,8 +5184,11 @@ the tag on his leave of 15:52:22 (above; section 7).
              on is recorded as handed on and not opened.
            - So the declarations that the note carries count as what they are, the list of an instance,
              behind the first layer. An attribute of concept in a list (`concept_intro`,
-             `extract_concepts`) is applied in the walk and again by the note, on the theory and at every
-             level, where no walk runs; there concept's hand-over begins a walk with the entry as root,
+             `extract_concepts`) is applied in the walk and again by the note, where no walk runs. Concept's
+             attribute acts in the walk whatever the context, and of the note's applications only at the one
+             to the theory (zone B's decision, its item JW6,
+             `Z/owner_items_2026-12-26/JW6/REPORT_fable_2026-12-31.md`; not built): two steps of concept for
+             each such instance. At the note concept's hand-over begins a walk with the entry as root,
              and without the first state the entry would get a first layer by the command that it does
              not get by the completion ("A template instance whose rule's list hands it to concept",
              points 3 and 5, below).
@@ -5770,7 +5876,7 @@ the tag on his leave of 15:52:22 (above; section 7).
         left of N and that limit, whatever the count of the fact handed over. Called again at that fact, in a
         completion on a theory or where the fact is handed to concept itself, the step goes on from the width of the fact,
         as an argument handed over again does (his 2026-12-25 12:42:55): at the same limit it has nothing
-        left, under a higher one it goes on. The walk of a command does not call it again, nor does the
+        left, under a higher one it goes on while its count is below it. The walk of a command does not call it again, nor does the
         completion in a block of a concept (below, "With the command's note"). With a new allowance at
         each call each late rule would take concept's rules
         further, and a theory would depend on the order of its declarations (run sat1, mode `alpha`).
@@ -5818,6 +5924,25 @@ the tag on his leave of 15:52:22 (above; section 7).
         command passes a node of another package that the record has, as it passes an argument at which nothing
         is due: the step is not run, and the walk goes on from what the node handed on. What that step added in
         the walk would not stay.
+        Known, from the runs of zone B's item JW6 with a stand-in (its section 4):
+        - In a block with fixed variables or assumptions, in a block of a concept and in an instance context the
+          note gives the theory the exported form, or the theory keeps nothing of the walk. There the walk of
+          the note is a hand-over of its own, and a stop or a loop of concept at such an instance is said
+          twice, once for the fact handed over and once for the instance on the theory. Nothing is lost.
+        - The note applies the lists in the order of binding (4.1 step 9), so of two instances whose lists hand
+          them to concept, the deeper comes first (such a pair arises in the saturated form, and in the default
+          form through a chain rule with `!`). Concept acts at each with the table of that moment and does
+          nothing again (zone B's item JW13, `Z/owner_items_2026-12-26/JW13/REPORT_fable_2026-12-31.md`, run
+          with concept as it is). Some entries then stand under a condition that the other instance's entry
+          closes; the goals proved are those of the walk's order. The one exception: a conditional rule added
+          with `[concept_import_simp]` whose condition only the other's entry closes. The ways there: the
+          equation in the `rewrites` of the instance, or that instance handed to concept itself after the
+          command, which does nothing where only an item of its list is rewritten.
+        - A list with two attributes of concept (`extract_concepts, concept_intro`) hands the instance over
+          twice at the note: the first is the same application again, the second a hand-over as any other. The
+          tables come out right; a stop there may be said a second time (inferred, zone B's item JW11,
+          `Z/owner_items_2026-12-26/JW11/REPORT_fable_2026-12-31.md`). In a walk the two are one node and one
+          step: what the second asks beyond it stays with concept.
         The completion in a block of a concept is such a walk too (`impl_decide_sat5_fable.md` 3; body bk1
         of the package): it runs by steps 2 to 4 of the command ("Completed", above), in a context that is
         not kept, and it passes a node of another package that the block's record has. At a node that is
@@ -5915,11 +6040,17 @@ the tag on his leave of 15:52:22 (above; section 7).
           reaches is cut and not said (inferred).
       - Needed of zone B's step: it reads `limit` and `count` from the walk when it begins, at each node; it
         takes its chain from the walk (`chain`), at the note too; a rule of its own that it withheld at an entry
-        it keeps withheld there, in its own record, unless that entry is the fact handed over; it says `left`
+        it keeps withheld there, in its own record, unless that entry is the fact handed over
+        (`is_handed_over`); it says `left`
         also where it still holds work refused before ("The step of another package", above); a repeated call
-        adds nothing where it makes nothing new; it gives at the note what it gave in the walk. Not designed:
-        what `hand_on` records where no walk runs (section 5), so that `template_instantiation (saturated) K`
-        written again reaches the entries that concept adds below the fact outside a walk.
+        adds nothing where it makes nothing new; it gives at the note what it gave in the walk. What `hand_on`
+        does where no walk runs: section 5.
+        - Its own record of a withheld rule is by fact (zone B's decision, its item JW5,
+          `Z/owner_items_2026-12-26/JW5/REPORT_fable_2026-12-31.md`; not built): at such a fact it does nothing
+          with the rule, asks no `loop_at` and says nothing; the fact handed over itself gives the next round.
+        - Known: on a theory a second instance with the same fact, of the same command or of a later one, is a
+          hand-over as any other (the note of the command, above), so it gives one more round of a loop cut
+          there. In a proof the two are one node and give none.
       - Not taken: the count of the fact handed over against the smaller of N and the limit (nothing of concept
         begins once that count is above the limit); a new allowance at each call; a new entry for the allowance;
         a count of concept's node of its own in the record; the stop recorded for the node's fact; the command
@@ -5990,9 +6121,9 @@ the tag on his leave of 15:52:22 (above; section 7).
         - Cost, by the figures of section 5 (100–280 µs for an instance with its list): one fact of a header
           at most 40–110 ms at a limit of 400 and 0.1–0.28 s at 1,000. These figures are for template
           instances. A concept fact whose rules do not end and that the loop detection does not see costs,
-          with the curve on concept's steps, about 1 s at 700 (0.13 s at 100), and 0.3 s where its facts
-          hardly grow; rules that end cost what they make (ruling R11; reported by
-          `D/review_1/defense_walk-limits-6`).
+          until concept's size stage, about 3.0 s at 500 (0.12–0.15 s at 100), and 0.13–0.17 s where its facts
+          hardly grow; with the curve on concept's steps about 0.6 s at 500; rules that end cost what they make
+          (zone B's item JW8, above).
     - `[waits]` The attribute acts where Isabelle applies it once: in a proof where the fact is given before
       the method, and in the header of a block (statement mode), on an assumption or on a fact of the element
       `notes` (`context notes K [apply_templates] = K begin`). In the header the instances live in the block
@@ -6152,18 +6283,16 @@ the tag on his leave of 15:52:22 (above; section 7).
         stand-in).
       - Known, where the order of declarations shows (accepted by that agent, his to overturn):
         - O1: `lemma ga [concept_intro]: "grp Za"` written after the command adds no entry, so `grp Za`
-          gets no first layer; written before the command, it gets it. To check with concept whether O1
-          still arises (`review_2/ruling.md` S2): on the stand-in, `declare` of the second package's
-          attribute on the instance itself opens the entry, since the walk goes through the record
-          (section 13).
+          gets no first layer; written before the command, it gets it. It arises no more once concept hands
+          on the fact handed over to it whatever its table has (section 5, "Handed on"; JW7, by reading).
         - O2: the same where a later fact's extraction reaches that entry.
         - O3: `quo_cg` declared after the command: concept's pass for a rule declared late adds
           `cg (quo Za)` outside any template application, so it is handed over itself and gets its first
           layer; declared before, it does not (inferred).
         - The cause of O1–O3: an entry can be in a theory's table and not opened by the templates, and
-          concept hands over only entries that are new. The way round in each: `template_instantiation` at
-          a theorem that states the entry.
-      - A repair of O1–O3, not ordered: (i) on a theory the step of concept's node hands on every entry
+          below the fact handed over concept hands on only entries that are new. The way round in each:
+          `template_instantiation` at a theorem that states the entry, or that fact handed to concept.
+      - A repair of O2 and O3, not ordered: (i) on a theory the step of concept's node hands on every entry
         that its extraction reaches, those that the theory has already too, and the record passes those
         already opened; (ii) concept's pass for a rule declared late hands on each walked entry's entries
         with that entry as origin, and the walk records them as not opened where the origin is so recorded.
@@ -6204,7 +6333,8 @@ the tag on his leave of 15:52:22 (above; section 7).
     - Found by its name: Sledgehammer's collection has `hf.monoD [Local]`, and MePo has it at place 1 of 64
       on the goal `f 1 ≤ f 2` (p2 Q2, Q3).
     - For zone B to know: a plain instance does not reach concept's lookup table by the hook; it reaches
-      concept where its rule's list has `extract_concepts`.
+      concept where its rule's list has `extract_concepts`, and the lookup table when the walk has ended
+      (section 5, "When a fact and what its extraction gave enter concept's lookup table").
     - Given up: the literal fact does not find an instance ("Failed to retrieve literal fact", Q4); an
       instance of a rule without a name is not found by premise selection in a proof (Q3).
     - What a user gets (run nn1): in a proof with a rule without a name whose list has `[simp]` and a rule
@@ -6551,11 +6681,11 @@ the tag on his leave of 15:52:22 (above; section 7).
             notes it without a name. The same after `interpretation i: L w for w` and the command at
             `i.p`. Section 6, step 3, relies on this question to find the names that exist where an
             instance is made again.
-          - Where n was given. Concept registers the copies of one law at its sites under one name, and
-            in a copy a variable of the law has another name where a parameter of the site has that
-            name: `monoid.submonoid_mem` has `?Ha` at `group.subgroup` (parameter `H`) and `?H` at
-            `group.normal` (parameter `N`). A fact `N: normal N` gets an instance of both, equal but
-            for that name. The first made binds `N.monoid.submonoid_mem`, the other no name.
+          - Where n was given. Two rules of one name can name one variable apart, as concept's copies of
+            one law at two sites did before its c70cf20 (section 9): `monoid.submonoid_mem` had `?Ha`
+            at `group.subgroup` (parameter `H`) and `?H` at `group.normal` (parameter `N`). A fact
+            `N: normal N` gets an instance of both, equal but for that name. The first made binds
+            `N.monoid.submonoid_mem`, the other no name.
           - The same where the two differ in the name of a type variable, where one theorem has two
             trigger premises, and for a name that the running walk gave under another fact handed over
             with this one (vn1 T, S, P). Another theorem of that name between the two takes the next
@@ -7327,8 +7457,10 @@ the tag on his leave of 15:52:22 (above; section 7).
     - The block takes over concept's cut and its type lines (section 12 item 13), with how a proposition
       of the round is printed as its parameter: concept shows a statement without the premise it put in
       front.
-    - Concept's own copies (`concept_reasoner.ML` 5195–5208, and the block in 4878–4927) can go when zone
-      B takes the walk; that is zone B's to decide (section 9).
+    - Concept keeps no copy of its own when it takes the walk: it uses `is_choice`, `round_lines` and
+      `one_line` for every traversal, and its chains carry the package's `label` (zone B's decision, its item
+      JW3, `Z/owner_items_2026-12-26/JW3/REPORT_fable_2026-12-30.md`). A change of the three is agreed with
+      zone B.
     - Not taken: the two functions inside the file, as `loop_detection_fable.md` §4 has it for a package
       without a walk. The file would then not be concept's as it is, for two functions that need the
       label's two fields as parameters.
@@ -7460,6 +7592,11 @@ the tag on his leave of 15:52:22 (above; section 7).
       or written, for names, and at a declaration. It gives the kind and the name of the block, the
       same at every opening and in every theory, and `NONE` outside a block; its source is
       `place_of`.
+      It is known before a fact of the block is noted. The first walk in a context reads what the theory has
+      recorded for the block, and no later one does; a walk begun before that makes the block's instances
+      again at each opening (real concept, body cz of `D/real_record`: 2 of 29 expectations differ where the
+      block's fact is noted first, 0 where the block is known first).
+      So `together` is called only where something is handed over.
     - `open_block` (zones A and C) is called with that pair and a theory, in a completion, once for
       each block with something due. It opens the block as `context C begin` does: no name resolved,
       nothing reported. For an instance context `instance_block` must be reachable, which is not in
@@ -7865,11 +8002,12 @@ the tag on his leave of 15:52:22 (above; section 7).
     rules with `!`, and a site would test by proposition once, at its registration, what it need not
     register. Which copies a site registers is its 9.4 and 9.12, which he approved; a change of them is
     E2's to put to him.
-    `[waits]` Proposed to zone E (`variable_names_fable.md`; section 7, "Binding an instance"): a copy keeps
-    the names of the law's variables, and a parameter of the site that has such a name takes the new one.
-    Two copies of one law then give one proposition at one fact, `simp` and the classical reasoner have
-    one rule, and `where` at an instance reads the names that the author of the law wrote. Tried on a
-    stand-in only, not on `make_copy`. It is E2's to weigh and to put to him.
+    Taken by zone E on the owner's order, as E2 reports (concept c70cf20, 2026-12-30;
+    `variable_names_fable.md`; section 7, "Binding an instance"): a copy keeps the names of the law's
+    variables, and a parameter of the site that has such a name takes the new one. Two copies of one law
+    then give one proposition at one fact, and `where` at an instance reads the names that the author of the
+    law wrote. In the library the instances that repeat an earlier one of their application up to the names
+    of variables go from 43 to 0 (run by E2).
     `[waits]` The binding that zone E passes (its 9.10, as E2 reports): the name by which `use_concept K:`
     binds the copy below `K`. The owner to E2, 2026-12-26 16:31:09:「按 Fable 的决策来」. With it no order
     is needed between `use_concept K:` and the hand-over of `K` to the templates; its cost for a fact of
@@ -7946,13 +8084,10 @@ the tag on his leave of 15:52:22 (above; section 7).
   to the hook (sections 5 and 8), and needs no change for instances, which no context indexes (section 7); what
   else is zone B's
   is in sections 5, 6 and 8 (`concept_integration_fable.md`; of the two reports of 2026-12-26 cited in section 6:
-  the step that says `left` for work refused before, the repeated call that adds nothing to a fact's count, and
-  what `hand_on` records outside a walk; of its step in a saturated application, section 6, "Needed of zone B's
+  the step that says `left` for work refused before and the repeated call that adds nothing to a fact's count;
+  of its step in a saturated application, section 6, "Needed of zone B's
   step"). Zone B's too, of the loop detection: its copies of `is_choice` and of
-  the lines of a round's block (`concept_reasoner.ML` 5195–5208 and 4878–4927) can go when it takes the walk,
-  since the package exports both; that is its to decide (section 8; `impl_decide_2b_fable.md` C). For concept
-  B2 to confirm: that concept's step needs no visible context, since the walk runs not visible and a step
-  speaks through `cond_warning` (section 6). Zone A: the command in a block of a concept (section 6; its points
+  the lines of a round's block go when it takes the walk (section 8). Zone A: the command in a block of a concept (section 6; its points
   in section 13), and whether the assumption of a concept's header is declared where it is really visible
   (3.1). E2: the key of a rule and the two ways to register (above). Zone C rewords design C 11.1 ("nothing
   is made at opening"), and the cost per opening is measured (design B 21). Minilang: the change of
@@ -8744,7 +8879,7 @@ numbers 27 to 31 and 33 to 35 are not in use.
       through the arguments itself (R7); the distance kept with the hand-on (R6; how it is asked, item
       40); a chain rule not applied to a family (R20); the interface of the walk and of `add_rule` (R25);
       no limit given with `hand_on` (R23); one rule for every change of the table of dest rules (R24);
-      concept's count with the curve when it joins the walk's count (R11); the cost of a saturated completion
+      concept's count with the curve at its size stage (zone B's item JW8, in place of R11); the cost of a saturated completion
       that is cut (R10); the command in a local theory (R1, item 24) and in a block that is open at a
       completion (R2, item 21);
     - section 7: the command in two blocks with an assumption of one name (R5); a `k.R` that is missing or
@@ -9429,7 +9564,7 @@ numbers 27 to 31 and 33 to 35 are not in use.
     that question:「可以，等 heap 建好后提交这两处并推送到 origin」. So whether a name was given to these very
     theorems is asked up to the names of schematic variables, as whether a name holds them is; a fact stated
     again with another name for a variable stays an argument of its own (`variable_names_fable.md`; section 7).
-    `[waits]` The names in a copy are proposed to zone E (section 9).
+    Zone E has made the names in a copy those of the law (section 9).
 
 Open:
 - Of the two rules of the walk for a node of concept (section 6), the second: a node without an estimate is
@@ -9696,19 +9831,24 @@ The package's texts, names and words:
 
       Not taken: `Error in applying the attribute ‹A› to ‹product›:`, approved for `[concept_attribute]` on
       2026-12-22 12:52:51, with "instance" in its place (`walk_record_fable.md` §8 item 2).
-    - P6 (B 14), the warning where a walk stops at its limit (section 6). Two forms, by where the limit is
-      raised. "The facts made", not "the instances": the walk says it for both packages, and in concept an
-      instance is another thing; "forward application" is his (「template 的 forward application」; the
-      option's name). The first line is the same for every fact of the walk, also where the fact was handed
-      to concept. It is also the warning of a saturated application in which a step of concept stops at its
-      own limit (section 6, "Concept's step inside a saturated application"); the number is then that limit.
-      In a proof and in the header of a block:
+    - P6 (B 14), the warning where a walk stops at its limit (section 6). Two forms, by what gave the walk
+      its limit (`walk_interface_fable.md` 2; bodies hw1 and hw3 of the package). "The facts made", not "the
+      instances": the walk says it for both packages, and in concept an instance is another thing;
+      "forward application" is his (「template 的 forward application」; the option's name). The first line is
+      the same for every fact of the walk, also where the fact was handed to concept. It is also the warning
+      of a saturated application in which a step of concept stops at its own limit (section 6, "Concept's
+      step inside a saturated application"); the number is then that limit.
+      In a proof and in the header of a block, where the user wrote the attribute at the fact: it was handed
+      over by hand, or has the N of `(limit N)`:
 
           Failed to complete the forward application to the following fact
             "mono p"
           because it exceeds the limit 100; the facts made up to the limit are kept. Use apply_templates (limit N) to raise the limit
 
-      On a theory, where the attribute cannot be written; and wherever the command `template_instantiation`
+      Everywhere else, with the option that the walk read: `forward_app_limit_at_context` for a walk begun in
+      the header of a block, else `forward_app_limit`. So for a fact handed over in the automatic form without
+      `(limit N)` and for a fact handed to another package, where often no attribute can be written; on a
+      theory; and wherever the command `template_instantiation`
       gives it, in either form, and a completion in a block of a concept: the command runs in a proof
       context, and `(limit N)` has no effect on it (B3, under the same leave; `impl_sat_opus.md`):
 
@@ -9717,16 +9857,18 @@ The package's texts, names and words:
           because it exceeds the limit 100; the facts made up to the limit are kept. Use declare [[forward_app_limit = N]] to raise the limit
 
       Not taken: the text of `bfs_activation_fable.md` §2 point 7, which names an option
-      `template_application_limit` and is for one package; a third form for the command.
+      `template_application_limit` and is for one package; a third form for the command, or for a proof; the
+      form by the package of the fact, since a fact handed over is one proposition for both packages.
 
     - `[waits]` The warning of a loop (section 6; `impl_decide_2b_fable.md` C), in the singular and in the
       plural: the text below, with the points under it, decided by B3, to whom he left it (2026-12-27
       07:06:28:「交给你自决」).
-      Every phrase is from a text he approved: the first line and the quoted fact are those of the
-      saturated error (section 6); the sentence and the block are concept's
+      Every phrase is from a text he approved: the quoted fact is that of the saturated error (section 6);
+      the first line has the words of P6, since a round can be of concept's rules alone
+      (`walk_interface_fable.md` 1); the sentence and the block are concept's
       (`CONCEPT_DESTRUCTION_ENDING_PLAN.md` §7, approved 2026-11-30 13:20:52). One round:
 
-          The template application to the following fact
+          The forward application to the following fact
             "isoP G H h"
           stopped a loop of rules after one round: repeated, the round below would make larger and larger facts without end
             the round:
@@ -9736,7 +9878,7 @@ The package's texts, names and words:
 
       Several rounds, here five:
 
-          The template application to the following fact
+          The forward application to the following fact
             "P 0"
           stopped loops of rules after one round, at 5 places: repeated, each round below would make larger and larger facts without end
             the round:
@@ -9813,8 +9955,8 @@ Others:
   in its `walk2.ML` (run p5 T2 hands the recorded arguments over again by hand); nothing ran with concept, the
   hook, Minilang or AoA; the way with concept's real rules and what making and keeping them costs; whether the
   record of a block's opening is still in the level's context after a lemma is stored, on which the instance
-  at the block's axiom rests (3.1); what a repeated call of concept's step on a theory costs; whether
-  `template` stays in a block lemma's list after `Attrib.partial_evaluation`; its stand-in binds at theory
+  at the block's axiom rests (3.1); whether `template` stays in a block lemma's list after
+  `Attrib.partial_evaluation`; its stand-in binds at theory
   level without the theory's name, which fails at a diamond (`completion/c2.out` M2).
 - To measure: the flag on in the ported library; the cost per opening of a block; concept's own application before
   it is fixed; the completion's
@@ -9877,10 +10019,7 @@ Others:
   that it is the segment of zone E's binding (its 9.10) and the qualifier of the site's chain rule. To be
   settled by a run when concept's step stands on the walk.
 - To design, from the review of 2026-12-26 and its reports:
-  - what `hand_on` records where no walk runs, for the entries that concept adds below a fact outside a
-    walk (section 5; zone B's report on the saturated form, point 6);
-  - for zone B's step (section 6): that it says `left` where it still holds work refused before, and that
-    a repeated call on a theory adds nothing to the fact's count where it makes nothing new; in a saturated
+  - for zone B's step (section 6, where a repeated call on a theory is decided): in a saturated
     application and at the command's note, what "Needed of zone B's step" lists there (it reads `limit`
     and `count` when it begins, at each node; it takes its chain from the walk, at the note too; it keeps
     a rule that it withheld at an entry withheld there; it gives at the note what it gave in the walk);
@@ -9898,8 +10037,9 @@ Others:
       reachable for it (zone C). It must give the block's own names also when the theory comes from inside
       the storing of another block's fact (run q4). Whether the package wraps it in `Sign.local_path` or
       the opening does it is theirs and B3's;
-    - who assembles the record in the last ML block of `Concept.thy`, which has no one keeper; the setter
-      and the restorer of the header's flag for `as_statement` (section 8);
+    - who assembles the record in the last ML block of `Concept.thy`, which has no one keeper (the header's
+      flag for `as_statement`, and the block known before its fact is noted, are built: contrib/concept
+      6226e1b);
     - that a block's fixed variables and assumption are the same terms at every opening; for zone C to
       confirm for an instance context;
     - runs on concept's tree: the block of C opened while a block of C, or of another concept, stores a
@@ -10582,13 +10722,14 @@ rules, `README.md`, `LICENSE` and `tests/`. It is committed and on origin (9a5a0
   (section 12 item 13; `decide_texts_fable.md` C; `impl_stage1_opus.md` §3, and the lists of the later
   reports). They follow Isabelle's own names or this plan's words: file `foo_bar.ML`, structure `Foo_Bar`,
   signature `FOO_BAR`; `registration` after `Locale.registration`; `bang` after
-  `Context_Rules.intro_bang`; `cond_warning` after the simplifier's; `set_instance_count` after
-  `Raw_Simplifier.set_term_ord`; `chain` and `Step` after `Forward_Loop_Detection`; the readers `…_of`.
+  `Context_Rules.intro_bang`; `cond_warning` after the simplifier's; `is_visible` after
+  `Context_Position.is_visible`; `set_instance_count` after `Raw_Simplifier.set_term_ord`;
+  `chain` and `Step` after `Forward_Loop_Detection`; the readers `…_of`.
   - every file name and every structure name but `Template_Rules`, and with each structure the name of
     its signature (`TEMPLATE_RESOLUTION`, `FORWARD_WALK`, `TEMPLATE_STORE`, `TEMPLATE_NAMES` and the
     others);
   - in the public signature: the type `registration` and its fields (`binding`, `trigger`, `chain` with
-    `bang` and `qualifier`, `list`), `rule_binding`, `set_instance_count`, `cond_warning`; the types
+    `bang` and `qualifier`, `list`), `rule_binding`, `set_instance_count`, `cond_warning`, `is_visible`; the types
     `label`, `chain` and `origin`, with `Chain` and `Step`; `is_choice` and `round_lines` (section 8); for
     tests and tools the five readers `observe_instances`,
     `rules_of`, `dest_rules_of`, `record_of`, `block_records_of`; the value `minilang` (section 8);
@@ -10700,24 +10841,23 @@ fitting after step 3; both are in the package now, and what each field of concep
 with, when, and what it must hold to is in section 8. What is needed of each zone, from sections 5, 6,
 8 and 13:
 - Zone B: an output of the traversal in a proof for the entries it put, each handed on once with its chain
-  through `hand_on`, and the entries that `write_theory` puts; its step in the walk, which takes the limit
+  through `hand_on`, and the entries that `write_theory` puts, but for three kinds (section 5, "The
+  completion"); its step in the walk, which takes the limit
   and the count from the walk when it begins, at each node, says `left` for work refused now or before,
   asks `loop_at`, takes its chain from the walk, at the command's note too, keeps a rule that it withheld
   at an entry withheld there, gives at the note what it gave in the walk, and adds nothing
-  at a repeated call that makes nothing (section 6, "Needed of zone B's step"); the curve on its count in
-  the same change; the function that gives
+  at a repeated call that makes nothing (section 6, "Needed of zone B's step"); the curve on its count at
+  its size stage; the function that gives
   the rules of its way of fitting, as the field `fitting` of concept's record; `take_indexed` as the field
   `indexed_facts` of that record, and not added to the hook; concept's post-processing hook as the field
   `post_processing` of that record, registered nowhere (4.1 steps 6 and 8); the two functions of its step
   given the fact and the same at every node (section 6); the theorem given to `hand_on` as concept received it, with its
   name hint and its tags, also where a declaration of a note hands it to concept (section 6, step 4 of the
   command; `review_2/ruling.md` S2). Of the loop detection (section 8; `impl_decide_2b_fable.md` C): the
-  package exports `is_choice` and `round_lines`, the lines of a round's block, with the walk's loop
-  entries, also for
-  concept's traversals outside a walk; concept's own copies (`concept_reasoner.ML` 5195–5208, and the
-  block in 4878–4927) can go when zone B takes the walk, which is zone B's to decide. Its step speaks
-  through `cond_warning`, since the walk runs in a context that is not visible; for concept B2 to confirm that the
-  step needs no visible context (section 6).
+  package exports `is_choice`, `round_lines` and `one_line` with the walk's loop entries, also for
+  concept's traversals outside a walk; concept's own copies go when zone B takes the walk. The walk runs in a
+  context that is not visible, so its step says its stop and its loops through `left` and `loop_at`
+  (section 6).
 - Zones A and C: the hand-over of a block's axiom at each opening and after a lemma is stored; the tag of
   `consumes` on a rule of a block before the declarations of its list; the command in a block of a concept
   and in an instance context, with the fields `block_of` and `open_block` of concept's record (the kind
