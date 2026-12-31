@@ -103,7 +103,7 @@
   - 写在别处时与 `concept_instance` 同样报错（第 16 节）；没有等着它的声明时报错（16.5）。
   - 它在 instance context 里只能带 `(in …)` 写，同 `concept_instance`。
 - 它交的目标就是没有值相等的 obligation 时 `concept_instance` 交的那些（8.3），上下文同 8.1；它的证明结束时做第 9 节的事。
-- 两个命令之间：常量已经定义，`x.f` 的名字已经绑上（6.4），family 的成员表里已有它（10.6），`rewrites` 等式已经读过、判过（8.2）。
+- 两个命令之间：常量已经定义，`x.f` 的名字已经绑上（6.4），块里 nested 实例的短名已经写进 static notation table（7.2），family 的成员表里已有它（10.6），`rewrites` 等式已经读过、判过（8.2）。
   实例还没有 fact、destruction lemma、`of_concept`，不进 intro table，不导入，不能用 `context x` 打开；后来的声明用到它的 concept fact 的，到证明里才看到证不出的目标。
   `satisfies_concept_axioms` 一直不写也不报错，实例就停在这里（第 17 节第 22 项）。
 
@@ -533,7 +533,10 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   （group 有 `sub` 时，`concept_instance (in comm_group) sub …` 被拒绝）。
 - 一个名字在某个 structure term 上指哪一个，由 mark、所在的块与 structure term 的类型定，不看关于这个 structure term 的 fact。
 - 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。命令调 hook `Concept_Instance.Defined`，D 区在那里挂上这项检查。
-  - 先定义常量再查：查的就是之后写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
+  - 查过就把名字写进 static notation table，与块里的 `definition` 相同（D 区文件 3.7）：此后读的 `rewrites`、`shows`、它们的 attribute 与证明在块里用短名 `sub H` 写新实例，与块里后来的命令一样；
+    `for`、`if`、`where`、`= t` 在常量定义之前读，照旧读不到它。证明失败时什么都不留下。
+    【作者 2026-12-31 11:47:03 UTC 在 D 区会话「准许并签」】
+  - 先定义常量再查：查的就是随即写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
   - 一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
     块里的 `definition` 也是这个先后（先定义，再由 hook 查）。
 - 同一个 concept 在同一个 theory 里把同一个名字声明两次：Isabelle 自己拒绝（两个常量全名相同，定义常量时报 `Duplicate constant declaration`，在 D 区的检查之前）。
@@ -646,7 +649,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 ### 8.2 `rewrites` 等式
 
 - 写法、名字、fact `rewrites` 与存下的形状在 E 区文件；这里只写 proof obligation 这一侧。
-- 在 proof obligation 的上下文里、常量定义之后读，等式里可以写新实例自己；别的没见过的名字是这组等式的变量，不报错。
+- 在 proof obligation 的上下文里、常量定义之后读，等式里可以写新实例自己，块里也可以用它的短名（7.2）；别的没见过的名字是这组等式的变量，不报错。
   有值相等的 obligation 时，常量在 `concept_instance` 的证明结束时才定义：等式在那时读、判，本节的报错与 warning 也在那时出；它们的 obligation 由 `satisfies_concept_axioms` 交（2.1）。
 - 每一项都必须是"前提 ⟹ 左 = 右"的形状（HOL 的 `=`，前提可以没有）；别的形状在声明时报错（文案在 16.7），先于下面各项检查。
   - 报错的有：写在量词底下（`∀x. …`、`⋀x. …`）、结论是合取（`l = r ∧ …`）、写成 `≡`、不是等式的命题。
@@ -929,7 +932,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   前提里的变量在化简后的结论里不出现的照样进（`P ?a ⟹ lattice int.order`）。
 - 实例的 intro rule 写进 intro table 的 static part（系统给的安全，不算用户登记的），与 activation 一起做；规则本身不做 activation。
 - 用 `[concept_extraction]` 登记的规则声明时的检查不看实例；`concept_instance` 不因这种规则的回环报错。
-- 名字在证明之前已过 D 区的声明处的检查（7.2），这里不再查；这里只把它作为名字类 key 写进 static notation table。
+- 名字在证明之前已过 D 区的声明处的检查、写进 static notation table（7.2），这里不再查也不再写。
   实例不带来它的 concept 的符号，带不带参数都一样（D 区文件 3.6）。
   printing table 不由命令写，由表算出（D 区文件）。
 - 后来的声明不重做早先 fact 的 activation；intro table 由补全保持完整（B 区文件）。
