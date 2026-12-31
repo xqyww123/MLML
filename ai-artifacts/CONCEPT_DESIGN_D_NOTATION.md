@@ -3449,6 +3449,12 @@ projection 的插入（续）：
        以前在后面这些地方把这个名字当变量或祖先的名字用的文本，现在读成新实例，或因类型定不下报歧义；那里的报错改印短名。
      - 时间：不花，只是一次写入挪了地方。
     （第 122 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/nested_instance_name_timing.md`；作者 2026-12-31 11:47:03 UTC「准许并签」。）
+123. template rule 的遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理（11.4 的例外）：
+     - 时间：一条命令里，这样的实例 concept 拆两次（命令的遍历里一次、theory 上的 note 一次），在 lemma 上写 attribute 只拆一次；
+       每次中位 0.25 ms，90% 在 1.24 ms 以内（别的报告里的数）；没有哪条 rule 的列表带 concept 的 attribute 时不花，计划中的库里没有。
+     - 块里，concept 在这样的实例上停下或打转，提示说两遍：命令的遍历说一次（如对 `HH (m + 3)`），theory 上的 note 对导出的形式说一次
+       （`HH (?m + 3) ⟹ GR (?m + 3)`）；在 theory 上只说一遍。包是否该知道导出的形式归 B3。
+    （第 123 条：B2 的 JW6，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/JW6/REPORT_fable_2026-12-31.md`；作者 2026-12-31 12:42:48 UTC「接受」，B2 的会话。）
 
 ## 待定
 
