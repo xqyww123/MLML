@@ -1703,6 +1703,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   并且可见或正在重新登记定理（Pure 的标记 `Local_Theory.redeclaring`，A 区文件 7.5）时出声。
 - bundle 带进来的：出声。locale 存着的声明再施加：不在一层上时出声。试算：不出声。
 - 在 theory 与证明里生效的一组：在一层上什么都不做，判据说出声时印 warning；不在一层上照常登记。
+  - 例外：template_rules 的信号 `Template_Rules.running` 开着时，`extract_concepts` 与 `concept_intro` 在一层上也把定理交给正在跑的遍历（B2 的 JW6）。
+  - 包读一条 rule 的 attribute 列表时这个信号也开着，那时两者什么都不交（B2 的 JW12）。
+  - `Template_Rules.running` 是 template_rules 自己的不带 attribute 的 bool `Config.T`，默认关：一次遍历的全程（`together` 里）与读 rule 的列表时开着，
+    `when_ended` 的函数里与 `template_instantiation` 的 note 处关上。
+  - （作者 2026-12-31 在 B2 的会话里：12:26:11 UTC「好吧，我同意最初的特设方案，要用一个不带有 attribute 的 bool Config.T 来开启关闭此特设」，
+    12:26:43「准确来说是 template instantiation 这边要给个信号，正在 walk 中之类」，12:36:41「同意」B3 的方案；
+    Fable 报告 `concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/JW6/REPORT_fable_2026-12-31.md`。）
 - 只在 theory 里生效的一组：判据说出声时印 warning；否则在一层上或不可见时什么都不做；不是证明的体、层数为 0 时什么都不做；否则报错。
 - 这一组里的两种（introduction rule about an arbitrary structure 与 user-registered entailment）在一层上、判据不出声、
   且最底下的 target 不是 locale 或 class 时，不是什么都不做，而是那一层照 B 区文件 32.7 补全；
@@ -1724,6 +1731,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `context … assumes`、`context … notes` 上只在 theory 里生效的登记也报错，与 lemma 的假设上的一样：它只进这个上下文，在哪里都不会生效（第 14 节第 74 条）。
 - Eisbach 定义的 method 里写的只在 theory 里生效的 attribute：定义处不出声，用处报错。
 - 证明里的 `include b`、`including b`、`interpret`（含 theory 层的 `instance` 的证明里的）：第一组登记；只在 theory 里生效的，每条存着的声明一条 warning。
+- template rule 的遍历里施加在一个 instance 上的 attribute 列表（11.4 的例外）：
+  命令的遍历里 `extract_concepts` 与 `concept_intro` 把定理交给这次遍历，在一层上也是；命令随后在各层上的 note 什么都不做；在 theory 上的 note 照今天登记。
 - 不出声的后果：
   - 不直接在 theory 上的 `interpretation`（concept 的块、instance context、locale、class、`instantiation`、`overloading`、`bundle … begin` 里的）：
     这个 interpretation 带来的 concept 的声明在那里不登记，用户得不到提示；
@@ -2754,6 +2763,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 5.10 扩到每个要 `bool` 的位置（读入与打印），含 (a)(b)(c)：已经实现（contrib/concept 5f1636a）。
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
+- 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：还没有实现；判据的代码由 B2 改，信号 `Template_Rules.running` 由 B3 改成 `Config.T`。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：还没有实现（`nested_instance_defined` 查过当场写，去掉 `nested_instance_declared`；Table_Test 那一处断言反过来）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
