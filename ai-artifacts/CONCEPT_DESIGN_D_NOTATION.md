@@ -390,7 +390,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   nested concept instance 的名字，在定义了实例的常量之后查、查过当场写进表，与块里的 definition 一样；instance context 里的同类声明）；
   违反不变式的命令被拒绝。
   - nested concept instance 的声明自己的文本里，常量定义之后读的部分（`rewrites`、`shows`、它们上面的 attribute、证明）读短名就是新实例，与块里此后的文本一样；
-    常量定义之前读的部分（`for`、`if`、`where`、`= t`）照声明之前的读法。证明失败或 `oops` 时这条命令对 theory 的改动整个丢掉，表里这一项随常量一起消失。
+    常量定义之前读的部分（`for`、`if` 的命题、`where`、`= t`）照声明之前的读法；`if` 上的 attribute 到证明之后才求值，它的参数里短名是新实例。证明失败或 `oops` 时这条命令对 theory 的改动整个丢掉，表里这一项随常量一起消失。
     两条命令的写法里，短名从 `concept_instance` 结束起就在表里（第 14 节第 122 条）。
     （Fable agent 2026-12-30 定，`concept_D_open_items_2026-12-15/fable/nested_instance_name_timing.md`，起因是 B5 的 CONCEPT_INSTANCE_RULE_SWITCH_PLAN.md 2.10；
     作者 2026-12-31 11:47:03 UTC「准许并签」。）
@@ -2771,7 +2771,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
   实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
 - 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：还没有实现；判据的代码由 B2 改，信号 `Template_Rules.running` 由 B3 改成 `Config.T`。
-- nested concept instance 的短名在常量定义之后就写进表（3.7）：还没有实现（`nested_instance_defined` 查过当场写，去掉 `nested_instance_declared`；Table_Test 那一处断言反过来）。
+- nested concept instance 的短名在常量定义之后就写进表（3.7）：已经实现（contrib/concept 2764287）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
   先前任何带下标的写法都读不回来、印成长名：已修好（contrib/concept dd5612c）。
@@ -3452,7 +3452,7 @@ projection 的插入（续）：
 122. nested concept instance 的短名在常量定义之后就写进表（3.7）：
      - 两条命令的写法（`concept_instance` 之后再 `satisfies_concept_axioms`）里，短名从第一条命令结束起就在表里，那时实例还没有 concept fact；
        第二条一直不写时名字一直留着（常量本来就留着，C 区文件第 17 节第 22 条）。
-     - 同一条声明里名字有两种读法：常量定义之前读的（`where`、`= t`、`if`）照声明之前的意思，之后读的（`rewrites`、`shows`、证明）是新实例。
+     - 同一条声明里名字有两种读法：常量定义之前读的（`where`、`= t`、`if` 的命题）照声明之前的意思，之后读的（`rewrites`、`shows`、证明、`if` 上 attribute 的参数）是新实例。
        以前在后面这些地方把这个名字当变量或祖先的名字用的文本，现在读成新实例，或因类型定不下报歧义；那里的报错改印短名。
      - 时间：不花，只是一次写入挪了地方。
     （第 122 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/nested_instance_name_timing.md`；作者 2026-12-31 11:47:03 UTC「准许并签」。）
