@@ -408,9 +408,15 @@ Items 1–6 are the direction check as reviewed; 7 and 8 are the pattern test.
    | a block's rule at the concept's own structure variable (design E 3.9) | the lower writing of a rule of the block | not asked (not run: the trial asks both tests there, section 5) | — | declared as today |
    | a marked note | `[simp, concept_export]` | not asked | as today | declared as written |
 
-5. **A lemma written by hand in a block or an instance context** is no copy; import does not judge it.
-   Today its global form is the rule that is too general, for the whole theory. Whether the target asks the pattern test of that form is a question for zones A and C (section 11).
-   If they take it, the copy at the concept's own structure variable (3.4) follows that answer.
+5. **A declaration that an author writes by hand** takes effect as written, in a block or an instance context as elsewhere: it is no copy, and nothing withholds it.
+   Decided by the owner, 2026-12-31 (「同意，手写的声明照作者写的生效，不拦」), on his question whether `subgroup_mem [simp]` should not be withheld and go by a template rule.
+   - So neither import nor the target asks the two tests of the global form of a lemma, and the copy at the concept's own structure variable (3.4) stays unasked too.
+   - An author who wants the template rule alone writes `[template [simp]]` and no `[simp]`.
+   - Measured on the library being rewritten (2026-12-31, `concept_E_import/trigger_20261230/out`, `mem_now_*`, `census_b1`):
+     of 5,111 simp rules and 780 classical rules up to `maps.thy` two have a concept premise with a variable that no match binds,
+     `subgroup_mem` and `submonoid_mem`, written `subgroup H ⟹ x ∈ H ⟹ x ∈ carrier`.
+     Up to `kernel_image.thy` their `[simp]` takes 144.2 s of CPU against 4.6 s without it, where 7 commands more fail.
+     The cost is the search for the open `?H`; zone B1 has a change of simp's solver for it before the owner (5.9 s with `[simp]`, none of the 7 fails).
 6. **Texts of design E that change** (written by hand on 2026-12-26 and 27).
    What E2 writes into design E is in English, its passage of 2026-12-24 included; the Chinese text of others stays
    (the owner, 2026-12-26: 「计划用英文写」; on the mixture, 「暂且这样吧」, 「算了，就保持中英文混杂吧。安全起见」).
@@ -641,8 +647,7 @@ item 15 was found not natural and is gone since `generals` and step 2 follow the
     Its copies are judged like any others, so a pattern that its shape matches withholds them
     (`own_closed` of run 4: a simp rule on `mult ?S x y ∈ ?K`, withheld at `br.mul`, named `br.mul.own_closed`).
     A lemma of an instance context has no copies (design E 3.3). The author who means a template writes `[template […]]` himself (2.8).
-    Whether the target asks the pattern test of such a lemma stays with zones A and C (section 11); it is the owner's alone to decide,
-    his sentence of 2026-12-25 08:20:27 speaking of rules, not of copies.
+    Nor does the target ask the tests of it: decided by the owner, 2026-12-31 (4.5).
 14. Against the check alone, `tests/Import` has one note fewer: the `elim` copy of `carrE2`, which before only showed no structure,
     is withheld by the pattern test and stays. No declared copy changes.
     It records a difference in the test output and is no cost to sign: no site of `b0` could declare or name that copy under either design,
@@ -1400,8 +1405,6 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    Both the count and this time are taken again when zone B's step is built.
 
 **For other zones:**
-- Zones A and C, with B3: whether the declaration of a lemma stored in a block or an instance context is put to the pattern test when the target stores it (4.5);
-  the question is the owner's alone, and they bring it to him.
 - Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` takes it as `qualifier`.
   For an entry that came through a view the segment is the base name of the view's constant, mandatory; the view of the major parent gives none.
   An entry that came from a condition of the instance has to take the segment of the view that gives the same term; whether zone B's step can is not run.

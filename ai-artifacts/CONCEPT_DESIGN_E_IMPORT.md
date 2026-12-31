@@ -759,6 +759,8 @@
           not (the item on `simp`, `iff`, `intro` above); the copy keeps its name;
       5. as before: 「看得出结构」, so declared; otherwise not declared and passed on as before (3.4, 3.5).
     - What the two tests leave alone:
+      - a declaration that an author writes by hand, which is no copy: it takes effect as written, also where its rule is as general as
+        what the tests withhold (the owner, 2026-12-31, 「同意，手写的声明照作者写的生效，不拦」);
       - a copy whose concept premises have no schematic term variable is withheld only by a pattern without a variable named `?var_…` or `?bare_var_…`
         (「看不出结构的」 below also counts type variables; the two tests count term variables only).
         So under the shipped pattern `use_concept` at a fixed substructure declares the closure rules on it;
