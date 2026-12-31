@@ -893,6 +893,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   作者 2026-12-27 06:57:31 UTC「准许这两件」准许写入；实现于 contrib/concept 4489498。）
 - `e` 的头是写明的常量（长名：`group.sub G H`、`int.group`、`X.G \<S>`），是 `concept_instance` 定义出的常量或 view 的 projection 的完整应用时，
   在 stage −200 读 mark 与记号之前就换成 `C e`，`C` 同上，此后处处与写出来的 `C e` 一样，写在 `e` 后面的 mark 也是（C 区文件第 12 节）。
+  `e` 的各个参数照常判是不是要 `bool` 的位置（下面讲要 `bool` 的位置的那一条），这个常量也是一个按自己的类型判的头：
+  整条语句 `group.sub G {x. ∃K. group.sub G K ∧ x ∈ K}` 读成 `group (group.sub G {x. ∃K. group (group.sub G K) ∧ x ∈ K})`。
   例：`group.sub G K ⟦structure⟧ ⟹ twice x = y` 与 `group (group.sub G K) ⟦structure⟧ ⟹ twice x = y` 读法相同，`assumes "group.sub G K" (structure)` 同样。
   （长名后面的 mark：Fable agent 2026-12-15 受作者委托定。）
 - `e` 上写了类型时（写在整个 `e` 外面的 `(e :: T)`；写在头上、或头与它的一部分参数外面的也算）：
@@ -942,14 +944,19 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `G :: 'a group` 时 `sub⇘G⇙ K ⟦structure⟧ ⟹ twice x = y` 与 `group (sub⇘G⇙ K) ⟦structure⟧ ⟹ twice x = y` 读法相同。
   注解仍要写 `C K`。（Fable agent 2026-12-15 受作者委托定。）
 - 本节与 5.1、5.6、5.8、12.1、12.2、第 14 节说的"整条命题的位置"（`Trueprop e` 的 `e`）指每个**要 `bool` 的位置**，判法同 7.2（看头自己的类型，在类型推断之前）：
-  - 一个应用的第 i 个参数，头自己的类型的第 i 个参数类型恰是 `bool`（展开类型缩写；类型变量不算）。头自己的类型：常量声明的类型（abbreviation 也算）、声明了类型的变量、bound 变量的类型槽、写了类型的头。
+  - 一个应用的第 i 个参数，头自己的类型的第 i 个参数类型恰是 `bool`（展开类型缩写；类型变量不算）。头自己的类型：常量声明的类型（abbreviation 也算）、声明了类型的变量、写了类型的头。
   - 站在要 `A ⇒ T` 的位置上、没有作用的 λ 的体，要 `T`；位置约束与写在后面的 mark 透明。
+  - 写出的类型也透明（binder 上的类型也算）：`(t :: T)` 的 `t` 要的就是外面那个位置要的，写出的类型从不让一个位置变成要 `bool` 的位置。
+    `∃H :: 'a set. sub H` 读成 `∃H. group (sub H)`；`P ((λH. sub H) :: 'a set ⇒ bool)` 是 Isabelle 的类型错误。
+    这一点与 7.2 不同：那里写出的 `(t :: T)` 是一个要 `T` 的位置，写的是要投影到的类型；这里写在名字上的类型是用户按候选自己的类型挑候选的写法（上面 `e` 上写了类型的那一条）。
   - 所以 `∧ ∨ ⟶ ¬ ⟷` 的两边、`∀ ∃`、`∀x∈S.`、`{x. …}` 的体、`if` 的条件都是；`Trueprop` 本身也是这样一个头，原来的规则是特例。
-  - 不是的：D 区自己读的名字或符号的参数、类型是类型变量的位置（`=`、`≠`、`∈`、序对、`if` 的两支、`≡`）、不是命题的项的顶上（`term "sub H"`）、注解的槽。
+  - 不是的：D 区自己读的名字或符号的参数、头是 bound 变量的应用的参数（binder 上写了类型也一样；类型写在头上时照"写了类型的头"判）、类型是类型变量的位置（`=`、`≠`、`∈`、序对、`if` 的两支、`≡`）、不是命题的项的顶上（`term "sub H"`）、注解的槽。
   - 例（`group` 的块里）：`subgroup H ∧ subgroup K` 读成 `group (subgroup H) ∧ group (subgroup K)`；`subgroup⇘units⇙ H ⟷ subgroup H` 两边都读成 `group (…)`；
     `subgroup H = subgroup K` 仍是两个群相等。打印照同一判法问读回（8.4）。
   - （Fable agent 2026-12-30 定，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`，起因是 concept migration 移植代数库的第 9 件；
-    作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现，签第 115 条扩大」。）
+    作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现，签第 115 条扩大」。
+    写出的类型透明、头是 bound 变量的不算、长名换成 `C e` 后接着判它的参数：Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/bool_positions_choices.md`；
+    作者 2026-12-31 10:47:58 UTC「准许 (a)(b)(c) 写进设计 D，签 (a)(b) 的代价」。）
 - 代价：
   - 下面几种仍报 "must be a concept fact"，报错不说为什么：
     - concept 不同的两条 implicit structure 各提供一个同名的实例：在头上写结构（`sub⇘G⇙ K ⟦structure⟧`），在 `e` 上写类型（`(sub K :: 'a group) ⟦structure⟧`），
@@ -3388,7 +3395,12 @@ projection 的插入（续）：
      - 仍要写 `C e` 的位置：类型是类型变量的（`P (subgroup H)` 而 `P` 没声明、`if` 的两支）、`{(H, K). …}` 那样直接在 `case_prod` 底下的体、concept 自己的符号的操作数、`Collect subgroup`。
      - 有几棵 parse tree 的文本，可能多一棵通过类型检查，报 "Ambiguous input"（同第 62 条）。
      - 时间：没有量；实现时照 `fable/proposition_in_formula.md` 第 6 节量（不带 concept 的文本、50 与 100 个合取、inductive 50 与 100 条、打印）。
-    （第 121 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`；作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现」。）
+     - 写出的类型透明（5.10）：用 `[of …]`、`[where …]`、`rule_tac` 给 `bool` 变量代入裸的 structure term 是类型错误，带不带 λ、长名短名都一样
+       （`exI[of "λH. sub H"]`、`[where P = "λH. sub H"]`；`rule_insts` 把变量的类型套在文本外面），要写 `C e`；`[of "λH. sub H ∧ …"]` 照连接词读。
+     - 头是 bound 变量的应用的参数不算（5.10）：`G :: 'a pg` 时 `∀P :: bool ⇒ 'a pg ⇒ bool. P (psub K) G` 是 Isabelle 的类型错误；
+       写 `P (pg (psub K)) G`，或把类型写在头上：`∀P. (P :: bool ⇒ 'a pg ⇒ bool) (psub K) G`。
+    （第 121 条：Fable agent 2026-12-30 定这件事时接受，`concept_D_open_items_2026-12-15/fable/proposition_in_formula.md`；作者 2026-12-30 16:19:11 UTC「准许第 9 件写进设计 D 并实现」。
+    末两点：Fable agent 2026-12-31 定，`fable/bool_positions_choices.md`；作者 2026-12-31 10:47:58 UTC「准许 (a)(b)(c) 写进设计 D，签 (a)(b) 的代价」。）
 
 ## 待定
 
