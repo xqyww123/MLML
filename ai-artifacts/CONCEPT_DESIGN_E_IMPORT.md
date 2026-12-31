@@ -1194,8 +1194,11 @@
   - Example: `closed [simp, intro]` of semigroup is withheld at `group.sub`, whose carrier is the parameter `H`. The fact `K: group (G.sub N)`, given to
     `apply_templates` or noted where `auto_apply_templates` is on, gives `K.closed: x ∈ N ⟹ y ∈ N ⟹ x ⊗⇘G⇙ y ∈ N`, a simp and an intro rule.
   - The attributes are applied as written; no test is asked of an instance.
-- **Which are registered.** What a pattern withholds, and what the direction check withholds where the copy shows its structure (「看不出结构的」 in section 5).
-  A copy that only the check withholds and that shows no structure would repeat at each fact what the general rule gives: it is only withheld.
+- **Which are registered.** What a pattern withholds, and what the direction check withholds where the copy shows its structure (「看不出结构的」 in section 5)
+  or where no rule from before does what the copy does.
+  - The last is asked by 「需不需要」 (section 5), with the rule as written as the general form, and with each rule that the note's own site compared its rule with.
+    So `carrier ≠ {}` of a monoid, declared `[simp]`, gives `H ≠ {}` at the fact `subgroup H`: `carrier ?S = {}` does not meet a goal that has the bare `H`.
+  - Any other copy that only the check withholds would repeat at each fact what a rule from before gives: it is only withheld.
 - **Which site registers.** The first on the way of the note that withholds the declaration. A later site registers nothing for a note
   whose own site withheld it, by the question that finds the general form ("Which rule stands as the general form", section 5).
   Nothing is registered in a proof (`use_concept`, `of_concept`), nor at a concept's own structure variable (3.9).
@@ -2115,7 +2118,9 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
         stated with `assumes` it is a fact (the owner, 2026-12-26, 「接受 1. simp 和证明方法内部」);
       - at a fact with premises (`⋀H. H ∈ A ⟹ subgroup H G`): the fact for the one at hand is to be stated;
         likewise `x ∈ A ⟹ x ∈ N`, which comes at the stated fact `group (subgroup⇘subgroup N⇙ A)` and not at `subgroup N` (7.5, the trigger premise);
-      - a copy without a trigger premise, and one that only the direction check withholds and that shows no structure.
+      - a copy without a trigger premise.
+        A copy that only the direction check withholds, shows no structure and repeats a rule from before is not registered either; that rule meets its goals.
+        Before 2026-12-31 `H ≠ {}` at `subgroup H` did not come back for that reason (plan 9.12).
     - On the ported library to `module_hom.thy` nine steps fail with every flag off, with the registration as without it. With `auto_apply_templates` on three do,
       and none once the library declares `normal N ⟹ subgroup N` as `[template_chain!]`. `auto_concept_extraction` alone restores nothing until zone B's step exists.
       The rewritten library, which has such declarations, has no failing step (2026-12-30).

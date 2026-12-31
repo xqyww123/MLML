@@ -641,7 +641,7 @@ item 15 was found not natural and is gone since `generals` and step 2 follow the
     everything that withholds the declaration (9.11). It takes a copy with two concept premises that hold different variables.
     Further costs of part 2:
     - what 9.4 costs — only the first site registers, so in its shape (b) the block of the later host has no rule until the view's fact is handed over;
-    - a declaration that only the direction check withholds and that shows no structure gets no template rule (9.12);
+    - a declaration that only the direction check withholds, that shows no structure and that a rule from before covers gets no template rule (9.12);
     - an instance's `trans` or `sym` is attached without the test of design E 4.4 (9.2).
 13. **A lemma written by hand with a declaration in a block or an instance context is not judged by import** (4.5).
     Its declaration stays for the whole theory as written, with the cost of section 1, as today.
@@ -1308,20 +1308,42 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
       a template application in a concept context has the effect of one made directly on the theory, in a locale context that of `interpretation` or `sublocale`.
     - His words (06:38:54): "template application", and "instantiation" for one rule made into an instance at one argument.
 12. **Which withheld declarations are registered. Approved by the owner, 2026-12-26 16:11:47 (「按 Fable 的决策来」; `W/fable_part2_recheck.md`):**
-    a declaration that a pattern withholds is registered; one that only the direction check withholds is registered where it also shows its structure.
-    Computed at the site from what `decide` has: the pattern test fired, or `shown`.
+    a declaration that a pattern withholds is registered; one that only the direction check withholds is registered where it also shows its structure,
+    or where no rule from before does what the copy does.
+    The last case since 2026-12-31: decided by a Fable agent, left by the owner to E2 (「好，交给你自决了」). It ends what he had approved for `?H ≠ {}`.
+    Computed at the site from what `decide` has: the pattern test fired, or `shown`, or the handler's `needed` asks for the copy
+    also with the original rule as the general form, and with each rule that the note's own site compared its rule with (3.2 step 2).
     - Why for a pattern: by his design a pattern is a declared statement that rules of this shape become `[template [attribute]]`;
       a user's pattern that does nothing on a copy it matches would be wrong, and the instance asks for no value that neither its trigger premise
       nor a match gives (item 1).
       So a law that mentions only a parameter (`?f ?x ∈ carrier ?K`) comes at the fact, as `interpret` gives it.
-    - Why not for the check: every restating copy in the traces is withheld by the check on account of a parameter structure
-      (92 of 96 rules at one fact in `Fab3_Hom`); as instances they would repeat what the general rule gives once the structure's fact is known.
-      So `concept (subgroup ?S ?H) ⟹ ?H ≠ {}`, not declared today, stays with `use_concept` or a pattern of the user's.
+    - Why where no rule from before does what the copy does: the instance at the fact is then the only form in which the author's declaration works there.
+      `carrier ≠ {}` of a monoid, declared `[simp]`, has at `subgroup` the copy `concept (subgroup ?S ?H) ⟹ ?H ≠ {}`.
+      The carrier is transparent, so the goal has the bare `H`, and `carrier ?S = {}` does not meet it.
+      An author who writes `[simp]` cannot foresee that this law stays out while `1 ∈ H` comes.
+    - Why not for the rest of what the check withholds: such a copy repeats, at a parameter structure, a rule that meets the same goals;
+      its instance would be tried beside that rule at every fact.
+      Examples: `extension ?S ?F ⟹ ?x ∈ ?F ⟹ 1 * ?x = ?x` beside `monoid.l_one`,
+      and `fhi ?R ?K ?f ⟹ 𝟭⇘add ?K⇙ ∈ carrier ?K` beside the rule that the view `rr.add` declares (92 of 96 rules at one fact in `Fab3_Hom`).
+      The second shows why the original rule alone is not enough: it does not match `𝟭⇘add ?K⇙ ∈ carrier ?K`, the rule of the earlier site does.
+    - Measured 2026-12-31 on concept da10632 (`concept_E_import/register_20261231`), registered template rules:
+
+      | | before | now | every withheld declaration | the original rule alone asked |
+      |---|---|---|---|---|
+      | library_next to `maps`, with goals after Lagrange | 56 | 59 | 59 | 59 |
+      | … commands that fail | 26 | 21 | 21 | 21 |
+      | … instances made | 2,681 | 2,870 | 2,870 | 2,870 |
+      | library_1230 | 121 | 121 | 144 | 121 |
+      | `Fab3_Hom` | 13 | 13 | 105 | 101 |
+
+      The three more are `?H ≠ {}` at `submonoid`, `subgroup` and `normal`. No difference in time is seen.
+    - Limit: the rules asked reach one site back on the note's way. A copy that repeats only a rule from further back gets a template rule that is not needed;
+      none in these runs.
     - On the library to come: 19 rules at the four substructure sites (`group.subgroup` 4, `monoid.submonoid` 3, `ring.subring` 7, `module.submodule` 5),
       at most 7 at one fact, all declared today. Counted in lemmas they are 14 (3, 2, 5, 4; at most 5 at one fact):
       the other 5 are the form `P ≡ True` of a membership of the unit or zero, which the trace lists beside `P`.
-    - Not taken (put to the owner as the other option): what only the check withholds and shows no structure is registered too, his sentence to the letter
-      for both tests; its price is the restating copies at an instance whose parameters are whole structures.
+    - Not taken (put to the owner as the other option): everything that only the check withholds is registered, his sentence to the letter
+      for both tests; its price is the repeating copies, at an instance whose parameters are whole structures and at `ring.extension` (the table).
 13. **Merges.** Nothing is registered for them. The list is in B3's key (item 6), so the merged theory has the rules of all parents,
     and the completion gives each recorded fact the list it lacks, in either order of the imports.
     Cost: where the lists differ, a copy has two rules and its instances are made twice, until the site next registers it afresh:
