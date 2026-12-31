@@ -416,7 +416,8 @@ Items 1–6 are the direction check as reviewed; 7 and 8 are the pattern test.
      of 5,111 simp rules and 780 classical rules up to `maps.thy` two have a concept premise with a variable that no match binds,
      `subgroup_mem` and `submonoid_mem`, written `subgroup H ⟹ x ∈ H ⟹ x ∈ carrier`.
      Up to `kernel_image.thy` their `[simp]` takes 144.2 s of CPU against 4.6 s without it, where 7 commands more fail.
-     The cost is the search for the open `?H`; zone B1 has a change of simp's solver for it before the owner (5.9 s with `[simp]`, none of the 7 fails).
+     The cost is the search for the open `?H`. Zone B1's change of simp's solver ends it (5.9 s with `[simp]`, none of the 7 fails);
+     the owner has signed it, as B1 reports (2026-12-31).
 6. **Texts of design E that change** (written by hand on 2026-12-26 and 27).
    What E2 writes into design E is in English, its passage of 2026-12-24 included; the Chinese text of others stays
    (the owner, 2026-12-26: 「计划用英文写」; on the mixture, 「暂且这样吧」, 「算了，就保持中英文混杂吧。安全起见」).
