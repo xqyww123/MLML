@@ -2751,8 +2751,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - nested concept instance 不带来它的 concept 的符号（3.2、3.6）：已经实现（contrib/concept 98e8d34），每个 concept 只剩一张缓存的表。
 - 写出的结构与项的其余部分一样印（8.4）：已经实现（contrib/concept 8681a8b）。
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
-- 5.10 扩到每个要 `bool` 的位置（读入与打印）：还没有实现。读入与打印共用的位置判断是 `whole_operands`（contrib/concept 6fb9792，今天只认 `Trueprop`）；
-  `whole_proposition`（mark）与 `expand_propositions`（长名）各自另认整条语句，要一起改。
+- 5.10 扩到每个要 `bool` 的位置（读入与打印），含 (a)(b)(c)：已经实现（contrib/concept 5f1636a）。
+  已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：还没有实现（`nested_instance_defined` 查过当场写，去掉 `nested_instance_declared`；Table_Test 那一处断言反过来）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
