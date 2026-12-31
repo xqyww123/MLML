@@ -634,6 +634,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/same_type_marks.md`，推翻作者 2026-11-27 的「(a) 跟我们以前讨论的机制一样，左边的胜出」；
   作者 2026-12-31 14:40:13 UTC「签」，14:46:35「反转 1 接受」（证明块的 mark 排到正在读的语句自己的之后），并改为括号与 clause、值自己的 mark 同一级、
   类型相同时报错（Fable 原定把后者排在括号之前），14:49:00「好。准许」。）
+- 例外：最近一级取到的意思属于一个标了 mark 的结构的其他 view 或 instance（不是那个结构本身，也不是它的 major view；header 提到它，它的符号与名字才跟着进来，如模 `M` 的 field `R` 里的环 `module.R M`），
+  而更远的一级有一个直接标了 mark 的结构或块的结构本身（含它的 major view）的意思也对得上类型时，报几个意思的歧义（12.2），不取近的。
+  例：`context ring begin`（块的环 `\<S> :: 'a ring`）里 `lemma "module M ⟦structure⟧ ⟹ a + b = b + a" for M :: "('a, 'm) module" and a b :: 'a`：
+  `a + b` 报歧义，写 `a +⇘\<S>⇙ b` 或 `a +⇘module.R M⇙ b`；今天不出声地读成 `module.R M` 的。
+  其余照"靠前的级胜出"：近的是标了 mark 的结构本身的意思时（模的块里标环 `T :: 'r ring`，标量的 `a + b` 读成 `T` 的）；
+  远处也没有结构本身的意思时（模的块里标模 `N`，标量的 `a + b` 读成 `module.R N` 的）。
+  （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/view_names_and_entries_rev2.md` 第二部分；作者 2026-12-31 15:15:22 UTC「好的赞同」。代价见第 14 节第 125 条。）
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
 - 书写的先后不在 mark 之间挑读法，只管下面两件：先写的 mark 帮着读后写的 mark 的 structure term（5.5）；mark 的位置的配对。
   "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
@@ -2791,7 +2798,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
   实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
-- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），与 5.7 定下原则的规则 A：还没有实现。
+- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125 条），与 5.7 定下原则的规则 A：还没有实现。
   要改：每条来源带上级；`earlier_sources`、`precedes`、`in_level_order`、`batch_sources_at`（concept_notation.ML）；Pure 补丁 `proof_context.ML` 的 `Marks` 的 `outer`
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
@@ -3495,6 +3502,10 @@ projection 的插入（续）：
      多出一个不可能站在那里的候选就报"没有候选对得上"（`monoid (subgroup H)`，`subgroup` 另有一个结果为 `bool` 的 relation）。
      开着 coercion 时的其余代价同第 120 条。
     （第 124 条：作者 2026-12-31 12:48:12 UTC「好，定，准许」。）
+125. 【未签】4.7 跨级的那个例外：今天读得通、改报错的，是最近一级取到一个标了 mark 的结构的其他 view 或 instance 的意思、更远一级有结构本身的意思也对得上的裸写（如环的块里标模 `M` 后标量的 `a + b`）；
+     这种语句里共有的符号与名字要写下标。没有新文案；类型还没定时先报"类型未定"那一段，两个意思同列。
+     仍不出声：近的是结构本身的意思；远处也没有结构本身的意思；同一级的照第 56 条报错。时间：读得通的文字预计不变（待量 Read_Timing 的 B3 行与 100 条的 inductive）。代码约 50 行。
+    （Fable agent 2026-12-31 定这件事时列的代价，`fable/view_names_and_entries_rev2.md` 第 5 节；规则作者 2026-12-31 15:15:22 UTC「好的赞同」，代价待签。）
 
 ## 待定
 
