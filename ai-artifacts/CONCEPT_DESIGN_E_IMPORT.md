@@ -1451,9 +1451,43 @@
 - 拆出实例的条件：同一条假设 `s` 之后写 `group.sub.closed[of_concept "group (group.sub G K)"]` 或 `group.sub.closed[xOF s]`。
 
 ### 10.5 `r[of_concept _]` 与 `r[of_concept]`
-- 两者等价，只在 concept 的块里与 instance context 里能写。在别处写报错（文案在第 13 节）。
-- `r` 没有 concept 前提，或 `r` 是这个实例有名字的副本且该处的副本不带前提 q 时，去掉导入的标记，定理原样交回。
-  其余情形用所在的块或 instance context 自己的 concept fact 现做（10.3）。
+- The two are equivalent and can be written anywhere: `_` is automatic reasoning on the rule's first concept premise.
+  - The owner 2026-12-31: 「我建议改进：`_` 表示自动推理，在 the leading concept premise 的 variables 都确定时就直接调用
+    concept_fact，在有 schematic 变量时，优先用 𝒮 其次用手头的 facts 去合一」; the design approved 2027-01-01
+    「好的准 of_concept _ 的设计本身」.
+  - Decision `concept_E_import/of_concept_bare_20261231/decision_fable.md`, with the review's fix (`review/ruling.md`, concern 1).
+- The steps, in order:
+  0. `r` has no concept premise, or `r` is the instance's own named copy and the copy there has no premise q: the mark of the
+     import is dropped and the rule is given back. This holds at every place.
+  1. 𝒮 first, in a block or an instance context:
+     - xOF's filling step (10.2) with the block's or the instance's own concept fact;
+     - else what that one fact gives along parent edges and views, fewer rules first (design B 8.2's order within one source);
+     - else plain `OF`.
+
+     Where this gives a theorem, that is the result.
+  2. Else the premise P is proved by `concept_fact` in the context of the place, as the proof method proves a goal.
+     - P without a schematic term variable (type variables do not count, design B 7.2): as `r[of_concept "P"]` (10.1), texts and
+       conditions included.
+     - P with one, in design B 8.2's order:
+       - P as it stands, where the search proves it without conditions;
+       - else the first values that a fact at hand gives, by resolution, without a search;
+       - else P as it stands with its conditions left, or the error.
+  3. The copy made now at what was proved (10.3). The use is recorded as for `of_concept "P"`.
+- Facts at hand are design B 8.2's sources:
+  - the concept facts of the attribute's context, stated ones newest first, then those that assumption destruction gave;
+  - each with what it gives along parent edges and views, fewer rules first.
+
+  Not at hand:
+  - a fact only assumed;
+  - chained facts and goal premises, since an attribute has no goal;
+  - theory facts and `[concept_intro]` rules, which serve only the search.
+- A premise under `⋀` or with premises of its own, where the copy function makes nothing: 【待定：`fact RSN (i, rule)` fails
+  there today for `of_concept "P"` as well; why, and the fix, are being checked (`of_concept_bare_20261231/rsn/`)】.
+- Three choices made by reuse, open to the owner's veto【待定】:
+  - conditions left by the search become premises in front, as with `of_concept "P"`;
+  - where several facts fit, the first in design B 8.2's order wins, without a warning;
+  - a premise with variables that the search proves for every value without conditions gives the general copy, even where a
+    fact at hand fits.
 - 在 instance context 里，短名 `foo` 可能指原规则，也可能指有名字的副本（7.4）。
   - The two readings of `foo[of_concept _]` give one theorem only where the copy made now states the theorem under the name
     (for a lemma with inner attributes, what the list left, 7.4).
@@ -1473,6 +1507,8 @@
 - 块里按短名取到的是 global form，不自动变换；要本地的形式就写它。
 - 块里：`_` 指块的 structure term `\<S>`，concept fact 是块的假设；结果用块的假设消掉规则开头的 concept 前提，只带这一个 hyp。
   它与写出项时一样从 theory 建上下文，所以同一条规则在块里各处写 `[of_concept _]` 得到同一条定理，块里嵌套的证明中临时假设出来的东西够不到它。
+  This holds wherever step 1 fills the premise, views of `\<S>` included; elsewhere the context of the place counts, as for
+  `of_concept "P"`.
 - instance context 里：`_` 指这个实例的 structure term `t`。上下文假设的是 `concept t`：
   规则要的是 `concept t`（destruction lemma）时用这条假设本身；要的是 `D t` 时用由它推出、在上下文里绑着的那条。
   实例没有 `if` 子句时上下文不假设东西：`D t` 是实例自己的 fact，`concept t` 由类型层给出。
@@ -1494,6 +1530,8 @@
 - 证出的 fact 的 concept 填不进规则的第一条 concept 前提：与 xOF 同一个填前提的步骤判断，`of_concept` 报第 13 节的那一句，`⌂` 指用户写的项。
   其余填不上的情形（structure term 对不上、证出来的 fact 带条件等）与 xOF 一样照 `OF`。
 - 这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。
+- `r[of_concept _]` that fails: design B 15.1's attribute sentence, with `⌂` at the attribute's name; the refusal of section 13
+  stays for `of_concept "P"` and xOF【待定：文案】.
 
 ## 11. 同一个 family 里两个成员的副本
 - family 里成为 import site 的成员，不论是否定义自己的常量，都导入它的整条 lookup chain。哪些成员是 import site，见 2.2、2.4。
@@ -1565,7 +1603,7 @@ Bad syntax⌂. The correct syntax of use_concept is:
 Every name is followed by exactly one proposition
 ```
 
-concept 的块与 instance context 之外写 `r[of_concept _]` 或 `r[of_concept]`；两种写法报同一句，`⌂` 指向这个 attribute 的名字：
+【待定：`r[of_concept _]` 处处可写（10.5）后删去这一句】concept 的块与 instance context 之外写 `r[of_concept _]` 或 `r[of_concept]`；两种写法报同一句，`⌂` 指向这个 attribute 的名字：
 
 ```
 of_concept⌂ can be used without a proposition only inside a concept or inside the context of an instance
@@ -1752,6 +1790,14 @@ _ ∈ ?var_X
     The costs are section 15 item 57.
 16. A withheld declaration as a template rule (7.5, with `tools` in 4.1): implemented (`contrib/concept` 9183139, 2026-12-29; plan `CONCEPT_E_DIRECTION_PLAN.md` section 9).
     What it needs of zone B beside it is "待定" item 7. The costs are section 15 item 63.
+17. `r[of_concept _]` as automatic reasoning (10.5): approved 2027-01-01, being implemented.
+    - It needs from zone B an export of `Concept_Fact.candidates` and of the test for a determined premise.
+    - Recording the use after `xwhere` needs `Minilang_Aux.xwhere` to keep the rule's name hint: concept Minilang's question to the
+      owner.
+    - Costs to sign【待定】:
+      - no value through a user-registered entailment;
+      - no recording after `xwhere`, `where` or `of` until the name is kept;
+      - a premise whose only schematic variables are type variables is proved for every type, as the proof method proves it.
 
 ## 15. 已接受的代价
 
