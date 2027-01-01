@@ -673,6 +673,14 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - `concept_instance … rewrites` 上的 attribute：参数在读等式的上下文里读，改写定理的在那里作用，留下的经同一个模块（`Global_Facts.transform` 与 `leaving`）随等式离开（C 区，`contrib/concept` ce89244）；
     - `concept_instance` 的 `if` 子句上的 attribute，属于它的 destruction lemma：在证条件的 obligation 的上下文里、条件作为假设时算一次，改写定理的作用在它上面；
       声明性的作用在存下的 lemma 上，theory 里与块的每一层都作用；包自己用的是这些 attribute 作用之前的 lemma（C 区设计 7.5，`contrib/concept` 08d243c）。
+  - For the template rules package (`Concept.template_rules`), concept tells, where the attributes are given a theorem before it is stored,
+    which premises will stand in front of it then, in order, as stated (`Concept_Package.coming_premises`):
+    - at a result, evaluated on its local form and in its local results: the assumptions that its export puts in front (`Global_Facts.result_premises`);
+    - at the header: `C \<S>`; at `concept_instance`'s `if` clauses and `rewrites`: what zone C sets (`put_coming_premises`);
+    - where Pure evaluates the attributes of `lemmas`, `declare` or `bundle` on a level of a block: those that leaving puts in front of that theorem
+      (none for a fact by its name, `C \<S>` for the block's assumption alone as hyp, otherwise as a result);
+    - of a theorem with the tag of `forward_format`, the concept premises among them go behind its major premises; none elsewhere.
+    - So `lemmas v [template [simp]] = foo[of_concept _]` in a block reads its list at the trigger premise `C ?\<S>` (`contrib/concept` 14eadbe; template rules 51e21e9).
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
