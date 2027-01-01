@@ -2803,7 +2803,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
   用户指南第 246 行"With the same element type the first mark takes every symbol"要改。
-- 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：还没有实现；判据的代码由 B2 改，信号 `Template_Rules.running` 由 B3 改成 `Config.T`。
+- 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：信号已经实现（B3：template_rules 51e21e9、contrib/concept 14eadbe；
+  `Template_Rules.running` 是 bool `Config.T`，字符串 "template_rules_running"，没有 attribute，默认 false）；判据还没有实现，由 B2 随它的合并遍历一起改。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：已经实现（contrib/concept 2764287）。
 - 列表末尾的 term abbreviation（8.7）：已经实现（contrib/concept 1453e78；A 区的导出 `Concept_Package.block_abbrevs` 是 ba575b0）。
 - 定理里结构的项或类型带着运算的类型里没有的 schematic 类型变量时（`efstx ?G ?z`，`?z :: ?'b`；`tw1.two ?T`；record 的结构的 more 类型，`mmul ?H ?x ?y`），
