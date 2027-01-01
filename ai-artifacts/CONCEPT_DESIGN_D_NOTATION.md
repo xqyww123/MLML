@@ -62,7 +62,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - implicit structure：mark 或所在的块给出的、不写下标时可用的结构；它带着 structure term、一个或几个 concept、出自哪个 mark 或哪个块。
   给用户看的文字里建议说 implicit structure（12.1）。
 - 块的结构：一个位置所在的 concept 的块、instance context 或正在读的 header 给出的 implicit structure
-  （concept 的块与 header 里是 `(\<S>, X)`，instance context 里见 4.7 第 5 条）。"块里"指有块的结构的地方，其余是"块外"。
+  （concept 的块与 header 里是 `(\<S>, X)`；nested concept instance 的 instance context 里有两个，各一级，4.7 第 5 条）。"块里"指有块的结构的地方，其余是"块外"。
 - 此处的 implicit structure 列表：一个位置上可用的 implicit structure 按先后排成的列表（4.7）；它后面依次是 Isabelle 的默认结构（只在块外）与类型自带的那一条。
 - static notation table：每个 concept 一张（3.1）。实例的表：在自己的 instance context 里定义过东西的实例各一张（3.5）。
 - 按类型读：`k⇘r⇙`（`r` 不是写成 `C K` 的）在 `r` 不是此处的 implicit structure、或那里没有 `k` 时，按 `r` 的类型的 owner concept 读（5.4）。
@@ -366,7 +366,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 实例上的运算的写法，都是已有的：
   写下标（`x *⇘opp⇙ y`、`carrier⇘opp⇙`、`x *⇘sub H⇙ y`；5.3）；
   写点名它的 mark（第 4 节）；
-  在它的 instance context 里写，那里先读实例的、再读 ambient structure 的（4.7 第 5 条）。
+  在它的 instance context 里写，那里先读实例的、再读 ambient structure 的（4.7 第 5 条，4.7 的例外照用）。
 - 要在 C 的块里不写下标地用实例的某一个符号，在 C 的块里给它一行 `notation`（2.9），如 `notation "(*⇘pw⇙)" (infixl "*" 70)`：
   这是 C 自己的声明，照 3.3 第 1 条与 3.7 的声明处的检查；实例的 concept 后来添的符号不跟着来。
 - Isabelle 也是这样：`sublocale`、`interpretation` 把参数换成别的项时不带来 mixfix；HOL-Algebra 的 `units_of G` 上的运算写下标。
@@ -630,8 +630,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   3. 当前证明块里已写下的 mark；
   4. 外层语句与 `context … begin` 的 mark，靠里的在前；每个外层语句或块自己是一级，它里面的不分先后；
   5. 所在的块的结构：X 的块里是 `(\<S>, X)`；`context int.group` 里是 `(int.group, group)`；
-     nested concept instance 的 instance context 里先是实例的 structure term、再是 ambient structure
-     （`context group.sub` 里是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`），ambient structure 的 concept 取自实例声明的 `(in C)`，不看 fact。
+     nested concept instance 的 instance context 里是两级，像里外两层块：实例的 structure term 一级在前，ambient structure 一级在后
+     （`context group.sub` 里先是 `(group.sub \<S> H, group)`，后是 `(\<S>, group)`）；ambient structure 的 concept 取自实例声明的 `(in C)`，不看 fact。
 - 列表之后：块外是 Isabelle 的默认结构（2.11）；最后是类型自带的那一条（2.4 的例外除外）。
 - 靠前的级胜出，不出声。同一级里几条都在出现处的类型上给出这个符号或名字时，裸写的这个符号或名字报几个意思的歧义（12.2），要写结构；从不按书写的先后挑。
   例（`G K :: 'a group`）：`lemma "f 1 = 1" if "group_hom G K f" for G :: "'a group" (structure) and K :: "'a group" (structure)` 两处 `1` 都报歧义，要写 `1⇘K⇙`；
@@ -650,9 +650,17 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   两处 `a + b` 都报歧义，照意思写 `f ((a +⇘module.R \<S>⇙ b) ⋅ v) = (a +⇘module.R N⇙ b) ⋅ f v`。
   其余照"靠前的级胜出"：近的是结构本身的意思时（模的块里标环 `T :: 'r ring`，标量的 `a + b` 读成 `T` 的）；`N` 的标量类型是另一个 `'s` 时照类型分。
   名字 `R` 仍读成近的模的 field（`a +⇘R⇙ b` 是 `N` 的环里的和）。
-  nested concept instance 的 instance context 里实例与 ambient structure 那一对（上面第 5 级）算不算这里的近与远：【待定，交 Fable】。
+  instance context 里的两级（上面第 5 级）照用以上各条，不另立规则。近的一级的结构就是实例的 structure term，它虽是从 ambient structure 做出来的，
+  它自己的符号与名字仍是"结构本身的意思"（它的 concept 的表里第 1、2、5 类的 entry，3.2；连同实例的表的 entry，3.5），胜过 ambient structure 的，不出声；
+  它只经其他 view 或 instance 带来的符号（第 3、4 类），ambient structure 另有对得上类型的意思时报歧义；只有 ambient structure 有的读它的。
+  例 3：`context module.submodule`（实例 `module.submodule \<S> U` 与 ambient structure `\<S>` 都是 `('r, 'm) module`；`a b :: 'r`，`u v :: 'm`）里，
+  `u + v`、`a ⋅ v`、名字 `carrier`、`R` 读成实例的；标量的 `a + b` 报歧义：写 `a +⇘R⇙ b`（实例的环）或 `a +⇘module.R \<S>⇙ b`，或在语句头上标 `structure "R" :: "'r ring"`。
+  例 4：`context ring.free_module`（实例 `ring.free_module \<S> S :: ('a, 'i ⇒ 'a) module`，ambient structure `\<S> :: 'a ring`；`a b :: 'a`）里，
+  `a + b` 报歧义：写 `a +⇘\<S>⇙ b`，或在语句头上标 `structure "\<S>" :: "'a ring"`。
   （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/view_names_and_entries_rev2.md` 第二部分；作者 2026-12-31 15:15:22 UTC「好的赞同」。
-  远处也不是结构本身的意思时也报：Fable agent 2027-01-01 定，`fable/view_meanings_two_levels.md`；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。代价见第 14 节第 125、126 条。）
+  远处也不是结构本身的意思时也报：Fable agent 2027-01-01 定，`fable/view_meanings_two_levels.md`；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。
+  instance context 里是两级：Fable agent 2027-01-01 定，`fable/instance_context_levels.md`；作者 2027-01-01 12:19:42 UTC「接受，准许写进设计 D」，
+  问过只算一级如何、看过例子后 17:06:40「好的，赞同两级」。代价见第 14 节第 125 至 127 条。）
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
 - 书写的先后不在 mark 之间挑读法，只管下面两件：先写的 mark 帮着读后写的 mark 的 structure term（5.5）；mark 的位置的配对。
   "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
@@ -2830,7 +2838,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   每次 2.0–2.3 µs（尝试）、4.3–4.8 µs（求解器 `auto`）、6.5–8.4 µs（`fast`）；在 λ 的类型上相抵的更短。D 区的 kind 做出来后再量。
   实现时核对 5.8 后果里的两个例子：`submonoid \<S> (subgroup H)` 问 `fits` 读通；`monoid (subgroup H)` 不问 `fits`，在 node kind 那一步就读通，
   经 coercion 读出的项与 7.2 插 projection 得到的相同。
-- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125、126 条），与 5.7 定下原则的规则 A：还没有实现。
+- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125 至 127 条，instance context 的块的两条来源各带一级），与 5.7 定下原则的规则 A：还没有实现。
+  instance context 的测试：`Instance_Test` 84–121 与 `Table_Test` 588–600 不变；新加的见 `fable/instance_context_levels.md` 第 4 节。
   例外的代码只看近的那个意思是不是结构本身的（entry 记下"说的是结构本身"，经 major parent 与 view 的边保持）：`earlier_sources`、`precedes` 与它们的调用处；
   测试照 `fable/view_meanings_two_levels.md` 第 4 节（两级都是 view 的意思时报错、把环标在模旁边时读通、名字 `R`、另一个标量类型、块里有无 `structure "R"` 结果相同、打印）。
   要改：每条来源带上级；`earlier_sources`、`precedes`、`in_level_order`、`batch_sources_at`（concept_notation.ML）；Pure 补丁 `proof_context.ML` 的 `Marks` 的 `outer`
@@ -3561,6 +3570,17 @@ projection 的插入（续）：
      - 4.7 的出路"公共的放外层、局部的放语句里"对这类符号不管用；出路是写结构、把要用的环放在它的模旁边或更近处标上、只标一个模。
      - 时间：读得通的文字预计不变，每条 clause 不多做事（与第 125 条同量）。没有新文案。
     （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/view_meanings_two_levels.md` 第 3 节；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。）
+127. instance context 里实例与 ambient structure 是两级、4.7 的例外照用：
+     - 今天读得通、改报错的：实例只经其他 view 或 instance 带来、ambient structure 在同一个类型上也有的符号裸写。
+       库里是 `context module.submodule`、`context module.quotient`、`context ring.free_module` 里标量的 `+`、`*`、`0`、`1`、`-`。库里没有打开 instance context 的文本。
+     - 在 concept 的块里读得通的文本，搬进它的实例的 instance context 不一定读得通：标量的 `a + b` 在 `context module` 里读得通，在 `context module.submodule` 里报错。
+     - 名字 `R`、`carrier` 仍不出声地读成实例的，那个环的符号却报错（同第 126 条）。
+     - 两个读法的值由实例的子句相等（`R = R`、`others = \<S>`）也要写（同第 125 条）。
+     - 那里的 goal 里，实例的环的运算印出结构，今天是裸印。
+     - 仍不出声：实例本身的意思胜过 ambient structure 的。`context ring.ideal` 里 `a * b` 读成 `ideal I` 自己的运算，也就是 `I` 上的加法，环的乘法写 `a *⇘\<S>⇙ b`；
+       `context group.quotient` 里裸写的 `x * y` 是商群的。
+     - 出路：写结构，或在语句头上、外层的 `context` 里标要用的环。时间预计不变（与第 125、126 条一起量）。没有新文案。
+    （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/instance_context_levels.md` 第 3 节；作者 2027-01-01 12:19:42 UTC「接受，准许写进设计 D」、17:06:40「好的，赞同两级」。）
 
 ## 待定
 
@@ -3586,7 +3606,7 @@ projection 的插入（续）：
     借用了符号的普通文本 1.17 倍（约 43 至 45 µs，基准约 37 至 39 µs），在指引之内，登记了 103 个符号时算上对照的波动贴着上限；
     比 1.13 至 1.15 高，是因为基准（folding off）自己也走了提前返回、变快了。
 16. 【2027-01-01 定下】5.7 的"不问"去掉，每个候选都问 `fits`（5.7、第 14 节第 120 条）。
-17. nested concept instance 的 instance context 里，实例的 structure term 与 ambient structure 那一对（4.7 第 5 级）算不算 4.7 例外里的近与远（作者 2027-01-01 交 Fable）。
+17. 【2027-01-01 定下】instance context 里实例的 structure term 与 ambient structure 是两级，4.7 的例外照用（4.7、第 14 节第 127 条）。
 ## 已知、暂未签收的代价
 
 原先的 27 条都已由 Fable agent 2026-12-16 受作者委托定下：接受的在第 14 节第 43 至 74 条、第 79 条与第 80 条；
