@@ -852,6 +852,7 @@
     证得出的 `x ∈ carrier ⟹ y ∈ carrier ⟹ x * y ∈ carrier`，在前 0.007–0.019 秒、在后 0.21–0.24 秒。
     贵的是证不出的那次搜索；防递归的原型上差的是毫秒（E 区的第四个目标在前 0.0055 秒、在后 0.0008–0.0018 秒）。
   - 次序还决定哪个条件给 schematic 变量取值，改了结果会变；concept 条件带着左边定不下的变量的规则（`subgroup_mem`）要它在前。
+    这样的 concept 条件在写着的位置上由 fact 关掉，不为它起搜索（8.2 的例外）。
   - 留着没有定的一条规矩，移植真实的库时量到次序要紧才拿出来：变量全在左边出现的 concept 条件，排到不是 concept 前提的条件之后试，其余照写的。
 
 ## 7. `concept_fact` 的各个入口
@@ -876,6 +877,7 @@
 - 用户 simpset 里的 solver `concept_fact` 同时登记为 safe 与 unsafe（`auto` 的收尾只看 safe 的）。
   - 子目标的结论是 concept fact 时它动手；前提里有 schematic 变量不妨碍；schematic 类型变量不算（搜索从不实例化目标的类型变量）。
   - unsafe 那一个总是实例化目标的 schematic 项变量；safe 那一个从不实例化，结论带 schematic 变量时只照原样去证（变量固定）。
+    例外：改写规则的条件，至少有一个变量不出现在 simp 改写的项里的，unsafe 那一个不照原样搜，只由表里没有前提的行或手头的 fact 关掉（8.2，c1e876b、2085431）。
   - 包自己算 selector-normalized form 或一条 fact 的样子时（6.1），unsafe solver 不接结论带 schematic 变量的目标。
   - 最后剩下的子目标的前提，照 simp 与 auto 假设子目标前提的办法假设下来：每条先交给 mksimps handler，全部交完再一起成为 simplifier 的前提；
     由前提做出的改写规则不留。
@@ -1041,6 +1043,17 @@
 - 在一个子目标上：不实例化、或结论里没有 schematic 变量时，照原样搜（变量固定）。
   否则先照原样搜，不留条件证出来了，这就是唯一的结果；然后是由 fact 得到的各组值，每组是子目标已关掉的一个证明状态；
   可以留条件、照原样得到的是带条件的结果时，它排在最后。
+- 例外：用户 simpset 的 unsafe solver 上，改写规则的一个条件，若它至少有一个 schematic 变量不出现在 simp 改写的那个项里（规则自己的变量），就不照原样搜。
+  - 一条 fact 给 simp 改写的那个项里的变量取了值的证明状态不要：simp 在那里丢掉这条规则（原先因此丢了后面的 fact）。
+  - 原先只在变量全是规则自己的时候不照原样搜（c1e876b）；改成至少一个是 `contrib/concept` 2085431，作者批准（B1 转述）。
+  - 先看表里没有前提的一行能否沿 parent 边照原样给出它，同匹配时消 concept 前提（5.1）；不能就由手头的 fact 给它的变量取值，出处与次序同下；再不能就证不出。
+  - solver 从证明状态认出这种条件：simp 在实例 `条件 ⟹ lhs ≡ rhs` 上证规则的条件；登记过的 relation R 的规则是 `条件 ⟹ R lhs rhs`，R 自己的变量与项的变量同算。
+  - 原因：这种条件问的是"有没有某个值"，照原样搜就是对每个值去证；误标 `[simp]` 的一条规则必须无害
+    （例：`group (subgroup H) ⟹ x ∈ H ⟹ x ∈ carrier` 在每处匹配都问 `group (subgroup ?H)`）。
+  - 照旧的：变量来自项的条件；simp 被调用来证的那个目标；proof method；safe solver；ML 调用方。
+  - 【作者在 concept B1 会话（B1 转述）2026-12-31「但我决定支持在 simplifier 的 concept fact simproc/solver 中做你这个降级，我们这是混沌系统，TAT 很可能不小心错误标记了 `[simp]`」、
+    「好吧，降级就按这个范围做」，提交「通过了就批准」；`contrib/concept` c1e876b】
+  - 还没写进来（B1 那边待定）：一般的原则、表里带定不下的变量的行。
 - 值的出处，各连同它沿 parent 边与 view 给出的：子目标的前提（含 `using` 交进来的）；simplifier 的前提；上下文里的 concept fact（有 mask 的在 mask 成立处）。
   目标处展开 item rule 也给出值（第二部分）。
   子目标的一条前提自己带 schematic 变量时也算：它与目标在证明状态的变量里做 resolution，像 `assumption` 那样；只有这条前提才有的变量也可以被取值。
@@ -1048,12 +1061,20 @@
   （代码照这一条做是 `contrib/concept` f7de140 起；包自己假设的前提同时改成在用到它们的上下文里声明为假设（`Thm.assume_hyps`），
   selector Simpset 里的 procedure 因此可以用 `Goal.prove` 从它们证，这一处没有代价。）
   给目标的变量找值时不读 user-registered entailment（31.7 第 4 项）。
+- 带前提的 fact 也给值，排在所有不带前提的后面，彼此次序同下：
+  - fact 的结论给值；结论没有定下目标的某个变量时，带这个变量的前提由手头的 fact 关掉；
+  - 然后目标在这组值上由平常的搜索证；
+  - 只在外面没有搜索时这样做：在一次搜索之内，fact 自己的实例可能正是那次搜索在做的目标，它的搜索放弃，整个 solver 随之结束。
+  - 代价：每条对得上、前提却证不出的 fact 白做一次搜索；手头 1、5、20、50 条这样的 fact 时一问 0.8、3.2、20、110 毫秒。
+  - 限制：目标的类型变量若不在任何 schematic 项变量里，带前提的 fact 不给它值；在某组值上的搜索停在上限时不告诉用户。
+  - 【作者 2026-12-31 签收（B1 转述），限制在请批时告诉了他；`contrib/concept` 2085431】
+- 值可以依赖子目标的参数，同 method `rule`（`Drule.lift_all`；2085431）。
 - 次序：子目标的前提，simplifier 的前提，上下文里用户陈述的 concept fact，再是 assumption destruction 给出的；
   同一出处里经过的 parent 边与 view 少的在前；再按位置（子目标的前提从第一条起，simplifier 的前提照它的列表，上下文里的 concept fact 新的在前）。
   【作者 2026-12-06 在 concept B1 会话（B1 转述，`concept_B2_decision_ledger_2026-12-10/ledger.md` 702）「统一地，拆解出的一定比用户直接提及的次优先」；
   `contrib/concept` 1a28c07】
   目标的写法与 selector-normalized form 不同时，每个候选先照写法试、再经 selector-normalized form 试。
-- 候选与子目标做 resolution；只采用直接关掉目标的那组值；不为候选起搜索。两个出处给出的相同证明状态只出现一次，只差 η 的也算相同（cd413f6）。
+- 不带前提的候选与子目标做 resolution；只采用直接关掉目标的那组值；不为它起搜索（带前提的见上）。两个出处给出的相同证明状态只出现一次，只差 η 的也算相同（cd413f6）。
   为目标的变量取值不经过 `run`：仍先照写出来的样子试目标，再经它的 selector-normalized form 试。
   后续的结果供回溯（`back`、`,`、`by`、simp 规则条件里的 `DEPTH_SOLVE`、`auto` 的主循环）。
 - 上下文里的 concept fact 按 concept 存，一行一个定理；写法与 selector-normalized form 不同时写法那一行在 selector-normalized form 那一行前面；
@@ -1103,6 +1124,10 @@
   concept 前提按内容认出；`erule`、`drule`、`frule`、`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 用一条规则之前（`[elim]`、`[dest]` 在登记时）把它们挪到其余前提之后，
   好照常选 major premise，方法结束前把它们留成的子目标挪到最前；`rule` 与 `OF` 是 Isabelle 原样，照规则的次序；
   `consumes` 把它们算在内。
+- attribute `[forward_format]`（concept 的 Isabelle 树 6d17210，`rule_cases.ML`）把一条规则的 concept 前提挪到它消耗的自己的前提之后，结果带标记 `forward_format`，
+  包用 `Rule_Cases.is_forward_format` 认。消耗的前提：有 `consumes` 或 case 名的按条数；都没有时，elim 形状的规则取第一个 case 之前的，其余规则取全部。
+  有 `consumes` 的，存的条数改成挪过之后到那里的条数；case 名、名字等其余标记不变；用在已挪过的规则上不变。写在 `consumes`、`case_names` 之后。
+  【设计：B3 的 Fable（`concept_B3_activation_2026-12-24/forward_format_fable.md` §1）；作者 2026-12-31 准提交（B3 转述）】
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
   - 块存下的规则有 case 名而没有 `consumes` 标记时，也存上条数，就是 `Rule_Cases.concept_get` 对它读出的那个数
@@ -1144,7 +1169,10 @@
     - 今天用户的办法（读代码得出，没有跑）：在 `template` 之前写 `consumes 0`。
   - 用户写的 `[consumes n]` 里，n 数的是不是 concept 前提的前提；attribute 把它换成存的条数：
     第 n+1 条这样的前提之前的前提条数，这样的前提不到 n+1 条时是全部前提的条数。所以排在前面的 concept 前提总在 `consumes` 之内。
-    负数与没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内。
+    负数 n 从后往前只数不是 concept 前提的前提，最后 −n 条是 case：存的是它们之前的前提条数（concept 的 Isabelle 树 6d17210 起；
+    之前照 Isabelle 原样从全部前提的末尾数，规则末尾有 concept 前提时会把一个 case 算进消耗）。
+    没有 concept 前提的规则照 Isabelle 原样；`inductive` 与 `function` 标的是负数，块里在导出之后才化成绝对的，把前面的 concept 前提数在内，两种数法得数相同。
+    【B3 的 Fable 定（`concept_B3_activation_2026-12-24/forward_format_negative_consumes_fable.md`），作者 2026-12-31 准提交（B3 转述）】
   - 没有标记的规则读成 n = 0：开头的 concept 前提在 `consumes` 之内。
     `[cases …]`、`[induct …]`、`[coinduct …]` 给没有标记的规则补默认个数（type 的 0、pred 的 1）时照同一种换算。
   - 所以从 locale 搬来的 `[consumes 1]` 不用改。开头有 concept 前提的规则，链进来的第一条 fact 对着那条 concept 前提：
@@ -1169,8 +1197,12 @@
   `Concept.concept_positions` 照此；xOF 用的 `Concept.is_concept_prop`（索引 5.5）不变。
 - 这一节里链进来的 fact 与 `_`、键的两条子项、major premise 与认 concept 前提这几条，是移植进 concept 的 Isabelle 树之前照 light_locale 的树里的做法写明的
   （concept A1 2026-12-16 问；清点在 `concept_A_b10_methods_2026-12-16/inventory.md`）【concept B2 2026-12-16 定：向作者报告，作者可推翻】。
-- 已知的限制：在块里定义的归纳谓词上 `inductive_simps` 失败（`equations matching pattern … is not unique`）；用全名。
-  `inductive_cases` 对着 major premise，块里可用，得到的规则开头带着 `C ?\<S>`（concept 的 Isabelle 树 083d286 起，concept A1 实测）；
+- `inductive_simps` 在块里可用，在定义谓词的块里、在 theory 层用全名也可用（concept 的 Isabelle 树 75e3a7f，concept A 改，A 区 7.9）：
+  存等式的 net 收下前提全是 concept 前提的等式，以结论作键；在命令所在处 simp 证得了的 concept 前提去掉，其余照留（theory 层留一条）。
+  在那之前它在这些地方都失败（`equations matching pattern … is not unique`，其实是一条也没找到，`concept_A_inductive_simps_2026-12-31/investigation_report.md`）。
+  `inductive_set`、`coinductive_set` 在块里也给出集合形式的规则（同一提交）。
+  `inductive_cases` 对着 major premise（concept 的 Isabelle 树 083d286 起，concept A1 实测）：块里得到的规则开头带着 `C ?\<S>`；
+  theory 层用全名时 concept 前提排第二（`⟦pr ?S (…); mon ?S; …⟧ ⟹ ?P`，同一报告）。
   在那之前它照 Isabelle 原样对着规则的第一条前提，也就是 concept 前提，失败。
 - 除了 `concept_fact`，没有 proof method 自动实例化结构变量，`cases`、`induct`、`coinduct`、`case_tac`、`induct_tac` 都不。
   没有固定的 `?S` 照 Isabelle 原样留着 schematic；用户写 `using group_axiom` 或 `rule: r[of \<S>]`。
@@ -1856,6 +1888,13 @@ assumption destruction：
     【作者把这个改动的设计交给 concept B1（B1 转述「ok 这个交给你自决」），2026-12-27 批准提交（「批准把"目标里写 λx. f x 和写 f 算同一个目标"这一项提交并推送」）；
     前两点在请批时告诉了作者；后三点（trace 那一行与两处只对 ML 调用方的）没有告诉，B1 在下一份报告里向作者点名（B1 转述）】
 
+simp 里至少有一个变量不出现在被改写的项里的规则条件不照原样搜（8.2 的例外，`contrib/concept` c1e876b、2085431）：
+32. 一个对每个值都成立、但只经带前提的规则才成立的条件，在那里不再证出。
+    例：规则 `group (T A) ⟹ group (V A) [concept_intro]`，`group (T A)` 对每个 `A` 都成立；条件 `group (V ?A)` 证不出。
+    上下文里带前提的 fact 不在此列：有 `⋀i. P ⟹ subgroup (S i)` 与 `P` 时证得出 `subgroup (S ?i)`（8.2，2085431 起）；但在一次搜索之内仍证不出。
+    （测试 `tests/Search/Goal_Origins_Test.thy` 的 "through a premise" 与 "from a fact with a premise, for every value"。）
+    【作者在 concept B1 会话（B1 转述）2026-12-31 定这项降级与范围，「通过了就批准」】
+
 ## 17. 引擎假设用户的配置满足的条件
 
 本节挪到公共文件 3.6（作者 2026-12-27「此外建议把 B 计划中的工况拿出来放在各区共用的顶层计划文件中」）；
@@ -2256,6 +2295,10 @@ assumption destruction：
      查出的子项不再往里走。
   5. 什么都没查出：通过。
   结果三种：通过；不收、提示改用 `[concept_intro]`（`[concept_intro]` 收它的形状时）；不收、提示用 Isabelle 自己的办法（别的）。
+  第 4 步查出了东西、但 `[concept_intro]` 用不了这条规则（`check_rule` 不收，或它的形状留下没有值的变量，8.1），
+  且没有实例会把 fact 变大（`Loop.can_grow` 为假）时，也通过。例：塔式规律 `group (subgroup (subgroup ?G ?H) ?K) ⟹ group (subgroup ?G ?K)`。
+  【Fable agent 代作者定，2026-12-30（`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/EX/REPORT_fable_2026-12-30.md`）；
+  作者 2026-12-10 13:39:38 UTC「一律后向」的例外；作者 2026-12-31 准提交，contrib/concept e92d1dc】
 - 配置选项 `concept_strict_mode`（默认 `false`，即 flex mode）：检查不收的引理，flex mode 报 warning 并登记，strict mode 报错、什么都不登记。
   - TAT 与 AoA 用 strict mode（公共文件讲 TAT 的一节）。
   - strict mode 的报错不提这个选项。
@@ -2267,10 +2310,12 @@ assumption destruction：
 - 原则：能证明不是误杀的拒绝在两种模式下都是错误；否则包不替用户决定：flex 报 warning、strict 报错。误杀指照提示改了之后会丢掉的正当用法。
   - 两种模式都报错的：结论（或只隔着 `∀` 的那条 concept fact）的 structure term 头上的变量不在第一条前提里。
   - 证明不了安全、跟着模式走的：第一条前提不是 concept fact 的；第一条前提是 concept fact、结论是关系的；
-    结论以常量开头的（`center_comm: grp ?G ⟹ cgrp (center ?G)` 一类：flex 报 warning 并向前用，strict 报错）。
+    结论以常量开头的（`center_comm: grp ?G ⟹ cgrp (center ?G)` 一类：flex 报 warning 并向前用，strict 报错）；
+    上面那条通过的例外（塔式规律）不在这一类里，两种模式都收。
 - flex mode 下包不替用户另外登记东西；是关系、什么也不造的引理（`normal ?N ?G ⟹ subgroup ?N ?G`）`[concept_extraction]` 收下，它是普通的 extraction rule。
 - 关系的条件归 simplifier：用户把这种引理标 `[simp]`（与 `[intro]`）；包不为关系之间的蕴含另开表，不存结论是关系的定理。
-- 一条引理该用哪个 attribute：两种检查都收的走后向（`[concept_intro]`）；`[concept_intro]` 的检查收的后向用；
+- 一条引理该用哪个 attribute：两种检查都收的走后向（`[concept_intro]`），但 `[concept_intro]` 用不了的（留下没有值的变量）
+  走前向（`rule_attribute` 答 `concept_extraction`；同上 EX）；`[concept_intro]` 的检查收的后向用；
   其中第 29、30 节的两种形状，结论后面还要做 assumption destruction 的地方由向前的那一半照标准做法做；
   第一条前提是 concept fact、`[concept_intro]` 的检查不收的只向前用。
   `[concept_extraction]` 从不把一条应该是 introduction rule 的引理悄悄登记成 introduction rule，而是照模式报 warning 或错误并提示改用 `[concept_intro]`。
@@ -4180,6 +4225,9 @@ fact 怎样进来、item rule：
     - 原始输出：`concept_B1_mepo_2026-12-20/product_timing/`、`meet_timing/`，与第一对构建的 `meet_cost_{cprod,cmeet}.out`、`meet_replay_{cprod,cmeet}.out`（不提交）。
     【每一层放产物：作者 2026-12-23 04:49:59 UTC「按 Fable 建议来」；碰到：08:07:29 UTC「1(1) 准许」；提交：09:36:56 UTC「1. 准许」；
     这些数由 concept B2 写入，向作者报告，作者可推翻。】
+
+simp 里的规则条件：
+38. 第 16 节第 32 项也落在第二部分上：变量不都出现在被改写的项里的条件，表里带前提的规则都不再给它；带前提的 fact 只在搜索之外给（8.2 的例外）。
 
 ## 40. 给 template rules 包的三个字段
 

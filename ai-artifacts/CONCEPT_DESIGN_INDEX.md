@@ -112,9 +112,9 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 - assumption destruction 不绑任何名字。要某一条拆出的条件时写全局的 destruction lemma，
   如 `group.sub.closed[xOF s]`、`group.sub.closed[of_concept "group (group.sub G H)"]`。
 - activation 从不打开名字空间；user-registered entailment 不改变任何短名。
-- 项里的短名（field、块里定义的常量、view 的名字、实例名）不是 fact 的名字：它们是 D 区的 static notation table 里的名字类 key。
+- 项里的短名（field、块里定义的常量、view 的名字、实例名）不是 fact 的名字：它们是 D 区的 static notation table 里 entry 的名字。
   同一个常量上可以挂几张实例的表（family 里不定义常量的成员用它所接的成员的常量，如 `int.comm_monoid` 用 `int.monoid`）：
-  在 instance context 里照这个上下文的 lookup chain 的先后，第一张有这个 key 的表胜出；
+  在 instance context 里照这个上下文的 lookup chain 的先后，第一张有这个名字的表胜出；
   instance context 之外两张表给出不同的项时，在用到处报歧义，要写全名（D 区文件）。
 
 ### 2.2 activation
@@ -187,7 +187,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 ### 3.1 一个类型上一个意思
 
-- 共用一个类型的所有 concept 里，一个 key（符号连同 type pattern；名字只看名字）只指一个项；由一条命令写下的冲突在声明处报错。
+- 共用一个类型的所有 concept 里，同一个符号连同同一个类型、或同一个名字（名字只看名字）只指一个项；由一条命令写下的冲突在声明处报错。
 - 不由命令写下的冲突（经 header 带进来的，或 theory 合并之后才出现的）两边都留着，在用到处报歧义。
   - 其中一边是 refinement 自己声明的那一条时，refinement 自己的表里只留它自己声明的；按类型读时两条都是候选（D 区文件第 14 节第 50 条）。
 - refinement 与拥有类型的 concept 共用类型，所以 refinement 不能给继承来的符号或短名另绑一个项。
@@ -450,7 +450,7 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 ### 4.5 notation
 
 - notation 的术语（notation constant、trigger shape、trigger head、trigger payload、implicit form、explicit form、∅ index、template、original constant、
-  displace、key、名字类 key、type pattern、static notation table、实例的表、entry、placeholder、deferred node、printing table、`show_concepts`）以 D 区文件为准。
+  displace、符号、名字、entry 的类型、static notation table、实例的表、entry、placeholder、deferred node、printing table、`show_concepts`）以 D 区文件为准。
 - "concept 的表"只指导入读的那张表（4.4），不指 static notation table。
 - fact trigger 是 Sledgehammer 那边的东西（1.5），与 trigger shape、trigger payload 无关。
 
@@ -486,7 +486,7 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 
 - feature 叫 `concept`：repository `contrib/concept`，conda 包 `isabelle-concept`，session `Concept`。它在依赖图里完全取代 light_locale。
 - 次序：`sledgehammer_fact_trigger` → `default_fact_qualifiers` → `global_form` → `generic_mksimps` → `extended_cong` → `search_visibility` → `concept`
-  → `dev_patches`（更下面的 base 见各 feature 的仓库；`localized_record` 现在在 concept 之下，`local_datatype` 在 `localized_record` 之上）。
+  → `dev_patches`（更下面的 base 见各 feature 的仓库；`localized_record` 现在在 concept 之下）。
   concept 的 base 是 `search_visibility`、`conditional_pat_completeness`、`abbrevs_element`（Isar 的 `abbrevs`，header 的 term binding 用它，A 区文件 2.5）、
   `localized_record`、`bash_process_kill_on_close` 与 `template_rules`（`contrib/concept` 的 `.gitmodules`）；
   `search_visibility` 的表、`find_theorems` 那一边与语义检索那一边都已做出（A 区文件）。
@@ -649,7 +649,7 @@ AoA 是证明 agent，Minilang 是 AoA 的证明语言（`contrib/Isa-Mini`）�
 - Lemma 的 node 读入后回显给 agent，回显里打开 `show_concepts`，把隐藏的都印出来：带结构的运算印成带下标的写法；
   每个变量的类型列一遍，类型变量带 sort（如 `n :: 'a::{one,plus,ord}`）。回显里可能出现 `m +⇩∅ n`。
 - TAT 与 AoA 各有一个工具，打印一个 node 上的符号列表（内容由 D 区的 ML 函数给出）；AoA 在每个 agent 开始时印一次。
-- 每个 Theorem 等 node：项里有 concept predicate `C K`，而某一处 `C` 提供的 key（符号或名字）被读成了 Isabelle 在那里自己的读法
+- 每个 Theorem 等 node：项里有 concept predicate `C K`，而某一处 `C` 提供的符号或名字被读成了 Isabelle 在那里自己的读法
   （符号读成系统的运算；名字读成那里的同名常量，如 import 了 HOL-Algebra 时的 `carrier`，或读成自由变量）时，给一条 notice，每个 node 只显示一次，项变了再显示；
   按出现处判断，并且只在那一处按 concept 读在类型上也说得通时提示（符号与名字用 D 区的同一个判断函数）。
   语句因为这样的读法被 Isabelle 的类型错误拒绝时，同一句提示随报错给出。
