@@ -449,8 +449,9 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 
 ### 4.5 notation
 
-- notation 的术语（notation constant、trigger shape、trigger head、trigger payload、implicit form、explicit form、∅ index、template、original constant、
-  displace、符号、名字、entry 的类型、static notation table、实例的表、entry、placeholder、deferred node、printing table、`show_concepts`）以 D 区文件为准。
+- notation 的术语（overloaded symbol（文中的"符号"即指它）、overloaded name（"名字"）、overloaded syntax constant、overloaded symbol registry、
+  overloaded name table、trigger shape、trigger head、trigger payload、implicit form、explicit form、∅ index、production、original constant、
+  displace、entry 的类型、static notation table、实例的表、entry、placeholder、deferred node、printing table、`show_concepts`）以 D 区文件为准。
 - "concept 的表"只指导入读的那张表（4.4），不指 static notation table。
 - fact trigger 是 Sledgehammer 那边的东西（1.5），与 trigger shape、trigger payload 无关。
 
