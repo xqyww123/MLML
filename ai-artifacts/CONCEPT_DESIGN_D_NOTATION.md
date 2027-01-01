@@ -918,9 +918,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 后果：开着 coercion，操作数的类型（`x y :: nat`）不对任何候选、经 coercion 对得上的候选不止一个时（结构在 `real` 与 `complex` 上），报"没有候选对得上"那一段（12.2）；
   只有一个经 coercion 对得上时读成它（5.7）。
   出路：写结构 `x ≼⇘O2⇙ y`（当场代入，引擎插 coercion），或在操作数上写转换或类型（`real x ≼ real y`、`(x :: real) ≼ y`），或写长名（第 14 节第 120 条）。
-- 后果：几个候选都合一不上、其中一个插上 major view 的 projection 才对得上时，靠的也是 5.7 问 `fits`（major view 默认登记为 Isabelle 的 coercion，开关 `concept_major_view_coercions`，`concept_type.ML`），D 区不另做。
-  - 例（group 的块里，`subgroup` 既是 instance `group.subgroup`，又是库里一个结果为 `bool` 的 relation）：`monoid (subgroup H)` 开着 coercion 时读成那个 instance、插上 `group.monoid`；
+- 后果：几个候选都要插上 major view 的 projection 才可能对得上时，靠的是 coercion（major view 默认登记为 Isabelle 的 coercion，开关 `concept_major_view_coercions`，`concept_type.ML`），D 区不另做。
+  - projection 要插在 placeholder 的结果上时，引擎看它的时候结果的类型还开着（coercion 的计划 11.4），合一就定得下，用不着问 `fits`；引擎随后在外面那个参数处插 coercion。
+    例（group 的块里，`subgroup` 既是 instance `group.subgroup`，又是库里一个结果为 `bool` 的 relation）：`monoid (subgroup H)` 开着 coercion 时读成那个 instance、插上 `group.monoid`；
     关着 coercion 时报"没有候选对得上"那一段。只有一个候选的 `monoid (normal H)` 关着 coercion 也读得通（7.2 插 projection）。
+  - projection 要插在 placeholder 的操作数上时，靠 5.7 问 `fits`。例（group 的块里，`submonoid` 既是 instance `monoid.submonoid`，又是库里 monoid 之间的一个 relation）：
+    `submonoid \<S> (subgroup H)` 只有那个 relation 对得上，两个操作数都插上 `group.monoid`。
+  - （这两种机制的分别：coercion 一侧 2027-01-02 用引擎与一个替身的 kind 量出，这里两个例子本身还没有在引擎上读过，`coercion_feature_team_2026-11-30/stage3/fits_impl/frequency/REPORT.md`；原先两种都写成问 `fits`，读法不变。）
   - 出路：写结构 `subgroup⇘\<S>⇙ H`、写出 projection `group.monoid (subgroup H)`、写长名，或打开 coercion（HOL 的 `Real.thy` 打开它）。
   - （Fable agent 2026-12-31 定的是 D 区自己在合一不中处按 7.2 再问一次，`concept_D_open_items_2026-12-15/fable/view_step_candidates.md`；
     作者改为交给 coercion、关着 coercion 时不支持，2026-12-31 12:48:12 UTC「好，定，准许」，代价见第 14 节第 124 条。）
@@ -2824,7 +2828,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   测试：`fable/pending16_fits_all_candidates.md` 的例 1 至 4 与只标一个的对照，`fable/pending16_second_look.md` 第 1.4 节的 S1 至 S3。
   时间的上界：coercion 一侧 2027-01-01 在 cslh19 上量过真的试探（`coercion_feature_team_2026-11-30/stage3/fits_impl/PROFILE_REPORT.md`），
   每次 2.0–2.3 µs（尝试）、4.3–4.8 µs（求解器 `auto`）、6.5–8.4 µs（`fast`）；在 λ 的类型上相抵的更短。D 区的 kind 做出来后再量。
-  实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
+  实现时核对 5.8 后果里的两个例子：`submonoid \<S> (subgroup H)` 问 `fits` 读通；`monoid (subgroup H)` 不问 `fits`，在 node kind 那一步就读通，
+  经 coercion 读出的项与 7.2 插 projection 得到的相同。
 - 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125、126 条），与 5.7 定下原则的规则 A：还没有实现。
   例外的代码只看近的那个意思是不是结构本身的（entry 记下"说的是结构本身"，经 major parent 与 view 的边保持）：`earlier_sources`、`precedes` 与它们的调用处；
   测试照 `fable/view_meanings_two_levels.md` 第 4 节（两级都是 view 的意思时报错、把环标在模旁边时读通、名字 `R`、另一个标量类型、块里有无 `structure "R"` 结果相同、打印）。
