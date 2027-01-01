@@ -65,6 +65,8 @@
   类型写法的 `if G: "'a C" (structure)` 的 mark 照写出来的类型名取 concept，与它的条件 `C G` 相同。
   括号里别的东西（`(is …)` 在内）报 Bad syntax，位置在那个括号；`(structure)` 后面又跟一个括号时，位置在 `(structure)`。mark 的规则在 D 区文件。
 - `D` 写 concept 的名字时，类型参数由推断定（第 4 节）；也可以写成带类型实参的类型（`x: "int comm_group"`）。concept 一律按写出的类型名认，不展开类型缩写。
+  类型实参里有 `_`（或 `_::S`）时与只写名字相同，由推断定，写出的部分照样约束（`x: "(_ list) monoid"`、`x: "('a, _, 'c) pairing"`）；`for` 与 `if` 的类型里的 `_` 同此（第 4 节）。
+  【作者 2027-01-02「准许把 _ 的读法写进设计 C，并实现那三处」；Fable 定，`concept_C_dummy_type_2027-01-01/decision_fable.md`】
 - 命令只交证明目标，不带 `begin`。用户用 `by …` 或 `proof … qed` 收尾；什么都不剩时写 `.`。
 - 命令只有两种落脚处：theory 层，得到 global concept instance；concept 的块里或带 `(in C)`，得到 C 的 nested concept instance。
 - 写在 locale、class、不带名字的 context（`context begin … end`、`context fixes … assumes … begin`、`context includes … begin`，在 theory 层或 concept 的块里都算）
@@ -271,6 +273,11 @@ concept_instance (in ordered_group) subog: ordered_group
   - 引入的参数与某个 `for` 变量重名时，报 Isabelle 自己的 `Duplicate fixed variable(s)`。
 - 没写类型的参数连同 `where` 的各条一起推断（`inv = "group.inv G"` 给出 `G :: 'a group`）；
   D 只写名字时类型参数也由这次推断定（`zint: monoid where carrier = "UNIV :: int set" …` 得 `int monoid`）。
+  - D 的类型实参里有 `_` 时同此：每个类型参数都是带着那个类型参数的 sort 的推断参数，写出的实参、`_` 外面的类型（`_ list`）、写出的 sort（`_::S`）约束它
+    （`"_ uw" where g = "id :: nat ⇒ nat"` 得 `nat uw`；`"(_, 'b::elt, _) pairing" where pair = Pair …` 得 `('a, 'b, 'a × 'b) pairing`）；
+    什么也定不下的 `_` 成为带那个 sort 的新类型变量（`"('a::elt, _, 'c::elt) pairing" where pair = undefined …` 得 `('a, 'b::elt, 'c) pairing`）。
+    Isabelle 自己对 `_` 的读法（isar-ref：匿名的推断参数）；原版凡连同别的文字一起读类型的命令都这样推断。
+  - `if K: "_ C"` 就是 `for K :: "_ C" if K: "C K"`：K 的类型也由这次推断定，记下的条件带推断出的类型实参。
   - 推断是一次读入。必须读得通的部分：D 的类型参数、各 `for` 变量、各条 `if`、各个值照写的样子；读不通时报 Isabelle 自己的类型错误。
     - `where` 的值只在声明里有没写出的类型时才在这一步读；类型都写明了时只由类型层读。
     - 类型是 concept 类型的值，约束到那个 concept 的类型上，类型参数取新的。
@@ -1251,8 +1258,13 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 一个 implicit structure 是一个 structure term 加读它用的 concept：`context group.sub` 里依次是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`；
   `context ring.units` 里是 `(ring.units \<S>, group)` 与 `(\<S>, ring)`；global 实例没有 ambient structure，`context int.group` 里只有 `(int.group, group)`。
   ambient structure 的 concept 取自声明里的 `(in C)`。语句里写的 mark 排在这两个之前。
-- 两边都有、实例化之后类型也相同的符号或名字读实例的；同一个符号或名字而类型不同的两条都留着，由类型挑（D 区文件 4.7）
+- 实例的 structure term 与 ambient structure 是两级，实例的一级在前（D 区文件 4.7 第 5 级）。
+  实例自己有的符号与名字（它的 concept 的表里第 1、2、5 类的 entry，连同实例的表的）两边都有、实例化之后类型也相同时读实例的，不出声；
+  实例只经其他 view 或 instance 带来的（第 3、4 类），ambient structure 另有对得上类型的意思时报歧义（D 区文件 4.7 的例外）。
+  同一个符号或名字而类型不同的两条都留着，由类型挑
   （`context group.quotient` 里 `sub K`：`K :: 'a set set` 读成商群的，`K :: 'a set` 读成 ambient structure 的）；只有 ambient structure 有的读它的。
+  - 例：`context module.submodule` 里 `u + v`、`a ⋅ v`、`carrier`、`R` 读成实例的；标量的 `a + b` 报歧义，写 `a +⇘R⇙ b` 或 `a +⇘module.R \<S>⇙ b`。
+  【作者 2027-01-01 17:06:40 UTC 在 D 区会话「好的，赞同两级」（D 区文件 4.7、第 14 节第 127 条）】
 - 例：`context group.sub` 里 `x * y` 是实例的运算，ambient structure 的写 `x *⇘\<S>⇙ y`；裸写的 `carrier` 是 H，ambient structure 的写 `carrier⇘\<S>⇙`
   （HOL-Algebra 的 `(in subgroup) subset: "H ⊆ carrier G"` 搬过来右边写 `carrier⇘\<S>⇙`）；裸写的 `sub K` 是 H 的子群。
   `context ring.units` 里 `carrier` 是单位群的，`+` 读成环的加法。`context int.group` 里 `x * y` 是 `int.group` 的乘法，simp 后是 `x + y`（`int.monoid` 里给 mult 的子句透明时；不透明时停在 `monoid.mult int.monoid x y`，写 `simp add: int.monoid.mult`）。
