@@ -110,7 +110,7 @@
 
 - 有 major parent `P` 的拥有类型的 concept `C` 有 major view 的 projection `C.P`，就是第一个分量的 accessor。
 - 它与带名字的 view 的 projection 是同一种常量；不同的有四处：
-  - 它在 header 里没有名字，所以没有短名：不是 notation table 的名字类 key（D 区文件），不是 header 读取上下文里的变量，不是点号的 field；
+  - 它在 header 里没有名字，所以没有短名：不是 notation table 里的名字（D 区文件），不是 header 读取上下文里的变量，不是点号的 field；
     major parent 的名字（field 与 view、块里的 definition、nested concept instance）不加前缀地继承下来；header 里它后面不能写 `where`。
   - 它不动 hidden field：`concept (C.P x) = concept x`（第 4 节）。
   - 读取时自动插入、打印时隐藏（D 区）；它不是 import site（E 区）。
@@ -178,7 +178,7 @@
 - 实例的 `concept X = …` 这条等式在定义时证出，只留在实例的内部记录里，供命令自己的证明用；不进任何 simpset，没有名字；
   不给用户绑结论是 `concept X` 的 lemma，要时由 `concept_fact` 推出。
 - selector simproc 不把 `concept t` 改写成存着的值；用户要 `concept t` 时靠 `concept_fact`。
-- 谓词 `concept` 不是点号的 field，不是 notation table 的名字类 key。
+- 谓词 `concept` 不是点号的 field，不是 notation table 里的名字。
 - `concept_holds`：给一个 structure term，它的 hidden field 字面上是 `True` 时交出定理 `concept t`（实例的 structure term、view 的项，外面套着 major chain 上的 projection 也认）；
   hidden field 字面上不是 `True` 的实例交回"没有"。它看字面，不看证不证得出。
 - 谓词的定义在 A 区文件：`group S ≡ monoid (group.monoid S) ∧ ⟨group 的假设⟩`；没有 major parent 的 concept 以 `concept S` 开头；

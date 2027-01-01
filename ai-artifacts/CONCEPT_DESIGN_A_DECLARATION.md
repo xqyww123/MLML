@@ -137,7 +137,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 固定成变量的是 `\<S>`、这个 concept 自己的 field 与 view 的名字
     （读第 i 个 view 的 `where` 时，表里有写在它前面的那些 view 带来的符号；这些名字本身仍是固定的变量，
     读完之后写在前面的那些才代换成 `\<S>` 的这些 view，写第 i 个或其后的名字报"循环引用"（12.11）、"尚未定义"（12.9）那两句）；
-  - 不经表读、是没有固定的自由变量、由 A 区封闭成 `⋀` 的：不是名字类 key 的名字，以及这个 concept 的表与这条命题里的 mark 都不提供的名字类 key（D 区文件第 6 节）；
+  - 不经表读、是没有固定的自由变量、由 A 区封闭成 `⋀` 的：不在 name key table 里的名字，以及在 name key table 里、而这个 concept 的表与这条命题里的 mark 都不提供的名字（D 区文件第 6 节）；
   - 继承来的名字不固定，经表读成它在表里的那个项：没有被盖住时就是继承来的 field 或 view 经 projection 读出的项，与把它固定成变量再导出的结果相同；
     被盖住时读成盖住它的那个，要用原来的 field 或 view 就写长名（如 `monoid.carrier \<S>`）；
   - major parent 与一条说 `\<S>` 的 header 假设在同一个名字下带来不同的常量时，这个名字在表里是歧义的，用到时报（D 区文件）。
@@ -276,7 +276,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 没有 major parent 的，谓词以 `concept S` 开头；
   - 有 major parent 的，经 major parent 的那条合取要求它（拥有类型的是 `P (C.P S)`，refinement 是 `P S`）。
 - 判断一个类型是不是 concept 的类型，看它是不是 sort `concept`；对一切 concept 的类型说话的 lemma 写 `'s::concept`。
-- `concept` 不是 dot 写法的 field，不进 static notation table 的名字类的 key；不能以 `concept` 为目标定义实例。
+- `concept` 不是 dot 写法的 field，不是 static notation table 里的名字；不能以 `concept` 为目标定义实例。
 - 结论为 `concept X` 的 lemma，除 4.3 的 `C.q.concept` 之外，不给用户绑；要时由 `concept_fact` 推出。
 - `concept` 同时是命令的关键字与 class 的名字；外层语法里要这个 class 名的地方加引号（`instantiation … :: (type) "concept"`）。
 
@@ -751,7 +751,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 ### 7.8 notation 与 nested concept instance
 
 - `notation t (infix "+")` 往本 concept 的 notation table 登记；`t` 可以是复合的项（ring 的块里 `notation add.mul (infix "+")`）；
-  拥有类型的 concept 可以覆盖已有的 key，refinement 只能新增。检查由 D 区提供的函数做，A 区在写下一条绑定的地方调它；
+  拥有类型的 concept 可以覆盖已有的 entry（同一个符号、同一个类型的，或同一个名字的），refinement 只能新增。检查由 D 区提供的函数做，A 区在写下一条绑定的地方调它；
   header 只是带进来的冲突，用到时才报（D 区文件）。
 - 块里的 `concept_instance x: D where … for a: A` 定义一个全局的常量 `C.x :: C ⇒ A ⇒ D`（C 区文件）；它的名字的检查照 5.3、5.4。
 
