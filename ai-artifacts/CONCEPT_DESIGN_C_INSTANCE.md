@@ -526,7 +526,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 
 ### 7.2 nested concept instance 的名字
 
-- 它是 ambient structure 的 concept 的 static notation table 里的一个名字类 key（D 区文件）；同一个类型上，一个名字只有一个意思。
+- 它是 ambient structure 的 concept 的 static notation table 里的一个名字（D 区文件）；同一个类型上，一个名字只有一个意思。
 - 拥有自己类型的 concept 里的实例名可以与祖先的类型来的名字相同：它盖住那个名字，只对自己的类型生效，两条声明谁先谁后都一样。
   例：monoid 里有 `sub`，group 里再声明 `sub`，接受；群上的 `sub` 是 `group.sub`，monoid 的写长名 `monoid.sub G H`。
 - refinement 里的实例名只能是新名字：这个名字在它的类型上已有意思时，这条 `concept_instance` 被拒绝
@@ -1156,11 +1156,11 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
   （只用到 H 时是 `group.sub.foo ?H`；global 实例同理，是 `for` 变量里右边用到的；`int.group.foo` 没有参数）。
 - lemma 导出为 `group.sub.bar : concept (group.sub ?G ?H) ⟹ …`，只有这一条 concept 前提；`rule`、`concept_fact` 照旧可用。
 - `definition`、`abbreviation`、`notation` 写的是这个实例自己的 notation table，不写 ambient structure 的 concept 的；printing table 由它算出（D 区文件）。
-  - 实例的表只添 key：不能把 structure term 的类型上已有意思的 key 绑到别的项上，否则那条命令被拒绝。
+  - 实例的表只添新的符号与名字：不能把 structure term 的类型上已有意思的符号或名字绑到别的项上，否则那条命令被拒绝。
     例：`context group.sub begin notation foo (infixl "⊚" 70) end` 接受，里面的 `x ⊚ y` 是 `group.sub.foo \<S> H x y`；
     `notation smul (infixl "*" 70)` 与 `definition inv …` 被拒绝。检查是 D 区的，写下之前调。
   - 挂在同一个常量上的几张实例的表（`int.monoid` 与 `int.comm_monoid`）不要求一致；在 instance context 里按 lookup chain 的先后试，
-    第一张有这个 key 的表胜出，不比较项；上下文之外两张都对得上时，用到时报歧义，用户写全名。
+    第一张有这个符号或名字的表胜出，不比较项；上下文之外两张都对得上时，用到时报歧义，用户写全名。
 - 常量的短名：块内裸写 `foo`；块外写 `foo⇘group.sub G H⇙` 或全名 `group.sub.foo G H`；语句里写了 `group.sub G H` 的 mark 时也可以裸写。
   它走实例自己的表里的一条 `foo ↦ group.sub.foo ?S ?H`，只用在头是这个实例的常量的 structure term 上，不看 fact；
   按 monoid 读 `group.sub G H` 的 mark 与 `foo⇘monoid (group.sub G H)⇙` 够不着它。没有 dot 写法。
@@ -1251,7 +1251,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 一个 implicit structure 是一个 structure term 加读它用的 concept：`context group.sub` 里依次是 `(group.sub \<S> H, group)` 与 `(\<S>, group)`；
   `context ring.units` 里是 `(ring.units \<S>, group)` 与 `(\<S>, ring)`；global 实例没有 ambient structure，`context int.group` 里只有 `(int.group, group)`。
   ambient structure 的 concept 取自声明里的 `(in C)`。语句里写的 mark 排在这两个之前。
-- 两边都有的 key（key 名相同，实例化之后的 type pattern 也相同；名字与符号一样）读实例的；key 名相同而 type pattern 不同的两条都留着，由类型挑
+- 两边都有、实例化之后类型也相同的符号或名字读实例的；同一个符号或名字而类型不同的两条都留着，由类型挑（D 区文件 4.7）
   （`context group.quotient` 里 `sub K`：`K :: 'a set set` 读成商群的，`K :: 'a set` 读成 ambient structure 的）；只有 ambient structure 有的读它的。
 - 例：`context group.sub` 里 `x * y` 是实例的运算，ambient structure 的写 `x *⇘\<S>⇙ y`；裸写的 `carrier` 是 H，ambient structure 的写 `carrier⇘\<S>⇙`
   （HOL-Algebra 的 `(in subgroup) subset: "H ⊆ carrier G"` 搬过来右边写 `carrier⇘\<S>⇙`）；裸写的 `sub K` 是 H 的子群。
