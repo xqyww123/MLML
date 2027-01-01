@@ -534,7 +534,8 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 一个名字在某个 structure term 上指哪一个，由 mark、所在的块与 structure term 的类型定，不看关于这个 structure term 的 fact。
 - 证明之前命令调 D 区的"声明处的检查"：在定义常量之后、陈述 proof obligation 之前；它拒绝时这条命令报错，常量不留在 theory 里（文案在 D 区文件）。命令调 hook `Concept_Instance.Defined`，D 区在那里挂上这项检查。
   - 查过就把名字写进 static notation table，与块里的 `definition` 相同（D 区文件 3.7）：此后读的 `rewrites`、`shows`、它们的 attribute 与证明在块里用短名 `sub H` 写新实例，与块里后来的命令一样；
-    `for`、`if`、`where`、`= t` 在常量定义之前读，照旧读不到它。证明失败时什么都不留下。
+    `if` 子句上 attribute 的参数在证明之后才算（7.5），也读成新实例。
+    `for`、`if` 的命题、`where`、`= t` 在常量定义之前读，照旧读不到它。证明失败时什么都不留下。
     【作者 2026-12-31 11:47:03 UTC 在 D 区会话「准许并签」】
   - 先定义常量再查：查的就是随即写进 static notation table 的那个常量，命令不另造一个还不存在的常量；块里的 `definition` 也是定义之后查。
   - 一条声明另有错时（`define_instance` 报的子句的错），先报那些，改好之后才报名字被拒绝；被拒绝时定义常量所做的工作白做。
