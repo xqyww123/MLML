@@ -1175,15 +1175,30 @@
     【B3 的 Fable 定（`concept_B3_activation_2026-12-24/forward_format_negative_consumes_fable.md`），作者 2026-12-31 准提交（B3 转述）】
   - 没有标记的规则读成 n = 0：开头的 concept 前提在 `consumes` 之内。
     `[cases …]`、`[induct …]`、`[coinduct …]` 给没有标记的规则补默认个数（type 的 0、pred 的 1）时照同一种换算。
-  - 所以从 locale 搬来的 `[consumes 1]` 不用改。开头有 concept 前提的规则，链进来的第一条 fact 对着那条 concept 前提：
-    `using assms by (induct rule: f.induct)` 要写成 `using _ assms`，不写就失败。
+  - 所以从 locale 搬来的 `[consumes 1]` 不用改。
+    A rule with a concept premise in front takes its chained facts as in a locale: `using assms by (induct rule: f.induct)` needs no change,
+    and the concept premise is the first subgoal (concept tree 91137c7).
     theory 层照存的条数、把 concept 前提也数进去写的 `[consumes 2]` 会被读成两条不是 concept 前提的前提
     （E 区的测试 `Theory_Notes_Test.thy` 里有一处，这一节的实现进树时由 E 区改）。
   - 这是 light_locale 的树里的做法，作者 2026-11-10 定"不自动消"时保留下来的
     （`concept_unary_s7_no_discharge_report.md` 第 2、3 节，"`consumes` 的计数"在留下的清单里）；Minilang 的 `CASE_SPLIT`、`INDUCT` 照它数被消耗的前提（`contrib/Isa-Mini/library/proof.ML` 的 `prepare_rule`）。
-  - 链进来的 fact 照位置填；concept 前提的位置上写 concept fact 或 `_`。没有被填的 concept 前提留成子目标（本节第一条）。
-    链进来的 `_` 不当作规则，挑规则时跳过；超出 `consumes` 的 `_` 丢掉，不插进目标。
-- `cases` 或 `induct` 自动选规则时，规则按它第一条不是 concept 的前提作键，链进来的 fact 里的 concept fact 跳过。
+  - In `cases`, `induct`, `induction`, `coinduct` and `nominal_induct`, chained facts fill the premises the rule consumes, from the left.
+    - A concept premise takes `_` or a fact that concludes a concept fact (with premises or none); such a fact goes to the concept premise it meets,
+      and if it does not fit, the method fails there as in Isabelle.
+    - Any other chained fact passes over a concept premise, which is left as by `_`, and goes on to the next premise.
+      Only concept premises are passed over: at any other premise a fact is filled as in Isabelle.
+    - Concept premises left unfilled become subgoals (the first item of this section).
+    - `_` is still written in front of a concept fact meant for a later concept premise (`_ h a`).
+    - A fact whose conclusion has a schematic head (`?P`, `?P x`, `PROP ?A`) concludes no concept fact and passes over a concept premise like any other fact.
+      To put it there, instantiate it so that it states the concept fact (`FalseE[OF f, of "C 𝒮"]`), or give it to the rule with xOF.
+    - A chained `_` is never taken as a rule and is skipped when a rule is picked; a `_` beyond `consumes` is dropped, not inserted into the goal.
+    - `rule`, `erule`, `drule`, `frule` with chained facts, `OF` and xOF fill by position.
+    - Minilang reads the chained facts as the methods do, through `Rule_Cases.concept_consume_facts` (INDEX 5.5).
+    - 【the owner 2027-01-01 03:46:58 UTC in concept A's session: 「好的，赞同」; decided by Fable agents,
+      `concept_A_inductive_set_induct_2026-12-31/induct_fable_decision_report.md` and `schematic_head_fable_decision_report.md`;
+      concept tree 91137c7, tests `contrib/concept` 466d9b5】
+- When `cases` or `induct` picks a rule itself, a rule is keyed by its first premise that is not a concept premise;
+  among the chained facts, `_` and the facts that conclude a concept fact (with premises or none) are skipped, and the first other fact picks, as in Isabelle.
   没有这样的前提，或它的 HHF 结论的头是 schematic 变量（这样的键对上每条 fact）时，键是 Isabelle 的 major premise（`Thm.major_prem_of`；
   `Concept.major_prem_key`）。
   - 键在登记规则时算定。concept 的谓词在定义时就进 concept 的表，先于 header 里各条假设的 attribute；更早登记的规则说不到它，所以不必在查找时重算。
@@ -2134,7 +2149,9 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
       - `The name "item_rules" is reserved and cannot be used as the name of a theorem`
         （concept 里的 `concept_instance` 用这个名字也报这一句）
   - 补强与补全得到的规则不起名字（3.2）。
-    第 31 节只给 activation 读的那几条，它们的定理带着登记的规则的名字的 hint（Isabelle 自己带名字的办法），只有循环报告读它；比较、去重都不读它【concept B2 2026-12-13 定】。
+    第 31 节只给 activation 读的那几条，它们的定理带着登记的规则的名字的 hint（Isabelle 自己带名字的办法）；比较、去重都不读它【concept B2 2026-12-13 定】。
+    读它的是：循环报告；向前的那一半记进一条 fact 的来路（`way`，供 `Concept_Fact.covering` 列出路上的规则）；
+    在表里找不到登记的那条规则时 `rule_of_row` 用它作名字（`concept_reasoner.ML` 2531–2541，一个 agent 2027-01-01 读代码时发现，原文说只有循环报告读它）。
   - item rule 与表里别的规则一样参加补全（第 32 节）；这不代替在实例上存被改写的条。
 - 搜索那边：
   - 匹配时消前提：匹配一条规则时，恰好是 `Trueprop (E w)`（没有 `⋀`、`⟹`、schematic 变量）的 concept 前提，
@@ -3628,7 +3645,7 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
   `contrib/concept` 里随之改的测试 `Command_Test` 在 f2637bb，新的测试 `tests/Methods/Methods_Test.thy`（session `Concept_Methods_Test`，44 条检查）在 a5c8348。
   在那之前，块里定义的归纳谓词上不写规则的 `induct` 与 `cases` 失败，块里与实例上都如此（concept migration 2026-12-16 的探针）。
   现在：`using _ h` 可用，规则按第一条不是 concept 前提的前提选，`C S` 成为最前面不带名字的子目标；`using C_axiom h` 照旧可用；
-  只写 `using h` 不行（`induct` 落到按类型找的规则，`cases` 落到分情形），是第 10 节的设计。
+  `using h` alone works as well (91137c7): `C S` is the first subgoal (section 10).
   concept A1 做的，写了计划、过了评审【作者 2026-12-16 09:34:53 UTC 在会话 concept migration：
   「> B 区第 10 节（cases/induct 遇到 concept 前提时的处理）的补丁不在 concept 树里 / 交给原本的 A 区 agent」】。
 - 经过 concept fact 的循环怎样停（13.6）：已实现（`contrib/concept` ef62e7a、6af53be；见 13.6）。

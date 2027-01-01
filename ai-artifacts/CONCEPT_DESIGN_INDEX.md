@@ -545,6 +545,9 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
     `Induct.cases_candidates: Proof.context -> thm list -> term option list list -> {rule_fact: thm option, facts: thm list, candidates: thm list}`；
     `Induct.induct_candidates: Proof.context -> Proof.context -> thm list -> term option list list -> thm list list`；两个方法改为调用它们，行为不变。
   - 最后这四个连同 B 区文件第 10 节的实现都在 concept 的 Isabelle 树里（083d286，concept A1 2026-12-17；B 区文件 38.1）。
+  - The chained facts as `cases` and `induct` read them, with `_` put in at each concept premise that a fact passes over:
+    feature `Rule_Cases.concept_consume_facts: Proof.context -> thm -> thm list -> thm list` (`Concept_Export.concept_consume_facts`, concept tree 91137c7).
+    On a rule without concept premises it gives the facts unchanged.
 - 交给 Minilang 的一个 ML record，五个字段（`contrib/concept` cd4e734 登记）。登记的与 Minilang 请求的，字段名与类型要完全相同，否则报错：
 
   ```
