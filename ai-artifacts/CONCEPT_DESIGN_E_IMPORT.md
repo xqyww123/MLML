@@ -1484,7 +1484,8 @@
 - Step 2 ends in the same function as `r[of_concept "P"]`, so both writings give one theorem for one premise, also where the copy
   function makes nothing (10.6).
 - Three choices made by reuse, open to the owner's veto【待定】:
-  - conditions left by the search become premises in front, as with `of_concept "P"`;
+  - conditions left by the search become premises, as with `of_concept "P"`: in front, or in the place of premise i where the
+    copy function makes nothing (10.6);
   - where several facts fit, the first in design B 8.2's order wins, without a warning;
   - a premise with variables that the search proves for every value without conditions gives the general copy, even where a
     fact at hand fits.
@@ -1802,6 +1803,11 @@ _ ∈ ?var_X
       - no value through a user-registered entailment;
       - no recording after `xwhere`, `where` or `of` until the name is kept;
       - a premise whose only schematic variables are type variables is proved for every type, as the proof method proves it.
+      - a premise with a schematic variable that no fact at hand gives a value is searched twice, without conditions and then
+        with them (code review 2027-01-02, `of_concept_bare_20261231/impl/review/ruling.md` H): 64.6 ms against 32.1 ms for
+        `r[of_concept "P"]` on the error path, 98.1 ms against 65.0 ms where conditions are left; at the goal limit the error comes
+        after twice the limit. One search with conditions would slow the path where a fact at hand gives values from 17.4 ms to
+        33.8 ms.
 
 ## 15. 已接受的代价
 

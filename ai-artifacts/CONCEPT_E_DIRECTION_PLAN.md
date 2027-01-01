@@ -1436,6 +1436,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
 - "Needed" (design E section 5) compares a copy with the last rule on the note's way alone.
   So at a global instance a copy can be declared that repeats a rule from further back; 9.12 asks those rules only where a copy is withheld.
   Read from the code, not run. A change here changes which copies are declared.
+- Step 4a (design E section 5) judges a declaration marked `?` (`intro?`, `elim?`, `dest?`) as the unmarked one,
+  though a `?` declaration reaches only the method `rule`, not blast or Classical's search
+  (review of 2027-01-02, `concept_E_import/intro_bare_set_copies_20270102/review/ruling.md`, intro-3-3). Read from the code, not run.
 
 **For other zones:**
 - Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` takes it as `qualifier`.
