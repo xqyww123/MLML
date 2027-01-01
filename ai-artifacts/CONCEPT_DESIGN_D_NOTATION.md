@@ -30,20 +30,24 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ## 1. 用词
 
-- template：一条 mixfix 标注展开成的 grammar 的产生式。template key：它的定界符与参数的位置（区分绑定变量的槽与项的槽），不含优先级与排版。
-  template registry：每个 template key 的生效的 template、original constant 的集合、被 displace 的 indexed 常量。
-- notation constant：每个 template key 一个的 syntax constant，名字由 template key 单射地定出（`_infix_star`），只作产生式的目标，读入时换成 trigger shape，不是逻辑常量。
+- 术语用英文（作者 2027-01-01）；正文里的"符号""名字"就是下面的 overloaded symbol 与 overloaded name，收工时全文译成英文再换。
+- overloaded symbol：一条 mixfix 标注的定界符连同参数的位置（区分绑定变量的槽与项的槽），不含优先级与排版：
+  `infixl "*" 70` 与 `infixr "*" 65` 是同一个（`_ * _`），前缀的 `"* _"` 是另一个；`⟨_, _⟩` 有两个定界符，是一个。
+  production：Pure 从一条 mixfix 标注展开出的 grammar 的产生式，带着优先级与排版；一个 theory 里一个 overloaded symbol 有一条生效的 production（2.7）。
+  overloaded symbol registry：每个 overloaded symbol 的生效的 production、original constant 的集合、被 displace 的 indexed 常量（theory 的数据）。
+- overloaded syntax constant：每个 overloaded symbol 一个的 syntax constant，名字由 overloaded symbol 单射地定出（`_infix_star`），只作产生式的目标，读入时换成 trigger shape，不是逻辑常量。
 - trigger shape：parse 阶段产出、活到 stage −200 的 `Pure.concept_notation $ Abs (binder 名, dummyT, 体) $ 参数…`；
   `Pure.concept_notation :: ('a ⇒ 'b) ⇒ 'a` 是 trigger head，那个 `Abs` 是 trigger payload，它的 binder 名记着是哪个符号或名字（2.2）。
 - implicit form（不写结构：`x * y`、`carrier`）；explicit form（写了结构：`x *⇘G⇙ y`；名字的 `carrier⇘G⇙` 叫 the explicit form of a name）；∅ index（`k⇩∅` 里的 `⇩∅`）。
-- entry：notation table 里的一条，把一个符号或一个名字连同它的类型对应到一个项（`k ↦ 项`）。
-  符号是 mixfix 给的（`*`、`𝟭`、`≼`），表里记的是它的 notation constant 的名字（2.1）；名字是不带点的短标识符（`carrier`、`R`、`sub`；2.4）。
+- entry：notation table 里的一条，把一个 overloaded symbol 或一个 overloaded name 连同它的类型对应到一个项（`k ↦ 项`）。
+  overloaded symbol 是 mixfix 给的（`*`、`𝟭`、`≼`），表里记的是它的 overloaded syntax constant 的名字（2.1）；
+  overloaded name 是不带点的短标识符（`carrier`、`R`、`sub`；2.4）。
   符号或名字的类型是 entry 的项自己的类型，即运算的完整类型（group 的 `*` 是 `'a ⇒ 'a ⇒ 'a`）；复合到一个 structure term 上时随之实例化。
-  符号："同一个符号、同一个类型"指 notation constant 的名字与类型都相同。
+  符号："同一个符号、同一个类型"指 overloaded syntax constant 的名字与类型都相同。
   名字只看名字，"同一个名字"就是名字相同；名字的类型只用来按类型挑（在几个结构之间、在它与类型自带的那一条之间），不参与覆盖。
-  name key table：所有 concept 用过的名字的集合（theory 的数据）。
+  overloaded name table：所有 concept 用过的 overloaded name 的集合（theory 的数据）；读入时由它决定一个裸写的标识符是否变成 trigger shape（2.4）。
 - 上面的类型：对一个 owner concept 说，是它的 major chain 上别的 concept 的类型（对群来说是 `'a monoid`）。
-- original constant：template 所 displace 的 stock 的常量（`+` 的 `Groups.plus`），一个符号可以有几个。displace：登记 template 时撤掉指向逻辑常量的已有的产生式、换上自己的。
+- original constant：overloaded symbol 所 displace 的 stock 的常量（`+` 的 `Groups.plus`），一个符号可以有几个。displace：登记 overloaded symbol 时撤掉指向逻辑常量的已有的产生式、换上自己的。
 - 类型自带的那一条：排在此处全部 implicit structure 之后（2.4 的例外除外）的候选：符号的是 original constant；名字的是 Isabelle 在此处把这个短名读成的常量
   （Isabelle 把它读成自由变量时，名字没有这一条）。
   给用户看的文字里写 `(without a structure)`。
@@ -78,16 +82,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ## 2. 写法
 
-### 2.1 template、符号与 notation constant
+### 2.1 production、overloaded symbol 与 overloaded syntax constant
 
-- 每个 template 的 parse translation 产出 trigger shape；binder 的 template 每个绑定变量一层。它与这个 template 的产生式在同一次语法的扩展里加进去。
-- 一个 theory 里一个 template key 只有一个生效的 template（2.7）。符号的 notation constant 的名字只由 template key 定，不随 mixfix 的种类、优先级、排版变：
+- 每个 overloaded syntax constant 的 parse translation 产出 trigger shape；binder 的每个绑定变量一层。它与生效的 production 在同一次语法的扩展里加进去。
+- 一个 theory 里一个 overloaded symbol 只有一条生效的 production（2.7）。overloaded syntax constant 的名字只由 overloaded symbol 定，不随 mixfix 的种类、优先级、排版变：
   `infix "*"`、`infixl "*"`、`infixr "*"` 都是 `_infix_star`。
 - 名字里的形状词：槽、定界符、槽是 `_infix_…`；定界符、槽是 `_prefix_…`；槽、定界符是 `_postfix_…`；单个定界符是 `_const_…`；
   定界符、绑定变量的槽、`.`、项的槽是 `_binder_…`；其余是 `_mixfix_…`。arity 不同就是不同的符号（前缀 `-` 与中缀 `-` 不相撞）。
-- 一个 template 存成 Pure 从它的标注展开出的那条产生式本身，放成 D 区固定的样子（左边 `logic`，项的槽 `logic`，绑定变量的槽 `idts`，目标是这个符号的 notation constant）；
-  符号、优先级、排版都从它读出；两个 template 相同就是这些值相等。
-- 被 displace 的符号的生效的 template 就是被 displace 的那条产生式本身，排版在内：field `le (infix "≤" 50)` 印出来带 HOL 在 `≤` 前的断行。
+- 生效的 production 存成 Pure 从标注展开出的那条产生式本身，放成 D 区固定的样子（左边 `logic`，项的槽 `logic`，绑定变量的槽 `idts`，目标是这个符号的 overloaded syntax constant）；
+  符号、优先级、排版都从它读出；两条 production 相同就是这些值相等。
+- 被 displace 的符号的生效的 production 就是被 displace 的那条产生式本身，排版在内：field `le (infix "≤" 50)` 印出来带 HOL 在 `≤` 前的断行。
 
 ### 2.2 trigger shape
 
@@ -95,7 +99,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   只在打印里还有一种：另一个专用的常量作用到一个 original constant，印这个常量的名字（8.4）。
 - 裸写的名字、Isabelle 在 parse 时把它读成自由变量的：payload 的体是 `Bound 0` 作用到那个自由变量；它仍是 implicit form（2.4）。
 - 只有 trigger head 是逻辑常量。符号与名字用同一种形状。
-- trigger payload 的 binder 名由符号或名字单射地定出，从不是变量名：符号的就是它的 notation constant 的名字（以 `_` 开头）；
+- trigger payload 的 binder 名由符号或名字单射地定出，从不是变量名：符号的就是它的 overloaded syntax constant 的名字（以 `_` 开头）；
   名字的是 `_name_` 接这个名字（`gcar` 的是 `_name_gcar`）。读 trigger shape 时从 binder 名取回符号或名字。
 - payload 的 `Abs` 不绑定用户写的变量。在 parse 与 check 之间把 binder 名当变量名的代码（HOL 的 `rewrite`，9.1）因此不把它当成用户写的 binder；
   用户写的 binder 与表里的名字同名（`λgcar. …`）时仍是普通的 binder。
@@ -105,7 +109,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 2.3 三种写法
 
-- session `Concept` 声明自己的非终结符，三条产生式：空、`⇘_⇙`、`⇩∅`；它插在每个 template 的第一个定界符之后，所以每个 template（与它的 section）都有三种写法。
+- session `Concept` 声明自己的非终结符，三条产生式：空、`⇘_⇙`、`⇩∅`；它插在每条 production 的第一个定界符之后，所以每个 overloaded symbol（与它的 section）都有三种写法。
   下标的槽接受任意项。
 - `k⇘C K⇙`：下标里写 concept 谓词作用到 structure term，把 `K` 按 `C` 读，只管这一个符号。例：`x ⊑⇘div_monoid M⇙ y`。
 - `k⇩∅`：只读成 `k` 的类型自带的那一条，不看任何 implicit structure、块的结构、默认结构与实例的表。没有空下标 `k⇘⇙` 这种写法。
@@ -124,7 +128,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （Fable agent 2026-12-16 受作者委托定。）
   语句里，上下文带的 implicit structure 也包括同一条语句写在前面的元素的 mark（`fixes H :: "'a grp" (structure)`、`assumes "grp H" (structure)`）：
   Pure 存 mark 的槽有"正在读的语句"一格，记这条语句已 parse 的元素的 mark；`fixes … and …` 在每个 `(structure)` 的变量与每个 structure 子句之后切开，短格式的 `for` 同样。
-- 裸写的短名在 name key table 里、不是固定的变量、不带点时，在读入把名字变成项的那一步里（在 stock 的查找与报告之前）由一个钩子变成 trigger shape。
+- 裸写的短名在 overloaded name table 里、不是固定的变量、不带点时，在读入把名字变成项的那一步里（在 stock 的查找与报告之前）由一个钩子变成 trigger shape。
   field、view 的 qualifier、块里的 definition、instance context 里的 definition 的短名不登记成局部的 abbreviation（不像 locale 那样），
   一律经名字的 trigger shape 读出；带限定的名字照字面读。
 - 名字的类型自带的那一条是 Isabelle 在此处把这个短名读成的常量（读成自由变量时没有这一条；stage −200 当场问），排在此处全部 implicit structure 之后；登记这个名字时不存。
@@ -174,11 +178,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 2.6 displace 与拒绝
 
-- 登记一个 template：先查 template registry；有这个符号且 template 相同，直接用；有而不同，照 2.7。
-  registry 里没有这个符号时，才在文法里找这个符号的已有的产生式；另行声明的 section 也找。
+- 登记一个 overloaded symbol 的 production：先查 overloaded symbol registry；有这个符号且 production 相同，直接用；有而不同，照 2.7。
+  overloaded symbol registry 里没有这个符号时，才在文法里找这个符号的已有的产生式；另行声明的 section 也找。
 - 目标是保留集合之外的逻辑常量：displace，撤掉产生式，这些常量进这个符号的 original constant 的集合。
-  用户不能声明类型自带的那一条。没有 original constant 的 template（`⊗`）没有类型自带的那一条。
-- 目标是 indexed 的逻辑常量（HOL-Algebra 的 `.≠` 那样的 abbreviation 也算）：也 displace；它的常量不进 original constant 的集合，记在 registry 里（常量、符号）：
+  用户不能声明类型自带的那一条。没有 original constant 的 overloaded symbol（`⊗`）没有类型自带的那一条。
+- 目标是 indexed 的逻辑常量（HOL-Algebra 的 `.≠` 那样的 abbreviation 也算）：也 displace；它的常量不进 original constant 的集合，记在 overloaded symbol registry 里（常量、符号）：
   不写下标时作用到 Isabelle 的默认结构上作候选，写了 `k⇘X⇙` 时作用到 `X` 上（2.11）；`k⇩∅` 不看它们。
   它的 parse rule 与 print rule 只在文法里剩下的产生式都不带来它时才撤。
 - 目标是 syntax constant（λ、case、binder 等）或保留集合里的常量（Pure 自己的 `_`、`⟹`、`⋀`、`≡` 等）：拒绝，报 12.2 的 reserved 那一句。
@@ -190,45 +194,45 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 一个符号被 displace 之后，按原常量的名字认参数的库的翻译失效（Compressed_Oracles 的 `[n⇩m]` 里的 `0`、`1`、前缀的 `-`、HOL Hoare 的 `VAR {z = t}` 里的 `=`、
   Simpl 的 `#`、`{}`、`!`；`translations` 规则同理），只在这个符号真被 displace、且同一个 theory 用到那个工具时发生（第 14 节第 44 条；打印一侧见 8.4）。
 
-### 2.7 一个 template key 只有一个生效的 template；theory 合并
+### 2.7 一个 overloaded symbol 只有一条生效的 production；theory 合并
 
 - 生效的是最先登记的：一个 theory 及其祖先里最先登记的；被 displace 的 stock 的 notation 与被 displace 的 indexed 产生式在登记时算最先登记的（只是登记时的规则）。
-  theory 合并时，是第一个在 registry 里带有这个符号的 import 的。
-- 一条声明的标注与生效的 template 不同时（field 的 mixfix、块里的 `notation`、块里含 `(in C)` 的 definition 与 abbreviation 的 mixfix、后来的或不相干的 concept 的 field）：
-  这个运算照样得到这个符号，按生效的 template 读与印，不加新的产生式；优先级或结合方向不同时在这条命令上印 12.5 的"声明时的那一种" warning
+  theory 合并时，是第一个在 overloaded symbol registry 里带有这个符号的 import 的。
+- 一条声明的标注与生效的 production 不同时（field 的 mixfix、块里的 `notation`、块里含 `(in C)` 的 definition 与 abbreviation 的 mixfix、后来的或不相干的 concept 的 field）：
+  这个运算照样得到这个符号，按生效的 production 读与印，不加新的产生式；优先级或结合方向不同时在这条命令上印 12.5 的"声明时的那一种" warning
   （批构建与交互模式都印），只是排版不同不印。
 - Isabelle 合并文法取并集，所以每个 theory 开头、合并 import 之后、parse 这个 theory 的任何文本之前，
-  对"某个 parent 的 registry 里的那一项与合并后的不同"的 template key，把被 displace 的与不生效的产生式再撤一遍，并在 `theory` 那一行印 12.5 的"theory 合并时的那一种" warning
+  对"某个 parent 的 overloaded symbol registry 里的那一项与合并后的不同"的 overloaded symbol，把被 displace 的与不生效的产生式再撤一遍，并在 `theory` 那一行印 12.5 的"theory 合并时的那一种" warning
   （没有 `⌂`；只在优先级或结合方向不同时印）。这个 theory 已经整理过时立刻返回。
-- 同一步里，文法里凡是 template key 已登记、目标是保留集合之外的逻辑常量的产生式都被 displace，不论它从哪里来
-  （registry 里没有这个符号的 import；某个 import 在登记之后才声明的 notation）：
+- 同一步里，文法里凡是 overloaded symbol 已登记、目标是保留集合之外的逻辑常量的产生式都被 displace，不论它从哪里来
+  （overloaded symbol registry 里没有这个符号的 import；某个 import 在登记之后才声明的 notation）：
   indexed 的记作被 displace 的 indexed 常量（2.11）；不带 index 的，它的常量进这个符号的 original constant 的集合，与登记时找到的一样。
-  它成不了生效的 template；优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（indexed 的带 `\<index>`）。
+  它成不了生效的 production；优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（indexed 的带 `\<index>`）。
   （Fable agent 2026-12-16 受作者委托定未签代价第 5 条时定；那句 warning 用在不带 `\<index>` 的 stock notation 上，作者 2026-12-16 批。）
 - 在已有这个符号的 theory 里才声明的同形状的 stock notation（新写的 `notation` 与带 mixfix 的声明，theory 中途的 `unbundle`），
   到这个 theory 结束为止不处理；`includes`、打开的 locale、`interpret` 只加进局部上下文的，在那个上下文里不处理；
   目标是 syntax constant 的同形状的产生式从不处理。它们与 concept 的产生式并存，留 Isabelle 自己的歧义（第 14 节第 79 条），
   用户用 `no_notation`、`unbundle no`，或不写那条声明。
-- 不变式（在每个 theory 开头、这一步之后成立）：被登记的 template displace 的产生式都不在文法里；indexed 常量的 rule 正是留着的产生式带来的那些；
-  每个 template key 的 notation constant 只是生效的 template 的产生式的目标；生效的 template 的产生式都在文法里。
+- 不变式（在每个 theory 开头、这一步之后成立）：被登记的 overloaded symbol displace 的产生式都不在文法里；indexed 常量的 rule 正是留着的产生式带来的那些；
+  每个 overloaded symbol 的 overloaded syntax constant 只是生效的 production 的目标；生效的 production 都在文法里。
 - 例：`L1` 有 `mult (infixl "⊗" 70)`，`L2` 有 `meet (infixr "⊗" 65)`，`U imports L1 L2`：
   `U` 里 lattice 的块中 `a ⊗ b ⊗ c` 是 `meet (meet a b) c`，`theory` 行有那条 warning。两个库已有的表都不改。
 - 报错与 warning 里引标注时，由一个函数从产生式写出它相当的 mixfix 的值：
   优先级正好是某一种中缀的，写成 `infix`/`infixl`/`infixr ‹d› p`；binder 写成 `binder ‹d› q` 或 `binder ‹d› [p] q`；
-  其余写 template 本身，一行（如 `‹_ ⊗ _› [70, 70] 70`），省掉全是 0 的优先级表与 1000 的优先级。
+  其余写 production 本身，一行（如 `‹_ ⊗ _› [70, 70] 70`），省掉全是 0 的优先级表与 1000 的优先级。
   所以 binder 与一般的 mixfix 印成这个等价的写法，不是用户敲的原样。已批的文案一字不变。
 - `unbundle no concept_name_subscript_syntax` 过不了 theory 合并（与 stock 的 `no_notation` 一样；第 14 节第 43 条）。
 
-### 2.8 中缀的 template 带 section
+### 2.8 中缀的 overloaded symbol 带 section
 
-- 槽、定界符、槽的 template 另含一条 section 的产生式 `'(' ⊗_')`：`(` 与符号是两个定界符，可带下标（`(⊗⇘R⇙)`），读出来是不带参数的 trigger shape。
+- 槽、定界符、槽的 overloaded symbol 另含一条 section 的产生式 `'(' ⊗_')`：`(` 与符号是两个定界符，可带下标（`(⊗⇘R⇙)`），读出来是不带参数的 trigger shape。
   所以 `(+)`、`foldr (+) xs 0` 在 `+` 被 displace 处照常读，声明了中缀 `-` 之后 `(-1)`、`(- x)` 照常读。
 - original constant 另行声明的 section 随它的常量一起 displace。
 
 ### 2.9 块里的 `notation`
 
 - 经 Pure 的一个通用的钩子：concept 的块与 instance context 里的 `notation t (mx)` 把 `t` 按块里的项读、进表
-  （与块里 definition 的 mixfix 共用一个函数：登记 template、3.7 的检查、warning、进表）；别处照 stock。
+  （与块里 definition 的 mixfix 共用一个函数：登记 overloaded symbol、3.7 的检查、warning、进表）；别处照 stock。
 - `t` 的读法与块里别的项完全相同，名字也不例外：`t` 是一个裸写的名字、Isabelle 在此处也把它读成一个常量时，它的类型定不下来，报 12.2 类型未定的那一段
   （import 了 `HOL-Library.Multiset` 的 theory 里，`sg` 的块中 `notation mult (infixl "⊗" 70)`；locale 里固定的变量遮住常量，同样的命令读得出）。
   写结构 `notation "mult⇘\<S>⇙" (…)`，或标类型、写长名。field 的 mixfix 与块里 definition 的 mixfix 不读项，没有这件事（第 14 节第 81 条）。
@@ -246,9 +250,9 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 2.11 Isabelle 原有的 indexed syntax 与 `(structure)`
 
-- import 了 `Concept` 的 theory 里，已有的库的 `\<index>` 记号与 Isabelle 的结构列表照原样：没有撞上 concept 的 template 的 indexed 产生式连同 rule 处处都在；
+- import 了 `Concept` 的 theory 里，已有的库的 `\<index>` 记号与 Isabelle 的结构列表照原样：没有撞上 concept 的 overloaded symbol 的 indexed 产生式连同 rule 处处都在；
   结构列表照原样由用户的 `(structure)` 与 locale 的重放填，可以有几个，第一个是默认结构。这份兼容是给使用 concept 的新 theory 的。
-- 撞上 concept 的 template 的 indexed 产生式（目标是逻辑常量）在登记 template 时与每个 theory 开头被 displace，只撤这个符号的产生式与 section；它的常量仍是候选。
+- 撞上 concept 的 overloaded symbol 的 indexed 产生式（目标是逻辑常量）在登记 overloaded symbol 时与每个 theory 开头被 displace，只撤这个符号的产生式与 section；它的常量仍是候选。
 - Isabelle 的默认结构：结构列表的头，来自用户在块外写的非 concept 的类型上的 `fixes X :: T (structure)`，或打开已有的库的 locale。块里没有默认结构。
   被 displace 的 indexed 常量作用到它上的候选排在此处全部 implicit structure 之后、类型自带的那一条之前；
   写 `k⇘X⇙`、`X` 是非 concept 的类型时，按类型读多一支，取结构的类型对得上的被 displace 的 indexed 常量作用到 `X`，不需要 `(structure)`。
@@ -261,7 +265,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - "块里"照第 1 节，指有块的结构的地方。块里 import 进来的 indexed 记号写下标照常用；
   不写下标时是 Isabelle 自己的 "Illegal reference to implicit structure"。
 - 只属于 concept 的写法（structure 子句、命题后面的 `(structure)`、`concept_instance` 的 `if` 子句）仍要 concept 的类型。
-- 用户在 concept 的 template 里不能写 `\<index>` 或 `(structure)`：登记 template 时拒绝，在 Pure 检查这条标注之前。
+- 用户在 concept 的 overloaded symbol 的标注里不能写 `\<index>` 或 `(structure)`：登记 overloaded symbol 时拒绝，在 Pure 检查这条标注之前。
 - 这些检查经 Pure 的一个通用的钩子（在第一次收到 mixfix 声明的五处调）；变量上 `(structure)` 的归属在读命题之前定，
   经一个"这个写出的类型是不是 concept 的类型"的钩子；locale 表达式里 import 进来的 locale 的参数只做认证、不重读，重读的只有 `for` 子句
   （`locale my_group = group + fixes c` 什么都不报）。ML 的调用方与 locale 的 datatype 构造子不经这个钩子。
@@ -269,7 +273,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 没有 import `Concept` 的 theory 里一切照原样；Pure 读到写出来的 mark 时报它自己的三句（12.4）。
 - 被 displace 的 indexed 常量有 printing table 的行，印成 `x ⊗ y`、`x ⊗⇘H⇙ y` 或名字。
   后果：按类型读的 placeholder 在结构那一位不带 sort `concept`，`𝟭⇘quotient N⇙` 可能"类型未定"；
-  theory 合并时库的文本按 concept 的 template 的优先级读，只有那条 warning 的变体提示。
+  theory 合并时库的文本按 concept 的生效的 production 的优先级读，只有那条 warning 的变体提示。
 - 已有的库的词形记号（HOL-Algebra 的 `inv`、`divides`）不 displace、仍是关键字，使 concept 的同名的名字读不到，直到 `unbundle no m_inv_syntax`（第 14 节第 47 条）。
 - HOL-Algebra 的 `record 'a monoid` 也声明了类型名 `monoid`；两边都有时 Isabelle 不出声地取其一。
   取到 HOL-Algebra 的那个时，本想写的 mark 成了 Isabelle 的结构，信号只有 obsolete usage 的 warning（第 14 节第 47 条）。
@@ -421,8 +425,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 3.8 取代与 theory 合并
 
-- D 区的 theory 的数据都存成"合并就是取并集"：template registry 逐个符号（original constant 与被 displace 的 indexed 常量取并，生效的 template 留左边）；
-  name key table 取并；每个 concept 的各部分，每个 concept、每个符号（连同它的类型）或名字一份声明的记录。
+- D 区的 theory 的数据都存成"合并就是取并集"：overloaded symbol registry 逐个符号（original constant 与被 displace 的 indexed 常量取并，生效的 production 留左边）；
+  overloaded name table 取并；每个 concept 的各部分，每个 concept、每个符号（连同它的类型）或名字一份声明的记录。
 - 只有声明一个 entry 的那个 concept 自己能取代它：把同一个符号、同一个类型（名字：同一个名字）再绑一次。
   新 entry 记下它取代的、此时还活着的 entry：同一个 concept 的、同一个符号与类型（名字：同一个名字）的；
   一个 entry 活着，当且仅当没有存下的 entry 把它列为被取代的。
@@ -714,7 +718,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   （Fable agent 2026-12-18 定，`concept_D_open_items_2026-12-15/fable/bound_structure.md`；代价见第 14 节第 86 至 93 条）；把头是写明的实例或 view 的 projection 的命题 `e` 换成 `C e`（5.10）；把 binder 上写的类型抄进 λ 的类型槽；
   D 区读 mark、下标与记号（先按书写的先后读 mark：每个 mark 的 structure term 用排在它前面的 implicit structure 读，再按读出的 structure term 定它的范围；
   然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major view 的 projection（第 7 节）。
-- 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 template 的槽位，照接。
+- 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 production 的槽位，照接。
 
 ### 5.2 查一个符号或名字 `k`
 
@@ -727,7 +731,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
    - 一条的几个 concept：owner concept 的挡住 refinement 的；refinement 之间不排先后；仍有两个项时用到处报歧义。
    - 不同的条里符号或名字相同、实例化之后类型也相同的 entry 只留靠前的那一条的。
    - 例：`fixes G :: "'a group"`、`structure "G" :: "_ monoid"`：`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`。
-3. 块外有 Isabelle 的默认结构 `D` 时，加 registry 里符号为 `k`、结构的类型对得上的被 displace 的 indexed 常量作用到 `D`。
+3. 块外有 Isabelle 的默认结构 `D` 时，加 overloaded symbol registry 里符号为 `k`、结构的类型对得上的被 displace 的 indexed 常量作用到 `D`。
 4. 最后加类型自带的那一条。
 - 读入、explicit form、按类型读与打印共用的是其中一个函数："concept `C` 在结构 `K` 上符号或名字 `k` 的 entry"，连同实例的表的。
   按类型读不走 implicit structure 列表，也不加默认结构与类型自带的那一条。
@@ -1157,7 +1161,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - X 的 header 里，此刻 X 的表读不了的名字是固定的变量：`\<S>`；X 自己的 field；
   view 的名字（都是固定的变量；读第 i 个 view 的 `where` 时，表里有第 1 到 i−1 个带来的符号，
   写第 i 个或其后的名字报 A 区"循环引用""尚未定义"那两句）。
-  另有两种名字不经表读，是没有固定的自由变量，由 A 区封闭成 `⋀`：不在 name key table 里的名字；在 name key table 里、而 X 的表与这条命题里的 mark 都不提供的名字（2.4）。
+  另有两种名字不经表读，是没有固定的自由变量，由 A 区封闭成 `⋀`：不在 overloaded name table 里的名字；在 overloaded name table 里、而 X 的表与这条命题里的 mark 都不提供的名字（2.4）。
   X 自己的 field 与带名字的 view 带来的符号经 X 的表读（`X.mult \<S>`），裸写的名字是固定的变量，A 区导出之后两者是同一个项。
   继承的名字经 X 的表读（带着 projection），读出的命题里没有封闭它的 `⋀`（A 区封闭时加的那个在 stage −200 去掉，2.4）。
 - concept 的短名同时是表里的某个名字时，以它为头的 header 假设被拒绝，要写长名。
@@ -1204,7 +1208,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 后果：`assumes h: "group K ⟹ x * y = y * x"` 的前提不给 notation；`c: "comm_monoid \<S> ∧ finite carrier"` 什么都不带，写成两条假设。
 - 继承的、与 Isabelle 的常量同名的名字（`inv`、`sup`、`norm`）在只靠它们定类型的 header 假设里要标一次类型；
   继承的那一条类型对不上、Isabelle 的常量对得上时读成 Isabelle 的常量，不出声（第 14 节第 57 条）。
-- 与 A 区的调用次序：(i) D 区登记 X 自己的 template 与 X 自己声明的名字；(ii) 类型层声明 X；
+- 与 A 区的调用次序：(i) D 区登记 X 自己的 overloaded symbol 与 X 自己声明的名字；(ii) 类型层声明 X；
   (iii) A 区 parse 并封闭，D 区认出给 notation 的假设、检查第 2、4 类、建表，A 区按子句检查假设（每个子句一次）；(iv) 导出；(v) 存各部分并印符号列表。
 
 ## 7. major chain 上的 projection：自动插入与 composite name
@@ -1290,7 +1294,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - λ 的 entry 照作用之后的 β 范式匹配；只有头是常量、每个槽都用到时才有行。
 - 按前缀匹配：多出的参数留着作用（名字只匹配结构的参数，`monoid.mult G x` 印成 `mult x`）；
   参数不足的中缀的运算印成 section（`(*)`、`(*) x`、`(*⇘K⇙)`）；
-  参数不足、又不是中缀也不是 binder 的 template，缺的参数用新的约束变量补成 λ 的语法印出，从不在项里造 λ；binder 的 template 不这样补。
+  参数不足、又不是中缀也不是 binder 的 overloaded symbol，缺的参数用新的约束变量补成 λ 的语法印出，从不在项里造 λ；binder 的不这样补。
   名字的项的 pattern 不带参数的位置。打印的翻译是读入的钩子的逆。
 - 下标里可以省掉 K 正上方的 projection，只在印出的文本定得下 K 的 concept 时：隐藏那一步推得出，或写成 `k⇘C K⇙` 且 C 在 K 的类型上
   （给出这一行的各个 concept 从最一般的试起，再按全名的次序，取第一个使 `k⇘C K⇙` 读得回来的）。
@@ -1360,7 +1364,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - （Fable agent 2026-12-29 定，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
     作者 2026-12-30 04:59:24 UTC「准许照 Fable 的改法改设计 D 并实现」。原先写出的结构照原样印，只有其中的 original constant 印名字。）
 - 第 2 步选中的是不带下标的写法、读回去的是类型自带的那一条时，这个运算不换成 trigger shape，留成它的常量。
-  D 区在登记 template 与 theory 开头的整理时给每个 original constant 登记一个打印的翻译，
+  D 区在登记 overloaded symbol 与 theory 开头的整理时给每个 original constant 登记一个打印的翻译，
   把留着的常量印成这个符号的不带下标的写法（参数不足时照 8.3 印成 section）。
   认这个常量的 stock 的打印的翻译因此照旧起作用（HOL 的 `∀x≤y. P`、`∃x<y. P`；2.6）。
   - 这个翻译在关掉折回时不印（报错里的候选行、符号列表），常量照旧印它的名字；
@@ -1426,7 +1430,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   默认只列符号，`print_concept_notations!` 也列名字。块的 term abbreviation 两种都列（见下）。
 - 版式：没有标题；按符号或名字分组，不按 concept 分组；一个符号或名字一条时一行：符号或名字、四个空格、`类型  ↝  项`（`↝` 两边各两个空格）；
   几条时符号或名字独占一行，每条缩进两格；同一个符号或名字下的 `↝` 对齐（看到的列数，`⇘`、`⇙` 各算一列；类型长到折行的那一行不参与），不同符号或名字之间不对齐。
-- 符号或名字怎样写：符号写生效的 template 的标注（`infixl ‹*› 70`、`‹𝟭›`、`binder ‹⨆› 10`；由 2.7 的那个函数从产生式写出），名字写裸名字；
+- 符号或名字怎样写：符号写生效的 production 的标注（`infixl ‹*› 70`、`‹𝟭›`、`binder ‹⨆› 10`；由 2.7 的那个函数从产生式写出），名字写裸名字；
   先符号（按定界符的序列比）、再名字（字母序）。
 - 一个符号或名字的几条就是读入在此处查它得到的候选的列表，先后相同，类型自带的那一条排最后（保留它的 schematic 类型变量）；一个 implicit structure 里有两个意思的两条都列。
   类型按结构的类型实例化。项用 stock 的写法（关掉 D 区的折回、排除这个符号或名字），隐藏 projection 照常。
@@ -2010,7 +2014,7 @@ If "G" is meant, please write "group G ⟦structure⟧" or "*⇘group G⇙"
 它紧跟检查的报错，不一定在整条消息的末尾：命令可以在后面接自己的话（顶层的 `At command "lemma"⌂`，`cat_error`）。
 接在包的报错后面时（9.5 的例外）格式相同，只是没有 `⌂`。
 
-`k⇩∅` 而 template 没有 original constant：
+`k⇩∅` 而 overloaded symbol 没有 original constant：
 
 ```
 Notation "⊗⇩∅"⌂ cannot be resolved: "⊗" has no meaning without a structure
@@ -2420,7 +2424,7 @@ structure 子句或括号写了类型的，用上面的 `The structure "H"⌂ mu
 加载了 `Concept` 时，命题后面的 `(structure)` 改用 `The term … marked as an implicit structure …` 那一句。
 `Marking … is not allowed in "axiomatization"` 也由 Pure 报（没有命令接住的括号，一个 mark 一行），但它不提 concept，不在这三句里。
 
-### 12.5 template 的 warning
+### 12.5 生效的 production 的 warning
 
 theory 合并时的那一种（印在 `theory` 那一行，不带 `⌂`；只是排版不同不印）：
 
@@ -2631,11 +2635,11 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 
 - D 区的 notation 与 mark 由 theory `Concept` 加载；C 区的两个钩子（实例的名字在证明之前查、试线索的读法；C 区文件第 18 节）已由 D 区填上。
 - A 区的命令已接入 header 的 notation 表，识别并检查第 2 类与第 4 类的假设，并用表读取 `where` 的右边（第 6 节）。
-  header 里 field 的 mixfix 已登记 template（7.7）；假设把 concept fact 写在合取里面时的 warning 与报错也已实现（3.2、12.3）。
+  header 里 field 的 mixfix 已登记 overloaded symbol（7.7）；假设把 concept fact 写在合取里面时的 warning 与报错也已实现（3.2、12.3）。
 - 读搜索的 term pattern 的函数 `read_search_pattern`（5.11）已实现（`contrib/concept` 6d0f5ca；它用的 `Concept_View_Step.constant_info` 与 `result_class` 由 f1ec865 导出）。
   第 7 条那次单独的检查先量过：5 至 100 种对不上的候选类型，每次 91 至 156 µs，线性（`concept_D_open_items_2026-12-15/search_timing/alone/results_m4_fixed.txt`）。
 - 设计已定、还没有做的：
-  - template 改存产生式与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
+  - 生效的 production 改存产生式本身与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
     插入 projection 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - markup 在整次检查成功之后才报的那条通道（2.2）。
@@ -2769,7 +2773,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 只有一个候选（或几个带类型的项相同）、却丢掉、重复用或拆开写出的某一段时也作 placeholder（5.3 (d)），已经实现（`contrib/concept` 777a319）。
   下标的结构作为一个参数参与整批推断；实例的 entry 要用它的部分时，从推断过的结构里取。
 - 没写全类型的固定变量在 mark 里按没有声明类型的变量读（5.5），已经实现（`contrib/concept` 8ad6b19）。
-- 打印：下标里省 projection 的两种情形、`show_concepts`、binder 的 template 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
+- 打印：下标里省 projection 的两种情形、`show_concepts`、binder 的 overloaded symbol 在报错里的样子、按 2.7 引标注、`print_concept_notations` 与它的两句（8.3、8.6、8.7、12.7），已经实现。
   "no concept with the type" 那一段的第二行（12.2）已经实现。
   叫用户照抄的候选行逐行读回去，读不回的改用读得回来的打印（12.1），已经实现（`contrib/concept` e7a5808）。
   符号列表的自动打印（8.7、9.1），已经实现（`contrib/concept` 5e3168c，概念树 b1904b7）；它的时间已量（待定第 10 条），
@@ -2830,7 +2834,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   语句的 `(is …)` pattern 看得见这条语句的 mark（4.8；concept 的 Isabelle 树 76de651）。
 - 读 header 时认出的类别与 X 建好的表认的比较、不同时拒绝（第 6 节、12.3）：A 区的钩子 `Header_Checked`（contrib/concept 4ee463b），
   D 区的比较与报错（contrib/concept 4a2c910）。
-- 每个 theory 开头的那一步（2.7）：文法里 template key 已登记的 stock 产生式都 displace，不再因各 parent 的 registry 相同而提前返回；
+- 每个 theory 开头的那一步（2.7）：文法里 overloaded symbol 已登记的 stock 产生式都 displace，不再因各 parent 的 overloaded symbol registry 相同而提前返回；
   新进来的 original constant 登记打印的翻译（8.4）；12.5 不带 `\<index>` 的那种 warning；打印在项里没有要折的、要藏的、placeholder 时提前返回
   （第 14 节"读入与打印的时间"）：已实现（contrib/concept 0749574）。
 - 三支或更多 theory 的歧义首行从候选行的 entry 取（12.2）；藏 projection 的那一步遇到 trigger shape 直接答"定不出 concept"（8.5）：已实现（contrib/concept 66a56ee）。
@@ -2846,7 +2850,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 2. 第 4 类的 entry 带来的：块里可以同时有元素上的 `*` 与集合上的 `*`，元素的类型没被别处定下的 `x * y` 要标类型（3.3）。
 3. 一个类型的名字空间里也包括包生成的常量；上游后来给拥有类型的 concept 加了名字、而下游共用类型的 concept 已有同名的定义时，下游报错（3.7）。
 4. 被 displace 的 indexed 常量：按类型读的 placeholder 在结构那一位不带 sort `concept`，`𝟭⇘quotient N⇙` 可能"类型未定"；
-   theory 合并时库的文本（indexed 的，与 theory 开头 displace 的不带 index 的，2.7）按 concept 的 template 的优先级读，只有 warning 提示（2.11）。
+   theory 合并时库的文本（indexed 的，与 theory 开头 displace 的不带 index 的，2.7）按 concept 的生效的 production 的优先级读，只有 warning 提示（2.11）。
 5. 标注在报错与 warning 里印成等价的写法，不是用户敲的原样；被 displace 的符号保留库的排版（2.1、2.7）。
 
 mark 与读入：
@@ -3078,7 +3082,7 @@ projection 的插入（续）：
     - 交互模式下每条让上下文带上新 mark 的命令都算一次列表、印一次，长证明里每条带 mark 的 `fix`、`assume`、`have` 都是；时间见待定第 10 条。
     - `obtain` 的列表印在做完它的证明的命令处；存了 mark 之后才失败的命令（对不上目标的 `show`），列表留在它的输出里。
 77. 第 77、78 条随第 10 节的类型表撤销（2026-12-23）。
-79. 在已有这个 template key 的 theory 里才声明的、或只加进局部上下文的同形状的 stock notation 不 displace（2.7）：
+79. 在已有这个 overloaded symbol 的 theory 里才声明的、或只加进局部上下文的同形状的 stock notation 不 displace（2.7）：
     - 用到这个符号的文本有两棵 parse tree。只有一棵类型对得上时读它，Isabelle 每次印歧义的 warning，一个项里 n 处有 2^n 棵；两棵都对得上时是 "Ambiguous input" 的报错。
     - Isabelle 逐棵检查时看不到语句头上的 mark（4.7）：只有它提供这个符号时 concept 的那棵落选，stock 的那棵类型对得上就读成 stock 的常量，信号只有那条歧义的 warning。
     - 再声明一个已被 displace 的常量的 notation（concept 借用了 `lattice_syntax` 的 `⊓`，下游再写 `unbundle lattice_syntax`）把它的产生式带回文法：
