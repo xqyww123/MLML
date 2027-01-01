@@ -1481,8 +1481,8 @@
   - a fact only assumed;
   - chained facts and goal premises, since an attribute has no goal;
   - theory facts and `[concept_intro]` rules, which serve only the search.
-- A premise under `⋀` or with premises of its own, where the copy function makes nothing: 【待定：`fact RSN (i, rule)` fails
-  there today for `of_concept "P"` as well; why, and the fix, are being checked (`of_concept_bare_20261231/rsn/`)】.
+- Step 2 ends in the same function as `r[of_concept "P"]`, so both writings give one theorem for one premise, also where the copy
+  function makes nothing (10.6).
 - Three choices made by reuse, open to the owner's veto【待定】:
   - conditions left by the search become premises in front, as with `of_concept "P"`;
   - where several facts fit, the first in design B 8.2's order wins, without a warning;
@@ -1528,10 +1528,20 @@
 ### 10.6 填不上
 - 规则根本没有 concept 前提：报第 13 节的那一句（印规则在 `of_concept` 作用时的陈述）。
 - 证出的 fact 的 concept 填不进规则的第一条 concept 前提：与 xOF 同一个填前提的步骤判断，`of_concept` 报第 13 节的那一句，`⌂` 指用户写的项。
-  其余填不上的情形（structure term 对不上、证出来的 fact 带条件等）与 xOF 一样照 `OF`。
+  其余填不上的情形（structure term 对不上、证出来的 fact 带条件等）与 xOF 一样照 `OF`；for `of_concept`, how the theorem is put in
+  there is the last bullet of this section.
 - 这几种都是 attribute 交不出定理的情形，不是为提醒用户另加的检查。
-- `r[of_concept _]` that fails: design B 15.1's attribute sentence, with `⌂` at the attribute's name; the refusal of section 13
-  stays for `of_concept "P"` and xOF【待定：文案】.
+- `r[of_concept _]` that fails: design B 15.1's attribute sentences, with `⌂` at the attribute's name, also in a block and an
+  instance context; the refusal of section 13 stays for `of_concept "P"` and xOF. No sentence of its own (the owner 2027-01-02,
+  「可以」, to: retire the 13.1 sentence, reuse B 15.1, replace the refusal for `_`, no new sentence).
+- Where the copy function makes nothing, `of_concept` puts the proved theorem in by composition without lifting
+  (`Drule.comp_no_flatten`, the theorem's conditions kept as premises), as Isabelle does for a fact that states a premise whole;
+  where that does not fit, by resolution on the theorem's rule form (`Raw_Simplifier.norm_hhf`, then `RSN`).
+  - Plain `OF` leaves a trivial premise there: `hm: (⋀x. good x ⟹ monoid (md x)) ⟹ good 0` with `good ?x ⟹ monoid (md ?x)` gives
+    `(⋀x. good x ⟹ good x) ⟹ good 0`; composition gives `good 0`.
+  - The owner 2027-01-02 「可以，按这个修法改」; check `concept_E_import/of_concept_bare_20261231/rsn/report_opus.md`.
+  - xOF (zone A) still gives OF's result for such a premise, so 10.1's "`r[of_concept "P"]` is `r[xOF th]`" holds only for a
+    premise that is a concept fact【待定：whether xOF takes the same step is zone A's】.
 
 ## 11. 同一个 family 里两个成员的副本
 - family 里成为 import site 的成员，不论是否定义自己的常量，都导入它的整条 lookup chain。哪些成员是 import site，见 2.2、2.4。
@@ -1601,12 +1611,6 @@ Bad syntax⌂. The correct syntax of use_concept is:
   use_concept K: "group (G.sub H)"
   use_concept K1: "group (G.sub H)" and K2: "group (G.sub J)"
 Every name is followed by exactly one proposition
-```
-
-【待定：`r[of_concept _]` 处处可写（10.5）后删去这一句】concept 的块与 instance context 之外写 `r[of_concept _]` 或 `r[of_concept]`；两种写法报同一句，`⌂` 指向这个 attribute 的名字：
-
-```
-of_concept⌂ can be used without a proposition only inside a concept or inside the context of an instance
 ```
 
 `r[of_concept "P"]` 的规则根本没有 concept 前提；印规则的陈述，不印规则名，没有 `⌂`：
