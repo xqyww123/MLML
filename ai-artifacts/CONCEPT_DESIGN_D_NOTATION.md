@@ -890,7 +890,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   挑定之后，引擎把所选的项当写下的文本读，操作数上的 coercion 照插（所以只有一个候选、写了结构 `k⇘r⇙` 时，操作数上照样插 coercion）。
 - 单独看一个 placeholder 时，一个候选都合一不上它的类型，kind 就对每个候选问接口一句 `fits t`（9.2），`t` 是这个候选的项：
   - 写出的结构从不经 coercion：候选的类型先要在结构那个参数上合一得上（5.11 第 7 条）。
-  - 候选的项在一个写了类型的操作数上 abstract 时（没 η 收缩的 λ 的 entry、5.10 包着的候选）不问：9.2 让那个类型与操作数的类型相等。【待定，见"待定"第 16 条】
+  - 每个候选都问，kind 不按候选的项的样子筛：项最外层的 λ 上写的类型由 `fits t` 自己算上，它与 placeholder 在那个操作数上的类型相等（9.2）。
+    所以每个操作数上都有这样的 λ 的候选（5.10 包着的候选都是）在这一步总答"对不上"；λ 比操作数少的 λ 的 entry 只经它没有 λ 的操作数上的 coercion 对得上（第 14 节第 120 条）。
+    `fits` 与 `Decide` 拿的是同一个项。
+    （Fable agent 2027-01-01 定待定第 16 条，`concept_D_open_items_2026-12-15/fable/pending16_fits_all_candidates.md`；另一个 Fable agent 同日独立复核、赞同并改了措辞，`fable/pending16_second_look.md`；
+    作者 2027-01-01 09:10:15 UTC「交给 another Fable agent with unbiased prompt 再审视一下，如果它赞同我就附议」。
+    取代 12-31 的"不问"：相对它，λ 比操作数少的 entry 只经 coercion 才对得上、又是唯一一个时改为读通；它与另一个候选都对得上时改为报"没有候选对得上"那一段。）
   - 恰好一个候选的回答是"对得上"（带类型的项相同的候选算一个）：定下它，引擎把它当写下的文本读、插 coercion；读不出时报引擎自己的错。
   - 一个都没有或不止一个：不定，最后照 5.8 报"没有候选对得上"那一段，一字不改；不按先后、也不按最小的类型挑。
   - 只在单独看一个 placeholder 时问；一起看几个与最后的检查里不问。不开 coercion 时 `fits` 就是合一，什么都不变。
@@ -2815,6 +2820,10 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 5.10 扩到每个要 `bool` 的位置（读入与打印），含 (a)(b)(c)：已经实现（contrib/concept 5f1636a）。
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
+  每个候选都问，拿它要交给 `Decide` 的同一个项（`concept_notation.ML` 的 `examine` 里 `if null rest then Waiting` 那一支）。
+  测试：`fable/pending16_fits_all_candidates.md` 的例 1 至 4 与只标一个的对照，`fable/pending16_second_look.md` 第 1.4 节的 S1 至 S3。
+  时间的上界：coercion 一侧 2027-01-01 在 cslh19 上量过真的试探（`coercion_feature_team_2026-11-30/stage3/fits_impl/PROFILE_REPORT.md`），
+  每次 2.0–2.3 µs（尝试）、4.3–4.8 µs（求解器 `auto`）、6.5–8.4 µs（`fast`）；在 λ 的类型上相抵的更短。D 区的 kind 做出来后再量。
   实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
 - 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125、126 条），与 5.7 定下原则的规则 A：还没有实现。
   例外的代码只看近的那个意思是不是结构本身的（entry 记下"说的是结构本身"，经 major parent 与 view 的边保持）：`earlier_sources`、`precedes` 与它们的调用处；
@@ -3488,6 +3497,14 @@ projection 的插入（续）：
        `u` 声明了类型时照声明。
      - 漏标的结构可能被别的结构经 coercion 不出声地读走：`N :: nat ord1` 是想用的、没标，`O1 :: 'a ord1`、`O2 :: real ord2` 标了，`x ≼ y` 读成 `O2` 的；
        今天只标 `O2` 一个时已是如此（唯一的候选当场代入）。
+     - 项的最外层在每个操作数上都有写了类型的 λ 的候选（5.10 包着的候选都是；每个操作数都有 λ 的没 η 收缩的 λ 的 entry 也是），在问 `fits` 的那一步总答"对不上"（5.7），从不经 coercion 被选中。
+       只有它一个候选时同样的操作数读得通（当场代入，或 placeholder 的类型就是它的类型，引擎插 coercion）；合一都不中、另有候选时：别的候选也对不上就报错，恰好一个对得上就不出声读成那一个。
+       例（`st1`、`st2`、`st3` 是各自拥有类型的 concept；`lvl` 在 `st1` 里是带一个操作数的实例，`st1.lvl :: 'a st1 ⇒ int ⇒ 'a st1`，
+       在 `st2`、`st3` 里是 field，`st2.lvl :: 'a st2 ⇒ real ⇒ bool`、`st3.lvl :: 'a st3 ⇒ bool ⇒ bool`；`A :: 'a st1`、`F :: 'a st2`、`F3 :: 'a st3`，`n :: nat`）：
+       整条命题 `lvl n`，只标 `A` 时读成 `st1 (st1.lvl A (int n))`；标 `A` 与 `F3` 时报"没有候选对得上"那一段；标 `A` 与 `F` 时不出声读成 `st2.lvl F (real n)`。
+       出路同第一点：写结构 `lvl⇘A⇙ n`、在操作数上写转换 `lvl (int n)`、写长名。
+       （Fable agent 2027-01-01 定待定第 16 条时指出，`fable/pending16_fits_all_candidates.md`；另一个 Fable agent 同日复核，受作者委托定补这一行，`fable/pending16_second_look.md` 第 3 节。
+       不为此让 kind 按项的样子定 λ 上写不写类型。）
      - 这类文本有多常见没有量。
      - 时间（`fit_timing/results.txt`，cslh19 单线程，不含 GC 的 CPU 时间，8 轮取最小；D 区的 node kind 还没做，量的是真引擎上的替身 kind，基准是手写常量）：
        走这条路的 1.01–1.12 倍（`x ≼ y` 171.9 µs 对 170.0 µs，`k ⊙ v = v` 255.8 对 227.8）；每处多 1–6 µs，不随处数涨；不走这条路的 1.02 倍；问一句约 0.09 µs。
@@ -3563,8 +3580,7 @@ projection 的插入（续）：
     同一套量法，含 GC 的经过时间，带对照）：没有用到 concept 的文本 string_of_term 1.04 倍（约 29 µs，基准约 28 µs），在指引之内；
     借用了符号的普通文本 1.17 倍（约 43 至 45 µs，基准约 37 至 39 µs），在指引之内，登记了 103 个符号时算上对照的波动贴着上限；
     比 1.13 至 1.15 高，是因为基准（folding off）自己也走了提前返回、变快了。
-16. `fits` 改成 `term -> bool` 之后（9.2），5.7 里"候选的项在写了类型的操作数上 abstract 时不问"还留不留：接口已能按候选的项把写出的 slot 类型算进去；
-    留的话，coercion 一侧要求不问的候选算"对得上"。Fable 已定（2027-01-01，`concept_D_open_items_2026-12-15/fable/pending16_fits_all_candidates.md`），待作者定。
+16. 【2027-01-01 定下】5.7 的"不问"去掉，每个候选都问 `fits`（5.7、第 14 节第 120 条）。
 17. nested concept instance 的 instance context 里，实例的 structure term 与 ambient structure 那一对（4.7 第 5 级）算不算 4.7 例外里的近与远（作者 2027-01-01 交 Fable）。
 ## 已知、暂未签收的代价
 
