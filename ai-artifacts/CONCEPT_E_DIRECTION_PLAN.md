@@ -1427,6 +1427,16 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
    - a library takes visibly longer with the registration than without it, side by side, simp's use of the instances included (today 39.6 and 39.4 s, 9.9).
    Both the count and this time are taken again when zone B's step is built.
 
+**For zone E, seen and not decided; no library meets them today:**
+- Condition 1 of "shows its structure" lets a premise of the rule's own give a variable its value (design E section 5).
+  For simp that is a fact at hand. An `[intro]` copy with such a premise can make `fast` and `blast` run without end;
+  whether the clause should hold for the simplifier alone is open.
+- A copy that no test withholds and that shows no structure is neither declared nor registered, as `f ` ?H ≠ {}` at an instance whose carrier is an image.
+  Read from the code, not run.
+- "Needed" (design E section 5) compares a copy with the last rule on the note's way alone.
+  So at a global instance a copy can be declared that repeats a rule from further back; 9.12 asks those rules only where a copy is withheld.
+  Read from the code, not run. A change here changes which copies are declared.
+
 **For other zones:**
 - Zones B and E, with B3: the names of 9.10 coincide only if concept hands on `subgroup⇘add⇙ S` under a segment `add`; B3's `hand_on` takes it as `qualifier`.
   For an entry that came through a view the segment is the base name of the view's constant, mandatory; the view of the major parent gives none.
