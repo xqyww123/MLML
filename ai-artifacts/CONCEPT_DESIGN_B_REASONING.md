@@ -1188,6 +1188,10 @@
     - Any other chained fact passes over a concept premise, which is left as by `_`, and goes on to the next premise.
       Only concept premises are passed over: at any other premise a fact is filled as in Isabelle.
     - Concept premises left unfilled become subgoals (the first item of this section).
+      - In a structured proof, `using h proof induct … qed`, that subgoal has no case, and `qed` alone does not prove it (it tries only the subgoals' own assumptions).
+        Prove it first, `show "C 𝒮" by (rule C_axiom)`, or at the end, `qed simp`.
+        This is the owner's decision of 2026-11-10 that no method discharges a concept premise (`concept_unary_s7_no_discharge_report.md`, D1, D2, D4);
+        found by concept migration on the algebra library, written by concept A.
     - `_` is still written in front of a concept fact meant for a later concept premise (`_ h a`).
     - A fact whose conclusion has a schematic head (`?P`, `?P x`, `PROP ?A`) concludes no concept fact and passes over a concept premise like any other fact.
       To put it there, instantiate it so that it states the concept fact (`FalseE[OF f, of "C 𝒮"]`), or give it to the rule with xOF.
