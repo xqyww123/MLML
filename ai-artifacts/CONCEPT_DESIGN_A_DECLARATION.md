@@ -584,7 +584,11 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `C_axiom` 是 classical 的 safe introduction rule（`intro!`），不挂 `[simp]`；simp 一侧由 solver `concept_fact` 负责（B 区文件）。
 - 祖先的 fact、parent 边的 fact、view 的 fact、header 里说别的结构的 concept fact，都不预先放进上下文、不挂 `[intro!]`、不起名。
   - 用到时由 `concept_fact` 推出：前三类同一个类型里沿 `concept_entailment`、跨类型沿 projection 的规则（4.2），最后一类靠 activation。
-  - 后果：这些 fact 不挂 `[intro!]`，`blast`、`fast`、`safe` 关不掉它们；`concept_fact`、`simp`、`auto` 照常。
+  - 后果：这些 fact 不挂 `[intro!]`，`blast`、`fast`、`safe` 关不掉它们；`concept_fact`、`simp` 照常。
+  - `auto`, `blast` and `fast` may not end on a goal that needs such a fact: in the block of `group`, `auto` on `carrier = {c} ⟹ 𝟭 = c`.
+    `fastforce` and `force` prove these goals; `fastforce` fails where a hypothesis is `¬ C t` of an ancestor (`¬ monoid G ⟹ ¬ group G`).
+    Measured in `ai-artifacts/concept_A_classical_ancestors_2027-01-01/`: `measure_report.md` item 1 and `a2/measure_report_a2.md`.
+  - No solver for concept facts goes into `blast` (the owner 2027-01-01 「那就别做了，用 fastforce 就够了」).
 
 ### 7.3 global form 与 local form
 
