@@ -25,6 +25,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 读入时候选之间的先后只有一种：一个位置上 implicit structure 列表的先后，类型自带的那一条排最后；没有 priority。
   例外：mark 生效之后、在它的范围之内才有的常量排在这个 mark 之前（2.4）；instance context 里挂在同一个常量上的几张实例的表按 lookup chain 试（3.5）。
   类型能分开的由类型分；类型定不下来的一律报错，从不按先后兜底。
+  列表的先后也只凭结构本身的意思起作用：近的一级只有别的结构的 view 或 instance 的意思、远的一级另有对得上的时报歧义（4.7 的例外）。
 - 打印只有一条保证（8.1）。
 - dot syntax 不启用；dot 写法（`G.sub H`、`ord.le`）只是设计（9.4）。
 
@@ -634,17 +635,24 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 列表之后：块外是 Isabelle 的默认结构（2.11）；最后是类型自带的那一条（2.4 的例外除外）。
 - 靠前的级胜出，不出声。同一级里几条都在出现处的类型上给出这个符号或名字时，裸写的这个符号或名字报几个意思的歧义（12.2），要写结构；从不按书写的先后挑。
   例（`G K :: 'a group`）：`lemma "f 1 = 1" if "group_hom G K f" for G :: "'a group" (structure) and K :: "'a group" (structure)` 两处 `1` 都报歧义，要写 `1⇘K⇙`；
-  `K :: 'b group` 时类型分得开，照常读。出路：写结构；只给想作默认的那个标 mark；把公共的结构放到外层（块、`context`、lemma 头），局部的放在语句里。
+  `K :: 'b group` 时类型分得开，照常读。出路：写结构；只给想作默认的那个标 mark；把公共的结构放到外层（块、`context`、lemma 头），局部的放在语句里（别的结构的 view 或 instance 带来的符号不在此列，见下面的例外）。
   （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/same_type_marks.md`，推翻作者 2026-11-27 的「(a) 跟我们以前讨论的机制一样，左边的胜出」；
   作者 2026-12-31 14:40:13 UTC「签」，14:46:35「反转 1 接受」（证明块的 mark 排到正在读的语句自己的之后），并改为括号与 clause、值自己的 mark 同一级、
   类型相同时报错（Fable 原定把后者排在括号之前），14:49:00「好。准许」。）
-- 例外：最近一级取到的意思属于一个标了 mark 的结构的其他 view 或 instance（不是那个结构本身，也不是它的 major view；header 提到它，它的符号与名字才跟着进来，如模 `M` 的 field `R` 里的环 `module.R M`），
-  而更远的一级有一个直接标了 mark 的结构或块的结构本身（含它的 major view）的意思也对得上类型时，报几个意思的歧义（12.2），不取近的。
-  例：`context ring begin`（块的环 `\<S> :: 'a ring`）里 `lemma "module M ⟦structure⟧ ⟹ a + b = b + a" for M :: "('a, 'm) module" and a b :: 'a`：
-  `a + b` 报歧义，写 `a +⇘\<S>⇙ b` 或 `a +⇘module.R M⇙ b`；今天不出声地读成 `module.R M` 的。
-  其余照"靠前的级胜出"：近的是标了 mark 的结构本身的意思时（模的块里标环 `T :: 'r ring`，标量的 `a + b` 读成 `T` 的）；
-  远处也没有结构本身的意思时（模的块里标模 `N`，标量的 `a + b` 读成 `module.R N` 的）。
-  （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/view_names_and_entries_rev2.md` 第二部分；作者 2026-12-31 15:15:22 UTC「好的赞同」。代价见第 14 节第 125 条。）
+- 例外：靠前的级只凭结构本身的意思胜出（一个标了 mark 的结构或块的结构本身，含它的 major view）。
+  最近一级取到的意思属于一个结构的其他 view 或 instance（不是那个结构本身，也不是它的 major view；header 提到它，它的符号才跟着进来，如模 `M` 的 field `R` 里的环 `module.R M`；
+  view 只带来符号，3.2），而更远的一级另有一个意思也对得上类型时，报几个意思的歧义（12.2），不取近的；远的那个是结构本身的意思、还是另一个结构的其他 view 或 instance 的，都一样。
+  两级给出同一个带类型的项时是一个读法，不报。
+  例 1：`context ring begin`（块的环 `\<S> :: 'a ring`）里 `lemma "module M ⟦structure⟧ ⟹ a + b = b + a" for M :: "('a, 'm) module" and a b :: 'a`：
+  `a + b` 报歧义，写 `a +⇘\<S>⇙ b` 或 `a +⇘module.R M⇙ b`。
+  例 2：`context module begin`（块的模 `\<S> :: ('r, 'm) module`）里
+  `lemma "module N ⟦structure⟧ ⟹ module_hom \<S> N f ⟹ f ((a + b) ⋅ v) = (a + b) ⋅ f v" for N :: "('r, 'n) module" and a b :: 'r and v :: 'm`：
+  两处 `a + b` 都报歧义，照意思写 `f ((a +⇘module.R \<S>⇙ b) ⋅ v) = (a +⇘module.R N⇙ b) ⋅ f v`。
+  其余照"靠前的级胜出"：近的是结构本身的意思时（模的块里标环 `T :: 'r ring`，标量的 `a + b` 读成 `T` 的）；`N` 的标量类型是另一个 `'s` 时照类型分。
+  名字 `R` 仍读成近的模的 field（`a +⇘R⇙ b` 是 `N` 的环里的和）。
+  nested concept instance 的 instance context 里实例与 ambient structure 那一对（上面第 5 级）算不算这里的近与远：【待定，交 Fable】。
+  （Fable agent 2026-12-31 定，`concept_D_open_items_2026-12-15/fable/view_names_and_entries_rev2.md` 第二部分；作者 2026-12-31 15:15:22 UTC「好的赞同」。
+  远处也不是结构本身的意思时也报：Fable agent 2027-01-01 定，`fable/view_meanings_two_levels.md`；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。代价见第 14 节第 125、126 条。）
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
 - 书写的先后不在 mark 之间挑读法，只管下面两件：先写的 mark 帮着读后写的 mark 的 structure term（5.5）；mark 的位置的配对。
   "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
@@ -662,7 +670,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
   没写 mark 时 `*` 悄悄读成 Isabelle 的 `times`，名字照 2.4 读成 Isabelle 的常量或自由变量（TAT 给 notice，9.5）。写了结构的写法与不写结构的写法不保证读成同一个常量。
 - 级的先后只在两处起作用：两条 entry 的符号或名字相同、实例化之后类型也相同时留靠前一级的；类型已定、几条各有 entry 匹配时取最靠前一级的（5.6）。
-  两处都是同一级里不止一条时报歧义。
+  两处都是同一级里不止一条时报歧义；后一处另有上面的例外。
 
 ### 4.8 多个 clause 的命令；语句与它的证明
 
@@ -839,6 +847,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.6 类型已定时挑哪个
 
 - 取有 entry 匹配出现处的类型 τ 的最靠前一级的 implicit structure（4.7）；那一级里不止一条有 entry 匹配时报几个意思的歧义（12.2），不按先后。
+  那一级只有别的结构的 view 或 instance 的意思、更远一级另有匹配的时也报歧义（4.7 的例外）。
 - 整条命题的位置上照 5.10 包着的两个候选之间，entry 与出现处的类型都照没包着时算（5.10）。
 - 同一条的一个 concept 里，符号的匹配的各条 entry 中类型最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
   名字的两条不按具体程度排（3.3 第 2 条）。
@@ -2807,7 +2816,9 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
 - 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
   实现时核对 5.8 后果里的 `monoid (subgroup H)`：经 coercion 读出的项与 7.2 插 projection 得到的相同（Fable 没核实过）。
-- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125 条），与 5.7 定下原则的规则 A：还没有实现。
+- 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125、126 条），与 5.7 定下原则的规则 A：还没有实现。
+  例外的代码只看近的那个意思是不是结构本身的（entry 记下"说的是结构本身"，经 major parent 与 view 的边保持）：`earlier_sources`、`precedes` 与它们的调用处；
+  测试照 `fable/view_meanings_two_levels.md` 第 4 节（两级都是 view 的意思时报错、把环标在模旁边时读通、名字 `R`、另一个标量类型、块里有无 `structure "R"` 结果相同、打印）。
   要改：每条来源带上级；`earlier_sources`、`precedes`、`in_level_order`、`batch_sources_at`（concept_notation.ML）；Pure 补丁 `proof_context.ML` 的 `Marks` 的 `outer`
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
@@ -3018,7 +3029,7 @@ mark 与读入（续）：
     加一个 mark 可能让同一级后面的裸符号报错，不会不出声。证明块的 mark 排到正在读的语句自己的之后，这一处改读法不出声，
     只在语句自己的 mark 原先不起作用的地方（`assume "group G" (structure)` 之后 `have "group H ⟦structure⟧ ⟹ x * y = y * x"` 的 `*` 改为 `H` 的）。
     括号与 clause、值自己的 mark 同一级后，括号给了一个结构、clause 又标了同类型的另一个时，今天读成括号的写法改报错；库里有多少没查。
-    仍不出声：靠前一级胜过靠后一级；一个标了、一个没标的同类型结构。
+    仍不出声：靠前一级胜过靠后一级（4.7 的例外除外，第 125、126 条）；一个标了、一个没标的同类型结构。
     时间：读得通的文字预计不变；这种场合打印时每个运算写下标，约 30 至 45 µs（第 118 条量过的数）。Pure 补丁里存 mark 的地方要按外层语句分组（E 区读它的代码跟着改）。
 
 header（续）：
@@ -3516,10 +3527,18 @@ projection 的插入（续）：
      这种语句里共有的符号与名字要写下标。库里除同一级的 30 对之外没有这样的语句（migration 数过 tasks/FLT/Algebra 的 1095 条命令）。
      两个读法的值由假设或定义相等也要写：环的块里标了 `free_module S` 时写 `1⇘\<S>⇙`（`Free_Module.thy` 第 568、587 行，那两处另外也标了 `\<S>`，本来就要写）。
      没有新文案；类型还没定时先报"类型未定"那一段，两个意思同列。
-     仍不出声：近的是结构本身的意思；远处也没有结构本身的意思（两边都是别的结构的 view 或 instance 的那种另交 Fable 再看）；同一级的照第 56 条报错。
+     仍不出声：近的是结构本身的意思；同一级的照第 56 条报错。（原先还有"远处也没有结构本身的意思"一种，由第 126 条改为报错。）
      时间：读得通的文字预计不变（待量 Read_Timing 的 B3 行与 100 条的 inductive）。代码约 50 行。
     （Fable agent 2026-12-31 定这件事时列的代价，`fable/view_names_and_entries_rev2.md` 第 5 节；规则作者 2026-12-31 15:15:22 UTC「好的赞同」；
     代价作者 2026-12-31 16:10:33 UTC 逐点签：「那此时的确应该显示标注，对吗？」「> 两个读法值相等也要写 赞同」「> 报错不加新文案 赞同」「> 仍然不出声的 好」「> 时间 好」。）
+126. 4.7 的例外扩到远处也不是结构本身的意思：
+     - 第 125 条里"远处也没有结构本身的意思时近的胜出"这一种改为报错：模的块里标模 `N :: ('r, 'n) module`，标量的 `a + b` 报歧义（4.7 例 2），今天读成 `module.R N` 的。
+     - 在近的一级（语句、`context` 或证明块）再标一个标量类型相同的模之后，裸写的标量符号都要写结构，或把要用的环也标上。库里没有这样的语句（migration 的数，没有重数）。
+     - 名字 `R` 仍不出声地读成近的模的 field，而这个环的符号报错。
+     - 块里标一个同类型的第二个结构时，它自己的符号不出声地取代块的，它经 view 带来的符号报错。
+     - 4.7 的出路"公共的放外层、局部的放语句里"对这类符号不管用；出路是写结构、把要用的环放在它的模旁边或更近处标上、只标一个模。
+     - 时间：读得通的文字预计不变，每条 clause 不多做事（与第 125 条同量）。没有新文案。
+    （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/view_meanings_two_levels.md` 第 3 节；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。）
 
 ## 待定
 
@@ -3545,7 +3564,8 @@ projection 的插入（续）：
     借用了符号的普通文本 1.17 倍（约 43 至 45 µs，基准约 37 至 39 µs），在指引之内，登记了 103 个符号时算上对照的波动贴着上限；
     比 1.13 至 1.15 高，是因为基准（folding off）自己也走了提前返回、变快了。
 16. `fits` 改成 `term -> bool` 之后（9.2），5.7 里"候选的项在写了类型的操作数上 abstract 时不问"还留不留：接口已能按候选的项把写出的 slot 类型算进去；
-    留的话，coercion 一侧要求不问的候选算"对得上"。等 Fable 限额重置（2027-01-03）后交 Fable，再请作者定。
+    留的话，coercion 一侧要求不问的候选算"对得上"。Fable 已定（2027-01-01，`concept_D_open_items_2026-12-15/fable/pending16_fits_all_candidates.md`），待作者定。
+17. nested concept instance 的 instance context 里，实例的 structure term 与 ambient structure 那一对（4.7 第 5 级）算不算 4.7 例外里的近与远（作者 2027-01-01 交 Fable）。
 ## 已知、暂未签收的代价
 
 原先的 27 条都已由 Fable agent 2026-12-16 受作者委托定下：接受的在第 14 节第 43 至 74 条、第 79 条与第 80 条；
