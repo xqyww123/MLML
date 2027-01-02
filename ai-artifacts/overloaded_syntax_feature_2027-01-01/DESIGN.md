@@ -1,7 +1,7 @@
 # Design: overloaded syntax as a feature of its own
 
 Status: 2027-01-02, by session concept D.
-Step 1 (section 6) is implemented: contrib/concept 3828d9d with the concept Isabelle tree at 7568207. Step 2 is not begun.
+Step 1 (section 6) is implemented: contrib/concept 3828d9d with the concept Isabelle tree at 7568207, and a84a78b for the last line of the warnings. The rule for several candidates at stage −200 and step 2 are not begun.
 The design was reviewed twice and the code of step 1 three times; what the reviews changed is in the text.
 Items marked 【owner】 wait for the owner's word.
 
@@ -33,6 +33,7 @@ The surveys and the reviews are in this directory on the machine where the desig
 - Where the feature lives, its names, the two steps: approved 2027-01-02 04:18:49 UTC (「可以，批准，开始第一步」). The repository on GitHub, by his order (「用 gh 开 Github public repo」): xqyww123/isabelle-overloaded-syntax.
 - Declarations in the body of a class or of a locale (2.3, 2.6): accepted 2027-01-02 08:36:49 UTC (「接受」): the attribute `notation_precedence` and a `notation` of a global constant act on the theory at once in a class body, and in a locale body when the locale is interpreted at theory level.
 - Several candidates decided at stage −200 where the types already known decide (DD 5.3 (d), 2.8 here): the owner, 2027-01-02 09:13:54 UTC: 「全做，等 node kind 落地后再实现」. The alternative put to him was only the case where every candidate is an original constant.
+- The warnings for an ignored annotation name the way out (2.5): the owner, 2027-01-02 09:51:47 UTC, 「按你建议来」 to the proposal of one more last line, `Please use the attribute "notation_precedence" to give "$" another precedence`, and for the table `… to give a symbol another precedence`; the texts before it stay as approved.
 
 ## 2. What the feature does
 
@@ -122,13 +123,17 @@ At the beginning of `U` the join gives `$` the productions of `f` and `g`; the s
 
 ```
 The mixfix syntax of "$" is already specified as infixl ‹$› 90, and the incompatible specification "infixl ‹$› 75" of theory "B" is ignored
+Please use the attribute "notation_precedence" to give "$" another precedence
 ```
 
 In one theory, `notation g (infixl "$" 75)` after `f`'s 90 prints on that command:
 
 ```
 The mixfix syntax of "$" is already specified as infixl ‹$› 90 by "f", and the incompatible specification "infixl ‹$› 75" in the notation of "g" is ignored
+Please use the attribute "notation_precedence" to give "$" another precedence
 ```
+
+The last line of each is new with this feature (the owner, section 1); after the table for several rows it reads `Please use the attribute "notation_precedence" to give a symbol another precedence`.
 
 ### 2.6 Local contexts
 
@@ -169,7 +174,7 @@ The mixfix syntax of "$" is already specified as infixl ‹$› 90 by "f", and t
   - a print rule written after the displacement with the displaced symbol in its pattern (`translations "my x y" ⇌ "x ⊗ y"`) does not match original constants; the way out is `CONST f x y` in the rule;
   - a constant that a print rule produces is printed through its symbol without the reads-back test (the stock case is `¬ surj f`).
 - Where an original constant printed by its name before step 1 (folding off, text without types, a type that mentions a type of a package, no form reads back), it still prints by its name although its formats are now in the print tables: its name goes to the printer under a mark by which an entity prints by its name whatever formats it has (4.4).
-- Texts: DD 12.2 and 12.5 unchanged in step 1; the two warnings of 2.5 are DD 12.5's with other names. The merge warning names the first import whose grammar has the notation. Which words a theory without concept sees (`(without a structure)`, "no concept …") is decided with the texts in step 2. 【owner: verbatim, at step 2】
+- Texts: DD 12.2 unchanged in step 1; the warnings of DD 12.5 keep their texts and get the last line shown in 2.5, on every variant (also for symbols that a concept registered). The merge warning names the first import whose grammar has the notation. Which words a theory without concept sees (`(without a structure)`, "no concept …") is decided with the texts in step 2. 【owner: verbatim, at step 2】
 - Several candidates decided at stage −200 (DD 5.3 (d); Part 2 of `fable/product_notation_decision.md`, a Fable decision that is not in the repository). Decided by the owner (section 1): the whole rule, implemented after the node kind has landed (section 6).
   - The rule: where an occurrence has several candidates, the judgement of DD 5.7 for one placeholder is asked once on the types known at stage −200 (the operands' known types, new type variables for the rest and for the result). If it decides a candidate that uses each written part once, that candidate is substituted on the spot; otherwise the occurrence becomes a placeholder as before, with all its candidates.
   - Known at stage −200: a variable with a declared type; a bound variable whose binder has a written type; a constant at a new instance of its type; an application of such a head, at the result of the head's type; an occurrence substituted on the spot; a placeholder at its type; a type written on the operand. Unification only, no coercion.
@@ -387,7 +392,7 @@ Session D2 edits DD; the sentences go to it now that step 1 is in.
 - 2.6: the sentence permitted on 2027-01-01 12:19:13 UTC, with "直接写在 theory 上的 `notation`" widened to every theory-level declaration.
 - 2.7: the items on stock notation declared in a theory that has the symbol, and on merges, by 2.3 to 2.5 here; the local cases by 2.6 here; the attribute `notation_precedence` as the exception to "the production first registered stays in force".
 - 12: the two texts of the attribute `notation_precedence` (2.3), approved 2027-01-02 04:14:05 UTC.
-- 12.5: the declaration-time warning says `in the notation of "c"` on every route, and is printed for every recorded annotation that stops being read at the command; the merge warning names the first import whose grammar has the notation (2.3, 2.8).
+- 12.5: the declaration-time warning says `in the notation of "c"` on every route, and is printed for every recorded annotation that stops being read at the command; the merge warning names the first import whose grammar has the notation (2.3, 2.8); every warning for an ignored annotation ends with the line that names the attribute (2.5).
 - 2.7 and 2.9: a declaration in the body of a class, or of a locale that is interpreted at theory level, acts on the theory (2.3, 2.6).
 - 2.8: an infix symbol has both forms of its section (section 5, `declarations`).
 - 2.9: only blocks.
