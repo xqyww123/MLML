@@ -1432,7 +1432,9 @@ The tests are `tests/Import/Withheld_Template_Test.thy` and `Withheld_Merge_A`, 
   For simp that is a fact at hand. An `[intro]` copy with such a premise can make `fast` and `blast` run without end;
   whether the clause should hold for the simplifier alone is open.
 - A copy that no test withholds and that shows no structure is neither declared nor registered, as `f ` ?H ≠ {}` at an instance whose carrier is an image.
-  Read from the code, not run.
+  The library does meet it: on the subset of 2027-01-02, 79 such copies have a trigger premise, 65 of them at `ring.extension`, where simp proves 60
+  from the ring's own rules; no step changes if they are registered. A Fable agent decided not to register them
+  (`concept_E_import/intro_bare_set_copies_20270102/decision_3b_fable.md`).
 - "Needed" (design E section 5) compares a copy with the last rule on the note's way alone.
   So at a global instance a copy can be declared that repeats a rule from further back; 9.12 asks those rules only where a copy is withheld.
   Read from the code, not run. A change here changes which copies are declared.
