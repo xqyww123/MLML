@@ -1870,7 +1870,8 @@ _ ∈ ?var_X
         with them (code review 2027-01-02, `of_concept_bare_20261231/impl/review/ruling.md` H): 64.6 ms against 32.1 ms for
         `r[of_concept "P"]` on the error path, 98.1 ms against 65.0 ms where conditions are left; at the goal limit the error comes
         after twice the limit. One search with conditions would slow the path where a fact at hand gives values from 17.4 ms to
-        33.8 ms.
+        33.8 ms. Decided with 10.5's choice a (full discharge), which would remove the second search: the owner 2027-01-02
+        「不用跑 Fable，就按你建议的来吧」.
 
 ## 15. 已接受的代价
 
