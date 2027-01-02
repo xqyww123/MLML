@@ -124,6 +124,8 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
   - activation：对走到的每条 concept fact `C t`，把 `C` 的 activation list 在 `t` 上实例化，化成 selector-normalized form，放进 intro table；
     表里已有一模一样的就不放。列表里能由一条声明时登记的规则倒着够到的条（带标记的条）由闸决定跳不跳过，多数情形跳过。
     放进去的不挂 `[intro!]`、不给 notation、不起名。
+  - A fact formed while a concept-fact condition of a selector equation stays open is stored as written, and also with the condition in front and the rewrite made (B 区文件第 25a 节),
+    so what is proved later does not depend on when the fact that closes the condition comes.
 - `C` 经 user-registered entailment 与 introduction rule about an arbitrary structure 够得着的 concept，它们的 activation list 里多出的条也一起用（向前的那一半，B 区文件）。
 - 进 intro table 的各条路都照同一套规矩拆、做 activation，如声明实例时、用户用 `[concept_intro]` 登记规则时、导入做出副本时、
   证明里的 fact 交给包时、实例的 `rewrites` 等式补出来的规则进表时；全部的路在 B 区文件第 21 节。
@@ -166,6 +168,7 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 
 - intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
   会改变它的声明：五种等式（由 projection 的定义式读出的等式、header 的 `where` 映射的 field 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
+  Also a rule added by `[concept_import_simp]` (B 区文件 33.6); its concept-fact premises are put in front as those of an instance's equations are.
   selector 在实例上的值喂进补全，由导入那边在实例处的对照检查定（B 区文件 33.1）：实例带条件时，每条值前面带这个实例的 `concept` 前提，与它的 `rewrites` 等式一样。
 - 只加，不重做：不重做已做过的 activation，activation list 不变，搜索不倒着用等式。证明里不补。
 - 补出来的规则怎样进表，按等式的种类分：实例的 `rewrites` 等式补出来的，照登记的规矩拆、做 activation；
@@ -259,6 +262,7 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 3. selector 等式经包进来：实例的 `rewrites`，或 `[concept_import_simp]`（B 区文件 5.1、33.6）。
 4. 带 `concept _` 前提的 selector 等式是平常的东西，带不带条件由写它的人负责；前提没证出的地方这一处不改写，尽力而为，没有完备性保证
    （类型层文件 8.1、8.2）。
+   The entry is then also stored with the condition in front and the rewrite made (B 区文件第 25a 节); so for a premise that is any concept fact, not only `concept _` (the owner 2027-01-02).
 5. 条件用用户的 simpset 关，结果像 `by simp` 一样随它变（B 区文件 6.5）。
    用户的 simp 规则互相冲突是用户的问题，这种配置不考虑（作者 2026-12-27 新定）。
    【作者在 concept B1 会话（B1 转述）2026-12-27「那不是用户的问题吗！这种畸形的配置不要来考虑！」；问要不要写进设计：「C 写」】
@@ -278,8 +282,13 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 10. 假设越多，搜索只会越快：在一些假设之下撞到上限的目标，假设更少、剩余的上限不更多时也证不出。
     【作者在 concept B4 会话 2026-12-29「可以有一些假设，例如当假设更多的时候，搜索只会更快」】
 11. 假设越多，能证的只会更多，不会更少。所以一个目标在一些假设之下失败过，在同样或更少的假设之下就算失败。
-    不成立的情形：多出来的假设让一条 selector 等式的前提证得出，目标被改写，写在原来写法上的规则用不上（等式 `concept (comm_group G) ⟹ center G = G`）。
-    那里会漏掉个别证得出的目标；出路是对改写后的写法也写一条规则。
+    Where it does not hold: a further hypothesis makes a premise of a selector equation hold, a goal is rewritten, and a rule written on the earlier writing no longer meets it.
+    Where that premise is a concept fact this no longer happens for what the package has stored: it is stored also with that premise in front and the rewrite made (B 区文件第 25a 节、32.4、33.6);
+    beside the rule `concept (group G) ⟹ concept (subgroup (center G) G)` and the equation `concept (comm_group G) ⟹ center G = G`
+    the table has `concept (comm_group G) ⟹ concept (group G) ⟹ concept (subgroup G G)`.
+    It still happens where the premise of the equation is no concept fact (`P G ⟹ f G = g G` beside a rule written on `f G`), and in the cases that B 区文件第 25a 节 lists as still dependent on the order.
+    There a goal that can be proved may be missed; the way out is to state a rule on the rewritten writing too.
+    【Replaced by a Fable agent by the owner's delegation, 2027-01-02 (`concept_reasoner_next/order_f1r/fa2/decide2/DECISIONS_fable_2027-01-02.md` section 3); the first sentence is the owner's of 2026-12-29】
 12. 撞到上限的搜索，重来一次也不会成功。不成立的情形：第一次证出的中间结果留着，第二次借着它们刚好够。出路是调高上限。
 13. 会绕回同一个目标、又各自多加一个假设的规则，对同一个目标不超过 5 条。更多时可能撞到上限；不为它设计，也不拿它量性能。
     【第 11 至 13 条由 concept B4 提议，作者在 concept B4 会话 2026-12-29「全部同意」】

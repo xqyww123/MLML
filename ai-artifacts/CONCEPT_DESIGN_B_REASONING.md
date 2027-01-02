@@ -130,6 +130,7 @@
 7. simp 的 mksimps handler（feature generic_mksimps 给 simp 的钩子：simp 把一条前提做成改写规则时，按模式与优先级把它交给登记的处理函数）
    收进来的规则：只活在那次化简的上下文里，带 mask（11.2、11.4）。
 8. activation 存下的规则（第 12 节）、补强得到的规则（3.6）、view 下面那个 structure term 上的 `concept u`（3.6）、补全补出来的规则（第二部分）。
+   Also the rules that section 25a makes of a fact formed while a concept-fact condition stays open.
 - 不在表里的：
   - destruction lemma；
   - 普通的 extraction rule 与向前用的规则：它们向前作用，作用出的 fact 才进表；
@@ -392,6 +393,7 @@
 - 每个被告诉的目标都计数，所以 selector-normalized form 与写法不同的目标数两个。同样的假设与同样的位之下，selector-normalized form 目标是一个键。
   可以留条件的目标每个距离进一次，一旦不留条件地解出，各距离都复用；必须不留条件地解出的目标各距离合起来只进一次（5.5；`contrib/concept` c3f3ea1）。
 - 对 selector-normalized form 再算一次，得到的是它自己；例外是搜索决定的带条件的 `concept _` 改写，那时这个键第一次被告诉时的结果为准。
+  So is the fact with an open condition in front (section 25a): a goal from simp comes rewritten by every equation whose condition holds where the goal is asked.
 - 照写出来的样子查表补得回的，是写在 view 或实例的 structure term 上的目标：
   proof method、attribute、`of_concept` 与由规则前提造出的子目标都照写出来的样子交目标。
   它补不回一开始就已化成 selector-normalized form 的目标（simp 与 auto 交来的都是，只差 η：移植的库里有的交来时是 η 展开的），所以 activation 时存下 selector-normalized form 与 view 下面的 `concept u` 仍然需要。
@@ -1358,7 +1360,8 @@
 ### 13.2 计数
 
 - **关系 fact**：结论是 HOL 命题、不是 concept fact 的 fact。**一批规则**：一步里对得上一条 fact 的全部规则。
-  **后续工作**：一条 activation 结果进表之后还要对它做的事：化简使它的 structure term 成了实例的 structure term 时把它拆开；补强给它换了 concept 时做补充的 activation。
+  **后续工作**：一条 activation 结果进表之后还要对它做的事：化简使它的 structure term 成了实例的 structure term 时把它拆开；补强给它换了 concept 时做补充的 activation；
+  and handing on the theorems that section 25a gives an item that was formed.
 - `concept_extraction_limit` 默认 100；每次运行有自己的计数。
   "一条进来的 fact"是调用处交来的每一条定理（钩子处一个 name binding 的每条定理、每条 simp 本地假设、方法或 trigger 的每条前提、证明里登记的每条 fact）；
   它的合取各支算在它名下。
@@ -1382,7 +1385,7 @@
 - 进来的那条 fact 自己身上的步不问这两样，也不读下一条的估计：不论上限多小都开始（`contrib/concept` 8c91517）。
   "自己"指进来的那条 fact 与它打开成的各部分（第 28 节的根）；步是做在它自己的 fact 上的四种：
   - 它身上那一批 `[concept_extraction]` 规则；
-  - 拆开它的实例的 structure term；
+  - 拆开它的实例的 structure term；taking it apart also gives the theorems of section 25a;
   - 它给自己放进表的每个条目上的那一批（31.5）。条目是补强给出的那几条：这条 fact，顶替它或与它并存的 `D u`，另存的 `concept u`（3.6）。
     表里已有它的条目时单独取的向前用的规则那一批（第 28 节）也算。
     按那一处的定理认，不按走到那一处的路认：那一处的定理是根的命题或根的一个条目时就算，不论哪个节点先走到
@@ -1694,6 +1697,8 @@ concept extraction stopped the work on a fact at its limit (‹N›)
   instance not taken apart: ‹C›
 ```
   （后三种行各有几条印几行。）
+  A refused step of section 25a at a fact whose structure term is not that of an instance prints `  not taken further: ‹p›` (an existing line, no new wording);
+  where the structure term is that of an instance, the line stays `  instance not taken apart: ‹C›`.
   向前的那一半里被上限拦下的一批（31.5）也印成 `  not taken further: ‹p›`，`‹p›` 是这一批所在处的命题
   【沿用已有的一行、不加新词：Fable agent 2026-12-13 代作者定，向作者报告，作者可推翻】。
 - 没有重拆：`concept extraction did not take a fact apart again: the limit stopped work below it at 300, and the limit is 300` 下一行 `  fact: ‹F›`
@@ -2019,6 +2024,7 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
 - 某一步得到的东西等于 fact 自己的某个 concept 前提（或它的补强）时，这一步什么都不存、不做 activation、不拆（进来的那条 fact 自己除外）；比较的是实际要存的东西。
 - 什么都不筛：前提里的变量在化成 selector-normalized form 后的结论里不再出现的也留着（`?i ∈ I ⟹ group K`）。
 - 交给包的每个入口都拆；只告诉搜索、不拆的只有包自己算 selector-normalized form 或化简一条 fact 时假设下来的前提（6.1），那不是给调用者的入口。
+- A concept fact whose forming left a concept-fact condition open has further parts: the fact with each such condition in front (section 25a).
 - concept 的 header 里不带前提的假设不自动进查找表（11.3）。
 
 ## 24. 写进 intro table
@@ -2117,6 +2123,57 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
 - 计数：12.4、13.2。
 - 上限的估计：一条的前提一路都是被跳过的条、追到 fact 时，闸的去向在估计时就定了；只有闸不跳过的条算作要化成 selector-normalized form 的；所以估计不低于实际化成 selector-normalized form 的条数。
 - activation 也用这两种规则够得着的 concept 的列表，在每一处 activation 都这样（第 31 节）。
+
+## 25a. A fact formed while a concept-fact condition stays open
+
+- What is recorded. A fact is brought into its selector-normalized form by one run of the selector Simpset on its conclusion (section 4, section 24).
+  A rewrite of that run whose condition is a concept fact that is not closed is left out, and the term stays as written there (公共文件 3.6.1 第 4 条).
+  The run records each such condition: one that the subgoaler of the selector Simpset hands to the search (section 4) and that neither a premise of the simplifier nor the search closes. Each once.
+  - Every concept fact counts as such a condition: `C t` for any concept predicate `C`, as well as `concept t`; the type layer hands each of them to the search.
+    `C t` is not turned into `concept t`: `C t ⟹ concept t` holds, the converse only at the structure term of an instance (A 区文件 3.3).
+  - Only the run on the conclusion records. Not the runs on the premises of the fact; not the form of a goal or of a value argument, which the search makes where it needs it (5.2, 5.10);
+    not a run inside a search; not the run of a copy or of a template instance. A run that reaches the step bound records nothing.
+  - A condition that mentions a variable bound in the term is recorded closed over it (`⋀x. concept (… x …)`), as 32.4 puts such a condition in front.
+  - No other kind of condition is recorded: a condition that is no concept fact, or that has a schematic variable of the rule,
+    is closed only by a premise of the simplifier or by the selector Simpset itself, and no fact handed over later closes it.
+- What it gives. For a fact `F` and a recorded condition `c`: the theorem `c ⟹ F`, brought into its form with `c` held,
+  as the conclusion of every theorem is formed under its premises (section 24). Where its conclusion is that of `F` it is nothing.
+  - One condition at a time; what the forming of `c ⟹ F` records gives the same of it. So each set of conditions that can come to hold has its theorem: up to 2ⁿ − 1 for n conditions.
+  - The conditions in front stand in the order of terms, before the premises of `F`: one set of conditions gives one proposition, whichever way it is reached.
+  - `F` as written stays too: where `c` never comes to hold, a goal in the written form is proved by it.
+- Wherever a fact is taken apart (section 23) these theorems are parts of it, as the conditions of the instance that makes its structure term are:
+  in a proof, at a level of a block, in the context of a statement, for the premises that simp takes in (11.2),
+  and on a theory, where the theorem of an instance, a theorem marked `[extract_concepts]` and a completion that is taken apart (32.4) are taken apart.
+  - A fact of the first stage: the step that takes it apart gives them, whether or not its structure term is that of an instance.
+    At the fact handed over the step begins whatever the limit; elsewhere the limit may refuse it (13.2, 13.3; the trace line in 15.4).
+  - An item that an activation forms, stored or not: they belong to its further work (13.2).
+    An item leaves out the conditions that the entry being activated recorded itself: the theorem of that entry for the condition is activated in its own right and gives the item with the condition held.
+  - Each is then a fact with premises like any other part: counted, strengthened, put as an unsafe rule, activated, taken apart, met by the forward-acting rules; no name, no notation.
+  - Not where nothing is taken apart: a premise that is only told to the search (section 23); the product that the relation's route puts (31.2).
+- A rule that is stored without being taken apart has no parts.
+  On a theory completion stores its theorem with the condition in front, as for every equation with conditions (32.4);
+  for that the concept-fact premises of a rule added by `[concept_import_simp]` are conditions (33.6). That entry has the rule as its source and goes with it (32.8).
+- On a theory a fact formed after the equation so has the same theorem twice, as a part and as a completion of its own entry: one entry with both sources (32.2).
+  The part is taken apart; a completion stored alone is not (32.4).
+- So the goals proved do not depend on whether the fact that makes `c` provable came before or after.
+  Example (`zq` an instance of `cgroup` under `Qz 0`; `group.monoid zq = zm` under `concept zq`): after `hm (mkhm (mpair (group.monoid zq) zn))` the table has it as written,
+  `concept zq ⟹ hm (mkhm (mpair zm zn))`, and the item `hm (mkhm (mpair zm zn)) ⟹ comm_monoid (mpair zm zn)`;
+  once `Rq zq` or `Qz 0` is handed over, `comm_monoid (mpair zm zn)` is proved, and `by simp` proves the goal written with `group.monoid zq`.
+  The method `concept_fact` proves a goal in the rewritten writing and leaves the condition of the instance where the condition is unknown (after the fact above alone it leaves `Qz 0`).
+- Still dependent on the order:
+  - a premise that is only told to the search;
+  - the product that the relation's route puts without taking it apart (31.2);
+  - the limit's edge: a refused step is stopped work, continued when the fact is handed over again under a higher limit;
+  - a condition under a congruence rule that holds only on the set that the rule assumes: it is recorded as `⋀x. concept (f x)`, which is more than is needed (32.9 has the same item for completion);
+  - on a theory, an entry registered before the equation: completion stores its theorem with the condition in front alone, within its own limits (32.9, 33.1);
+  - the tables themselves: where one hand-over gives both the fact and what closes its condition, the rule with the condition in front is stored although nothing needs it; the goals proved are the same (32.1).
+- Measured: `concept_reasoner_next/order_f1r/fa2/REPORT_fable_2027-01-01.md` sections 2 and 3 (the library: no such fact in a proof, a block, a statement or a simp premise; no part made),
+  `decide2/DECISIONS_fable_2027-01-02.md` section 1; the costs are in section 39.
+【The owner decided to fix the order dependence this way (2027-01-01 「要修，交给 Fable agent 定 F-A2 的细节」);
+a Fable agent decided the details (`concept_reasoner_next/order_f1r/fa2/REPORT_fable_2027-01-01.md`), a second the theory level, 33.6 and 公共文件 3.6.1 第 11 条
+by the owner's delegation (2027-01-02 「你全部交给 Fable agent 自决好了。」, `decide2/DECISIONS_fable_2027-01-02.md`);
+the owner approved writing it in and signed the cost of 33.6 (2027-01-02 「可以」), and widened the conditions from `concept _` to every concept fact
+(2027-01-02 「可以，三处都按任意 concept fact 条件放宽」). Not implemented yet (section 38)】
 
 ## 26. item rule
 
@@ -2842,6 +2899,8 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
 - 只加，不重做：不重做已做过的 activation（一条 fact 交来时做它自己还没有做过的那一次不在此列，第 25 节），
   activation list 不变，搜索在结构位置上仍照字面匹配、不倒着用等式（值位置上的实参照 5.10 比）。
 - 证明里不补。块的层只为这两种规则补（32.7），不为等式补。
+  A fact that is taken apart while a concept-fact condition of its form stays open gives the rule with the condition in front itself, as a part, at every level (section 25a);
+  that is taking apart, not completion.
 - 工具的规则（simp、intro、elim、dest、iff、extended cong）不补全，在 import site 得到改写过的副本：
   import site 打开时、规则加进 concept 的表时、theory 合并时，做一次、判一次，以后不重判（E 区文件）。另有两条路让它们碰上 concept 的等式：
   - 块里存下的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`，在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
@@ -2956,6 +3015,7 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
     "只有拆才存下的条可以没有"这一半仍是从代码读出的，没有用构建做出来。
 - 等式自带的条件前提都放在规则的前面，也只放这些：`rewrites` 等式的一条（`concept t`）；类型层给的等式的每一条前提：
   source 的等式的两条（实例那一边与 source 那一边的 `concept _`），带条件的实例上 selector 的值的一条（`concept (c ?xs)`，33.1）。
+  So are the concept-fact premises of a rule added by `[concept_import_simp]` (33.6).
   selector-normalized form 在全部前提下取；等式的用户前提不放，要被这些前提消掉，否则不存；只在与原规则不同时才存。不起名字。
 - 安全标记：没有加前提时保留原规则的标记；加了前提时取声明时的判断，但不安全的规则补出来的仍不安全，用户标为不安全的规则补出来的也仍不安全；
   带 `!` 的规则带条件的补全取判断（可以成为系统给的安全）。同一个命题合并时取更强的标记。
@@ -3171,8 +3231,9 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
 下面各条说的是补全不存什么。没存的那一条只在值位置上与表里有的不同时，搜索经值位置仍够得着它，只要 5.10 的比法之一成立
 （照字面、selector-normalized form、目标一侧化简后的写法、数字的写法，或两边都含变量而 closing 证得出）；差在结构位置上的照旧够不着。补全为值位置存下的 selector-normalized form 现在还照旧存（5.10 末条）。
 - 证明里：contextual part、simp 收进来的本地假设、证明里假设的规则。
+  A concept-fact condition that stayed open when such a fact was formed is not among what is missing (section 25a).
 - 上限与循环的边上。
-- 带用户前提、而规则的前提给不出那些前提的等式。
+- 带用户前提、而规则的前提给不出那些前提的等式。A concept-fact premise of an added rule is not a user premise (33.6).
 - 不是 pattern 的出现；只在前提里出现的变量。
 - binder 下的出现里的一种（别的 binder 下的出现都补）：等式的左边在一个带 congruence rule 的常量的体里、等式的条件又只在那个集合上成立（文末第 14 项）。
 - 右边是变量的等式补出来的规则里，structure term 的头是 schematic 变量的：做出来也不存（表不收这种键；第 29 节的规则只由用户声明）。
@@ -3363,7 +3424,15 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
   - 什么时候：规则声明的那一刻，与 parent 在这条规则上不同的 theory 的开头；规则之后登记的条目本来就照它化成 selector-normalized form。
   - 补出来的只存自己、不拆，与 concept 的声明补出来的同一种存法（32.4）：照登记规则时那样补强，碰得上的向前作用的规则照用，
     也与记录里别的声明的等式一起补全；这样它与在这条规则之后才登记的同一条条目得到的相同，不随先后变。
-    规则的前提算用户前提，不放在前面（32.4）。块的层上只进那一层的 selector Simpset，上下文部分不补（32.7）。
+    The premises of the rule that are no concept facts count as user premises and are not put in front;
+    its concept-fact premises are conditions and are put in front, as that of a `rewrites` equation is (32.4).
+    块的层上只进那一层的 selector Simpset，上下文部分不补（32.7）。
+  - A rule with concept-fact premises is recorded also as a declaration of equations of its own: its rewrite rules that have such premises, these first, as conditions.
+    Completion takes this declaration at its three moments (32.1), so the rule and an entry may come in either order, and a merge completes as for every declaration.
+    Only the step that gives the entry's variables no values; what it stores is stored alone.
+    Deleting the rule takes the record away; what was stored stays, as below.
+    【F-A2: a Fable agent 2027-01-02 by the owner's delegation (「你全部交给 Fable agent 自决好了。」), `concept_reasoner_next/order_f1r/fa2/decide2/DECISIONS_fable_2027-01-02.md`;
+    widened from `concept _` to every concept fact by the owner 2027-01-02 「可以，三处都按任意 concept fact 条件放宽」; cost signed by the owner the same day (section 39)】
   - 左边的头上是 major chain 上的 projection 的（`V u = r`），同一次调用里还给 theory 的表登记那条关于 `concept` 的规则，照 3.6 末条，不登记的几种也同
     （`u` 是变量时就不登记；后果与补救见 32.9 的末条）；
     5.1 的不变式靠"放进 selector Simpset 与登记规则是同一次调用"，所以进 selector Simpset 的每一条等式都要。删这条规则时它留着，与存下的别的一样。
@@ -3385,7 +3454,7 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
   固定规则与实例的等式回来时不跟，补救是在合并的那个 theory 里用 `[concept_import_simp]` 再声明它。
 - 不管的：
   - 左边的头不是常量的规则从不补，还让 selector Simpset 的每个快速检查都放行；
-  - 条件规则只在条目自己的前提给得出它的条件时补（32.9 已有的一项）；
+  - A rule with a premise that is no concept fact completes only where the premises of the entry give that premise (32.9);
   - 只有一条前提被改写的条目不另存：那条前提深一层；手上有新 selector-normalized form 的 fact 时多 2 个目标（3 个对 1 个），这条前提本来就要当目标证时多 1 个（3 个对 2 个）
     （concept B1 2026-12-17 数的，测试 `Selector_Rule_Orders`）；
   - 导入的副本不重做（E 区文件 8.5）。
@@ -4002,6 +4071,15 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
 - 关系那一路放产物（31.2，每一层，连同碰到）：已提交（`contrib/concept` 74b2714，concept B1）；量到的数在第 39 节第 37 项。施工前的做法、测试与计时见 `concept_simplicity_audit_2026-12-22/relation_route_fable.md` 第 4 节
   与 `concept_simplicity_audit_2026-12-22/probe_relation_route/every_level/decision_fable.md`（产物照 `step_leaf` 读；`L` 照 `apply_rule` 记进 `way`；`relation_route_fable.md` 第 4 节的测试 4 期望 `A ∨ q c2`，测试 6 反过来）。
 - 补全（第 32、33 节）：已提交的是 `rewrites` 等式的补全与 38.2 的第 0、1、3、4 步；其余照 38.2。
+- A fact formed while a concept-fact condition stays open (section 25a; 33.6 for `[concept_import_simp]` rules): decided, not implemented. Order of work:
+  a plan, its review, the code on `contrib/concept` main (the base is fd5d00c, concept B1's change that forms each premise with those before it held; F-A2 mends the two goals that change lost), a code review.
+  - The type layer hands every concept-fact condition to the search (today only `concept t`); that change is in the type layer's zone (concept A1).
+  - Beyond the prototype (`concept_reasoner_next/order_f1r/fa2/proto/fa2.diff`, `decide2/d4.diff`): an item that is formed and not stored gets its parts (section 25a; tests r10 (i) in a proof and on a theory);
+    the recorded conditions stay with the fact in stopped work, in a context and on a theory; a condition closed later in the same run does not count; the trace line of 15.4.
+  - Until concept B1's change of 2027-01-01 (no product of two rules in advance) lands, a registered rule's conclusion is still taken apart; if F-A2 lands first, no part is made at the root of a registered rule.
+  - Tests to carry over: the rows of both reports (`fa2/proto/probes/`, `decide2/probes/`), two and three conditions in every order, the limits, the binder, concept B1's two cases and `owner_example/Q_Order3.thy`
+    (`concept_B1_mepo_2026-12-20/fact_order_decision/`), a chain `concept (f x) ⟹ g x = g (f x)` (a new condition at every run, ended by the limit), conditions of predicates other than `concept`.
+  - Measure again on the real change, on a quiet machine: the toy tables, the costs of 33.6 (`decide2/run_T2.sh`), the library pair.
 
 ### 38.2 补全的施工次序
 
@@ -4249,6 +4327,21 @@ fact 怎样进来、item rule：
 
 simp 里的规则条件：
 38. 第 16 节第 32 项也落在第二部分上：变量不都出现在被改写的项里的条件，表里带前提的规则都不再给它；带前提的 fact 只在搜索之外给（8.2 的例外）。
+
+A fact formed while a concept-fact condition stays open (section 25a); numbers from the prototype, to be measured again on the real change (38.1):
+39. A fact formed while n such conditions stay open gives up to 2ⁿ − 1 further facts, each activated: the hand-over of a toy fact costs 4.5 → 8.3 ms with two, 6.0 → 35.1 ms with three;
+    with one the difference is within the spread between rounds (2.49 → 2.19 ms, medians 2.62 → 2.74); none open: 0.60 → 0.58 ms
+    (CPU without GC, minimum of 8 rounds of 20, load 9–11; baseline the same hand-over without section 25a). `concept_extraction_limit` bounds it.
+40. While the condition is unknown, a goal under the key of such a rule pays one failed search of the condition: 0.45 → 1.08 ms on the toy.
+41. On a theory a theorem that is taken apart while a condition of its form stays open has its conditional form as a part beside the completion: one entry with two sources, the count of its traversal 2 → 4 or 5.
+42. Where one hand-over gives both the fact and what closes its condition, the rule with the condition in front is stored although nothing needs it.
+    【39–42: accepted by the Fable agents by the owner's delegation (2027-01-01, 2027-01-02), shown to the owner 2027-01-02】
+43. A rule with a concept-fact premise added by `[concept_import_simp]` is completed against (33.6): 0.23 to 0.27 ms and one entry for each stored entry that it meets
+    (12.2 → 38.1 ms at 100 entries), 0.14 → 0.18 ms where it meets none; a rule registered later that it meets 1.54 → 1.93 ms, a theorem 0.71 → 0.88 ms;
+    while its condition is unknown, a goal under the key of such a completion 0.33 → 0.38 ms
+    (CPU without GC, minimum of 8 rounds of 20, load 5.3; baseline the same call without this completion).
+    【signed by the owner 2027-01-02 「可以」】
+44. The library (`tasks/FLT/Algebra` chain): no cost; no fact with a condition left open in a proof, a block, a statement or a simp premise, the same results and entries in every mode.
 
 ## 40. 给 template rules 包的三个字段
 
