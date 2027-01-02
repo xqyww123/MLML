@@ -414,7 +414,7 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     这一边的每个 proper subterm（除它自己以外的子项，head 只带着前几个参数的那一段也算）照这些等式化到不能再化，这一边里没有 β 可约式，而这些等式不用在整个这一边自己身上；
     simp 的 weak congruence rules 原样留着的参数（`if`、`case` 的分支）除外。
     这样左边与目标被 simp 化过之后的写法对得上，右边就是 simp 用过这条规则之后本来会化成的写法。
-    - 化由系统的 simplifier 做：simpset 里只有 selector simproc 那一步（只在 view 的 projection、field 的 projection 处调用）与规则登记处上下文里的 weak congruence rules；
+    - 化由系统的 simplifier 做：simpset 里只有 selector simproc 的那些步（只在 view 的 projection、field 的 projection 处调用）与规则登记处上下文里的 weak congruence rules；
       所以与 simp 自己一样，不进 `if`、`case` 的分支，条件照化。登记时与使用时的 congruence rules 假设相同。
     - 先做一次精确的检查：两边都没有可化的地方（field 在 skeleton 上查不到值的不算可化）的规则原样留下，不起 simplifier；
       一边里没有可化的地方的部分也不起。
@@ -427,15 +427,28 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     - 这一步装在 simp 把 fact 做成改写规则的那一步（mksimps）上，清空 simpset 时不留：`[simp]`、`simp add:` 进来的规则先化；
       `[simp del]`、`simp del:` 删除时也照样先化，删的正是存下的那一条；`simp only:` 清空了 simpset，用写的原样。
       删除与使用一样假设 congruence rules 与声明时相同；不同时删不掉，见第 14 节第 24 项。
-    - 实例直接给出的 view 与 field 不化成实例给的值：这一步只用 concept 的等式，不用实例的等式（view 等于 source、field 在实例上的值）；
-      写在一个 view 的上层名字上的，只照由 projection 的定义式读出的等式化成下层的名字。
-      simp 却先在目标里把它们化成实例给的值，所以左边写着它们的规则不触发，要写成实例给的值。
-      例：`concept_instance mon0: mon where carrier = "UNIV :: nat set" …` 之后，`[simp]` 的 `tag (mon.carrier mon0)` 照写的存下；
-      simp 先把目标 `tag (mon.carrier mon0)` 化成 `tag UNIV`，这条规则对不上；写成 `tag (UNIV :: nat set)` 才对得上。
+    - The steps are those of the selector simproc in the user's simp (8.2), so on an instance too (contrib/concept f4cd257):
+      a field of an instance is replaced by its value where the switch opens it (6.6); a field taken over in a family is read on the member; a view becomes its source where the user's simp uses that source.
+      A request (8.1) has no effect here.
+      Example: after `concept_instance mon0: mon where carrier = "UNIV :: nat set" (transparent) …`, the `[simp]` rule `tag (mon.carrier mon0)` is stored as `tag UNIV`.
+    - A step without premises is taken in every rule. A conditional view is a view of an instance whose equation with its source has premises `concept _` (6.4).
+      That step is taken only in a rule that is walked: its variables are fixed and its premises assumed, and the step is taken where the context then proves its condition.
+      The premises close the conditions only; they are no rewrite rules for the two sides.
+      Example: with `nrm` an alias of `subg` that is an instance under a condition, `grp (nrm G N) ⟹ f (grp.mon (nrm G N)) = c` is stored with `f (grp.mon (subg G N))` on the left.
+      - Walked: a rule that is not made of a premise that simp itself assumed, if it has premises or has no schematic variable.
+        A premise that simp assumes is never walked, with or without premises of its own: `simp`, `simp (asm_lr)`, `clarsimp`, `auto`, `force` and `fastforce` simplify it themselves, under its own premises, before they use it.
+      - A rule without a conditional view in its conclusion, also after the steps without premises, is not walked; this is asked first, by the theory alone.
+      - 【作者 2026-12-31「我们可以把 the rule 的 variables 固定了然后 premises 假设进来吗？」，2027-01-01「选收窄版」；
+        which premises count as assumed by simp: a Fable agent, `concept_C_normalize_2027-01-02/decision_fable_test_c_scope.md`】
+    - A rule of which the simpset takes nothing as it is written, such as `A ⟹ A`, stays as written, so that the simpset leaves it out as it does without this step
+      (a Fable agent, 2027-01-02, `concept_C_normalize_2027-01-02/decision_fable_given_rules.md`).
+    - The test "does a step apply in this term" and the conversion are a wider pair than the one that the notation tables and the import read: those use the equations of the concepts alone.
+      The steps of the concept equations (`concept_equation_conv`) and those of `normalized_rules` have two simpsets, made by one function:
+      one simpset with the set of steps on the context was slower for the first (300 applied fields in a term: 2.4 ms against 3.6 ms), since its simproc is also called at the left sides that only the second needs.
     - 化完两边成了同一个项的那条规则原样留着（左边是照上层的写法写的，就永不触发）。
     - simpset 里看到的是下层的写法；`simp only:` 用的是写的原样。
     - 证明里带假设的 fact 也先化：simp 每次调用把它假设的前提做成改写规则时同样化（作者 2026-12-13 定：先有精确的检查，再收这一支，每条前提的时间列出）；
-      每次 simp 调用、每条前提都付这份时间（第 14 节第 18 项）。
+      每次 simp 调用、每条前提都付这份时间（第 14 节第 18 项）。这样的前提只走不带前提的那些步。
   - 块在 concept 自己的结构变量上导入时，挑出要改写的 note（E 区文件）。
   - notation 表的条目存下之前照这些等式化，再做 β、η 化简；不用实例的等式（D 区文件 3.1）。
 - 实例的等式（view 等于 source；selector 在实例上的值）也由类型层按需交给补全，与 selector simproc 给的相同：
@@ -623,6 +636,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
     一次都没有去证时，这个不放前提的结果成立，否则交回"没有"，由调用方放上前提重化。
     一律放前提的情形：selector Simpset 里有 selector simproc 之外的 procedure（congproc 也算）或有 extended rule
     （extended cong 的规则、关系的 simp 规则、solver slot 里的项都算）；外面开着包的步数或目标数的计数；导入在数它起的搜索。
+    The loop around it, over the premises of a theorem in turn and then its conclusion, is one function of the type layer (`premises_in_turn`):
+    the form in which the search stores a theorem and the walk of a simp rule (7.2) both use it.
 - 语义搜索（`contrib/Semantic_Embedding`）与 E 区：值表 `values_headed_by`、同一个结构的几个名字 `equal_parts`，见 `CONCEPT_A_GOAL_MATCHING_PLAN.md` 第 2 节。
 - 实例（C 区）：定义实例的入口（`where` 的子句表）；一条子句的路径所期望的类型；从 `others = t` 推断类型参数；
   一个 concept 的 major chain 上拥有类型的各个 concept；实例的参数交到 family 某个成员手上时的样子；family 的成员的记录；view 等于 source 的等式；
@@ -721,7 +736,23 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
     同一个 family 的两个成员不能给 parent 的同一个常量两种不同的写法。
 13. 由 projection 的定义式读出的等式的后果里留下的（7.1）：按名字用原规则（`rule`、`OF`、`subst`）对 simp 化过的项对不上，要写 `r[xOF …]` 或 `r[of_concept …]`；
     不带任何声明的 lemma 没有副本，只能这样按名字用。
-14. simp 规则先化成下层的写法的几条后果（7.2）：实例直接给出的 view 与 field 不化成实例给的值（view 只化到下层的名字），simp 却在目标里把它们化成实例给的值，左边写着它们的规则不触发，要写成实例给的值；化完两边成了同一个项、左边照上层写的那条规则永不触发；`simp only:` 用写的原样。
+14. Simp rules are first brought to the form that the user's simp gives (7.2). 化完两边成了同一个项、左边照上层写的那条规则永不触发；`simp only:` 用写的原样。On instances:
+    - A rule that did not fire before can fire now. Where it would loop or be too general when written with the values, it does so now, and the user does not see that form in what they wrote.
+      Example: `mon (submon G H) ⟹ x ∈ H ⟹ x *⇘submon H⇙ 1⇘submon H⇙ = x`, where the clauses of `submon` take the operations of `G`, is stored with the left side `?x *⇘?G⇙ 1⇘?G⇙`;
+      on a goal with one such term a simp call took 1.44 ms in place of 0.72 ms.
+    - The simpset shows the rule with the values of the instance.
+    - Only the steps of the selector simproc are taken: where other simp rules rewrite the value further, the rule still does not fire.
+    - A conditional view stays as written in a rule without premises that has schematic variables, and in every rule made of a premise that simp assumed.
+      Where Isabelle uses a premise without simplifying it, such a rule does not fire on a goal in which simp takes the step:
+      `(⋀x. grp (nrm G x) ⟹ tE (uu (grp.mon (nrm G x)))) ⟹ grp (nrm G a) ⟹ tE (uu (grp.mon (nrm G a)))` is proved by `simp` and not by `simp (no_asm_simp)`.
+      The same holds in every mode for a premise that is an `if` that simp cannot decide: simp does not simplify its branches.
+    - The steps prove their conditions `concept _` from concept facts alone. With `grp (nrm a b)` only a `[simp]` lemma, the goal keeps `nrm`, and a rule stored with `subg` does not fire:
+      declare the fact `[concept_intro]` (C 区文件 3.5). Other conditions of an instance (`N ≠ {}`) are closed by the simplifier.
+    - The switch that the clauses gave decides; opening a field later with `declare x.f [simp]` does not count.
+    - A rule declared between `concept_instance` and the `satisfies_concept_axioms` that takes a premise away from the equation of a view, and deleted after it, may not be found.
+    - `[intro]`, `[elim]` and `[dest]` rules have no such step.
+    - 【作者在 C 区会话签：2026-12-31「1 签收」「2. 签」「接受 第 3 条 | 签收 第 4 条」「赞同 事后 declare x.f [simp] 不算，只看声明时的开关」「第 6 条的时间，签收」；
+      2027-01-02「grp 是 a concept predicate 吗？若是，则接受」；the premise with premises of its own: the Fable agent's decision named in 7.2】
 15. 值以模式开头的 field 的几条后果与不认的几种写法（8.2）。
 16. 声明一个很宽的 concept 花的时间，照现在的样子接受。
 17. view 的 `where` 把一个 view 交给 hidden field 不是字面上 `True` 的项时（如 `cring` 的 `cm: "'a comm_monoid" where monoid = \<S>`），
@@ -729,6 +760,8 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
 18. simp 规则先化也化证明里带假设的 fact（7.2）：每次 simp 调用，它假设的每条前提付一次；有可化的项的前提每条 40 至 53 µs（`asm_full_simp_tac` 的两组量到 39 至 78，波动大），没有的 0 至 4 µs（量法在第 24 项）。
     换来的是 `simp add:` 给的局部 fact、`asm_simp_tac` 证规则的条件时假设的前提，对得上已化成下层写法的目标（两者都是带假设的定理，分不开）。
     默认的 `simp`、`auto` 先化前提本身，结果不靠这一步；只有一个目标上的第一次调用付较大的那份时间，之后看到的已是下层写法。
+    A premise with a field of an instance that unfolds costs as much (one thread, least of 3, CPU minus GC, against the version before contrib/concept f4cd257):
+    `asm_full_simp_tac` with one such premise 250 µs a call against 209, with five 841 against 659.
 19. 项里带 view 的 projection：major chain 深 d 时，最远的 field 或 view 外面套 d 个 projection；匹配、化简、项的大小都要经过它们。
     打印把 projection 藏起来之后，一条规则因为 projection 对不上 source 而用不上时，印出来的规则与目标里都看不到挡住匹配的那个 projection；要看时用 `show_concepts`。
     看不到这一半也在 D 区文件第 14 节第 17 项；规则用不上本身是 E 区文件第 15 节第 8 项与本节第 13 项。
@@ -784,6 +817,10 @@ the selector Simpset stopped: it reached its bound of 150 simplifier steps
       - simp 调用本身：各组每次相差 −8 至 +13（193 至 1135），在波动之内；用到映射的 field 或 view 的规则的组反而快（1135 变 372、1113 变 366），因为规则化过之后直接对得上。
       - 证明里带假设的 fact（第 18 项）：simp 每次调用，它假设的每条有可化的项的前提多 40 至 53，没有可化的项的 0 至 4。
         例：`asm_full_simp_tac`，5 条要化的前提，每次调用 1821 变 2044（多 12%）；5 条不用化的，974 变 980。
+      - On instances (the steps of contrib/concept f4cd257; one thread, CPU minus GC, least of 3 to 5; in parentheses the time for the same fact in the version before, which left it as written):
+        a fact made into rules, with a field that unfolds, 28 µs (2.2); with a conditional view and not walked, 11 (3.1); walked with one premise, 690 (3.6), and about 5 more for each further premise;
+        a fact without concepts, as before.
+        In the library up to Subfield 102 walks took 0.19 s in all.
 25. 实例接在 family 的成员上、那一层已有 source 时，由 projection 的定义式读出的等式派生的 source 不触发（6.5）：`MA Y` 与 `group.monoid K` 是同一个 view 的两种写法，
     作用在整个 view 上的常量在两者上 simp 不接起来。不只 family 的成员：路径的一段真前缀上有一条用户的 simp 用的、不带前提的 source 时都一样
     （如 family 之外的子句 `monoid_hom = Y`，或在这个 view 之上整个给出的带名字的 view）；那条 source 带前提时，派生的 source 照存，前提证不出时由它接上。
