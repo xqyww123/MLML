@@ -25,7 +25,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 读入时候选之间的先后只有一种：一个位置上 implicit structure 列表的先后，类型自带的那一条排最后；没有 priority。
   例外：mark 生效之后、在它的范围之内才有的常量排在这个 mark 之前（2.4）；instance context 里挂在同一个常量上的几张实例的表按 lookup chain 试（3.5）。
   类型能分开的由类型分；类型定不下来的一律报错，从不按先后兜底。
-  列表的先后也只凭结构本身的意思起作用：近的一级只有别的结构的 view 或 instance 的意思、远的一级另有对得上的时报歧义（4.7 的例外）。
+  列表的先后也只凭结构本身的意思起作用：近的一级只有别的结构的 view 或 instance 的意思、远的一级另有对得上的时报歧义；
+  mark 的结构里含有远处那个结构时，两者不分先后（4.7 的两条例外）。
 - 打印只有一条保证（8.1）。
 - dot syntax 不启用；dot 写法（`G.sub H`、`ord.le`）只是设计（9.4）。
 
@@ -365,7 +366,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   global concept instance（`int.group`）不加 entry。声明一个实例因此不改变任何已有文本的读法。
 - 实例上的运算的写法，都是已有的：
   写下标（`x *⇘opp⇙ y`、`carrier⇘opp⇙`、`x *⇘sub H⇙ y`；5.3）；
-  写点名它的 mark（第 4 节）；
+  写点名它的 mark（第 4 节），只对 ambient structure 在那个类型上没有的符号与名字有用：两者都有的裸写报歧义（4.7 的例外（二）），注解里除外；
   在它的 instance context 里写，那里先读实例的、再读 ambient structure 的（4.7 第 5 条，4.7 的例外照用）。
 - 要在 C 的块里不写下标地用实例的某一个符号，在 C 的块里给它一行 `notation`（2.9），如 `notation "(*⇘pw⇙)" (infixl "*" 70)`：
   这是 C 自己的声明，照 3.3 第 1 条与 3.7 的声明处的检查；实例的 concept 后来添的符号不跟着来。
@@ -529,7 +530,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - 在 `concept_instance` 里，写在 `where` 的一个值（`= t` 的 `t` 与 `others = t` 也算）里面的 mark 的"整条语句"是这个值（4.6）。
     （Fable agent 2026-12-15 受作者委托定。）
 - 注解 `t ⟦structure: C K⟧`：只标记，不加前提；只管 `t`，处处如此，没有特例；不进任何证明的上下文。
-  优先级同 `t :: T`（`(A ⟹ B) ⟦structure: m⟧` 才挂在整条上）。在 `t` 里它与被 binder 限住的 mark 同一级。第一版只读不印。
+  优先级同 `t :: T`（`(A ⟹ B) ⟦structure: m⟧` 才挂在整条上）。在 `t` 里它与被 binder 限住的 mark 同一级；4.7 的例外（二）不管它。第一版只读不印。
 - 一个 mark 不能写在另一个 mark 的 structure term 里（报错）；注解可以，读 structure term 时当场读。
 
 ### 4.4 命令的括号
@@ -661,6 +662,20 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   远处也不是结构本身的意思时也报：Fable agent 2027-01-01 定，`fable/view_meanings_two_levels.md`；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。
   instance context 里是两级：Fable agent 2027-01-01 定，`fable/instance_context_levels.md`；作者 2027-01-01 12:19:42 UTC「接受，准许写进设计 D」，
   问过只算一级如何、看过例子后 17:06:40「好的，赞同两级」。代价见第 14 节第 125 至 127 条。）
+- 例外（二）：一个 mark 的结构不凭级的先后拿走它自己的 structure term 里含有的那个结构的符号与名字。
+  - 靠前一级的 mark（注解除外）的结构 `M` 的 structure term 里含有靠后一级的结构 `X` 的 structure term 时，`M` 与 `X` 不分先后，与同一级的两条一样：
+    两者都在出现处的类型上给出这个符号或名字、带类型的项又不同时，报几个意思的歧义（12.2），不取近的。
+  - `M` 含有 `X`：它是 `X` 的 instance、`X` 的 major view 之外的 view，或别的含着 `X` 的项；structure term 按不计类型的相等比。`X` 只套上 major view 的 projection 的仍是 `X`，不在此列。
+  - 类型分得开的照类型；只有 `M` 给出的照常读成 `M` 的；`M` 与别的结构之间、`X` 标在更近处时，照"靠前的级胜出"。
+  - 不在此列：注解 `t ⟦structure: C K⟧`，它是给 `t` 写的结构，`t` 里仍读成 `K` 的；instance context 里实例的 structure term 与 ambient structure 那一对，它不是 mark，照第 5 级。
+  - 例（`context ring begin`，块的结构 `\<S> :: 'a ring`；`quotient`、`ideal` 是 ring 的 nested concept instance，`ring.quotient \<S> I :: 'a ring`，`ring.ideal \<S> I :: 'a abelian_group`）：
+    语句头上 `structure "quotient I" :: "'a ring"` 之后，裸写的 `ideal I`、`carrier`、`x * y`、`1`、`quotient J` 都报歧义。
+    照意思写：不标这个 mark，`assumes "ideal I" and "q ∈ carrier⇘quotient I⇙"`；要短的写法加 `abbrevs ?Q = "quotient I"`，写 `carrier⇘?Q⇙`。
+  - 标在变量上的 mark（`fixes T :: "'a ring" (structure)`）照旧：`T` 本身的意思胜出。
+  - 缘由：这样的语句自己就在说 `X`（`M` 的 structure term 是照 `X` 读的，它的参数与条件也用 `X` 的名字说），"这个范围是讲近的结构的"不成立；
+    库里讲 instance 的语句都是一个符号一个符号混着写的。
+  - （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/mark_containing_structure.md`，取代未签的 `fable/mark_on_instance_name.md`；
+    作者 2027-01-02 04:20:54 UTC「接受，准许写进设计 D」。代价见第 14 节第 128 条。）
 - 例：`context ring.units begin lemma "x ∈ carrier ⟹ x + y = y + x"`：`carrier` 是单位群的；单位群没有 `+`，读成环的加法；环自己的 `carrier` 写 `carrier⇘\<S>⇙`。
 - 书写的先后不在 mark 之间挑读法，只管下面两件：先写的 mark 帮着读后写的 mark 的 structure term（5.5）；mark 的位置的配对。
   "书写的先后"是 Isabelle 读的次序：短格式里 `for` 与 `if` 先于结论；多个 clause 的命令的一条 clause 里，`if` 的前提先于结论，与短格式相同；
@@ -671,14 +686,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   缩写或 `case` 的写法在 stage 0、1 把两个这样的 mark 所在的参数换了次序时，配对错开：两个 mark 的位置对调，
   证明里这两个 mark 的先后也与读语句时相反，两者都提供的符号或名字在证明里读成另一个的（第 14 节第 52 条）。
 - 会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同（第 14 节第 52 条）。
-- 先写的 mark 帮着读后写的 mark 自己的 structure term，反过来不影响；语句的其余部分用全部 mark 读。同一段文本在 mark 里与在别处读法不同时不报告。
+- 先写的 mark 帮着读后写的 mark 自己的 structure term，反过来不影响；语句的其余部分用全部 mark 读。同一段文本在 mark 里与在别处读法不同时不报告（例外（二）管到的符号与名字在别处报歧义）。
   括号里的 mark 之间也照这一条，先后是括号里写的先后（5.5）。
 - 文本有几棵 parse tree 时 Isabelle 逐棵检查，语句头上的 mark 与写在别的命题里的 mark 那时看不到，换进去的绑定的右边与 `(is ?X)` 的项也一样（与写出来相同）；
   某棵树用到只有它们提供的符号时每棵树都失败，语句读不出；绕法是消掉歧义或写下标。
 - 不添 implicit structure 的：没有 mark 的假设（`assumes "group G"`）、项里面的前提、上下文里的 fact、theorem、global concept instance 的 fact、证明里的 fact。
   没写 mark 时 `*` 悄悄读成 Isabelle 的 `times`，名字照 2.4 读成 Isabelle 的常量或自由变量（TAT 给 notice，9.5）。写了结构的写法与不写结构的写法不保证读成同一个常量。
 - 级的先后只在两处起作用：两条 entry 的符号或名字相同、实例化之后类型也相同时留靠前一级的；类型已定、几条各有 entry 匹配时取最靠前一级的（5.6）。
-  两处都是同一级里不止一条时报歧义；后一处另有上面的例外。
+  两处都是同一级里不止一条时报歧义，例外（二）的两个结构也是；后一处另有上面的第一条例外。
 
 ### 4.8 多个 clause 的命令；语句与它的证明
 
@@ -745,7 +760,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
      major view 的 projection；推断不出 concept 的类型时，`K'` 是写的 `K`，缺的 projection 由后面插入 projection 的那一步补。
    - 名字与符号一样：类型不同的 entry 都留着，由类型挑。
    - 一条的几个 concept：owner concept 的挡住 refinement 的；refinement 之间不排先后；仍有两个项时用到处报歧义。
-   - 不同的条里符号或名字相同、实例化之后类型也相同的 entry 只留靠前的那一条的。
+   - 不同的条里符号或名字相同、实例化之后类型也相同的 entry 只留靠前一级的那一条的；同一级的、4.7 的例外（二）的两条都留着。
    - 例：`fixes G :: "'a group"`、`structure "G" :: "_ monoid"`：`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`。
 3. 块外有 Isabelle 的默认结构 `D` 时，加 overloaded symbol registry 里符号为 `k`、结构的类型对得上的被 displace 的 indexed 常量作用到 `D`。
 4. 最后加类型自带的那一条。
@@ -855,7 +870,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.6 类型已定时挑哪个
 
 - 取有 entry 匹配出现处的类型 τ 的最靠前一级的 implicit structure（4.7）；那一级里不止一条有 entry 匹配时报几个意思的歧义（12.2），不按先后。
-  那一级只有别的结构的 view 或 instance 的意思、更远一级另有匹配的时也报歧义（4.7 的例外）。
+  那一级只有别的结构的 view 或 instance 的意思、更远一级另有匹配的时也报歧义；
+  匹配的是一个 mark 的结构、而它含有的那个更远的结构也匹配时也报歧义（4.7 的两条例外）。
 - 整条命题的位置上照 5.10 包着的两个候选之间，entry 与出现处的类型都照没包着时算（5.10）。
 - 同一条的一个 concept 里，符号的匹配的各条 entry 中类型最具体的胜；没有最具体的报"几条都对得上、没有一条更具体"那一段（12.2），不按声明的先后。
   名字的两条不按具体程度排（3.3 第 2 条）。
@@ -2840,6 +2856,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   经 coercion 读出的项与 7.2 插 projection 得到的相同。
 - 同一级的 mark 不分先后、同类型时报歧义（4.7，第 56 条），4.7 里跨级的那个例外（第 125 至 127 条，instance context 的块的两条来源各带一级），与 5.7 定下原则的规则 A：还没有实现。
   instance context 的测试：`Instance_Test` 84–121 与 `Table_Test` 588–600 不变；新加的见 `fable/instance_context_levels.md` 第 4 节。
+  4.7 的例外（二）（第 128 条）同样还没有实现，与这几条一起做：两条来源的 structure term 一个含另一个时，`earlier_sources` 不去掉远的、`precedes` 不排先后，
+  注解给的来源要分得出来；测试：`Instance_Test` 1789–1866 有四行改成报错、236–245 与 84–121 不变，新加的见 `fable/mark_containing_structure.md` 第 5 节。
   例外的代码只看近的那个意思是不是结构本身的（entry 记下"说的是结构本身"，经 major parent 与 view 的边保持）：`earlier_sources`、`precedes` 与它们的调用处；
   测试照 `fable/view_meanings_two_levels.md` 第 4 节（两级都是 view 的意思时报错、把环标在模旁边时读通、名字 `R`、另一个标量类型、块里有无 `structure "R"` 结果相同、打印）。
   要改：每条来源带上级；`earlier_sources`、`precedes`、`in_level_order`、`batch_sources_at`（concept_notation.ML）；Pure 补丁 `proof_context.ML` 的 `Marks` 的 `outer`
@@ -3052,7 +3070,7 @@ mark 与读入（续）：
     加一个 mark 可能让同一级后面的裸符号报错，不会不出声。证明块的 mark 排到正在读的语句自己的之后，这一处改读法不出声，
     只在语句自己的 mark 原先不起作用的地方（`assume "group G" (structure)` 之后 `have "group H ⟦structure⟧ ⟹ x * y = y * x"` 的 `*` 改为 `H` 的）。
     括号与 clause、值自己的 mark 同一级后，括号给了一个结构、clause 又标了同类型的另一个时，今天读成括号的写法改报错；库里有多少没查。
-    仍不出声：靠前一级胜过靠后一级（4.7 的例外除外，第 125、126 条）；一个标了、一个没标的同类型结构。
+    仍不出声：靠前一级胜过靠后一级（4.7 的两条例外除外，第 125 至 128 条）；一个标了、一个没标的同类型结构。
     时间：读得通的文字预计不变；这种场合打印时每个运算写下标，约 30 至 45 µs（第 118 条量过的数）。Pure 补丁里存 mark 的地方要按外层语句分组（E 区读它的代码跟着改）。
 
 header（续）：
@@ -3143,7 +3161,7 @@ projection 的插入（续）：
     `datatype`、`locale`、`lemma … fixes`、`notation`、`syntax`，2026-12-18 量）。
 - 第 82 条：Fable agent 2026-12-16 受作者委托定未签代价第 7 条第三部分时接受（`concept_D_open_items_2026-12-15/fable/unsigned_G1.md` 7.3）。
 83. nested concept instance 不带来它的 concept 的符号，带不带参数都一样（3.6）：
-    - 实例上的运算默认要写出结构：下标、点名它的 mark、或在它的 instance context 里。
+    - 实例上的运算默认要写出结构：下标、注解、或在它的 instance context 里；点名它的 mark 只对 ambient structure 在那个类型上没有的有用（第 128 条）。
       裸写时，concept 自己的符号在此处没有任何结构有这个符号时报 12.2 的"没有写结构、没有任何候选"那一句，
       此处的结构在别的类型上有它时是那唯一的候选当场代入、报 Isabelle 自己的类型错误（5.3 (d)）；借用的 stock 符号读成类型自带的常量，不出声。
     - 要在 C 的块里裸写，每个符号一行 `notation`；实例的 concept 后来添的符号要再添一行。
@@ -3348,6 +3366,8 @@ projection 的插入（续）：
     右边不写 mark（`abbrevs ?S = "sub K" assumes "group ?S ⟦structure⟧"`）一样。structure 子句是镜像：`structure "sub K" :: "'a group" (is ?X)` 后面 `assumes "P ?X"` 读成
     `P (group.sub (group.sub 𝒮 K) K)`，证明里 `?X` 是 `group.sub 𝒮 K`。补救：给这个符号或名字写上结构（`sub⇘𝒮⇙ K`）；要绑一个结构并标记它，写 `structure "K" :: "T" (is ?X)`。
     header 的 `+ abbrevs` 不出这种差别（header 的命题各是一条语句，不交出 mark）；规则的绑定只代换、不另绑。
+    【2027-01-02 起】上面例子里的写法（mark 的结构是 `\<S>` 的实例）照 4.7 的例外（二）在右边单独检查处报歧义，不再读成两样（第 128 条）；
+    本条只剩 mark 的结构里不含远处那个结构时的情形。
     （Fable agent 2026-12-23 定，`concept_D_open_items_2026-12-15/fable/rhs_own_check.md`，不改代码；两处读法 2026-12-23 实测，`abbrev_tests/probe2`，测试在 Instance_Test、Marks_Test。）
 
 103. 编辑器里（交互模式下、选项默认开着），没标的 concept 事实旁边在别的类型上不带结构写这个 concept 的符号或名字的语句，读得对、不报，
@@ -3558,7 +3578,7 @@ projection 的插入（续）：
      这种语句里共有的符号与名字要写下标。库里除同一级的 30 对之外没有这样的语句（migration 数过 tasks/FLT/Algebra 的 1095 条命令）。
      两个读法的值由假设或定义相等也要写：环的块里标了 `free_module S` 时写 `1⇘\<S>⇙`（`Free_Module.thy` 第 568、587 行，那两处另外也标了 `\<S>`，本来就要写）。
      没有新文案；类型还没定时先报"类型未定"那一段，两个意思同列。
-     仍不出声：近的是结构本身的意思；同一级的照第 56 条报错。（原先还有"远处也没有结构本身的意思"一种，由第 126 条改为报错。）
+     仍不出声：近的是结构本身的意思，而 mark 的结构里不含远处那个结构（第 128 条）；同一级的照第 56 条报错。（原先还有"远处也没有结构本身的意思"一种，由第 126 条改为报错。）
      时间：读得通的文字预计不变（待量 Read_Timing 的 B3 行与 100 条的 inductive）。代码约 50 行。
     （Fable agent 2026-12-31 定这件事时列的代价，`fable/view_names_and_entries_rev2.md` 第 5 节；规则作者 2026-12-31 15:15:22 UTC「好的赞同」；
     代价作者 2026-12-31 16:10:33 UTC 逐点签：「那此时的确应该显示标注，对吗？」「> 两个读法值相等也要写 赞同」「> 报错不加新文案 赞同」「> 仍然不出声的 好」「> 时间 好」。）
@@ -3566,7 +3586,7 @@ projection 的插入（续）：
      - 第 125 条里"远处也没有结构本身的意思时近的胜出"这一种改为报错：模的块里标模 `N :: ('r, 'n) module`，标量的 `a + b` 报歧义（4.7 例 2），今天读成 `module.R N` 的。
      - 在近的一级（语句、`context` 或证明块）再标一个标量类型相同的模之后，裸写的标量符号都要写结构，或把要用的环也标上。库里没有这样的语句（migration 的数，没有重数）。
      - 名字 `R` 仍不出声地读成近的模的 field，而这个环的符号报错。
-     - 块里标一个同类型的第二个结构时，它自己的符号不出声地取代块的，它经 view 带来的符号报错。
+     - 块里标一个同类型的第二个结构时，它自己的符号不出声地取代块的（它的 structure term 里含有块的结构时除外，第 128 条），它经 view 带来的符号报错。
      - 4.7 的出路"公共的放外层、局部的放语句里"对这类符号不管用；出路是写结构、把要用的环放在它的模旁边或更近处标上、只标一个模。
      - 时间：读得通的文字预计不变，每条 clause 不多做事（与第 125 条同量）。没有新文案。
     （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/view_meanings_two_levels.md` 第 3 节；作者 2027-01-01 08:56:30 UTC「签，准许写进设计 D」。）
@@ -3581,6 +3601,19 @@ projection 的插入（续）：
        `context group.quotient` 里裸写的 `x * y` 是商群的。
      - 出路：写结构，或在语句头上、外层的 `context` 里标要用的环。时间预计不变（与第 125、126 条一起量）。没有新文案。
     （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/instance_context_levels.md` 第 3 节；作者 2027-01-01 12:19:42 UTC「接受，准许写进设计 D」、17:06:40「好的，赞同两级」。）
+128. mark 的 structure term 里含有更远的那个结构时两者不分先后（4.7 的例外（二））：
+     - 今天读得通、改报错的：这样的 mark（注解除外）之下，两者在出现处的类型上都有、项又不同的符号与名字裸写。
+       代数库里没有标在 subgroup、quotient 这类同类型的实例上的 mark；约 24 处 mark 的结构里含有块的结构（`monoid_ring M`、`free_module …`），
+       共有的符号与名字由类型分开，或已归第 125 条（搜过，没有跑）。
+     - 这样的 mark 不再能让整条语句读成实例的：ring 的块里 `structure "quotient (ideal_generated {1 + 1})" :: "'a ring" shows "1 + 1 = 0"` 报错
+       （`ideal_generated` 是这个块里的 definition）。要写下标、注解，或打开 instance context。
+     - 两个读法的值相等也要写（同第 125 条）：monoid 的块里标 `structure "units" :: "'a group"`（`units` 是 monoid 的 nested concept instance）后 `x * y` 报错，`x⁻¹` 读得通。
+     - 第 102 条的例子里的写法改报错；`abbrevs ?h = "group (sub K) ⟦structure⟧" assumes "?h"` 唯一的用处读得通时也是。
+     - 这样的范围里两者都有的运算印出来都带结构，每个约 30 至 45 µs（第 118 条量过的数）。
+     - 仍不出声：标在同类型的变量上的 mark；注解的 `t` 里；instance context 里的那一对；`X` 标得比 `M` 近时；
+       `M` 所含的结构在那里不是 implicit structure 时（`fixes G structure "quotient⇘G⇙ N" :: "'a group" assumes "normal N"` 的 `normal` 读成商群的）。
+     - 时间：读得通的文字不多做事；每个 mark 的复合的 structure term 对每个更远的结构扫一遍。没有量，与第 56、125 至 127 条一起量。没有新文案。
+    （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/mark_containing_structure.md` 第 4 节；作者 2027-01-02 04:20:54 UTC「接受，准许写进设计 D」。）
 
 ## 待定
 
