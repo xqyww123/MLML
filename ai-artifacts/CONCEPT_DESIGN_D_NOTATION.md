@@ -449,6 +449,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   - `"K" :: "T"`：`T` 写出来的类型名指哪个 concept 就用哪个；refinement 的名字是类型缩写，`"M" :: "'a div_monoid"` 用 div_monoid 的表；
     `T` 里可以写 `_`；用户自己的 `type_synonym` 按展开后的类型的 owner concept。
   - `C K`：等于 `"K" :: "_ C"`。
+- mark 只给出写出来的那个 concept 的符号与名字，知道 `K` 的什么事实都不算。例：`divides` 是 commutative_ring 有、ring 没有的名字，
+  `structure "poly_ring" :: "(nat ⇒ 'a) ring"` 之后 `poly_ring` 不给 `divides`，写 `:: "(nat ⇒ 'a) commutative_ring"` 才给；语句因此被拒绝时报错后面说出来（9.5）。
 - 这两种写法里，`T` 的头（展开用户自己的 `type_synonym` 之后）不是 concept 的类型时报错：`"K" :: "_"`、没写类型、`'a group set` 都在其内。
   其余没定下的类型照 Isabelle 的常规变成类型变量。变量上写的 `(structure)` 带着非 concept 的类型时不是 mark，照 2.11。
 - mark 与语句的命题在同一次检查里检查，不先单独检查。mark 的结构里上下文绑定了项的变量按那个项读（5.1）。
@@ -796,7 +798,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   类型推断定下 type constructor 后别的 owner concept 退出；仍定不下报 "the type of "G" is not determined" 那一句。丢掉结构的 entry 不另报。
 - 例：`x ⊑⇘M⇙ y`，`M :: 'a monoid`，`'a monoid` 上的 refinement div_monoid 与 suffix_monoid 各经一个全由 `where` 给出的 view 带来 `⊑`
   （不由命令写下的冲突，3.7）：报歧义，候选行写 `⊑⇘div_monoid M⇙` 与 `⊑⇘suffix_monoid M⇙`。
-- 后果：想要 refinement 的 entry 的人要写 mark 或 `k⇘C r⇙`；owner concept 后来声明 `k` 时，读法悄悄移到它；
+- 后果：想要 refinement 的 entry 的人要写 mark 或 `k⇘C r⇙`（已按别的 concept 标了 `r` 而语句被拒绝时，报错后面说出来，9.5）；owner concept 后来声明 `k` 时，读法悄悄移到它；
   把 `r` 的类型写成 `'a comm_group` 不改变按类型的读法，点名 comm_group 的 mark 才改变。
 
 ### 5.5 structure term
@@ -1686,6 +1688,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   所以不误报：报出的每一处，放在整批里读成那个结构的并且类型对得上，别的语句给一个变量、给命令的括号定下的类型都算在内。
   少报的几种见第 14 节第 113 条。
   `concept_instance` 的一批不在此列：条件里的 mark 管每个值，整批一起判。
+- 结构标了、但 mark 点的 concept 没有这个符号或名字时，语句里没有写出的 `C K` 也判，条件是：
+  - `K` 是这个出现处的一条 implicit structure 的 structure term（4.7 的哪一级都算，块的结构也算），这一条的 concept 的表里都没有 `k`，不论类型；
+  - `C` 是 `k⇘K⇙` 按类型读（5.4）取候选的 concept：`K` 的类型的 owner concept 的表里有 `k` 时是它；否则是这个类型上表里有 `k`、而 major parent 的表里没有的 refinement；
+  - 其余与写出来的事实相同：出现处不带下标、不带 `⇩∅`，照语句现在的样子没有结构读它；在给出 `K` 的 mark（或块）旁边再标上 `C K` 时，它读成 `K` 的且类型对得上。
+    所有这样的 `C K` 一起标上再判。
+  - 只在语句被拒绝时说（选项 `concept_unmarked_structure_hint`），读通的语句不报 warning：这里语句没有写出事实，证据比上面的弱，读通的语句上会误报。
+  - 语句里写着没标的 `C K` 时照上面的报。`unmarked_structures` 给 TAT 与 AoA 的结果不变，要不要用这一种由它们各自的区定。
+  - 文字见 12.2。为什么不让 ring 的 mark 给出类型上所有 refinement 的名字：3.7，任何一个借用 `+` 的 refinement 都会不出声地改掉每个块里的 `x + y`。
+  - （concept migration 2027-01-01 报的；Fable agent 同日定，`concept_D_open_items_2026-12-15/fable/mark_refinement_name.md`；
+    作者 2027-01-02 04:30:30 UTC「接受代价」、05:11:16「批准文案，准许写进设计 D」。代价见第 14 节第 129 条。）
   （每条单独判：Fable agent 2026-12-28 定，`concept_D_open_items_2026-12-15/fable/judgment_batch_cost.md`。
   整批再读一遍：作者 2026-12-28「少报问题不大，但误报就不是很好了」；做法 Fable agent 同日定，同目录 `judgment_batch_no_false.md` 第 10 节；
   作者 2026-12-28 07:36:53 UTC「准许写进设计 D 并提交推送」准许写入。）
@@ -2052,7 +2064,39 @@ The structure "G" does not provide "*"⌂ here, as "group G"⌂ is not marked as
 If "G" is meant, please write "group G ⟦structure⟧" or "*⇘group G⇙"
 ```
 
-认这段文字（调用方改写或去掉它时）：一个结构的第一行以 `The structure "` 开头、以 ` is not marked as an implicit structure` 结尾，下一行以 `If "` 开头。
+结构标了、mark 点的 concept 没有这个符号或名字时（9.5，只接在报错后面；排在上面那一种之后，按第一个算数的出现处排）：
+
+```
+The structure "poly_ring" does not provide "divides"⌂ here, as it is marked as "ring" rather than "commutative_ring"
+If "poly_ring" is meant, please mark it as "commutative_ring", or write "divides⇘commutative_ring poly_ring⇙"
+```
+
+两个符号或名字：
+
+```
+The structure "poly_ring" does not provide "divides"⌂ and "prime_elem"⌂ here, as it is marked as "ring" rather than "commutative_ring"
+If "poly_ring" is meant, please mark it as "commutative_ring", or write "divides⇘commutative_ring poly_ring⇙" and "prime_elem⇘commutative_ring poly_ring⇙"
+```
+
+三个及以上：
+
+```
+The structure "poly_ring" does not provide "divides"⌂, "prime_elem"⌂ and "principal_ideal"⌂ here, as it is marked as "ring" rather than "commutative_ring"
+If "poly_ring" is meant, please mark it as "commutative_ring", or write "divides⇘commutative_ring poly_ring⇙", "prime_elem⇘commutative_ring poly_ring⇙" and "principal_ideal⇘commutative_ring poly_ring⇙"
+```
+
+没有 mark、结构来自所在的块时，第一行的后半句不同，其余相同：
+
+```
+The structure "\<S>" does not provide "⊙"⌂ here, as it is "ring" in this block rather than "commutative_ring"
+If "\<S>" is meant, please mark it as "commutative_ring", or write "⊙⇘commutative_ring \<S>⇙"
+```
+
+同一个结构标了几个 concept 时都列出，如 `as it is marked as "ring" and "ordered_group" rather than "commutative_ring"`；又有 mark 又是块的结构时只说 mark 的。
+（第一行的说法作者 2027-01-02 04:30:14 UTC 提出，05:11:16「批准文案，准许写进设计 D」。）
+
+认这段文字（调用方改写或去掉它时）：一个结构的第一行以 `The structure "` 开头、以 ` is not marked as an implicit structure` 结尾，
+或含 ` here, as it is ` 且以 ` rather than "C"` 结尾（`C` 是 concept 名），下一行以 `If "` 开头。
 它紧跟检查的报错，不一定在整条消息的末尾：命令可以在后面接自己的话（顶层的 `At command "lemma"⌂`，`cat_error`）。
 接在包的报错后面时（9.5 的例外）格式相同，只是没有 `⌂`。
 
@@ -2864,6 +2908,9 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
   用户指南第 246 行"With the same element type the first mark takes every symbol"要改。
+- 结构标了、mark 点的 concept 没有这个符号或名字时的判断与文字（9.5、12.2、第 129 条）：还没有实现。代码处与测试见 `fable/mark_refinement_name.md` 第 4 节
+  （`judging`、`worth_judging`、`unmarked_warning_text` 与调用处；文字以 12.2 为准）。先跑一遍 `poly_ring` 按 commutative_ring 标了之后 `divides p q` 读得通；
+  量被拒绝的 `inductive`（50 与 100 条）；正在读的 header 里的结构适不适用"in this block"那一句，实现时看，不适用就请作者定文字。
 - 11.4 的例外（遍历里 `extract_concepts` 与 `concept_intro` 在一层上也交出定理）：信号已经实现（B3：template_rules 51e21e9、contrib/concept 14eadbe；
   `Template_Rules.running` 是 bool `Config.T`，字符串 "template_rules_running"，没有 attribute，默认 false）；判据还没有实现，由 B2 随它的合并遍历一起改。
 - nested concept instance 的短名在常量定义之后就写进表（3.7）：已经实现（contrib/concept 2764287）。
@@ -3384,7 +3431,7 @@ projection 的插入（续）：
     读得对的语句的优化即第 13 节的比较，Fable agent 2026-12-24 定，作者 2026-12-25 准许写入。）
 104. 默认在交互模式之外不报没标的结构的 warning（批构建、控制台）：读通的语句在没在编辑器里打开过的 theory 里要显式打开选项才有；
     被拒绝的语句的报错处处带那段文字（9.5）。
-105. 没标的结构的判断只看一条语句：concept 事实在上下文里、或读法不准写 mark 的地方不报（9.5）。
+105. 没标的结构的判断只看一条语句：concept 事实在上下文里、或读法不准写 mark 的地方不报（9.5）。结构标了、mark 点的 concept 没有这个名字的一种见第 129 条。
 106. 一段有歧义的文本的 parse tree 全部检查失败时，没有没标的结构的 warning，报错后面也不接（那些检查是试读，9.1）。
 107. 在可见的上下文里检查同一条语句两次的命令报两次 warning（与第 82 条一同数）；包里的回退读法（`concept_type.ML` 的 `read_given` 的 `misfit`、`lifted`，
     `concept_instance` 的 `says_nothing`）也算。包里的回退读法先被拒绝、再读通时，报错里与 warning 里可能各说一次。
@@ -3614,6 +3661,14 @@ projection 的插入（续）：
        `M` 所含的结构在那里不是 implicit structure 时（`fixes G structure "quotient⇘G⇙ N" :: "'a group" assumes "normal N"` 的 `normal` 读成商群的）。
      - 时间：读得通的文字不多做事；每个 mark 的复合的 structure term 对每个更远的结构扫一遍。没有量，与第 56、125 至 127 条一起量。没有新文案。
     （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/mark_containing_structure.md` 第 4 节；作者 2027-01-02 04:20:54 UTC「接受，准许写进设计 D」。）
+129. 结构标了、mark 点的 concept 没有这个符号或名字时，报错后面说出来（9.5、12.2）：
+     - 读通的语句在这种情形下什么都不说：名字照旧不出声地读成自由变量、常量，或同类型的另一个结构的。
+     - 被拒绝的语句判得更多：先前语句里要有 concept 的常量才判，这样之后凡有不写结构的符号或名字的都多走一遍，有出现处满足条件才试读。
+       没有量；被拒绝的 `inductive` 每条 clause 都付（同第 113 条）。读通的语句不受影响。
+     - 少报与写出来的事实相同（第 108、113 条）：语句另有别的错时不说；两个互不为 major parent 的 refinement 各带来同一个名字时各说一次。
+     - 试读是把 mark 加在给出 `K` 的那个 mark 旁边；`K` 原来标在外层、用户在语句里另标时，`K` 到更靠前的一级（4.7），读法可能与试读的不同。
+     - TAT 与 AoA 暂时看不到这一种。
+    （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/mark_refinement_name.md` 第 3.1 节；作者 2027-01-02 04:30:30 UTC「接受代价」。）
 
 ## 待定
 
