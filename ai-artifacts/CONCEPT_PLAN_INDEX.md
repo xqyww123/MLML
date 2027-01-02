@@ -526,6 +526,7 @@ concept D 问"只这一句，还是各句统一加"（举了 D 区与 C 区的�
 提示用户怎样改的那一句（`Write …`、`Annotate …`、`Use a different name`、`Move …` 之类）开头加 "Please"，后面的动词改小写。
 范围是 concept D 的读法：concept 的报错与 warning 里的这种句子；TAT、AoA 给 agent 看的文字不在内。
 已批的句子照公共规则先由各区列出、逐句请作者批改，他批之前代码里的文案不动。"If … is meant as a variable, fix it first" 这种条件句怎样加，随各区的列表请他定。
+Exception, raising a limit (the owner 2026-12-31 07:05 to 07:07 UTC, session B5): never `(please increase it by …)`; the form is in CONCEPT_DESIGN_INDEX.md 6.2.
 
 **用户可见文字里说 `component`，不说 `field`**【已定，作者 2026-12-06 在会话 concept A1 里：约 02:04 UTC「我在 TAT 中的设计已把 `field` 统一命名为了 `component` 请统一改」；
 约 02:14 UTC「确认 把 field 统一改成 component，只改单词」；concept A1 写入】：计划中文说的"字段"，在 concept 的报错、warning 与打印里一律叫 `component`（复数 `components`），只换单词。

@@ -633,6 +633,9 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 ### 6.2 措辞
 
 - 叫用户去做什么的那一句以 "Please" 开头，后面的动词小写，如 `Please annotate "G" with its type`。
+  - Not for raising a limit: a limit is there to stop what does not end, not to be raised. What happened comes first, and
+    the last line, on its own, is `If you are sure that a larger search is needed, increase the limit by "declare
+    [[concept_fact_goal_limit = 20000]]"`; never `(please increase it by …)` (the owner, 2026-12-31 07:05 to 07:07 UTC).
 - 对用户，parent 只指第一个不带名字的那一项；header 里带名字的项一律叫 component（复数 components），报错、warning 与打印里都这样说。
 - 给 component 写值，说 assign，不说 give（`… but the assigned value …`）。
 - 内部的词不进用户可见的文字：view、projection、mapping、field、index、subscript、implicit structure。对用户说 parent、component、structure；带下标的写法说 write the structure。
