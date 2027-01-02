@@ -2325,6 +2325,10 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - Time: about 0.35–0.5 ms a copy per site for each such note.
     - The owner 2027-01-02: 「接受」
       (`concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md` §5).
+69. A theorem with the tag `forward_format` and two or more concept premises that a block stores as it is is a note, where the
+    same statement without the tag, written with a major premise in front, is none (3.3). The attribute makes one theorem of
+    the two writings, so they cannot be told apart.
+    - The owner 2027-01-02: 「接受」 (`thyW` against `thyV`, the same report).
 
 ## 待定
 
@@ -2368,7 +2372,3 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    with the change of default; not signed.
    A copy whose left side (for `intro`, its conclusion) matches a premise of its own is no longer declared (the item on `simp`,
    `iff`, `intro` in section 5); the loops that remain are those through the right side and through several rules.
-5. The tag `forward_format` and notes (3.3):【未签】 a tagged theorem that a block stores as it is is read with its first concept
-   premise in front. With two or more concept premises it is a note where the same statement without the tag, written with a
-   major premise in front, is none (`thyW` against `thyV` in
-   `concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md`).
