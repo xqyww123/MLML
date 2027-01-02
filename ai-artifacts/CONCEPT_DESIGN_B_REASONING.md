@@ -1240,8 +1240,32 @@
   挂上它的是 template rules 包：包在那一处调 concept 记录的字段 `indexed_facts`（第 40 节）。
 - 去重用一个"已处理过的命题"的集合。系统自己记下的 fact 带一个标记。
   同一条 fact 再交一次时，若上下文在两次之间学到了它的化简要用的东西，第一阶段可能再跑一次。
-- 只有一个接口函数。一个参数选额外的工作：`safe_intro`，第一阶段得到的不带前提的 concept fact 成为上下文的 safe introduction rule，只在上下文里交给包时设（第 24 节）；
+- 只有一个接口函数。一个参数选额外的工作：`safe_intro`，第一阶段得到的不带前提的 concept fact 成为上下文的 safe introduction rule
+  (with each entry without premises that strengthening gives it, new to the table or not; below)，只在上下文里交给包时设（第 24 节）；
   `masked_entries`，simp 收进来的条目带它的 mask。assumption destruction 不做 notation（INDEX 3.2），不起名字。
+  - Which rules `safe_intro` adds: each concept fact of the first stage that has no premises, and each entry without premises that strengthening gives that fact (3.6):
+    the companion `D u`, whether it takes the fact's place or stands beside it, and the base fact `concept u`.
+    Whether the intro table had the entry before does not matter; `Classical.addSIs` passes over a rule that the context has.
+    So the rules are read off the fact in the form it has when it is handed over, not off the table.
+    - Example (`zq` an instance declared as `cgroup` under a condition, `rq: Rq ?G ⟹ group ?G [concept_extraction]`, `hg` a concept with the view `g :: group`):
+      after `hg (mkhg zq)` and `Rq zq`, in either order or as one conjunction, `group zq` and `cgroup zq` are safe introduction rules;
+      `fast` proves `cgroup zq`, and `blast` proves `Pc zq` with `cgroup ?G ⟹ Pc ?G [intro]`.
+      Likewise where the two facts are the assumptions of two nested blocks, and where the table of the theory had `cgroup zq` before the proof.
+      Until this change an entry of strengthening was added only where it was new to the table:
+      after `hg (mkhg zq)`, whose activation stores `cgroup zq`, `Rq zq` gave `group zq` alone.
+    - As before: an item that an activation stores is no `[intro!]` (section 25; after `hg (mkhg zq)` alone `cgroup zq` is none);
+      a fact or an entry with premises is none; none is added at a place (31.2).
+    - Still dependent on the order, for the classical reasoner alone:
+      - the writing: the rule is the fact in the form it has when it is handed over, and the entries are those of that form.
+        A fact that later closes a condition of the form changes neither: what section 25a gives then has the condition as a premise.
+        `hm (mkhm (mpair (group.monoid zq) zn))`, then `Rq zq`: the rule is the fact as written; in the other order it is `hm (mkhm (mpair zm zn))`.
+        `fast` proves the writing that is the rule; `concept_fact` proves both in both orders (25a).
+        `hg (mkhg zq)`, then `comm_monoid (group.monoid zq)`: the fact is formed as `comm_monoid zm`, which has no entry at `zq`;
+        in the other order `cgroup zq` stands beside it and is a rule.
+      - the limit's edge (13.3).
+    【A Fable agent decided it by the owner's delegation (2027-01-02 「交给 Fable agent 自决」, earlier 「可以修」);
+    report and runs in `concept_reasoner_next/p3_intro/` (`DECISION_fable_2027-01-02.md`); the owner approved writing it in (2027-01-02 「可以」).
+    Not implemented yet (38.1); the cost is in section 39】
   一个参数说是在哪一处调的，定上限与记什么（13.4）。
   （记录 `destruct_work` 另有一个 field `notation`，从没有地方读，各处都给 false；是 B 区要清掉的死代码。）
 - simp 的本地假设与 proof method 子目标的前提，在登记时立刻拆，不惰性；只留 concept fact，不是 concept fact 的 `if` 条件丢掉，不成为 simp 规则。
@@ -2166,7 +2190,8 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
   - the limit's edge: a refused step is stopped work, continued when the fact is handed over again under a higher limit;
   - a condition under a congruence rule that holds only on the set that the rule assumes: it is recorded as `⋀x. concept (f x)`, which is more than is needed (32.9 has the same item for completion);
   - on a theory, an entry registered before the equation: completion stores its theorem with the condition in front alone, within its own limits (32.9, 33.1);
-  - the tables themselves: where one hand-over gives both the fact and what closes its condition, the rule with the condition in front is stored although nothing needs it; the goals proved are the same (32.1).
+  - the tables themselves: where one hand-over gives both the fact and what closes its condition, the rule with the condition in front is stored although nothing needs it; the goals proved are the same (32.1);
+  - for the classical reasoner, the writing in which a fact is a safe introduction rule (11.1).
 - Measured: `concept_reasoner_next/order_f1r/fa2/REPORT_fable_2027-01-01.md` sections 2 and 3 (the library: no such fact in a proof, a block, a statement or a simp premise; no part made),
   `decide2/DECISIONS_fable_2027-01-02.md` section 1; the costs are in section 39.
 【The owner decided to fix the order dependence this way (2027-01-01 「要修，交给 Fable agent 定 F-A2 的细节」);
@@ -4080,6 +4105,9 @@ the owner approved writing it in and signed the cost of 33.6 (2027-01-02 「可�
   - Tests to carry over: the rows of both reports (`fa2/proto/probes/`, `decide2/probes/`), two and three conditions in every order, the limits, the binder, concept B1's two cases and `owner_example/Q_Order3.thy`
     (`concept_B1_mepo_2026-12-20/fact_order_decision/`), a chain `concept (f x) ⟹ g x = g (f x)` (a new condition at every run, ended by the limit), conditions of predicates other than `concept`.
   - Measure again on the real change, on a quiet machine: the toy tables, the costs of 33.6 (`decide2/run_T2.sh`), the library pair.
+- The entries of strengthening as safe introduction rules whether new or not (11.1): decided, not implemented.
+  `visit_entries` (`concept_reasoner.ML`, line 6557 at 0442a5d): `results` in place of `filter #2 results`; the comments of `visit_entries` and `take_in` follow.
+  Tests beside `tests/Item_Rules/Own_Steps_Companion.thy`; the probes to port are `concept_reasoner_next/p3_intro/probes/m1_*.thy`.
 
 ### 38.2 补全的施工次序
 
@@ -4342,6 +4370,16 @@ A fact formed while a concept-fact condition stays open (section 25a); numbers f
     (CPU without GC, minimum of 8 rounds of 20, load 5.3; baseline the same call without this completion).
     【signed by the owner 2027-01-02 「可以」】
 44. The library (`tasks/FLT/Algebra` chain): no cost; no fact with a condition left open in a proof, a block, a statement or a simp premise, the same results and entries in every mode.
+
+The entries of strengthening as safe introduction rules whether new or not (11.1); numbers from the prototype switch on the stand-in tree, to be measured again on the real change:
+45. A visited fact passes one more rule to `Classical.addSIs` for each entry of strengthening without premises that the table had.
+    Where the context has the rule already, nothing is measured (the hand-over 15.2–15.3 → 15.3 µs); where the rule is added, 47.8–49.1 → 52.6–53.0 µs (634 classical declarations before).
+    One fact that is a conjunction of n facts, each adding one rule: 6.38–6.61 → 6.68–7.10 ms at n = 50, 19.28–20.09 → 19.30–20.80 ms at n = 100.
+    With those 100 rules more (833 → 933 declarations) `fast` and `blast` take the same time on a goal they prove (21–23 µs, 56–60 µs) and on one they do not (21–23 µs, 32–35 µs).
+    (CPU without GC, minimum of 8 rounds of 20 calls, four passes, load 2.5–3.2; baseline the same call with the entries added only where new.)
+    The library (`tasks/FLT/Algebra` chain and the `use` goals): of 1247 visited facts the rules differ at 2, both in the context already; the same 57 failing commands;
+    109.1 and 99.8 s before, 109.1 and 95.3 s after (elapsed, 4 threads, load 3.5–4.4; two runs of one setting differ by 9 to 14 s).
+    【accepted by the Fable agent by the owner's delegation (2027-01-02); shown to the owner, writing approved 2027-01-02 「可以」】
 
 ## 40. 给 template rules 包的三个字段
 
