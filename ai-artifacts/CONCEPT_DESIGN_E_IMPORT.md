@@ -981,6 +981,8 @@
    does not reach it first gains one (from 0 too, as in 3.7); then the premise removed and each premise deleted in step 3 within those
    counted takes one away, and each premise the place brings adds one;
    case 名对着的前提在第 3 步被删掉时删掉那个名字，其余不动；挂上原规则的 name hint。
+   The name hint is for the copies that the import declares (7.1) and for the candidates of the trigger; `of_concept` and xOF take
+   it off what they hand to the text (10.3).
 - 副本的样子：原规则的 concept 前提换成 q，其余改写成 import site 的写法。
   - q 在规则自己的前提之前（`of_concept`、xOF 处是交来的那条 fact 的各条前提，照原次序），每种声明、每种 import site 都一样。
   - For a rule with the tag `forward_format` (design B, section 10), q stands where the filled concept premise stands in the rule,
@@ -1466,8 +1468,7 @@
   - Where it gives nothing, the position is filled as by `OF`, as it stands.
 - xOF keeps the case names and `consumes` at every position (design A 8, `contrib/concept` 34f8984), and the copy copies those
   of the rule handed in, so `r[xOF a th]` carries them as `r[xOF th]` and `of_concept` do (run: `two[xOF f]`, `t_un[xOF pa0 f]`);
-  `consumes` follows the positions as in 6.4 step 5. The name hint does not survive the positions filled first (the case tags are
-  saved by `Rule_Cases.save`, the name is not), so only `r[xOF th]` carries it, as `of_concept` does.
+  `consumes` follows the positions as in 6.4 step 5. No result of xOF has a name hint, whichever positions were filled (10.3).
 - 【xOF 的其余部分以 A 区文件为准】
 
 ### 10.3 The copy made now
@@ -1481,6 +1482,20 @@
   - at a site with a premise q, the copy made at the fact given. In a proof after `use_concept "ring (int_mod 5)"` too,
     `r[of_concept "P"]` gives the copy made at `P`.
 - A copy that a site declared is reached by its name (10.4; the names: 3.2, 7.4).
+- The theorem given has no name hint. A name hint says which fact a theorem is, and the copy is not the fact `r`. (Decided; not
+  built yet.)
+  - This holds for `r[of_concept "P"]`, `r[of_concept _]` and `r[xOF …]`, whichever way the premise was filled. Isabelle's `of`,
+    `where` and `OF` leave none either.
+  - Where `of_concept _` gives the rule back (10.5 step 0), the rule keeps its own.
+  - The function that makes copies still puts the rule's name hint on every copy (6.4 step 5); the two attributes take it off what
+    they hand to the text. So a copy that the import declares keeps its name in the simp trace (7.1), and a candidate of the
+    trigger keeps the name from which auto_sledgehammer reads its kind.
+  - So a copy chained in place (`using r[of_concept "P"]`, `from r[xOF th]`) is a chained fact of Sledgehammer's pool, as `r[of t]`
+    is. Sledgehammer takes a chained fact that no name gives only where it has no name hint (`is_useful_unnamed_local_fact`,
+    `sledgehammer_fact.ML`).
+  - The record of a use reads the rule as it is given to the attribute (10.5 step 3) and does not change.
+  - The owner 2027-01-03: 「赞同」; decision `concept_E_import/copy_name_hint_20270102/decision_fable.md`. It changes one point of what he
+    adopted with the copy function on 2026-11-22, when `of_concept` still handed back the copy that a site held.
 - Kept, as it is no lookup: `r[of_concept _]` on the instance's own named copy, at a site without a premise q, drops the mark of
   the import and gives the rule back (10.5).
 - The time: section 15 item 62.
@@ -1507,6 +1522,7 @@
 - 查看与引用：`thm`、`using`、`simp only:`、`rule`。
 - 在一处多声明一条：`declare group.foo[of_concept "group int.group", simp]`；给它起名：`lemmas foo_int = group.foo[of_concept "group int.group"]`。
   这不动存着的副本；以后的导入若声明同一个命题，工具自己丢掉重复的。
+  Without a name given so, the rule has none in the simp trace (section 15 item 70).
 - 证明里对假设出来的 structure term：`assume s: "group (group.sub G K)"` 之后写 `group.one_closed[of_concept "group (group.sub G K)"]`，与 `group.one_closed[xOF s]` 相同。
 - 拆出实例的条件：同一条假设 `s` 之后写 `group.sub.closed[of_concept "group (group.sub G K)"]` 或 `group.sub.closed[xOF s]`。
 
@@ -1901,6 +1917,12 @@ _ ∈ ?var_X
         after twice the limit. One search with conditions would slow the path where a fact at hand gives values from 17.4 ms to
         33.8 ms. Decided with 10.5's choice a (full discharge), which would remove the second search: the owner 2027-01-02
         「不用跑 Fable，就按你建议的来吧」.
+18. No name hint on what `of_concept` and xOF give (10.3): approved 2027-01-03, not built. With it, both approved by the owner that day:
+    - auto_sledgehammer: where a fact has no name hint and its bracket holds only attributes that instantiate (`of`, `where`,
+      `xwhere`, `of_concept`), its kind is read off the name before the `[` (「赞同」). With another attribute (`OF`, `THEN`,
+      `symmetric`) it is read as today, since such an attribute can change the kind. On which side xOF falls: a Fable agent.
+    - Minilang's messages: where a rule or fact has no name hint, they print the reference that the user wrote (「可以，你启动一个
+      Opus agent 去修复，之后走代码评审」; `concept_E_import/minilang_rule_names_20270103/`).
 
 ## 15. 已接受的代价
 
@@ -2340,6 +2362,11 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     same statement without the tag, written with a major premise in front, is none (3.3). The attribute makes one theorem of
     the two writings, so they cannot be told apart.
     - The owner 2027-01-02: 「接受」 (`thyW` against `thyV`, the same report).
+70. A copy that the user declares or adds as a simp rule himself (`declare r[of_concept "P", simp]`, `simp add: r[xOF th]`) has no
+    name in the simp trace, as `r[of t]` has none (10.3). `lemmas` gives it a name; the copies that the import declares keep the
+    rule's name there (7.1).
+    - The owner 2027-01-03: 「接受」 (`concept_E_import/copy_name_hint_20270102/decision_fable.md` §6, cost 1).
+    - Costs 2 and 3 of that report are repaired instead: section 14 item 18.
 
 ## 待定
 
