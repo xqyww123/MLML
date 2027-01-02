@@ -1569,6 +1569,13 @@
     no `pm.`-qualified name at sites.
 - 写了命题的 `r[of_concept "P"]` 在没有 concept 前提的 `r` 上照旧报错；有名字的副本还带着另一个结构的 concept 前提时，对得上的 `P` 照常填它。
 - 块里按短名取到的是 global form，不自动变换；要本地的形式就写它。
+  - What it gives in a block is a copy as everywhere (10.3): instances that the lemma names are written as simp writes them
+    (`carrier⇘quotient I⇙` comes back as `carrier⇘quotient⇘add⇙ I⇙`), so `rule` and `OF` may not fit a goal in the lemma's words.
+    Then simplify first, or take the long name, `ring.foo[OF R]`.
+  - The owner 2027-01-02: 「同意」 to keeping this and changing the user guide only. Not taken: `[of_concept]` in a block that keeps
+    the lemma's words, which would make `_` differ from `of_concept "C 𝒮"` and would no longer fit what simp has rewritten.
+  - Measured on the ported library (`concept_E_import/of_concept_block_quotient_20270101/simp_first/`, `contrib/concept` bfdb90d): of 525
+    block lemmas, 13 do not fit a goal in their own words by `rule foo[of_concept]`; all 13 are proved after simp of the goal or the fact.
 - 块里：`_` 指块的 structure term `\<S>`，concept fact 是块的假设；结果用块的假设消掉规则开头的 concept 前提，只带这一个 hyp。
   它与写出项时一样从 theory 建上下文，所以同一条规则在块里各处写 `[of_concept _]` 得到同一条定理，块里嵌套的证明中临时假设出来的东西够不到它。
   This holds wherever step 1 fills the premise, views of `\<S>` included; elsewhere the context of the place counts, as for
