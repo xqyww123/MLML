@@ -136,7 +136,18 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   Pure 存 mark 的槽有"正在读的语句"一格，记这条语句已 parse 的元素的 mark；`fixes … and …` 在每个 `(structure)` 的变量与每个 structure 子句之后切开，短格式的 `for` 同样。
 - 裸写的短名在 overloaded name table 里、不是固定的变量、不带点时，在读入把名字变成项的那一步里（在 stock 的查找与报告之前）由一个钩子变成 trigger shape。
   field、view 的 qualifier、块里的 definition、instance context 里的 definition 的短名不登记成局部的 abbreviation（不像 locale 那样），
-  一律经名字的 trigger shape 读出；带限定的名字照字面读。
+  一律经名字的 trigger shape 读出；带限定的名字照字面读。嵌套的 context 里用到它的变量的常量除外（下一条）。
+- 块或 instance context 里嵌套的无名的 context（`context fixes H begin … end`）里定义的常量，用到这个 context 固定的变量时：
+  - 表里的 entry 是还等着这些变量的常量（`dH ↦ group.dH \<S>`，类型 `'a set ⇒ 'a set`）；A 区在固定着这些变量的各层给它 Isabelle 的 abbreviation（`local.dH ≡ group.dH \<S> H`）。
+  - 这些变量固定着的地方，裸写的名字只读成这条 abbreviation，与 stock 的 locale 相同；那条 entry 在那里不是候选，因为它是同一个常量少作用了几个参数，不是另一个意思。
+    判定：Isabelle 在此处把这个名字读成一个 abbreviation，它的右边是这个候选的项再作用到参数上。再往里嵌套的层、只固定着其中几个变量的外面的层都照此。
+  - 别处读 entry：这个 context 的 `end` 之后，重开的块，instance context，mark 之下。所以层外写 `dH H`。
+  - 写了结构的 `dH⇘K⇙` 处处都是 entry，层里写在块的结构上也是：层里要换成另一个集合 `G`，写 `dH⇘\<S>⇙ G`。
+  - 别的结构上的 entry 是另一个意思，仍是候选：层里另标了同一个 concept 的结构 `K` 时，`dH` 可以是 `group.dH K`，由类型挑，类型没有定下来时报 12.2 类型未定的那一段。
+  - 经块的定义的入口定义常量的命令都一样（`definition`、`abbreviation`、`fun`、`inductive`、`lift_definition`、`datatype` 的常量等）；instance context 里用实例的表。
+    没有用到这些变量的常量是块的普通的 entry。
+  - （作者 2027-01-01 16:01:47 UTC「层里应该写 dH，层外才写 `dH H` 这样才自然吧？」；规则由 Fable agent 2027-01-02 定，`concept_D_open_items_2026-12-15/fable/nested_context_names.md` 2.1，
+    作者 2027-01-02 09:14:32 UTC「接受，准许写进设计 D」。它是作者 2026-11-14 定的"不登记成局部的 abbreviation"的例外。代价见第 14 节第 133 条。）
 - 名字的类型自带的那一条是 Isabelle 在此处把这个短名读成的常量（读成自由变量时没有这一条；stage −200 当场问），排在此处全部 implicit structure 之后；登记这个名字时不存。
 - 没有 implicit structure 提供这个名字时，照 Isabelle 在此处的读法：读成常量就是那个常量，读成自由变量就是那个自由变量。
   加载一个 concept 库，从不改变没有结构提供的名字的读法。
@@ -787,6 +798,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
    - `K` 的类型只来自对这个 structure term 单独的那一次推断（5.5）。推断出它严格在 C 的类型之下时，`K'` 是 `K` 套上从它的类型到 C 的类型的 owner concept 的那串
      major view 的 projection；推断不出 concept 的类型时，`K'` 是写的 `K`，缺的 projection 由后面插入 projection 的那一步补。
    - 名字与符号一样：类型不同的 entry 都留着，由类型挑。
+   - 裸写的名字，Isabelle 在此处把它读成一个 abbreviation、右边是某条 entry 的项再作用到参数上时，那条 entry 不算（嵌套的 context 里，2.4）；explicit form 不看这一条。
    - 一条的几个 concept：owner concept 的挡住 refinement 的；refinement 之间不排先后；仍有两个项时用到处报歧义。
    - 不同的条里符号或名字相同、实例化之后类型也相同的 entry 只留靠前一级的那一条的；同一级的、4.7 的例外（二）的两条都留着。
    - 例：`fixes G :: "'a group"`、`structure "G" :: "_ monoid"`：`pow x n` 读成 `monoid.pow (group.monoid G) x n`，即使 group 另声明了自己的 `pow`。
@@ -1429,6 +1441,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 4. 否则印 stock 的写法。concept 的机制在此处接管这个常量的短名时（读入把这个名字当 trigger shape，并且某个 implicit structure 的候选排在 Isabelle 的读法之前），
    印限定的名字（`Hilbert_Choice.inv f`），不印 `inv⇩∅ f`；这在打印时经 Pure 的一个只否决的通用的钩子从读入的候选算出。
    这只按名字判断、不看类型，与 Isabelle 自己对被挡住短名的常量一样（第 14 节第 65 条）。
+   嵌套的 context 里的常量（2.4）不需要另外的规则：`group.dH \<S> H` 在层里印成 `dH`，`group.dH \<S> G` 印成 `dH⇘\<S>⇙ G`；层里另标了同一个 concept 的结构时也是。
 - 写出的结构（`k⇘K⇙` 与 `k⇘C K⇙` 里的 `K`）与项的其余部分一样印：里面的每个运算照这四步各自定写法，符号与名字都一样；
   它里面的操作数、再写出的结构也算在里面。
   那里的每种写法另要一个条件：读入在 stage −200 当场代入它（5.3 (d)：只有一个候选、或几个候选带类型的项都相同，并且它把写的每一段恰好用一次）；
@@ -2996,6 +3009,10 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
   用户指南第 246 行"With the same element type the first mark takes every symbol"要改。
+- 嵌套的 context 里用到它的变量的常量的短名（2.4、5.2、第 133 条）：还没有实现，随 A 区对嵌套的 context 的支持一起做。
+  改一处：`candidates`（concept_notation.ML，约 15 行），Isabelle 读成的那个常量是 abbreviation 时，去掉项等于它 η 化简之后的右边的头与前几个参数的候选（不比类型）。
+  在 A 区的原型上加了这一处跑过（2027-01-02，`concept_D_open_items_2026-12-15/nested_probe/`），读法与印法都如 2.4。测试见 `fable/nested_context_names.md` 第 6 节里关于名字的几条。
+  实现时要量时间：每个裸写的名字多的那一次查找，与 50、100 条规则的 `inductive`。
 - 结构标了、mark 点的 concept 没有这个符号或名字时的判断与文字（9.5、12.2、第 129 条）：还没有实现。代码处与测试见 `fable/mark_refinement_name.md` 第 4 节
   （`judging`、`worth_judging`、`unmarked_warning_text` 与调用处；文字以 12.2 为准）。先跑一遍 `poly_ring` 按 commutative_ring 标了之后 `divides p q` 读得通；
   量被拒绝的 `inductive`（50 与 100 条）；正在读的 header 里的结构适不适用"in this block"那一句，实现时看，不适用就请作者定文字。
@@ -3789,6 +3806,13 @@ projection 的插入（续）：
        共用而 displace 的符号的文本打印约是 `Main` 的两倍（共用了 `#` 时列表每条 29.8 µs 对 15.7 µs）；concept 登记的符号的打印不变。
      （作者 2027-01-02：优先级 03:34:11 UTC「可以，批准」，attribute 03:59:29「可以，批准」，其余三条 04:16:42「三条都签，恢复原样不用做」，位置、名字与分两步 04:18:49「可以，批准，开始第一步」。
      第一步已实现：contrib/concept 3828d9d，concept 的树 7568207。第二步把它拆成单独的 feature，在 placeholder 作 node kind 之后，另写计划。）
+133. 嵌套的 context 里用到它的变量的常量，裸写只是带上这些变量的那个（2.4）。例：`context fixes H :: "'a set" begin` 里的 `definition dH where "dH = H ∩ carrier"`：
+     - 层里写 `dH H`、`dH G` 是 Isabelle 的类型错误；要换成另一个集合，写 `dH⇘\<S>⇙ G`。stock 的 locale 也一样。
+     - 层里另标了同一个 concept 的结构 `K` 时，类型没有定下来的 `dH` 报 12.2 类型未定的那一段：`K` 的 `dH` 是另一个意思。
+     - 层里的名字盖过 Isabelle 里同名的常量（在层里定义了 `inv`，裸写的 `inv` 就不再是 HOL 的）；直接在块里定义时两个都是候选，由类型挑。
+     - 层外单写 `dH` 是一个还等着 `H` 的函数，漏写 `H` 时不一定报错（`f dH`，`f` 多态）。stock 也一样。
+     - 读每个裸写的、Isabelle 也读成常量的名字时多查一次这个常量。没有量过，实现时量（第 13 节）。
+     （作者 2027-01-02 09:14:32 UTC「接受，准许写进设计 D」。）
 
 ## 待定
 
