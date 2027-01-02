@@ -4378,7 +4378,8 @@ The entries of strengthening as safe introduction rules whether new or not (11.1
     With those 100 rules more (833 → 933 declarations) `fast` and `blast` take the same time on a goal they prove (21–23 µs, 56–60 µs) and on one they do not (21–23 µs, 32–35 µs).
     (CPU without GC, minimum of 8 rounds of 20 calls, four passes, load 2.5–3.2; baseline the same call with the entries added only where new.)
     The library (`tasks/FLT/Algebra` chain and the `use` goals): of 1247 visited facts the rules differ at 2, both in the context already; the same 57 failing commands;
-    109.1 and 99.8 s before, 109.1 and 95.3 s after (elapsed, 4 threads, load 3.5–4.4; two runs of one setting differ by 9 to 14 s).
+    109.1 and 99.8 s before, 109.1 and 95.3 s after (elapsed, 4 threads, load 3.5–4.4; two runs of one setting differ by 9 to 14 s;
+    another session's jobs ran beside them without the lock, 05:07–05:19 UTC, so these times are disturbed and do not count; the counts do not depend on them).
     【accepted by the Fable agent by the owner's delegation (2027-01-02); shown to the owner, writing approved 2027-01-02 「可以」】
 
 ## 40. 给 template rules 包的三个字段
