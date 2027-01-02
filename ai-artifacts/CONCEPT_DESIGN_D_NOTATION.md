@@ -810,7 +810,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.3 每个出现处
 
 - (a) `k⇩∅`（只有符号到这里；名字的在 parse 时已读完）：候选只有 original constant。之后照 (d)：一个就当场代入，对不上是 Isabelle 自己的类型错误；
-  几个成为 placeholder。
+  几个时已知的类型定得下就当场代入，否则成为 placeholder。
 - (b) implicit form：照 5.2，候选是各 implicit structure 给的 entry，再加类型自带的那一条。
   例：group 的块里 `x * y` 的候选依次是 `monoid.mult (group.monoid \<S>)` 与 `times`。
 - (c) explicit form `k⇘r⇙`：先读 `r` 里面的。`r` 里上下文绑定了项的变量已在 5.1 换成那个项，下面按换过的 `r` 判断。
@@ -819,6 +819,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   3. 否则，或那几条都没有 `k`：按类型读（5.4），加实例的表的。所以一个 mark 所说的 concept 没有 `k` 时也按类型读。
 - (d) 没有候选：符号当场报错；implicit form 的名字照 2.4 读成 payload 带着的自由变量（mark 的 structure term 里先照 5.5）。只有一个候选（或几个候选带类型的项都相同），并且它把写的每一段（各操作数，写了结构时还有那个结构）恰好用一次：
   当场代入、β 化简，位置的约束留着。否则（含丢掉、重复用或拆开某一段的单个候选）换成 placeholder。
+  - 有几个候选时，先在 stage −200 已知的类型上问一次 5.7 对一个 placeholder 的判断（操作数取已知的类型，其余的与结果取新的类型变量）：
+    它定下一个候选、这个候选把写的每一段恰好用一次时，当场代入；否则照旧成为 placeholder，带着全部候选。只做合一，不看 coercion。
+  - stage −200 已知的类型：声明了类型的变量（5.5）；binder 上写了类型的 bound 变量；常量取它的类型的一份新的实例；头是这几种的应用取头的结果的类型；
+    当场代入的出现处；placeholder 的类型；操作数上写出的类型。
+  - 例：concept `og` 有 field `og_el`，`notation gprod (infixr "×" 80)` 给它的积：`og_el⇘G × K⇙`（`G K :: 'a og`）里的 `×` 当场读成 `gprod`，所以这样的项也印成 `og_el⇘G × K⇙`（8.4）。
+  - 搜索的读法（5.11）不变。
+  - （Fable agent 定，`fable/product_notation_decision.md` 第二部分；作者 2027-01-02 09:13:54 UTC「全做，等 node kind 落地后再实现」。代价见第 14 节第 134 条；还没有实现，第 13 节。）
 - λ 的 entry 先 η 收缩，只在每个操作数恰好用一次时当场 β 化简。名字与符号同一套。
 
 ### 5.4 按类型读
@@ -1003,7 +1010,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 仍未定的 placeholder 一律报错，每个一段，按位置排，文句由剩下的候选定（12.2）：没有候选对得上（含写了结构、结构的类型未定的变体与 `k⇩∅` 的变体）；
   no concept with the type；各种歧义（按类型读出两个意思、同一条 implicit structure 的几个 concept、同一张表里几条符号都对得上、两支 theory 各绑一次、实例的表）；
   类型未定；mark 的结构里那部分类型未定；整条命题的位置上包着的候选给出的结构的类型不同（5.10）。嵌套的 placeholder 只报里面的。
-- 后果：借用 stock 的符号（`+`、`*`）的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型；
+- 后果：借用 stock 的符号（`+`、`*`）的 concept 的块里，以及它的 mark、括号管着的地方，与几个常量共用一个符号的 theory 及其后代里（2.6），元素的类型没被别处定下的语句要标类型；
   要选 original constant 也可写 `x +⇩∅ y`，要选块的结构或 mark 的结构的写 `x +⇘\<S>⇙ y`、`x +⇘G⇙ y`。用自己的符号（`⊗`）的不受影响。
 - 后果：开着 coercion，操作数的类型（`x y :: nat`）不对任何候选、经 coercion 对得上的候选不止一个时（结构在 `real` 与 `complex` 上），报"没有候选对得上"那一段（12.2）；
   只有一个经 coercion 对得上时读成它（5.7）。
@@ -1444,7 +1451,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
    嵌套的 context 里的常量（2.4）不需要另外的规则：`group.dH \<S> H` 在层里印成 `dH`，`group.dH \<S> G` 印成 `dH⇘\<S>⇙ G`；层里另标了同一个 concept 的结构时也是。
 - 写出的结构（`k⇘K⇙` 与 `k⇘C K⇙` 里的 `K`）与项的其余部分一样印：里面的每个运算照这四步各自定写法，符号与名字都一样；
   它里面的操作数、再写出的结构也算在里面。
-  那里的每种写法另要一个条件：读入在 stage −200 当场代入它（5.3 (d)：只有一个候选、或几个候选带类型的项都相同，并且它把写的每一段恰好用一次）；
+  那里的每种写法另要一个条件：读入在 stage −200 当场代入它（5.3 (d) 的那个判断，打印不另有规则）；
   没有这样的写法的运算照第 4 步印。
   只走选中的那个写法的结构，每处一次：各个写法排定先后之后才走排第一的那个的结构，不为落选的写法走。
   - 缘由：读入先读下标里面的，再拿读出的 structure term 比此处的 implicit structure、对它单独推断类型（5.3 (c)、5.5）；
@@ -1476,7 +1483,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
       作者 2026-12-30 07:03:42 UTC「好」准许写入并实现。作者问过能否给这种常量统一印类型、又请 Fable 综合考虑另外印类型这一方向，
       Fable 同日两次答"不印"，理由即上面一条（同一文件的 Follow-up 一节）。原先打印照实际类型取这里的候选。）
   - 例：hg 的块里 `pt.pmul (hg.pwp \<S>) A B` 印成 `A ⊗⇘pwp⇙ B`；块外 `M :: ('a, 'a) module` 时 view `R` 上的和印成 `a +⇘R⇘M⇙⇙ b`；
-    `x *⇘pw (n + 1)⇙ y`，在借用了 `+` 的块里（`n + 1` 有两个候选）印成 `x *⇘pw (n +⇩∅ 1)⇙ y`。
+    `x *⇘pw (n + 1)⇙ y`，在借用了 `+` 的块里（`n + 1` 有两个候选）：`n :: nat` 声明了类型时照样印，因为已知的类型定得下（5.3 (d)）；定不下时印成 `x *⇘pw (n +⇩∅ 1)⇙ y`。
     Isabelle 也把下标里的结构当普通的参数印（HOL-Algebra 的 `PIdl⇘K[X]⇘R⇙⇙ p`）。
   - （Fable agent 2026-12-29 定，`concept_D_open_items_2026-12-15/fable/subscript_names.md`；
     作者 2026-12-30 04:59:24 UTC「准许照 Fable 的改法改设计 D 并实现」。原先写出的结构照原样印，只有其中的 original constant 印名字。）
@@ -3009,6 +3016,8 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   按外层语句分组、`merge_marks`/`merge_bracket` 与 `proof.ML` 的调用处；E 区 `concept_import.ML` 读这个地方的代码（告 E 区）；
   测试：Marks_Test 117–135、Instance_Test 1409–1433 与第 115 条那一节、`vi7`、括号与 clause 的例子、Marks_Test 1509。
   用户指南第 246 行"With the same element type the first mark takes every symbol"要改。
+- 几个候选在 stage −200 已知的类型上定得下时当场代入（5.3 (d)、8.4、第 134 条）：还没有实现，placeholder 作 node kind 落地之后由 overloaded syntax 那边做
+  （`overloaded_syntax_feature_2027-01-01/DESIGN.md` 第 6 节）。那个判断要能在引擎的运行之外、对一个 placeholder 在给定的类型上问一次。在那之前下标里的 `n + 1` 一律印成 `n +⇩∅ 1`。
 - 嵌套的 context 里用到它的变量的常量的短名（2.4、5.2、第 133 条）：还没有实现，随 A 区对嵌套的 context 的支持一起做。
   改一处：`candidates`（concept_notation.ML，约 15 行），Isabelle 读成的那个常量是 abbreviation 时，去掉项等于它 η 化简之后的右边的头与前几个参数的候选（不比类型）。
   在 A 区的原型上加了这一处跑过（2027-01-02，`concept_D_open_items_2026-12-15/nested_probe/`），读法与印法都如 2.4。测试见 `fable/nested_context_names.md` 第 6 节里关于名字的几条。
@@ -3642,7 +3651,7 @@ projection 的插入（续）：
     作者 13:34:25 UTC 接受讲 indexname 的一点；13:40:45 UTC 讲 sort 的一点「如果 Fable 的结果没有意见的话我就接受了」；14:23:01 UTC「签第 1、2 点」（讲 guard、讲两个 placeholder 的两点）。）
 118. 写出的结构与项的其余部分一样印，只印读入当场定下的写法（8.4）：
      - 块外，结构是 view 或实例时印出套在一起的下标（`a +⇘R⇘M⇙⇙ b`、`twice⇘sub⇘G⇙ K⇙ x`），不再印 `a +⇘module.R M⇙ b`；两种写法读入都接受。
-     - 同一个子项在下标里与下标外的印法可以不同：借用了 stock 符号的块里与 mark 下，下标里的 `n + 1` 印成 `n +⇩∅ 1`；
+     - 同一个子项在下标里与下标外的印法可以不同：借用了 stock 符号的块里与 mark 下，已知的类型定不下候选时（5.3 (d)）下标里的 `n + 1` 印成 `n +⇩∅ 1`；
        Isabelle 在此处也读成常量的名字（`sub`）在下标里印成 `sub⇘𝒮⇙ H`；只有一个候选、却丢掉或重复操作数的 entry 在下标里照 stock 印。
      - 时间：每个印成带下标的写法的运算多走一遍它的结构，只走选中的那个写法的，每处一次；结构是变量时只多一次判断，
        里面每个有 printing table 的行匹配的运算照一个运算算。
@@ -3813,6 +3822,12 @@ projection 的插入（续）：
      - 层外单写 `dH` 是一个还等着 `H` 的函数，漏写 `H` 时不一定报错（`f dH`，`f` 多态）。stock 也一样。
      - 读每个裸写的、Isabelle 也读成常量的名字时多查一次这个常量。没有量过，实现时量（第 13 节）。
      （作者 2027-01-02 09:14:32 UTC「接受，准许写进设计 D」。）
+134. 几个候选在 stage −200 已知的类型上定得下时当场代入（5.3 (d)）：
+     - 后来才显出的类型冲突是 Isabelle 的合一错误，说的是选中的那个项；先前 D 区列出各候选。
+     - 开着 coercion，操作数的类型在 stage −200 已知、别的候选与它合得上时，要靠这个操作数上的 coercion 才对得上的那个读法不再找得到。没有确定的例子，placeholder 作 node kind 落地之后跑，丢了读法就告诉作者。
+     - 下标里写出的结构含有这样的出现处、操作数有类型时，认得出它就是此处的 implicit structure，外面的符号于是按 mark 读、不按类型读（`fable/subscript_names.md` 第 4 节的例子；推出来的，没有跑）。
+     - 每个有几个候选的出现处多一次判断，估计几 µs；定得下的处省去 placeholder，估计约 50 µs（第 C2 行）。没有量过。
+     （作者 2027-01-02 09:13:54 UTC「全做，等 node kind 落地后再实现」。）
 
 ## 待定
 
