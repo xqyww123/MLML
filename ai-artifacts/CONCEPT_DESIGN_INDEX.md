@@ -85,9 +85,10 @@
 一句话：块里的短名怎样读（名字）、一条 concept fact 交给包之后拆出的每条 concept fact 怎样放进 intro table（activation，2.2）、
 一个 concept 的规则怎样在一个实例上得到副本（导入）、表里已有的规则碰上后来的声明时补什么（补全），是四件分开的事。它们各有各的触发、各读各的表：
 activation 不打开名字空间，也不触发导入；user-registered entailment 不改变短名，也不引起导入；导入不递归；补全不重做已做过的 activation。
-它们相接的地方：导入做出的副本、实例的 `rewrites` 等式补出来的规则进 intro table 时，与任何登记一样拆、做 activation（2.2、2.4）；
-实例的源等式与 selector 的值补出来的规则只存下（2.4）；
-向前作用的规则晚声明时，补全的那一遍做的是 activation 的工作（B 区文件）；导入读哪些 concept 的表，照名字用的那条 lookup chain（2.3）。
+它们相接的地方：where an import's copy or a completion by an instance's rewrites goes into the intro table, it is taken apart and activated as a theorem handed over is
+only where it is no rule (a copy), or where the entry completed comes from a theorem handed over or from what the package makes at a concept (a completion; B 区文件 3.5, 32.4);
+otherwise it is stored as it stands (2.2, 2.4)；
+实例的源等式与 selector 的值补出来的规则只存下（2.4）；导入读哪些 concept 的表，照名字用的那条 lookup chain（2.3）。
 
 ### 2.1 名字
 
@@ -126,11 +127,13 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
     放进去的不挂 `[intro!]`、不给 notation、不起名。
   - A fact formed while a concept-fact condition of a selector equation stays open is stored as written, and also with the condition in front and the rewrite made (B 区文件第 25a 节),
     so what is proved later does not depend on when the fact that closes the condition comes.
-- `C` 经 user-registered entailment 与 introduction rule about an arbitrary structure 够得着的 concept，它们的 activation list 里多出的条也一起用（向前的那一半，B 区文件）。
-- 进 intro table 的各条路都照同一套规矩拆、做 activation，如声明实例时、用户用 `[concept_intro]` 登记规则时、导入做出副本时、
-  证明里的 fact 交给包时、实例的 `rewrites` 等式补出来的规则进表时；全部的路在 B 区文件第 21 节。
-  登记时不拆结论的：item rule、introduction rule about an arbitrary structure、concept 的等式补出来的规则、实例的源等式与 selector 的值补出来的规则、
-  introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时存下的多出的条（B 区文件 31.2）。
+- A theorem handed over is taken apart and activated: the theorem of an instance, a theorem declared `[concept_intro]` without a concept-fact premise and such a copy at an import,
+  a fact handed over in a proof, a completion by an instance's rewrites where the entry completed comes from a theorem handed over or from what the package makes at a concept
+  (B 区文件 3.5, 第 21 节).
+  A rule is stored as it stands and nothing is taken out of its conclusion: a theorem declared `[concept_intro]` with a concept-fact premise and its copy at an import, the rule of an instance,
+  the rule about `concept` at a rewrite, parent, view and item rules, a rule about an arbitrary structure;
+  so are the completions of rules, and those made with the equations of a concept, the source equations of an instance and the values of selectors
+  (the owner, 2027-01-01: the package joins no two rules in advance; `contrib/concept` e46af76).
 - 证明里得到的 concept fact 默认不交给包（选项 `auto_concept_extraction` 默认关）。交给包的办法：打开这个选项，在 fact 上写 `[extract_concepts]`，
   或由代码调 `extract_concepts`。Minilang 把每条命令的新 fact 合成一批，用一次不带名字的 note 交给包（7.3）。
 - activation 只往 intro table 里放规则；它不打开名字空间，也不触发导入。
@@ -167,15 +170,16 @@ activation 不打开名字空间，也不触发导入；user-registered entailme
 ### 2.4 补全
 
 - intro table 在 theory 层始终补全：表里已存的一条 concept intro rule，与一条会改变它的声明同在一个 theory 时，包把两者合起来的结果存一次。
-  会改变它的声明：五种等式（由 projection 的定义式读出的等式、header 的 `where` 映射的 field 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）与向前作用的规则。
+  会改变它的声明：五种等式（由 projection 的定义式读出的等式、header 的 `where` 映射的 field 的等式、实例的 source 的等式、selector 在实例上的值、`rewrites` 等式）。
   Also a rule added by `[concept_import_simp]` (B 区文件 33.6); its concept-fact premises are put in front as those of an instance's equations are.
   selector 在实例上的值喂进补全，由导入那边在实例处的对照检查定（B 区文件 33.1）：实例带条件时，每条值前面带这个实例的 `concept` 前提，与它的 `rewrites` 等式一样。
 - 只加，不重做：不重做已做过的 activation，activation list 不变，搜索不倒着用等式。证明里不补。
-- 补出来的规则怎样进表，按等式的种类分：实例的 `rewrites` 等式补出来的，照登记的规矩拆、做 activation；
+- 补出来的规则怎样进表，按等式的种类分：what an instance's rewrites complete is taken apart and activated only where the entry completed comes from a theorem handed over
+  or from what the package makes at a concept (B 区文件 32.4);
   concept 的等式、实例的 source 的等式、selector 在实例上的值补出来的只存它自己（source 的等式量过：不拆时没有丢目标，38.4 第 3 项；
   selector 的值由导入那边在实例处重做的对照检查查；B 区文件 32.4）。
   补全的一步用到的等式里有一条要拆，这一步补出来的就拆。
-- 向前用的规则（如 `pg`）不论先声明还是后声明，它向前用出的结论都拆，受 `concept_extraction_limit` 管（B 区文件 28、32.4）。
+- A forward-use rule (such as `pg`) acts only where a context takes a fact apart; it gives nothing to the table of a theory or to an activation list, declared early or late (B 区文件第 28 节).
 - 工具的规则（simp、intro、elim、dest、iff、extended cong、trans、sym）不补全，在 import site 得到副本。另有两条路让它们碰上 concept 的等式：
   - concept 自己的 notes（块里存下的、header 假设、theory 层写的）里的 intro、elim、dest、iff 的 classical 一半、extended cong 的 `cong`、`trans`、`sym`，
     在 concept 自己的结构变量上还有一份用 concept 的等式改写过的副本；
@@ -377,7 +381,6 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
 
 - **`concept_fact`**：倒着证 concept fact 的搜索（B 区文件）；以 proof method、simp 的 solver 与 attribute `[[concept_fact "P"]]` 三种入口出现。
 - **intro table**：`concept_fact` 的搜索去匹配目标的那张表，里面存的全是 concept intro rule；分 static part（theory 的数据）与 contextual part（证明上下文的数据）。
-  表里另有只给 activation 读的规则，存在只给 activation 读的键下（concept 名下；第一条前提是关系的规则在关系谓词名下），搜索不读这些键（B 区文件 31.6）。
 - **concept intro rule**：结论是 concept fact 的规则，前提可以是零条（表里的一条 concept fact 也是）。
   有四个来历：实例自己的规则；声明 concept 时生成的规则（parent rule、view 的规则、header 假设的规则、`C.q.concept`、item rule）；
   用户用 `[concept_intro]` 登记的规则，以及用 `[concept_extraction]` 登记的 introduction rule about an arbitrary structure；
@@ -407,8 +410,6 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
     导入读哪些表、怎样分组，与短名一样，只沿 parent 边（lookup chain，2.1），不随 user-registered entailment 走；
     导入判断一条规则要不要做副本时靠搜索，搜索随两种 entailment 走（B 区文件第 30 节）。
 - **`concept_entailment`**：concept 声明时写下的、定义给出的 entailment 的表；user-registered entailment 不在里面（B 区文件）。
-- **向前作用的规则**：introduction rule about an arbitrary structure、user-registered entailment 与向前用的规则，合起来说。
-- **向前的那一半**：introduction rule about an arbitrary structure 与 user-registered entailment 在 activation 时做的向前的工作。**标准做法**：把一条规则在每条对得上的 fact 上向前用一次、结论照常拆与 activation；它是比功能的标准。
 - **presuppose**：structure term `t` presuppose concept fact `F`：证关于 `t` 的目标时，`F` 算作目标本来带着的要求，不算规则多要的。
 - **selector-normalized form**：一个命题或一个项（structure term、值位置上的实参、等式的一边）经 selector Simpset 化简之后的样子（B 区文件第 4 节）；intro table 里的规则按它存，搜索在结构位置上按它比。
 - **结构位置**、**值位置**：一条 concept fact 的 structure term 里，类型是 concept 类型的实参位置是结构位置，其余的是值位置（如 `zmod n` 的 `n`）。
