@@ -908,6 +908,7 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - 存下的同一刻加进 selector Simpset（theory 与块的每一层）。
 - 同一刻喂给 intro table 的补全（B 区文件）：表里写在等式左边上的 concept intro rule，与这条等式合起来的结果存一次。
   补全只在 theory 层做，不在块的各层，也不在证明里。
+  次序：等式先进 selector Simpset，再把实例自己的规则与定理登记进表，然后补全；所以补全也找得到实例自己的规则（contrib/concept fd5d00c，B1）。
   例：库里有 `monoid ?M ⟹ group (units ?M)`，实例写了 `rewrites e: "units int.monoid = int_units"`，补全存下 `monoid int.monoid ⟹ group int_units`，
   目标 `group int_units` 照字面对得上。
 - 左边的头上是 major chain 上的 projection 的等式，补全之后另给表登记它推得出的关于 `concept` 的规则（不登记的几种在 B 区文件），
