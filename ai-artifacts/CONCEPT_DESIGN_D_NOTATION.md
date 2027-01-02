@@ -197,7 +197,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 目标是 indexed 的逻辑常量（HOL-Algebra 的 `.≠` 那样的 abbreviation 也算）：也 displace；它的常量不进 original constant 的集合，记在 overloaded symbol registry 里（常量、符号）：
   不写下标时作用到 Isabelle 的默认结构上作候选，写了 `k⇘X⇙` 时作用到 `X` 上（2.11）；`k⇩∅` 不看它们。
   它的 parse rule 与 print rule 只在文法里剩下的产生式都不带来它时才撤。
-- 目标是 syntax constant（λ、case、binder 等）或保留集合里的常量（Pure 自己的 `_`、`⟹`、`⋀`、`≡` 等）：拒绝，报 12.2 的 reserved 那一句。
+- 目标是 syntax constant（λ、case、binder 等）或保留集合里的常量（Pure 自己的 `_`、`⟹`、`⋀`、`≡` 等），或产生式在命题上（它的结果或一个参数是 `prop`，`=simp=>` 一类；符号自己的产生式只在项一级，读不了那样的文本）：拒绝，报 12.2 的 reserved 那一句。
   HOL 的 if-then-else 不在保留集合里。
 - 撤产生式用 Pure 的一个通用的函数（9.1）。
 - 只有这个符号的产生式被 displace；`≥`、`>`、ASCII 的 `<=` 等别的输入写法不随之 displace
@@ -214,7 +214,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     别的常量都按它读，标注不同时印 12.5 的 warning（作者 2027-01-02 03:34:11 UTC「可以，批准」）。
   - 例外：attribute `notation_precedence`。`declare [[notation_precedence infixl "$" 75]]` 从这一行起，在这个 theory 与 import 它的 theory 里，把这个符号的生效的 production 定成这条标注的，
     concept 登记的符号也管（作者 2027-01-02 03:59:29 UTC「可以，批准」）。参数也可以是一般的 mixfix（`("_ $ _" [75, 76] 75)`）。
-    没有 displace、而有逻辑常量的符号由这一行 displace；有保留集合里的常量或 syntax constant 的产生式的，与没有逻辑常量的，拒绝（12.5）。
+    没有 displace、而有逻辑常量的符号由这一行 displace；登记时会因已有的产生式被拒绝的符号（2.6），与没有逻辑常量的，拒绝（12.5）。
     合并时照旧按 import 的先后，不同时印 warning，可以再写一次。`notation` 与 `no_notation` 只给符号添、撤常量，从不改它的优先级。
   - 写在 class 的体里的这个 attribute，与 class 的体里给全局常量的 `notation`，当场作用于 theory；写在 locale 的体里的，在这个 locale 于 theory 层被 interpret 时作用
     （作者 2027-01-02 08:36:49 UTC「接受」）。
@@ -224,7 +224,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - Isabelle 合并文法取并集，所以每个 theory 开头、合并 import 之后、parse 这个 theory 的任何文本之前，
   对"某个 parent 的 overloaded symbol registry 里的那一项与合并后的不同"的 overloaded symbol，把被 displace 的与不生效的产生式再撤一遍，并在 `theory` 那一行印 12.5 的"theory 合并时的那一种" warning
   （没有 `⌂`；只在优先级或结合方向不同时印）。这个 theory 已经整理过时立刻返回。
-- 同一步里，文法里凡是 overloaded symbol 已登记、目标是保留集合之外的逻辑常量的产生式都被 displace，不论它从哪里来
+- 同一步里，文法里凡是 overloaded symbol 已登记、目标是保留集合之外的逻辑常量、又不在命题上的产生式都被 displace，不论它从哪里来
   （overloaded symbol registry 里没有这个符号的 import；某个 import 在 `overloaded_syntax` 关着时声明的 notation）：
   indexed 的记作被 displace 的 indexed 常量（2.11）；不带 index 的，它的常量进这个符号的 original constant 的集合，与登记时找到的一样。
   它成不了生效的 production；优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（indexed 的带 `\<index>`）。
@@ -238,7 +238,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 不处理的留在符号旁边，留 Isabelle 自己的歧义（第 14 节第 79 条），用户用 `no_notation`、`unbundle no`，或不写那条声明：
   - 只加进局部上下文的（locale 的体里的局部 `notation`、`includes`、打开的 locale、`interpret`），而那个常量不在这个符号上；
     常量已在这个符号上时，局部的声明不加产生式，优先级不同不出声。局部的 `no_notation` 不改变已 displace 的符号的读法，打印照 Isabelle 的局部的表。
-  - 目标是 syntax constant 或保留集合里的常量的同形状的产生式。
+  - 目标是 syntax constant 或保留集合里的常量的，与在命题上的同形状的产生式。
 - 选项 `overloaded_syntax` 关着时（只看 theory 里的值）：声明留给 Isabelle，符号不因共用而 displace；每个 theory 开头对已登记的符号做的那一步照旧。
 - 不变式（在每个 theory 开头、这一步之后成立）：被登记的 overloaded symbol displace 的产生式都不在文法里；indexed 常量的 rule 正是留着的产生式带来的那些；
   每个 overloaded symbol 的 overloaded syntax constant 只是生效的 production 的目标；生效的 production 都在文法里。
@@ -2633,7 +2633,7 @@ The mixfix syntax of the following symbols is already specified, and the incompa
 - 不是中缀的标注照 2.7 的写法引：`binder ‹⨁› 10`、`‹𝟭›`、`‹_ upd _ to _› [1000, 0, 0] 900`、`‹if _ then _ else _› [0, 0, 10] 10 by "If"`。
 - 几个 theory 带来的合并时的 warning 并在一张表里印。
 
-attribute `notation_precedence` 拒绝时的报错（2.7；`⌂` 在 attribute 里写的标注上），符号没有逻辑常量的，与有保留集合里的常量或 syntax constant 的产生式的：
+attribute `notation_precedence` 拒绝时的报错（2.7；`⌂` 在 attribute 里写的标注上），符号没有逻辑常量的，与登记时会因已有的产生式被拒绝的（2.6）：
 
 ```
 The notation "⊠"⌂ is not declared for any constant
@@ -3276,7 +3276,7 @@ projection 的插入（续）：
     - 交互模式下每条让上下文带上新 mark 的命令都算一次列表、印一次，长证明里每条带 mark 的 `fix`、`assume`、`have` 都是；时间见待定第 10 条。
     - `obtain` 的列表印在做完它的证明的命令处；存了 mark 之后才失败的命令（对不上目标的 `show`），列表留在它的输出里。
 77. 第 77、78 条随第 10 节的类型表撤销（2026-12-23）。
-79. （缩小，2027-01-02）不在这个符号上的常量只加进局部上下文的同形状的 notation，与目标是 syntax constant 或保留集合里的常量的同形状的产生式，不 displace、留在符号旁边（2.7）：
+79. （缩小，2027-01-02）不在这个符号上的常量只加进局部上下文的同形状的 notation，与目标是 syntax constant 或保留集合里的常量的、在命题上的同形状的产生式，不 displace、留在符号旁边（2.7）：
     - 用到这个符号的文本有两棵 parse tree。只有一棵类型对得上时读它，Isabelle 每次印歧义的 warning，一个项里 n 处有 2^n 棵；两棵都对得上时是 "Ambiguous input" 的报错。
     - Isabelle 逐棵检查时看不到语句头上的 mark（4.7）：只有它提供这个符号时 concept 的那棵落选，stock 的那棵类型对得上就读成 stock 的常量，信号只有那条歧义的 warning。
     - 局部的 `no_notation`、`including no` 不改变已 displace 的符号的读法：那个常量仍是候选。常量已在这个符号上时，局部的声明不加产生式，优先级不同不出声。
