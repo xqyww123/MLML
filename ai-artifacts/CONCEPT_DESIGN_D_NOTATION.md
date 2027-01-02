@@ -2611,6 +2611,20 @@ structure 子句或括号写了类型的，用上面的 `The structure "H"⌂ mu
 
 ### 12.5 生效的 production 的 warning
 
+下面每一条 warning 在印出的那些行之后都另有一行，讲怎样改优先级（2.7）；下面的例子里省去。说一个符号的，符号照首行那样引：
+
+```
+Please use the attribute "notation_precedence" to give "⊗" another precedence
+```
+
+印成一张表的（几行说的是同一个符号时也是）：
+
+```
+Please use the attribute "notation_precedence" to give a symbol another precedence
+```
+
+（作者 2027-01-02 09:51:47 UTC「按你建议来」；contrib/concept a84a78b。）
+
 theory 合并时的那一种（印在 `theory` 那一行，不带 `⌂`；只是排版不同不印）：
 
 ```
