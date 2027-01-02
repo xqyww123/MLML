@@ -437,6 +437,8 @@ concept ('a,'b) group_hom = "('a,'b) monoid_hom"
       Example: with `nrm` an alias of `subg` that is an instance under a condition, `grp (nrm G N) ⟹ f (grp.mon (nrm G N)) = c` is stored with `f (grp.mon (subg G N))` on the left.
       - Walked: a rule that is not made of a premise that simp itself assumed, if it has premises or has no schematic variable.
         A premise that simp assumes is never walked, with or without premises of its own: `simp`, `simp (asm_lr)`, `clarsimp`, `auto`, `force` and `fastforce` simplify it themselves, under its own premises, before they use it.
+        What counts as such a premise is what the simplifier says (`Simplifier.assuming_prem`): a fact that `using` inserts is one, and so are the premises of a subgoal that a solver works on;
+        a rule given explicitly, as by `simp add: h`, is walked whatever its hypotheses (contrib/concept d8ad879).
       - A rule without a conditional view in its conclusion, also after the steps without premises, is not walked; this is asked first, by the theory alone.
       - 【作者 2026-12-31「我们可以把 the rule 的 variables 固定了然后 premises 假设进来吗？」，2027-01-01「选收窄版」；
         which premises count as assumed by simp: a Fable agent, `concept_C_normalize_2027-01-02/decision_fable_test_c_scope.md`】
