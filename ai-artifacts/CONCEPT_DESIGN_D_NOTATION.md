@@ -106,7 +106,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - payload 的 `Abs` 不绑定用户写的变量。在 parse 与 check 之间把 binder 名当变量名的代码（HOL 的 `rewrite`，9.1）因此不把它当成用户写的 binder；
   用户写的 binder 与表里的名字同名（`λgcar. …`）时仍是普通的 binder。
   （这两条：Fable agent 2026-12-16 受作者委托定。）
-- 位置的约束包在 trigger head 与 payload 外面、参数在它外面；它一直留着，语句的类型推断读它，类型显示与 hover 照常。
+- 位置的约束包在 trigger head 与 payload 外面、参数在它外面，语句的类型推断读它。当场代入的出现处一直留着它；换成 placeholder 的出现处去掉它，位置的类型另记（5.7）。
+  两种情形的类型显示与 hover 都照常。
 - entity markup 在整次检查的各个 stage 都成功之后才报，不在试读的中途报。
 
 ### 2.3 三种写法
@@ -144,6 +145,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     经 `Specification.read_multi_specs` 读 clause 的命令（`fun`、`function`、`inductive`、`primrec` 等）与 A 区读 header 的假设。
     读成自由变量的各处就是这个被绑住的变量。各处都由 implicit structure 读走、这个 `⋀` 不再有出现处时，stage −200 把它去掉
     （Pure 在检查的出口去掉只有 mark 用到的 `⋀`，是同一件事），命令拿到的命题与这个名字从来不是自由变量时相同。
+    推断时才定下的候选丢掉一个变量仅有的出现处时，那个 `⋀` 留着（第 14 节第 130 条）。
     `definition`、`abbreviation`、`lemma` 一族、`axiomatization` 在 check 之后才处理自由变量，用不到这一步。
   - 例外：这个名字写在一个 mark 的 structure term 里、而写在它后面、范围盖住它的 mark 提供这个名字时，
     报 12.2 的 "cannot be resolved inside" 那一句（5.5）；那个 mark 的范围里的其余部分把这个名字读成那个结构的，
@@ -864,7 +866,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `(structure "H" :: "'a group" and "shift (a ⊗ a) G" :: "'a group")` 里 `⊗` 是 `H` 的，`H` 由 clause 封闭而 `G`、`a` 固定时也是：
   第二个 mark 读出的 structure term 说到 `H`，所以它只管各条 clause（各用各的 `H`），不进命令开的证明（4.3、4.4）；
   要它管整条命令，写 `shift (a ⊗⇘G⇙ a) G`。
-- 下标的结构在 stage −200 之后仍含 placeholder 时，外面的出现处成为一个 placeholder，`r` 是第一个参数；
+- 下标的结构在 stage −200 之后仍含 placeholder 时，外面的出现处成为一个 placeholder，`r` 是它的参数（5.7）；
   它在里面的 placeholder 每次定下后重算候选；一直定不下时只报里面的那个。
 - mark 的 structure term 里由那次单独的推断给出新类型变量的部分，在出现处的类型已全定时仍定不下：报歧义，候选行写各候选的 `if K :: T`；
   不叫用户给那部分标类型，从不取第一个候选。
@@ -885,7 +887,11 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 ### 5.7 placeholder 与 deferred node
 
-- placeholder 是一个专用名字的 schematic 变量作用到写下的参数上，写了结构时结构是第一个参数；它的类型是全部候选的类型的 anti-unifier。位置的约束包在外面。
+- placeholder 是一个专用名字的 schematic 变量作用到写下的参数上；它的类型是全部候选的类型的 anti-unifier。
+  - 参数的次序：写了结构时先是实例的 entry 要用的结构的部分（3.5），再是结构；然后是各操作数。每个候选都对这些部分与结构抽象，用不到的也抽象。
+  - 这一串参数中间没有位置的约束：引擎认一个 node 时遇到约束就停，约束外面的参数就不算它的。这个出现处的位置的约束去掉，位置的类型由 D 区换进 Pure 附在一批末尾报类型用的 `TYPE` 项里，
+    所以符号上显示的类型与今天相同（不含写出的结构那个参数）。
+  （Fable agent 2026-12-31、2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS.md`、`FABLE_DECISIONS_2.md`；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
 - placeholder table 按变量记：候选连同它的类型与先后、出自哪条 implicit structure、位置、用户写的形式（三种写法里哪一种，写了结构的连同 structure term）。
 - 每个 placeholder 是 feature coercion 加进 Pure 的 deferred node 接口的一个 node：不开 coercion 时由 stage 0 的类型推断定，开着时由 Isabelle 的 coercion（feature coercion 修好、带这个接口的那一个）在 −100 定；
   D 区为两种情形写同一个 node kind。有 placeholder 的一批只推断一次。经 node 接口读入的时间还没有量，等 node kind 做出来（指引见第 14 节"读入与打印的时间"）。
@@ -905,12 +911,34 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   排除了的候选不再回来（这说的是合一；合一都不中时问 `fits` 的那一步看全部候选，见下面开着 coercion 的那几条）。后来类型相抵时报 Isabelle 的合一错误（点名所选的项），不是"没有候选对得上"那一段；
   开着 coercion 时引擎先把所选的项当写下的文本读（下面"开着 coercion 时"两条），只在那样也读不出时报它自己的错。
 - anti-unifier 的新类型变量：全部组成部分都是 concept 的类型时带 sort `concept`，否则不带 class；最后还自由、又不带 class 的变量在 object logic 的 base sort 上判。
-- 一个一个看到不动点、还有 placeholder 定不下时，在推断出的类型状态上一起看：试的只是共用类型变量的 placeholder；
-  一次"试"：在定住的状态上把一个 placeholder 当作定成它的一个候选、别的 placeholder 保持未定，跑一次推断，失败就把这个候选去掉；
-  从不同时把两个 placeholder 定成候选。所以一个候选只在它不属于任何通过类型检查的组合（每个 placeholder 各取一个候选）时才去掉，也可以有该去掉而留下的。
+- 推断再没有别的可走时，接口把全部未定的 placeholder 一次交给 kind（`examine_final`，coercion 的计划 11.5），规则 A 与一起看只用在这里；
+  推断途中单独看一个 placeholder 时（`examine`）不用：接口要求途中的回答在类型变具体之后不变，规则 A 做不到，在 `g` 与 `h` 打平的类型上它不定 `g`。
+  - 分组：拿到的类型里共用类型变量的 placeholder（直接共用，或经别的 placeholder 相连）算一组，各组分开算，互不相干。
+  - 那一次里 kind 只在拿到的类型上用合一算，不跑推断，一个 placeholder 一个回答。一组里的次序：
+    先一个一个看到不动点（定下一个，就把它的类型与所选候选的类型合一，再看类型变了的）；
+    都不动时用规则 A，能定的在同一批类型上一起定下，再回到一个一个看；
+    仍不动、每个未定的 placeholder 又都还有合一得上的候选时才一起看，一起看去掉了候选就从头再来。
+    规则 A 排在一起看之前：两个 mark 的类型都没写的语句由它定，不付一起看随个数平方涨的开销（第 14 节第 54 条）。
+  - 规则 A 定下的每个 placeholder，在那一次结束时的类型上再单独看一遍；看出来的不是同一个读法时（同一次里别的决定把类型带到了 `g` 与 `h` 打平的地方），
+    它在这一次不定，之后照 5.8 报歧义，开不开 coercion 都一样。
+    开着 coercion 时那一次是在解出的副本的类型上问的；最后的类型与副本不同而落在打平处时，引擎最后的核对报它自己的错，D 区不悄悄重选。
+- 一个一个看到不动点、规则 A 也定不下别的、还有 placeholder 定不下时，在当时的类型上一起看：试的只是共用类型变量的 placeholder；
+  一次"试"：把一个 placeholder 的类型与它的一个候选的类型合一、别的 placeholder 保持未定，再一个一个看（不用规则 A）到不动点，有 placeholder 没有候选合一得上就去掉这个候选；
+  从不同时把两个 placeholder 定成候选。所以一个候选只在它不属于任何通过的组合（每个 placeholder 各取一个候选）时才去掉，也可以有该去掉而留下的。
+  一个 placeholder 的候选全被去掉时，这一组没有哪种组合通过：这一步在这一组里什么都不去掉，仍未定的在这一次都不答，最后照 5.8 报错。别的组照常定，它们的 placeholder 不报。
   placeholder 卡住时这一步的时间：量过，例子上多 75–100 微秒；一个候选都排除不了时（N 个 placeholder 共用一个类型、各 c 个候选），试 N·c 次，看的次数随 N 平方涨，没有上限（第 14 节第 54 条）。
-- 候选的项最外层的 λ 上写的类型与 placeholder 的类型合一；λ 的 entry 可以丢掉或重复参数。
-- 开着 coercion 时，每个被接受的一批必须等于"把每个 placeholder 换成所选的项之后"引擎对文本的读法；所选的候选过不了引擎最后的核对时报引擎自己的错，
+- 那一次里，一组的几个 placeholder 在同一遍定下或细化、要的类型相抵、kind 自己的合一做不下去时，这一组在这一次到此为止，照下面第一条合得上的：
+  - 一起看已经去掉过这一组的候选：算没有哪种组合通过，去掉的候选与此后定下的都不算，之前定下的照答。
+  - 这一遍之前这一组里已有定下的：它们照答，这一遍定下的这一次不答，等引擎用上前面的决定再看。
+  - 这一遍之前什么都没定：这一遍定下的照答，规则 A 定下的也一样（单独看定下的不收回，见上面"单独看一个 placeholder"一条）。
+    它们合不合得到一起由引擎读所选的项时说：开着 coercion 时可以经 coercion 读通，读不通报引擎自己的错；不开时报 Isabelle 的合一错误。
+  - 这一遍只有细化、没有定下的：算没有哪种组合通过。
+  - 缘由：开着 coercion 时这一次是在解出的副本上问的，副本里两个 placeholder 共用一个类型变量，可以只是因为副本多做了最后那一步合一，真正的状态里它们之间只是"要能转成"的约束。
+  - 例（`⋅` 的候选 `M :: nat ⇒ int ⇒ int` 与 `N :: bool ⇒ real ⇒ real`，`a :: nat`，`b :: bool`，`x` 没写类型，登记了 `int` 到 `real` 的 coercion）：
+    `b ⋅ (a ⋅ x)` 开着 coercion 读成 `N b (real (M a x))`；不开时在外面那个 `⋅` 上报"没有候选对得上"那一段。
+  （规则 A 用在哪里、那一次的次序、分组与合一做不下去时怎样答：Fable agent 2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS_2.md`；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
+- 候选的项最外层的 λ 上写的类型与 placeholder 在那个操作数上的类型相等（9.2），写在那里的操作数照旧可以插 coercion；λ 的 entry 可以丢掉或重复参数。
+- 开着 coercion 时，每个被接受的一批必须等于"把每个 placeholder 换成所选的项之后"引擎对文本的读法（就每个决定之前已做的选择说，coercion 的计划 11.1 的 R1）；所选的候选过不了引擎最后的核对时报引擎自己的错，
   D 区不悄悄重选。
 - 开着与不开 coercion 都先按合一挑候选（5.6 与本节上面几条不变）：合一得上的候选从不让给只经 coercion 才对得上的。提前定下与一起看几个 placeholder 也只看合一。
   挑定之后，引擎把所选的项当写下的文本读，操作数上的 coercion 照插（所以只有一个候选、写了结构 `k⇘r⇙` 时，操作数上照样插 coercion）。
@@ -968,7 +996,15 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 给 `concept_instance` 试线索用（C 区文件）：只答类型对不对得上。类型未定与类型已定的歧义算对得上；
   stage −200 的报错、没有候选、Isabelle 的类型错误、一起看（5.7）时没有哪种组合通过类型检查算对不上。它在不可见的上下文里跑，用 D 区自己的开关。
-- 之后的检查的 stage 不跑；别的 node kind 的 node 先定不下时算对不上。它只定 `concept_instance` 的一条线索留不留，最后那一次读入照常跑完（第 14 节第 53 条）。
+- 做法：在这种读法里，kind 在 `examine_final` 的一次回答里把仍未定的 placeholder 答成 dummy（`Pure.dummy_pattern` 作用到它的参数上），条件是：
+  - 没有一组得出"没有哪种组合通过"，也没有一组停在做不下去的合一上；
+  - 每个未定的 placeholder 都还有合一得上的候选；
+  - 这一次没有新定下什么（它定下的每个 placeholder，拿到的类型已经是所选候选的类型的实例）。
+  否则不答，等引擎把这一次定下的用上、再问下一次。所以 dummy 只在最后那一次给出；先由别的决定定下类型、随后才定得下的 placeholder 读成它的候选，不是 dummy。
+- 对不上时不给 dummy：没有一个 placeholder 定得下的那一次之后，kind 照 5.8 报错，调用方把报错当作对不上。
+- 之后的检查的 stage 照常跑，调用方拿到读出的项（C 区取其中读出的变量；D 区的判断比较读出的项、看其中有没有 dummy）；别的 node kind 的 node 先定不下时算对不上。
+  它只定 `concept_instance` 的一条线索留不留，最后那一次读入照常跑完（第 14 节第 53 条）。
+  （Fable agent 2026-12-31、2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS_2.md`；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
 
 ### 5.10 structure term 写在命题的位置
 
@@ -1099,7 +1135,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
      全部组成部分都属于 object logic 的 base sort 时带这个 sort（HOL 里是 `type`），否则仍不带。照常读时这个 class 由定下的候选的类型带来，5.7 不变。
   5. `case` 子句的 pattern 里（parse 出的项里 `Ctr_Sugar.case_elem` 的第一个参数）：implicit form 的候选只有类型自带的那一条；`k⇩∅` 不照第 4 条，照 5.3 (d)；explicit form 不变。
      HOL 检查 `case` 的那一步（stage 1）要在那里看到 constructor，看到 placeholder 就报错。
-  6. placeholder 一个都不定下：不按类型定，不按先后定，不一起看；类型未定与歧义都不报错。stage −1 的那个检查在这里什么都不做，D 区的 node kind 在这里不认任何 placeholder。
+  6. placeholder 一个都不定下：不按类型定，不按先后定，不一起看；类型未定与歧义都不报错。D 区的 node kind 在这里不认任何 placeholder。
      placeholder 作为普通的 schematic 变量走过之后的各个 stage：插入 projection 的那一步按它的类型看它的各个参数位置（7.2），Isabelle 的 coercion 与类型推断把它当变量。
   7. 检查结束后，项里每个还在的 placeholder 的各个候选：类型与 placeholder 在项里的类型能合一的留下，取合一后的类型。
      - 不能合一的候选单独检查一次。写了结构时，结构那个参数上的类型要先能合一，不能就出局：写出的结构只按它自己的类型上的 concept 读（5.4），不为它插 projection 或 coercion。
@@ -1132,7 +1168,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
        这些类型变量的名字是 Isabelle 在片段的检查结束时起的，可以与文本别处写的同名类型变量（如 `?'a6`）成为同一个；Isabelle 原来就这样，不是 D 区造的变量。
      - 工具改过检查过的片段的类型时（Simpl 把带 schematic 类型变量的类型都换成 dummy）：placeholder 的类型由对整棵树的那次检查从它的参数与它所在的位置重新推出，
        可以比片段自己那次检查推出的更一般；第 7 条照这个类型筛，候选各取合一后的类型。片段的检查插好的 coercion 与 projection 留在参数里。
-       写出的结构的部分照旧从 placeholder 在交回的项里的第一个参数取。
+       写出的结构的部分就是 placeholder 排在结构之前的那几个参数（5.7）。
      - 交回的项里仍有不在表里的 placeholder 时不是文本的错，是内部错误（`TERM`）：要工具给检查过的片段里的 schematic 变量改名、把检查过的片段留到下一次读入、
        或把结果要留下的检查并行着做才到得了，已知的工具都不这样。
 - 交回的候选是闭项，不含 placeholder，类型变量都是普通的 schematic 类型变量；这个出现处读成它，就是它作用到 placeholder 在项里的参数上再 β 化简。缩写不展开。
@@ -1620,10 +1656,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   `fits t` 答"现在对这个 node 用 `Decide t` 会不会相抵"：读 `t`、它写出的 slot 类型与头的操作数类型相等、在这个 node 与同一个 schematic 头的其余未定 node 上生成、结果相等、随后的 forced step。
   在副本上试，什么都不改、不进 stamp；答"否"是最终的，答"是"只保证此刻单独用 `Decide t` 不会当场失败；同一个 schematic 头的各个 node 答得一样。
   引擎在 −100 答；stage 0 与 7.1 的那次尝试里由 `Deferred_Node` 在存下的状态上试着 decide 再复原，就是合一。
-  回答只在 stamp 或标记引起的那几次 examine 里取：几个候选都对得上而等着的 node，后来其中一个对不上了也不再被看，最后报 kind 自己的错（5.8 那一段）。
+  回答只在 stamp 或标记引起的那几次 examine 里取：几个候选都对得上而等着的 node，后来其中一个对不上了不会因此再被看；
+  之后别的原因引起的 examine 或 `examine_final` 仍可定下它，都没定下时才报 kind 自己的错（5.8 那一段）。
   （coercion 一侧的决定：`coercion_feature_team_2026-11-30/stage3/fits_review/FABLE_DECISION.md`，作者 2026-12-31 准许，coercion 会话转告；取代先前的 `fits: typ -> bool`。）
   理由不提 concept：按 node 的类型挑项的 kind 要知道一个类型能不能站在 node 上，在引擎底下只有推断说得出，而 kind 的回答不许依赖 `coercion_enabled`（coercion 计划 11.2）。
   D 区只要这一个入口，不要求 node 的操作数的类型为此留着不定（5.7；`fable/coercion_aware_reading.md` 第 1.2、1.5 节）。
+- `report` 拿到每个未定的 node 连同它外面的 binder（名字与类型，靠里的在前），kind 印候选行时要用。coercion 一侧已做（Isabelle2026/coercion 65e5f86，与 `fits` 一起）。
+- 引擎认位置的参数时，取一批末尾那一串 `TYPE` 项，不论各项带的是不是参数；其中带着参数的，那个参数是位置的参数。
+  之前的检查 stage 已经给某个位置定了类型时，那个位置的 `TYPE` 项带着类型，不打断这一串。
+  理由不提 concept：位置的参数是这一批的普通推断参数，推断之前的 stage 可以给它类型。
+  （Fable agent 2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS_2.md` 第 1 节；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
 
 ### 9.3 与 A、C 区
 
@@ -2725,7 +2767,9 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 读搜索的 term pattern 的函数 `read_search_pattern`（5.11）已实现（`contrib/concept` 6d0f5ca；它用的 `Concept_View_Step.constant_info` 与 `result_class` 由 f1ec865 导出）。
   第 7 条那次单独的检查先量过：5 至 100 种对不上的候选类型，每次 91 至 156 µs，线性（`concept_D_open_items_2026-12-15/search_timing/alone/results_m4_fixed.txt`）。
 - 设计已定、还没有做的：
-  - 生效的 production 改存产生式本身与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；placeholder 作 deferred node 的那个 node kind（5.7）；
+  - 生效的 production 改存产生式本身与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；
+  - placeholder 作 deferred node 的那个 node kind（5.7、5.9、2.2 的位置、第 53、130、131 条）：方案 `concept_D_node_kind_2026-12-31/PLAN.md`，分三步，第一步只改 stage −200。
+    还等 coercion 一侧认位置参数的那一条（9.2），与 concept 的 Isabelle 树并入 65e5f86 及之后的 coercion；
     插入 projection 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - markup 在整次检查成功之后才报的那条通道（2.2）。
@@ -2891,7 +2935,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
   类型不由变量的类型定下的结构上按读入单独推断出的类型取候选（8.4）：已经实现（contrib/concept 524d369）。
 - 5.10 扩到每个要 `bool` 的位置（读入与打印），含 (a)(b)(c)：已经实现（contrib/concept 5f1636a）。
   已知未修：打印时被 η 化简的 λ 头，`Envir.eta_contract` 连里面的 η-redex 一起化简，Isabelle 的打印只化简最外一串（只在 `show_abbrevs = false` 或 abbreviation mode 下看得到）。
-- 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind 与 coercion 一侧在 `examine` 的记录里加的入口。
+- 合一都不中时问 `fits`（5.7、9.2）：还没有实现；等 D 区的 node kind（它的方案的第三步）。coercion 一侧的入口已做（65e5f86）。
   每个候选都问，拿它要交给 `Decide` 的同一个项（`concept_notation.ML` 的 `examine` 里 `if null rest then Waiting` 那一支）。
   测试：`fable/pending16_fits_all_candidates.md` 的例 1 至 4 与只标一个的对照，`fable/pending16_second_look.md` 第 1.4 节的 S1 至 S3。
   时间的上界：coercion 一侧 2027-01-01 在 cslh19 上量过真的试探（`coercion_feature_team_2026-11-30/stage3/fits_impl/PROFILE_REPORT.md`），
@@ -3102,14 +3146,18 @@ mark 与读入（续）：
 52. 管整条语句的 mark 的位置在检查结束时按次序配对：缩写或 `case` 在 stage 0、1 换了两个这样的 mark 所在的参数的次序时，
     两个 mark 的位置对调（报错的 `⌂` 指错地方）；两者同一级，不因此改读法（4.7）。
     另一件：会调换参数的写法（`[x←xs. P]` 内部是 `filter (λx. P) xs`）里，"书写的先后"照 Isabelle 读的次序，与文本的次序不同（4.7）。
-53. 只问类型对不对得上的读法（5.9）：类型推断之后的检查的 stage 不跑，只有后面的 stage 才报的错不算对不上；
+53. 只问类型对不对得上的读法（5.9）：类型推断之后的检查的 stage 照常跑，后面的 stage 报的错也算对不上；
     别的 node kind 的 node 先定不下时算对不上（现在没有别的 node kind，dot syntax 启用之后有）。
-    它只定 `concept_instance` 的一条线索留不留；最后那一次读入照常跑完、照常报错。placeholder 作 node kind 之前的代码里，试读跑完全部的 stage。
+    它只定 `concept_instance` 的一条线索留不留；最后那一次读入照常跑完、照常报错。
+    仍未定的 placeholder 只在没有新决定的那一次回答里写成 dummy，所以有新决定的那一次之后引擎要再问一次。
+    开着 coercion 时，引擎最后的核对不认某个回答（它是在副本的类型上给的，最后的类型不同）就报引擎自己的错，算对不上。
+    （2027-01-02 改写：原先定的是后面的 stage 不跑，作 node kind 之后做不到，代码里一直是跑完；出处见 5.9。）
 54. 一起看几个 placeholder（5.7）的时间，在 placeholder 作 node kind 之前的代码上量（2026-12-12）：
     - 没有卡住的 placeholder 时，这一步一次都不进。
     - 例子 `(x ⊞ y) ⊛ z`：每次读比标了类型的同一段文本多 75–100 微秒，其中有多出来的一轮类型推断。
     - 一个候选都排除不了时（N 个 placeholder 共用一个类型、各 c 个候选，结局是报歧义）：试 N·c 次，每次试把别的 placeholder 各看一遍，
       共看 N + N·c·(N−1) 次；看的次数随 N 平方涨，没有上限。这一步在 N = 30 时约 12–15 毫秒，N = 50 时约 24 毫秒。
+    - 作 node kind 之后（5.7）一次"试"只是在 placeholder 的类型上合一，不跑推断；N 是共用类型变量的一组的大小，不是一批里的个数。到时照同样的例子重量。
 55. 抄了读语句代码的 AFP 工具（AOT 等）里，引号里的 mark 只管那条语句，structure 子句抛 `Match`；
     开着 `pattern_aliases` 时，被括号套住的等式里的 `=:` 留着，`fun` 拒绝这条等式，绕法是在右边写注解 `t ⟦structure: C K⟧` 或写下标（4.4）。
 56. （改写，作者 2026-12-31 14:40:13 UTC「签」，4.7）同一级的两个 mark 在同一个类型上都给出的符号或名字裸写时报歧义，要写下标：今天读得通的这种写法改报错
@@ -3669,6 +3717,20 @@ projection 的插入（续）：
      - 试读是把 mark 加在给出 `K` 的那个 mark 旁边；`K` 原来标在外层、用户在语句里另标时，`K` 到更靠前的一级（4.7），读法可能与试读的不同。
      - TAT 与 AoA 暂时看不到这一种。
     （Fable agent 2027-01-01 定，`concept_D_open_items_2026-12-15/fable/mark_refinement_name.md` 第 3.1 节；作者 2027-01-02 04:30:30 UTC「接受代价」。）
+130. 推断时才定下的候选丢掉一个变量仅有的出现处时，先给 clause 封闭自由变量的命令留下一个空的 `⋀`（2.4、5.7）：
+     - 例：group 的块里 `definition empty_part :: "'a set" where "empty_part = {}"`，这个常量与结构无关，entry 丢掉结构。块外 `G` 没有固定过，
+       `inductive` 的 clause `x ∈ empty_part⇘G⇙ ⟹ P x` 读出后留着空的 `⋀G`；placeholder 作 node kind 之前的代码把它去掉。
+     - 后果：归纳规则与 `cases` 规则的这一条多一个用不到的变量，`case (a x G)` 里要多给一个名字；intro 规则不受影响。
+       原版 Isabelle 里丢掉参数的 abbreviation 也一样（2027-01-02 在 Isabelle2026 的 HOL 上实测，`inductive` 与 `fun`；`concept_D_node_kind_2026-12-31/vacuous_probe/`）。
+     - 只在结构没有固定、它在这条 clause 里别处都没有出现时才有；前提里有 `group G`、在块里、写了 `for G` 时都没有。
+     - 要去掉它，推断之后得再加一步检查，还要记住读之前的文本。
+    （Fable agent 2026-12-31 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS.md` 的 Q3；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
+131. 开着 coercion 时，有一种要靠 coercion 才读得通的语句被引擎最后的核对拒绝，要给变量写上类型：
+     - 例：`a ⊑ (♯ y) ∧ b ⊙ y`，`a :: nat`，`b :: bool`，`y` 没写类型；`⊑` 的候选在 `nat ⇒ int ⇒ bool` 与 `bool ⇒ bool ⇒ bool` 上，
+       `⊙` 的在 `bool ⇒ real ⇒ bool` 与 `nat ⇒ bool ⇒ bool` 上，`♯` 的在 `real ⇒ nat` 与 `bool ⇒ bool` 上。
+       `⊑` 先在 `nat ⇒ int ⇒ bool` 上定下，随后 `♯ y` 成为 `nat`、在所选的项里面被转换，最后的类型 `nat ⇒ nat ⇒ bool` 上没有候选对得上。把常量写出来时读得通。
+     - 出路：写 `(y::real)`。手工推出来的，没有跑；库里没有见过。
+    （Fable agent 2027-01-01 定 5.7 那几条时带出，第二次评审的评委给出例子，`concept_D_node_kind_2026-12-31/PLAN.md` 第 6 节；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
 
 ## 待定
 
