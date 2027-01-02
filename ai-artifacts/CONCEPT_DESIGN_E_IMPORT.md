@@ -1483,12 +1483,15 @@
   - theory facts and `[concept_intro]` rules, which serve only the search.
 - Step 2 ends in the same function as `r[of_concept "P"]`, so both writings give one theorem for one premise, also where the copy
   function makes nothing (10.6).
-- Three choices made by reuse, open to the owner's veto【待定】:
+- Three choices made by reuse:
   - conditions left by the search become premises, as with `of_concept "P"`: in front, or in the place of premise i where the
-    copy function makes nothing (10.6);
-  - where several facts fit, the first in design B 8.2's order wins, without a warning;
+    copy function makes nothing (10.6)【待定：the owner 2027-01-02 leans to full discharge for both `of_concept _` and
+    `of_concept "P"`, with a spelling `of_concept?` that keeps conditions, because a user cannot foresee the premise count; the
+    library's uses are being counted (`of_concept_bare_20261231/conditions/`)】;
+  - where several facts fit, the first in design B 8.2's order wins, without a warning (the owner 2027-01-02 「b 现在的做法可以」);
   - a premise with variables that the search proves for every value without conditions gives the general copy, even where a
-    fact at hand fits.
+    fact at hand fits (the owner 2027-01-02 「c 都可以，你自决」; kept, as the Fable decision and the review chose: it is the
+    proof method's order, B 8.2, and the general copy implies the specific one).
 - 在 instance context 里，短名 `foo` 可能指原规则，也可能指有名字的副本（7.4）。
   - The two readings of `foo[of_concept _]` give one theorem only where the copy made now states the theorem under the name
     (for a lemma with inner attributes, what the list left, 7.4).
