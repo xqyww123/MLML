@@ -725,6 +725,13 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `definition`、`datatype`、`codatatype`、`primrec`、`datatype_compat`、`copy_bnf` 在块里包在 `global_form` 里跑，结果不带 concept 前提。
   - `definition double where …` 得到全局的常量 `monoid.double`，第一个参数是 `\<S>`：`monoid.double ?\<S> ?x = …`。
   - 右边不用 `\<S>` 的定义，参数照 stock 的规则只取用到的固定的变量，得到 `C.two` 这样不带 `\<S>` 的常量。
+  - The package does not change a definition. A predicate defined in a block entails the block's assumption only where its author writes
+    the conjunct `C \<S> ∧` (or a conjunct that gives it); TAT's back end writes it for agents (the owner 2027-01-01).
+    - When a `definition` makes a predicate, zone B reads its definition and stores `p … ⟹ C x` as an extraction rule for each concept fact of a parameter
+      that stands there as a conjunct, through other such predicates and through instance facts (`contrib/concept` 04f9dd0, `concept_reasoner.ML`; B 区文件第 28 节;
+      plan `ai-artifacts/concept_B7_guarded_definitions_2027-01-01/PREDICATE_DEFINITION_RULES_PLAN.md`).
+    - It hooks into `Generic_Target.add_foundation_interpretation`, which `background_foundation` calls; the block's `foundation` is unchanged.
+    - Code generation for such a predicate: 7.9.
   - `record`（`localized_record`，已合进 concept 树，测试在 `contrib/localized_record/tests/Concept`）同样包进去。它在 background theory 里建常量，到不了块的定义入口，所以经 Pure 的钩子 A（11.1）登记：
     - 块与 instance context 里，A 区应答钩子 A，只登记字段的 selector。应答做定义入口在常量建好之后做的事：先 `check_constant`（concept 的块里），再调 `Defined`。
       所以字段在块里有短名，字段的 mixfix 进 concept 的表，theory 得 `NoSyn`，与块里的 `definition` 相同。
@@ -774,6 +781,12 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     A user's `[pred_set_conv]` on the stored rule warns. 【未签】
 - 块里 `fun` 定义的函数不能直接执行：它的等式带着 `C ?\<S>` 前提，在实例上得到的等式也被代码生成拒绝。
   行得通的写法：在块里用 `primrec`；把 `fun` 写在块外、结构作参数；或在实例上定义一个常量、给它自己的 `[code]` 等式。
+- A predicate with the conjunct `C \<S> ∧` (7.7) cannot be run by the code generator, nor a definition that calls it:
+  `value`, `by eval` and `export_code` stop with `No code equations for ring`.
+  - On a concrete instance one states the equation without the conjunct:
+    `lemma [code_unfold]: "comaximal⇘ring_tc⇙ I J ⟷ (∃a∈I. ∃b∈J. a + b = (1 :: int))"`.
+    The instance must be a constant without a numeral in it, and each predicate that is called needs its own equation.
+  - Signed by the owner 2027-01-02 (the plan of 7.7, 2.4 item 5; run on a copy of the library: `measure/MEASUREMENTS.md` section E, same directory).
 - 从已有的定理推出新定理的命令（`simps_of_case`、`case_of_simps` 等）不设 7.5 的标记，结果会再贴一次 `C ?\<S>`；用到时逐个在这些命令里打开标记。
 
 ### 7.10 不支持的用法（文档里写明；代码里不检查、不报错）
