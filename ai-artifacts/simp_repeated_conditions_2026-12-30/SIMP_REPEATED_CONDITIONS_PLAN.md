@@ -1,8 +1,8 @@
 # The simplifier proves a condition once in a call: plan
 
-Feature: generic_mksimps (`contrib/generic_mksimps`, branch `Isabelle2026/generic_mksimps`). State: committed
-on 2027-01-01 on the feature's branch (5616736), with the tests and the README section; merged into extended_cong
-(1647e11), search_visibility (b123bb9) and concept (09cefac); not yet in dev_patches and daily.
+Feature: generic_mksimps (`contrib/generic_mksimps`, branch `Isabelle2026/generic_mksimps`). State: done;
+committed on 2027-01-01 on the feature's branch (5616736), with the tests and the README section; in daily since
+2027-01-02 (75ca64a).
 Probes, the prototype and the review are in `ai-artifacts/simp_repeated_conditions_2026-12-30/` (not committed):
 `proto.ML` and the tests `t_*.ML`; the review of 2026-12-30 in `review/` (`verdict.md`, `debate.md`), its probes `rv_*`;
 two reports of Fable agents (`fable_assumptions_report.md`, `review/fable_C8_report.md`) with probes `fa_*`, `fb_*`.
