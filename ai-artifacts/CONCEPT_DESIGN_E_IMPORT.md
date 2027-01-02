@@ -1359,6 +1359,11 @@
   并且它由之做出的那条 note 也有效，一直追到 concept 自己的规则。每一处只读有效的 note。
 - 每个 import site 处理过的 note 的集合，与因记录而放过的 note 的集合；合并时处理过的取并集，放过的取交集（只一边放过的在合并后的记录下重判一次）。
   一边没有这个 import site，算它在那一边什么都没放过。
+- Each import site keeps a cursor (section 14 item 2): how far it has read the notes of each concept of its lookup chain, and the
+  groups recorded where it reads groups. A visit reads only what has come since; where nothing has come, the site is passed over
+  after a comparison of counts.
+  - A merge of theories keeps the cursor of a site that both theories hold unchanged and forgets it at any other site, which is
+    then read in full once.
 - 合并时同一组在两边经不同的路径取到：留排在前面的 theory 的路径，以后的 note 走它；另一边已经声明、已经起名的副本照旧留着。
   "只有一份副本、一个名字"说的是一条 theory 链上的先后。
 - 当场与合并时补齐只沿记下的路径处理新 note；以后才第一次到达一个 import site 的路径照"同一组不重复做"（第 5 节）与这一处已有的组比，再记下。
@@ -1757,12 +1762,20 @@ _ ∈ ?var_X
 
 ## 14. 还没有实现的部分与施工次序
 
-下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3、13 项在移植的库上量过（2026-12-31），第 2 项的结果待作者答复；
+下面几件除注明的外是 concept E 做的。第 1 至 4 项、第 8 项与第 10 项已经实现（第 2、3 项改了 concept 的 Isabelle 树），第 2、3、13 项在移植的库上量过（2026-12-31），第 2 项的游标正在做；
 第 5 项的对照检查做过了，两步都通过；第 11 至 15 项已经实现；第 6、7、9 项还没有做。
 
 1. `through_body` 标记随副本交给 intro table（4.3、7.2）：已经实现，在由 projection 的定义式读出的等式喂进补全之前交出。
 2. theory 层写的规则记成 note（3.7）：已经实现，钩子在 Isabelle 树里（约 8 行）。每条记 note 的命令的时间分成扫 notes 与做副本两部分看：
-   - 扫 notes 超过约 10 ms 时先给每个 import site 加一个游标，或加"concept 到读它的 notes 的 import site"的索引：在合成的材料上（100 个 import site）量过，没有超过，暂不加。
+   - The scan is what the visit of a site does apart from making copies: finding the notes that wait, the recording of groups (8.6),
+     offering and marking the notes. It stays under about 10 ms in a command. For that each import site keeps a cursor (8.6):
+     decided, being built.
+     - No result changes: the same notes are taken and the same groups recorded, by the same ways, in the same order.
+     - No index from a concept to the import sites that read its notes: the cursor passes over every visit that an index would,
+       and an index does nothing for the groups read at the sites that are visited.
+     - The counts are compared at every site in every round. If that comes near the bound on a larger library, they are first taken
+       once per round; the index comes only after that.
+     - The cost is section 15 item 67.
    - 做副本的时间：改为自动导入前，三个带参数的 import site 上每条合适的声明多 1.6 至 3.7 ms（第 15 节第 21 项）。
    - 写在 theory 层的库上导入时间多 5% 以上也报给作者：这样的库还没有，在第一个这样的库上量。
      Measured 2026-12-31 on the ported library (`library_next_fast`, 22 files, `contrib/concept` 4874779;
@@ -1780,8 +1793,12 @@ _ ∈ ?var_X
        orders, finite products, generated subgroups, powers and actions.
      - The narrow scan stays under 0.5 ms in the hook's commands, but goes over 10 ms in 10–16 commands that import a block's
        notes (at most 21.5–24.6 ms, 60–120 site visits each); with the recording of groups (8.6), 89–90 such commands are over
-       10 ms (at most 64.5–67.6 ms). By the first bullet of this item, the remedy is a cursor per import site or an index from
-       concept to sites.【待定：做哪一个，与它对加上记组那部分的效果】
+       10 ms (at most 64.5–67.6 ms). The remedy is the cursor of the first bullet.
+     Measured with a prototype of the cursor on the same library (`contrib/concept` 466d9b5, template rules 51e21e9, tree 35cb0a9,
+     one run, one session; `concept_E_import/library_figures_20261231/scan/report_revised_opus.md`):
+     - Without it: import time 7.98 s, the scan 3.08 s of it; 92 commands over 10 ms, at most 78.8 ms.
+     - With it: import time 4.83 s, the scan 0.11 s; at most 2.5 ms in a command. 3036 of the 5954 site visits are passed over.
+     - To be measured again on main, where the calls of a round run in parallel.
    - theory 层写的、形状合适或已经是 note 的规则上的 `[concept_export]` 也记在 note 上（3.2）。
    - 块里写的删除也照 3.7 的"找哪些 note"找 note，header note 不另设规矩（3.6）：用的是这一项的找法。
 3. 块在 concept 自己的结构变量上导入（3.9）：已经实现。`iff` 的 classical 一半由 Isabelle 树导出一个函数；
@@ -2290,12 +2307,20 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     subgoals instead of failing. The tag exists since 2026-12-31.
     - The owner 2027-01-02 「可以，普通前提也用 B 的摆法」, with this cost in the question
       (`concept_E_import/forward_format_copies_20261231/report_revised_opus.md` §4, §5 Q3 a).
+67. The cursor of each import site (8.6, section 14 item 2):
+    - Memory: about 100 KB on the library of section 14 item 2. It grows with the import sites and with the places on the lookup
+      chain of each.
+    - After a merge of theories, a site that either theory changed is read in full once.
+    - The comparison of counts walks the lists of notes: 20–36 ms over that library, within the scan's 0.11 s. It grows with the
+      sites and the notes; near the bound, the counts are taken once per round.
+    - `concept_import.ML` gains 141 lines and loses 71 (the prototype, with its timers).
+    - The owner 2027-01-02: 「接受」 for the first, the second and the last; the third he left to the session
+      (`concept_E_import/library_figures_20261231/scan/decision/decision_fable.md` §4).
 
 ## 待定
 
 2. 库里怎样写 cong 规则的下标前提（4.4）。
 3. 合并时补齐里的登记受哪个上限值管、被拦下时提示出在哪里；`of_concept` 或 xOF 在证明里现做副本、登记被上限拦下时印不印提示（与 B 区一起定）。
-4. Which remedy for the scan of notes over 10 ms in commands that import a block's notes (section 14 item 2).
 5. 移植库时，第 15 节第 25 项那种情形多不多（第 14 节第 9 项）：on the trial products, opaque, none; transparent, most laws miss.
 7. Concept hands to the templates each concept fact that enters the intro table of a context, and each entry of a theory's table: zone B's step, decided, not built
    (plan `CONCEPT_E_DIRECTION_PLAN.md` section 9, item 11). It gives the withheld rules (7.5) in the instance context without anything written by the user:
