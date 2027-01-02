@@ -32,6 +32,7 @@ The surveys and the reviews are in this directory on the machine where the desig
 - Costs 4, 5 and 6 of section 8 (local-only notation; a displaced symbol stays displaced; reserved and syntax constants): signed 2027-01-02 04:16:42 UTC (「三条都签，恢复原样不用做」). Putting a stock production back for one remaining constant is not built.
 - Where the feature lives, its names, the two steps: approved 2027-01-02 04:18:49 UTC (「可以，批准，开始第一步」). The repository on GitHub, by his order (「用 gh 开 Github public repo」): xqyww123/isabelle-overloaded-syntax.
 - Declarations in the body of a class or of a locale (2.3, 2.6): accepted 2027-01-02 08:36:49 UTC (「接受」): the attribute `notation_precedence` and a `notation` of a global constant act on the theory at once in a class body, and in a locale body when the locale is interpreted at theory level.
+- Several candidates decided at stage −200 where the types already known decide (DD 5.3 (d), 2.8 here): the owner, 2027-01-02 09:13:54 UTC: 「全做，等 node kind 落地后再实现」. The alternative put to him was only the case where every candidate is an original constant.
 
 ## 2. What the feature does
 
@@ -169,7 +170,11 @@ The mixfix syntax of "$" is already specified as infixl ‹$› 90 by "f", and t
   - a constant that a print rule produces is printed through its symbol without the reads-back test (the stock case is `¬ surj f`).
 - Where an original constant printed by its name before step 1 (folding off, text without types, a type that mentions a type of a package, no form reads back), it still prints by its name although its formats are now in the print tables: its name goes to the printer under a mark by which an entity prints by its name whatever formats it has (4.4).
 - Texts: DD 12.2 and 12.5 unchanged in step 1; the two warnings of 2.5 are DD 12.5's with other names. The merge warning names the first import whose grammar has the notation. Which words a theory without concept sees (`(without a structure)`, "no concept …") is decided with the texts in step 2. 【owner: verbatim, at step 2】
-- Part 2 of `fable/product_notation_decision.md` (DD 5.3 (d): several candidates decided at stage −200 where the known types decide) is a reading rule and is decided apart from this design. 【owner: asked 2027-01-01】
+- Several candidates decided at stage −200 (DD 5.3 (d); Part 2 of `fable/product_notation_decision.md`, a Fable decision that is not in the repository). Decided by the owner (section 1): the whole rule, implemented after the node kind has landed (section 6).
+  - The rule: where an occurrence has several candidates, the judgement of DD 5.7 for one placeholder is asked once on the types known at stage −200 (the operands' known types, new type variables for the rest and for the result). If it decides a candidate that uses each written part once, that candidate is substituted on the spot; otherwise the occurrence becomes a placeholder as before, with all its candidates.
+  - Known at stage −200: a variable with a declared type; a bound variable whose binder has a written type; a constant at a new instance of its type; an application of such a head, at the result of the head's type; an occurrence substituted on the spot; a placeholder at its type; a type written on the operand. Unification only, no coercion.
+  - What it gives. Measured after step 1, for a concept `og` with the field `og_el` and `notation gprod (infixr "×" 80)` on its product: `og.og_el (gprod G K)` prints `og_el⇘gprod G K⇙`, since inside a written structure a form must be substituted on the spot to print as notation (DD 8.4); with this rule it prints `og_el⇘G × K⇙`. The text `og_el⇘G × K⇙` reads either way. Reading is also faster where the rule decides (an estimate: about 50 µs an occurrence, DD section 14 row C2).
+  - Its costs, as the owner saw them: a later clash is Isabelle's unification error that names the chosen term, where zone D lists the candidates today; a reading that needs a coercion on an operand whose type is known at stage −200, while another candidate unifies with that operand, is no longer found (no certain example; to be run when the node kind is in); a structure written in a subscript that contains such an occurrence with typed operands is recognised as the implicit structure it is, so the outer symbol then reads by the mark and not by type (reasoned, not run); one judgement more for each occurrence with several candidates (a few µs, an estimate).
 
 ### 2.9 Isabelle's own facilities for one notation with several meanings
 
@@ -359,6 +364,12 @@ Timing, on cslh19 by the method of DD section 14, against the same commits witho
 - 100 `notation` lines: first constants, lines that each displace a symbol, lines that each join one, removals, and the lines inside one `context begin … end` with the build of a local grammar that holds them;
 - printing: the existing rows, and terms of original constants against the same terms in `Main`.
 
+### After the node kind: several candidates decided at stage −200
+
+The rule of 2.8 (DD 5.3 (d)), in `check` at stage −200 with the judgement that the node kind uses; not begun. It waits for the node kind of session D2, which changes that judgement.
+- Tests: the product inside a written structure prints and reads back (`og_el⇘G × K⇙`, `og_el⇘G × K⇙ = og_el⇘G⇙ × og_el⇘K⇙`); a product under a mark; operands whose types are not known at stage −200 stay placeholders; the coercion case of 2.8 run with coercions on and off, and the outcome told to the owner where a reading is lost; the corner with a marked structure in a subscript.
+- Timing: the rows of reading with shared symbols (A2, A3, A2n, A3n) before and after.
+
 ### Step 2: the feature of its own
 
 After the node kind and the levels of DD 4.7 have landed (session D2 tells when). On the owner's orders for each repository and branch action:
@@ -383,6 +394,7 @@ Session D2 edits DD; the sentences go to it now that step 1 is in.
 - 2.11: indexed productions are displaced at a declaration too.
 - 8.4: the printing rule of 2.8; the special case for a constant of several symbols goes.
 - 9.1: section 4.
+- 5.3 (a) and (d), 5.8 (its first consequence), 8.4 (the parenthesis that quotes 5.3 (d), and the example with `n +⇩∅ 1`), 14 item 118: the rule of 2.8 for several candidates at stage −200; 13: one line while it is not implemented.
 - 14: item 9 (scope); item 79 (it remains for local-only notation of a constant that is not on the symbol and for productions left beside a symbol; its third bullet is withdrawn); new items for the costs of section 8.
 
 ## 8. Costs
