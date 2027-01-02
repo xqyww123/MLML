@@ -244,6 +244,12 @@ concept_instance (in ordered_group) subog: ordered_group
 | `normal: group = "sub N" (transparent) if subgroup: "sub N" …` | `group.monoid (group.sub G N)` | `group.inv (group.sub G N)` |
 
 - source 带条件而 simplifier 消不掉时，那条等式不生效，写下的值在 x 上照它自己的开关读；不另设规则（沿用的 field 照第 1 条，不在此列）。
+- The user's simp rules follow the switch too: concept's mksimps handler brings both sides of a simp rule to the writing that the user's simp gives them (design T 7.2).
+  So a rule written with a field or a view that the switch opens meets the goal that simp has rewritten; a step with premises is taken on the rule where the context proves its condition under the rule's premises.
+  - Cost accepted by the owner (2027-01-02, relayed by C2: 「grp 是 a concept predicate 吗？若是，则接受」): the selector steps prove their concept conditions from concept facts only.
+    A concept fact about an instance is therefore to be known as one (`[concept_intro]`, an assumption, what the search finds), not only as a `[simp]` lemma:
+    with `grp (nrm a b)` only a `[simp]` lemma, the goal keeps `nrm`, and a rule that the handler wrote with `subg` does not fire.
+    Other conditions of an instance (`N ≠ {}`) are closed by the simplifier and have no such gap.
 - 碰不到任何 field 的 `(transparent)` 照收，不报错、不警告。
 - 透明的子句给的值只是一个类型不是 concept 类型的参数时（子群的 `carrier = H`）也不警告：
   这样写成值的目标（整数上的 `a + b ∈ H`）找不到 theory 层的规则；抽象的 `a ⊗⇘G⇙ b ∈ H` 也找不到：import 不给子群处太一般的副本挂声明，副本只留名字（E 区文件第 5 节）。
@@ -620,11 +626,25 @@ concept_instance id_hom: group_hom where G = K  H = K  ι = "λx. x" if K: "grou
 - nested concept instance 另有 `C.x.ambient : concept (C.x ?S ?a) ⟹ C ?S`（`group.sub.ambient : concept (group.sub ?G ?H) ⟹ group ?G`），在判断的两种结果下都在。
 - destruction lemma 声明的先后是 `ambient` 第一，然后用户写的各条条件照 premise list 的先后；它管 assumption destruction 拆的次序。
 - `if` 子句上写的 attribute 属于它的 destruction lemma，含义与 concept header 的假设上的相同（A 区文件 4.5、7.5）：
-  - 在 obligation 的上下文里算一次，参数也在那里读；改写定理的部分作用在那里假设着的条件上，结果照 destruction lemma 的样子离开（前提 `concept t`）；
+  - It is evaluated once in the context of the obligation, its arguments read there.
+    The theorem it is given is the condition as that context assumes it, the fact that the proof has under the condition's name:
+    the outer `⋀` opened, the condition's own variables schematic, its own premises premises (`subset: ?x ∈ H ⟹ ?x ∈ carrier`),
+    as Isabelle's `assume` gives it and as a header assumption is given (design A 4.5).
+    So intro, elim, dest, trans, sym, symmetric, of, where, OF, THEN count the condition's own variables and premises, never `concept t` or a parameter of the instance:
+    `if subset [dest]: "⋀x. x ∈ H ⟹ x ∈ carrier"`, `if le [of 5]: "⋀k. k < card H + 9"`.
+    What they leave of the condition leaves as the destruction lemma does (premise `concept t`).
+  - For the template rules package, `concept t` is a template parameter where these attributes are evaluated: a condition is a law of the instance.
+    So `template […]` and `template_chain […]` without a pattern take `concept t` as the trigger premise, whatever premises the condition has:
+    `if conj [template [simp]]: "⋀x h. x ∈ carrier ⟹ h ∈ N ⟹ x * h * x⁻¹ ∈ N"`, `if mult_in [template [intro, simp]]: "⋀x y. x ∈ H ⟹ y ∈ H ⟹ x * y ∈ H"`.
+    A condition with a premise about a predicate marked `[template_parameter]` then has two such premises and needs a pattern (the template package's error for several template parameters).
+    This is the one point where an `if` clause differs from a header assumption and from a lemma of a block, where a rule with a premise of its own needs `on`.
+    The mark is made in the context of the evaluation only (`Template_Declaration.parameter_add`); the rule that the theory keeps has `concept t` as its first premise.
+  - An attribute that refuses the condition says so when the proof is finished, as for `rewrites` (section 17 item 16).
   - 声明性的部分作用在存下的那条上，在 theory 与块的每一层上（9.2）；
   - 命令自己的证明里条件照旧是不带 attribute 的假设；包自己对条件的用法（premise list、iff、intro rule、assumption destruction、交给类型层的蕴含）用 attribute 之前的那条。
   - 不写 attribute 的条件不声明任何东西，与 locale 的假设、concept header 的假设一样；要它在实例的每条 fact 上作规律用时写 `template […]`，只写 `[simp]` 是把一般的 lemma 放进 simpset。
   - 来历：case 18（`concept_C_case18_2026-12-30/decision_fable.md`，D1–D3）；作者 2026-12-30「准许，写进设计 C 并实现」。
+    The condition opened and `concept` marked: `concept_C_if_attributes_2027-01-02/decision_fable.md` (option 1); the owner 2027-01-02, relayed by C2: 「赞同你的建议」.
 - 每个有自己常量的实例另存一条 `x.of_concept : concept (实例的 structure term) ⟹ D (实例的 structure term)`，D 是声明时写的 concept：
   `group.sub.of_concept : concept (group.sub ?G ?H) ⟹ group (group.sub ?G ?H)`。形状对每个实例都一样；hidden field 是 `True` 时前提恒成立。
 - `of_concept` 不进 intro table；它用于补强（第 13 节）、用户按名字手动用、导入（给出 import site 的 concept fact）。
