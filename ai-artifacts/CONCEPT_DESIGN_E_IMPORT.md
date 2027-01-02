@@ -1363,8 +1363,9 @@
 - 每个 import site 处理过的 note 的集合，与因记录而放过的 note 的集合；合并时处理过的取并集，放过的取交集（只一边放过的在合并后的记录下重判一次）。
   一边没有这个 import site，算它在那一边什么都没放过。
 - Each import site keeps a cursor (section 14 item 2): how far it has read the notes of each concept of its lookup chain, and the
-  groups recorded where it reads groups. A visit reads only what has come since; where nothing has come, the site is passed over
-  after a comparison of counts.
+  groups recorded at the other concepts of its host's chain and at the concepts of its own chain. The groups recorded at its
+  destination it reads in full at every visit. A visit reads only what has come since; where no note and no group of its own
+  lookup chain has come, the site is passed over after a comparison of counts.
   - A merge of theories keeps the cursor of a site that both theories hold unchanged and forgets it at any other site, which is
     then read in full once.
 - 合并时同一组在两边经不同的路径取到：留排在前面的 theory 的路径，以后的 note 走它；另一边已经声明、已经起名的副本照旧留着。
