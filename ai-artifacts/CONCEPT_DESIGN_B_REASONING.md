@@ -1596,22 +1596,34 @@
 
 - proof method 在任何方案之前被目标数上限停下（warning，方法失败）；`concept_instance` 的两个阶段里的搜索被目标数上限停下时也印这一句
   （stage one 那一次不留条件的搜索也印，`contrib/concept` 13105df；C 区文件 8.4）：
-  `Tactic concept_fact gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+  `Tactic concept_fact gave up after searching 10000 goals`
 - proof method 有了方案之后被停下（warning）：
-  `Tactic concept_fact stopped collecting alternative solutions after searching 10000 goals, so the proof obligations it outputs may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+  `Tactic concept_fact stopped collecting alternative solutions after searching 10000 goals, so the proof obligations it outputs may not be the weakest and may thus be unprovable`
 - attribute 与 `of_concept`：
   - 完全证不出：`concept_fact could not prove "group (G.sub H)"⌂`
-  - 被目标数上限停下：`concept_fact could not prove "‹P›"⌂: it gave up after searching 10000 goals (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
-  - 有了方案之后被停下（warning）：`concept_fact stopped collecting alternative solutions after searching 10000 goals, so the premises of the theorem it returns may not be the weakest and may thus be unprovable (please increase it by "declare [[concept_fact_goal_limit = 20000]]")`
+  - 被目标数上限停下：`concept_fact could not prove "‹P›"⌂: it gave up after searching 10000 goals`
+  - 有了方案之后被停下（warning）：`concept_fact stopped collecting alternative solutions after searching 10000 goals, so the premises of the theorem it returns may not be the weakest and may thus be unprovable`
   - P 不带前提、不是 concept fact：`concept_fact could not prove "x ∈ carrier G"⌂: it is not a concept fact`
   - P 带前提、结论不是 concept fact：`concept_fact could not prove "group G ⟹ x ∈ carrier G"⌂: its conclusion is not a concept fact`
-- 数是 1 时写 `1 goal`；括号里的数是上限的两倍。
+- 数是 1 时写 `1 goal`；最后一行（见下）里的数是上限的两倍。
 - 一句 warning 只在它说的事成立时印。目标带 schematic 变量时，proof method 先照原样搜这个目标，再试由 fact 给变量取值的各种实例化：
   - 照原样的那次搜索被停下时，"放弃"那一句只在整次调用最后没有解时印（印在"证不出"的话之前）；
   - "停止收集"那一句印在交出带着那些 proof obligation 的结果之前；一个实例化直接证掉目标、那个结果没有被取用时不印。
   两句的文字不变（`contrib/concept` 96ced36；concept B2 定）。
 - 上面"放弃"与"停止收集"的四句之后，有可能循环的规则时另起几行：
   `The following rules may loop:` 下面每条一行 `  "‹规则的命题›"⌂`；只有一条时 `The following rule may loop:`。不印次数。
+- The four texts end with one more line, after the rules that may loop where there are any:
+  `If you are sure that a larger search is needed, increase the limit by "declare [[concept_fact_goal_limit = 20000]]"`
+  - Example:
+    ```
+    Tactic concept_fact gave up after searching 10000 goals
+    The following rule may loop:
+      "monoid (lw (lw ?S)) ⟹ monoid (lw ?S)"⌂
+    If you are sure that a larger search is needed, increase the limit by "declare [[concept_fact_goal_limit = 20000]]"
+    ```
+  - 【The owner in B5's session, 2026-12-31 07:05:55 UTC 「不要说 “please increase it by” 你是不是忘了主次？这个上限的目的是啥？是叫你要求用户给你提升的吗？？」,
+    07:07:43 「可以，文案就这样定，concept_instance 也打印这条警告」 (the text above, with the error form of the attribute ending the same way);
+    A2 found the old sentence still here (2027-01-02). concept B5's later change renames the option and rewords the sentence; its texts come with that commit】
 - 这些只在看得见的位置印；simp 里的 solver 与 trigger 不印（`concept_fact_trace` 之下它们印什么见 15.2）。
 
 ### 15.2 `concept_fact_trace` 之下（tracing 通道）
@@ -1642,7 +1654,7 @@
   在下面两种情形印（已定，还没有实现；38.1 的第 7 步）。不开 `concept_fact_trace` 时照旧什么都不印，15.1 不变。
   - 这次调用的目标数上限把它停下时，一行新的：
     `concept_fact: the search for the goal "concept (subgroup carrier)" stopped: it reached its bound of 10000 goals`
-    上限是 1 时写 `1 goal`。不带"please increase"：在 simp 里到这个上限多半是循环。
+    上限是 1 时写 `1 goal`。不带提高上限的那一行（15.1 的 `If you are sure …`）：在 simp 里到这个上限多半是循环。
     有可能循环的规则时，15.1 的 `The following rules may loop:` 那几行跟在后面。目标里的 schematic 变量照写出的名字印，同下面推导的那几行。
   - 它没有解、而它自己的关条件里有到了上限的：不添新文字，印已有的两种行：
     `concept_fact: the goal "…" has no solution`，然后 `the simplification of a condition stopped: it reached its bound of 1000 goals` 连同它的 `  simplifying: C` 行，照下面的办法合组。
