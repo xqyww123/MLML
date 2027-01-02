@@ -1859,9 +1859,11 @@ _ ∈ ?var_X
     - Recording the use after `xwhere` needs `Minilang_Aux.xwhere` to keep the rule's name hint: concept Minilang's question to the
       owner.
     - Costs to sign【待定】:
-      - no value through a user-registered entailment;
-      - no recording after `xwhere`, `where` or `of` until the name is kept;
-      - a premise whose only schematic variables are type variables is proved for every type, as the proof method proves it.
+      - no value through a user-registered entailment: signed, the owner 2027-01-02 「1. 签」;
+      - no recording after `xwhere`, `where` or `of` until the name is kept: the owner 2027-01-02 asks for a way to record it
+        「能想办法让 sledgehammer 记上吗？」【待定：being worked out】;
+      - a premise whose only schematic variables are type variables is proved for every type, as the proof method proves it:
+        signed, the owner 2027-01-02 「接受」;
       - a premise with a schematic variable that no fact at hand gives a value is searched twice, without conditions and then
         with them (code review 2027-01-02, `of_concept_bare_20261231/impl/review/ruling.md` H): 64.6 ms against 32.1 ms for
         `r[of_concept "P"]` on the error path, 98.1 ms against 65.0 ms where conditions are left; at the goal limit the error comes
