@@ -425,6 +425,10 @@ Around it:
   unneeded copies on three others.
 - Places kept for copies that were never used. Known limit: where 64 used rules of one structure all apply to the goal, a rule that was never used
   does not get in, whatever the order.
+- Overlap with the template trigger, to settle with B10 when B6's union is built: at a structure whose fields have values, this trigger and
+  Sledgehammer's template trigger can offer the same law at the same concept fact (`…[of_concept …]` and `…[template_inst … K]`), and MePo
+  does not notice; one of the two has to yield (B6's unification plan 2.12;
+  `concept_B6_unification_2027-01-01/skipped_items/decision_fable.md`).
 
 ## 6. Order, checks, commits
 
