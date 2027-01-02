@@ -1519,6 +1519,10 @@
 - The steps, in order:
   0. `r` has no concept premise, or `r` is the instance's own named copy and the copy there has no premise q: the mark of the
      import is dropped and the rule is given back. This holds at every place.
+     - So a definition of a block keeps its structure variable `?𝒮`, first of its variables: for a value of another variable write
+       `lead_coeff_def[of _ "p * q"]` or `lead_coeff_def[where p = "p * q"]`, not `[of_concept, of "p * q"]`. The owner
+       2027-01-02: 「可以，维持现状」 (asked by concept migration; a prototype that fills `?𝒮` is in
+       `concept_E_import/of_concept_block_quotient_20270101/`, section 2, not taken).
   1. 𝒮 first, in a block or an instance context:
      - xOF's filling step (10.2) with the block's or the instance's own concept fact;
      - else what that one fact gives along parent edges and views, fewer rules first (design B 8.2's order within one source);
