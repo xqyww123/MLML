@@ -49,7 +49,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   名字只看名字，"同一个名字"就是名字相同；名字的类型只用来按类型挑（在几个结构之间、在它与类型自带的那一条之间），不参与覆盖。
   overloaded name table：所有 concept 用过的 overloaded name 的集合（theory 的数据）；读入时由它决定一个裸写的标识符是否变成 trigger shape（2.4）。
 - 上面的类型：对一个 owner concept 说，是它的 major chain 上别的 concept 的类型（对群来说是 `'a monoid`）。
-- original constant：overloaded symbol 所 displace 的 stock 的常量（`+` 的 `Groups.plus`），一个符号可以有几个。displace：登记 overloaded symbol 时撤掉指向逻辑常量的已有的产生式、换上自己的。
+- original constant：overloaded symbol 所 displace 的 stock 的常量（`+` 的 `Groups.plus`），一个符号可以有几个；它的符号被 displace 之后才在 theory 层得到这个符号的 stock 的常量，
+  与 theory 合并带进来的，也是（2.7）。displace：登记 overloaded symbol 时，或几个 stock 的常量共用一个符号时（2.6），撤掉指向逻辑常量的已有的产生式、换上自己的。
 - 类型自带的那一条：排在此处全部 implicit structure 之后（2.4 的例外除外）的候选：符号的是 original constant；名字的是 Isabelle 在此处把这个短名读成的常量
   （Isabelle 把它读成自由变量时，名字没有这一条）。
   给用户看的文字里写 `(without a structure)`。
@@ -81,6 +82,8 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - `show_concepts`：session `Concept` 的配置选项（8.6）。符号列表：`print_concept_notations` 与交互模式下自动印出的列表（8.7）。
 - `concept_unmarked_structure_warning`：session `Concept` 的配置选项，语句读通时 Isabelle 是否就没标的结构报 warning（9.5、12.2）；默认跟随交互模式。
 - `concept_unmarked_structure_hint`：session `Concept` 的配置选项，语句被拒绝时 Isabelle 是否把没标的结构接在报错后面（9.5、12.2）；默认开。
+- overloaded syntax：任意类型的 stock 的常量共用一个符号、由类型挑的那个 feature，与 concept 无关（2.6、2.7）。它的设计是 `overloaded_syntax_feature_2027-01-01/DESIGN.md`，本文件只写结论与 concept 用到的。
+  `overloaded_syntax`：它的配置选项，默认开，只看 theory 里的值。`notation_precedence`：定一个符号的生效的 production 的 attribute（2.7）。
 
 ## 2. 写法
 
@@ -185,7 +188,12 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 - 登记一个 overloaded symbol 的 production：先查 overloaded symbol registry；有这个符号且 production 相同，直接用；有而不同，照 2.7。
   overloaded symbol registry 里没有这个符号时，才在文法里找这个符号的已有的产生式；另行声明的 section 也找。
 - 目标是保留集合之外的逻辑常量：displace，撤掉产生式，这些常量进这个符号的 original constant 的集合。
-  用户不能声明类型自带的那一条。没有 original constant 的 overloaded symbol（`⊗`）没有类型自带的那一条。
+  类型自带的那一条只来自常量自己的 notation：登记 overloaded symbol 时与每个 theory 开头在文法里找到的（2.7），和 theory 层的声明给的（2.7）。没有给结构或实例声明默认的命令（作者 2026-11-09）。
+  （原句「用户不能声明类型自带的那一条」，作者 2027-01-01 12:19:13 UTC「准许」改写。）没有 original constant 的 overloaded symbol（`⊗`）没有类型自带的那一条。
+- 没有包登记的符号，几个 stock 的常量共用它时也 displace，与登记时一样（overloaded syntax 的设计 2.3）：
+  - 条件：这个符号在项一级的产生式里有两个不同的逻辑常量作目标，又没有一条以保留集合里的常量或 syntax constant 为目标，也没有一条在命题上（`=simp=>` 一类）。与优先级无关。
+  - 只有一个常量的符号不 displace，照 stock 读，不多花时间。
+  - displace 之后只剩一个常量时仍 displace，不恢复原样；最后一个常量撤走时才放开，包登记过的除外。
 - 目标是 indexed 的逻辑常量（HOL-Algebra 的 `.≠` 那样的 abbreviation 也算）：也 displace；它的常量不进 original constant 的集合，记在 overloaded symbol registry 里（常量、符号）：
   不写下标时作用到 Isabelle 的默认结构上作候选，写了 `k⇘X⇙` 时作用到 `X` 上（2.11）；`k⇩∅` 不看它们。
   它的 parse rule 与 print rule 只在文法里剩下的产生式都不带来它时才撤。
@@ -202,6 +210,14 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 生效的是最先登记的：一个 theory 及其祖先里最先登记的；被 displace 的 stock 的 notation 与被 displace 的 indexed 产生式在登记时算最先登记的（只是登记时的规则）。
   theory 合并时，是第一个在 overloaded symbol registry 里带有这个符号的 import 的。
+  - 因共用而 displace 的符号（2.6）同样：一个 theory 里是最先声明的那个常量的；合并时是第一个已 displace 它的 import 的，都没有 displace 时是第一个有它的 import 的。
+    别的常量都按它读，标注不同时印 12.5 的 warning（作者 2027-01-02 03:34:11 UTC「可以，批准」）。
+  - 例外：attribute `notation_precedence`。`declare [[notation_precedence infixl "$" 75]]` 从这一行起，在这个 theory 与 import 它的 theory 里，把这个符号的生效的 production 定成这条标注的，
+    concept 登记的符号也管（作者 2027-01-02 03:59:29 UTC「可以，批准」）。参数也可以是一般的 mixfix（`("_ $ _" [75, 76] 75)`）。
+    没有 displace、而有逻辑常量的符号由这一行 displace；有保留集合里的常量或 syntax constant 的产生式的，与没有逻辑常量的，拒绝（12.5）。
+    合并时照旧按 import 的先后，不同时印 warning，可以再写一次。`notation` 与 `no_notation` 只给符号添、撤常量，从不改它的优先级。
+  - 写在 class 的体里的这个 attribute，与 class 的体里给全局常量的 `notation`，当场作用于 theory；写在 locale 的体里的，在这个 locale 于 theory 层被 interpret 时作用
+    （作者 2027-01-02 08:36:49 UTC「接受」）。
 - 一条声明的标注与生效的 production 不同时（field 的 mixfix、块里的 `notation`、块里含 `(in C)` 的 definition 与 abbreviation 的 mixfix、后来的或不相干的 concept 的 field）：
   这个运算照样得到这个符号，按生效的 production 读与印，不加新的产生式；优先级或结合方向不同时在这条命令上印 12.5 的"声明时的那一种" warning
   （批构建与交互模式都印），只是排版不同不印。
@@ -213,10 +229,17 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   indexed 的记作被 displace 的 indexed 常量（2.11）；不带 index 的，它的常量进这个符号的 original constant 的集合，与登记时找到的一样。
   它成不了生效的 production；优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（indexed 的带 `\<index>`）。
   （Fable agent 2026-12-16 受作者委托定未签代价第 5 条时定；那句 warning 用在不带 `\<index>` 的 stock notation 上，作者 2026-12-16 批。）
-- 在已有这个符号的 theory 里才声明的同形状的 stock notation（新写的 `notation` 与带 mixfix 的声明，theory 中途的 `unbundle`），
-  到这个 theory 结束为止不处理；`includes`、打开的 locale、`interpret` 只加进局部上下文的，在那个上下文里不处理；
-  目标是 syntax constant 的同形状的产生式从不处理。它们与 concept 的产生式并存，留 Isabelle 自己的歧义（第 14 节第 79 条），
-  用户用 `no_notation`、`unbundle no`，或不写那条声明。
+- theory 层的每条声明当场处理（overloaded syntax 的设计 2.4）：`notation`，`definition`、`abbreviation`、`consts`、`fun`、`datatype` 等命令上的 mixfix，`unbundle`，theory 层的 interpretation；
+  写在 `context … begin`、`instantiation`、`overloading` 里的也是。
+  - 符号已 displace：这个逻辑常量成为它的 original constant（带 `\<index>` 的成为被 displace 的 indexed 常量），产生式不进文法，标注不同时在这条命令上印 12.5 的 warning。
+  - 这条声明使符号成为共用的：符号当场 displace（2.6）。此外照 Isabelle 加产生式。
+  - theory 层的 `no_notation`、`unbundle no` 从符号撤掉这个常量。
+  - 一条产生式都没有见过的 parent（没有这个 feature 的 theory）在 theory 开头整个文法读一遍；只有一个 parent、它的记录又是全的，这一步什么都不做。
+- 不处理的留在符号旁边，留 Isabelle 自己的歧义（第 14 节第 79 条），用户用 `no_notation`、`unbundle no`，或不写那条声明：
+  - 只加进局部上下文的（locale 的体里的局部 `notation`、`includes`、打开的 locale、`interpret`），而那个常量不在这个符号上；
+    常量已在这个符号上时，局部的声明不加产生式，优先级不同不出声。局部的 `no_notation` 不改变已 displace 的符号的读法，打印照 Isabelle 的局部的表。
+  - 目标是 syntax constant 或保留集合里的常量的同形状的产生式。
+- 选项 `overloaded_syntax` 关着时（只看 theory 里的值）：声明留给 Isabelle，符号不因共用而 displace；每个 theory 开头对已登记的符号做的那一步照旧。
 - 不变式（在每个 theory 开头、这一步之后成立）：被登记的 overloaded symbol displace 的产生式都不在文法里；indexed 常量的 rule 正是留着的产生式带来的那些；
   每个 overloaded symbol 的 overloaded syntax constant 只是生效的 production 的目标；生效的 production 都在文法里。
 - 例：`L1` 有 `mult (infixl "⊗" 70)`，`L2` 有 `meet (infixr "⊗" 65)`，`U imports L1 L2`：
@@ -231,12 +254,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 槽、定界符、槽的 overloaded symbol 另含一条 section 的产生式 `'(' ⊗_')`：`(` 与符号是两个定界符，可带下标（`(⊗⇘R⇙)`），读出来是不带参数的 trigger shape。
   所以 `(+)`、`foldr (+) xs 0` 在 `+` 被 displace 处照常读，声明了中缀 `-` 之后 `(-1)`、`(- x)` 照常读。
+- 每个中缀的符号另有一条把 section 写成一个定界符的产生式 `(⊗)`，不带下标：旁边有同一个定界符的局部中缀时，`foldr (⊗) xs e` 也读得通。
 - original constant 另行声明的 section 随它的常量一起 displace。
 
 ### 2.9 块里的 `notation`
 
 - 经 Pure 的一个通用的钩子：concept 的块与 instance context 里的 `notation t (mx)` 把 `t` 按块里的项读、进表
-  （与块里 definition 的 mixfix 共用一个函数：登记 overloaded symbol、3.7 的检查、warning、进表）；别处照 stock。
+  （与块里 definition 的 mixfix 共用一个函数：登记 overloaded symbol、3.7 的检查、warning、进表）。theory 层的 `notation` 见 2.7。
 - `t` 的读法与块里别的项完全相同，名字也不例外：`t` 是一个裸写的名字、Isabelle 在此处也把它读成一个常量时，它的类型定不下来，报 12.2 类型未定的那一段
   （import 了 `HOL-Library.Multiset` 的 theory 里，`sg` 的块中 `notation mult (infixl "⊗" 70)`；locale 里固定的变量遮住常量，同样的命令读得出）。
   写结构 `notation "mult⇘\<S>⇙" (…)`，或标类型、写长名。field 的 mixfix 与块里 definition 的 mixfix 不读项，没有这件事（第 14 节第 81 条）。
@@ -256,7 +280,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - import 了 `Concept` 的 theory 里，已有的库的 `\<index>` 记号与 Isabelle 的结构列表照原样：没有撞上 concept 的 overloaded symbol 的 indexed 产生式连同 rule 处处都在；
   结构列表照原样由用户的 `(structure)` 与 locale 的重放填，可以有几个，第一个是默认结构。这份兼容是给使用 concept 的新 theory 的。
-- 撞上 concept 的 overloaded symbol 的 indexed 产生式（目标是逻辑常量）在登记 overloaded symbol 时与每个 theory 开头被 displace，只撤这个符号的产生式与 section；它的常量仍是候选。
+- 撞上 concept 的 overloaded symbol 的 indexed 产生式（目标是逻辑常量）在登记 overloaded symbol 时、theory 层声明它时（2.7）与每个 theory 开头被 displace，只撤这个符号的产生式与 section；它的常量仍是候选。
 - Isabelle 的默认结构：结构列表的头，来自用户在块外写的非 concept 的类型上的 `fixes X :: T (structure)`，或打开已有的库的 locale。块里没有默认结构。
   被 displace 的 indexed 常量作用到它上的候选排在此处全部 implicit structure 之后、类型自带的那一条之前；
   写 `k⇘X⇙`、`X` 是非 concept 的类型时，按类型读多一支，取结构的类型对得上的被 displace 的 indexed 常量作用到 `X`，不需要 `(structure)`。
@@ -1445,14 +1469,17 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
     作者 2026-12-30 04:59:24 UTC「准许照 Fable 的改法改设计 D 并实现」。原先写出的结构照原样印，只有其中的 original constant 印名字。）
 - 第 2 步选中的是不带下标的写法、读回去的是类型自带的那一条时，这个运算不换成 trigger shape，留成它的常量。
   D 区在登记 overloaded symbol 与 theory 开头的整理时给每个 original constant 登记一个打印的翻译，
-  把留着的常量印成这个符号的不带下标的写法（参数不足时照 8.3 印成 section）。
-  认这个常量的 stock 的打印的翻译因此照旧起作用（HOL 的 `∀x≤y. P`、`∃x<y. P`；2.6）。
+  把留着的常量印成这个符号的不带下标的写法（参数不足时照 8.3 印成 section）。这个翻译在 Isabelle 的 print rule 与别的打印的翻译之后才写下符号，
+  它们因此照旧认得这个常量（HOL 的 `∀x≤y. P`、`∃x<y. P`；共用了 `#` 时 `[a, b]` 仍印成 `[a, b]`；2.6，例外见第 14 节第 44 条）。
+  - 用哪种写法照 Isabelle（overloaded syntax 的设计 2.8）：original constant 印成 Isabelle 会用的那条 notation，即当前 print mode 里合得上参数个数的最新的一条；
+    那条在一个已 displace 的符号上、而这个常量是它的 original constant 时，才经这个符号印，照旧要读得回来；此外由 Isabelle 印，一条都没有时印名字。
+    所以后来给了常量更新的 notation，就印成新的；`notation par (infixr "|" 30)` 之后 `A ∨ B` 仍印成 `A ∨ B`。
   - 这个翻译在关掉折回时不印（报错里的候选行、符号列表），常量照旧印它的名字；
     对没有类型的常量（解析出来、还没检查的文本，没有定过写法）也不印。
   - 第 4 步的 original constant（没有一种写法读得回来），以及带 placeholder 的项（报错）里的 original constant，
     由 D 区换成 trigger shape，它的 payload 的体是 ∅ index 那个专用常量之外的另一个专用常量作用到这个常量（2.2），印这个常量的名字；
     外面认它的 stock 的打印的翻译在那里不起作用（第 14 节第 44 条）。
-  - 一个常量是不止一个符号的 original constant 时，第 2 步照旧换成 trigger shape，第 4 步照旧留着、印它的名字。
+  - 一个常量是不止一个符号的 original constant 时不另作处理：印 Isabelle 会用的那条（上面第一点）。
   - 上面这几条只管类型里没有 concept 的类型的出现处：看这个常量在这一处的类型，不看它声明的类型；
     concept 的类型包在别的类型里面（`'a grp set`）也算有。
     类型里有 concept 的类型的出现处照没有这一条时印：第 2 步选中不带下标的写法时换成 trigger shape；
@@ -1574,7 +1601,10 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 
 - 读入：把名字变成项的那一步里一个在 stock 之前问的钩子；让选定的 syntax constant 的头带定界符的位置；把位置的表交给 term check；
   能交回改过的上下文的 term check。
-- 文法：按条件整个去掉产生式并交回被去掉的；从产生式印出 mixfix 的标注的那一段拆成单独的函数（印法不变）。
+- 文法：按条件整个去掉产生式并交回被去掉的（`Syntax.remove_xprods`，`{keep_formats}` 时留着打印的格式），只问不去掉的是 `Syntax.get_xprods`；
+  从产生式印出 mixfix 的标注的那一段拆成单独的函数（印法不变）。
+- overloaded syntax 用的（它的设计第 4 节；concept 的树 7568207）：theory 的文法收声明处的钩子 `Sign.Syntax_Declarations`；局部的文法收常量的声明处的钩子 `Local_Syntax.Const_Declarations`；
+  问"Isabelle 会用哪条格式"的 `Syntax.print_format`；名字上的一个标记 `Lexicon.mark_extern`，带着它的一律印名字。
 - 新 mixfix 声明的钩子；"写出的类型是不是 concept 的类型"的钩子；locale 表达式的 `for` 子句的变量重读一次（import 进来的参数只做认证）。
 - 别名的只观察的钩子；块里的 `notation` 的钩子；常量的打印的一个只否决的钩子。
 - mark 进上下文时的只观察的钩子（8.7）：`Proof_Context.add_marks` 存下至少一个 mark 之后、`Proof_Context.read_bracket` 装上括号之后各调一次，
@@ -2597,9 +2627,23 @@ The mixfix syntax of the following symbols is already specified, and the incompa
   "+"    infixl ‹+› 65 by "plus"   ignored: infixr ‹+› 60 of the component "add"
 ```
 
+- theory 层的声明一律写 `in the notation of "c"`，`definition` 等命令上的 mixfix 也是（钩子分不出是哪条命令）；一条声明使符号 displace 时，每个不再照写的标注读的常量各印一条。
+  `⌂` 在写过 `notation_precedence`（2.7）的符号上指那个 attribute。合并时的那一种说的是第一个文法里有这条 notation 的 import。
 - 块里的 `notation` 绑一个常量时引号里是常量的名字（`in the notation of "join"`）。原有的记号的形状能写成 `infix`、`infixl`、`infixr` 的就写成那样（`infix ‹≤› 50`）。
 - 不是中缀的标注照 2.7 的写法引：`binder ‹⨁› 10`、`‹𝟭›`、`‹_ upd _ to _› [1000, 0, 0] 900`、`‹if _ then _ else _› [0, 0, 10] 10 by "If"`。
 - 几个 theory 带来的合并时的 warning 并在一张表里印。
+
+attribute `notation_precedence` 拒绝时的报错（2.7；`⌂` 在 attribute 里写的标注上），符号没有逻辑常量的，与有保留集合里的常量或 syntax constant 的产生式的：
+
+```
+The notation "⊠"⌂ is not declared for any constant
+```
+
+```
+The precedence of the notation "≡"⌂ cannot be set: the notation is reserved
+```
+
+（作者 2027-01-02 04:14:05 UTC「按你建议来」。）
 
 ### 12.6 块里的 `notation` 与别名
 
@@ -3001,6 +3045,7 @@ mark 与读入：
 7. 被 binder 限住的 mark 的范围在 stage −200 按每个还没定的候选定（4.3）。
 8. 文本有几棵 parse tree 时，语句头上的 mark 与写在别的命题里的 mark 对每棵树不可见，换进去的绑定的右边里的文本也一样，语句可能读不出（4.7）。
 9. 借用 stock 的符号的 concept 的块里，以及它的 mark、括号管着的地方，元素的类型没被别处定下的语句要标类型（5.8；含语句的 `(is …)` pattern，4.8）。
+   与 concept 无关的共用符号在任何地方都一样（2.6；如 HOL-Library 里 `IArray` 与 `Stream` 的 `!!`）。
    名字也一样：Isabelle 在此处也把它读成一个常量时（theory 层的 `record tq = x :: bool`，块里的 `record p = x :: nat …` 也有字段 `x`，块里写 `x r`），
    类型没定下就报 12.2 类型未定的那一段，要标类型或写长名；record 语法里的字段名不在此列（2.4）。块里的 `notation` 见第 81 条。
 10. 按类型读的三处后果（5.4 末）。
@@ -3091,12 +3136,14 @@ header（续）：
 44. 一个符号被 displace 之后，认原常量的名字的库的翻译有一部分失效（2.6）：
     - 读入：看用户写的文本里有没有这个常量的翻译（HOL Hoare 的 `VAR {z = t}` 里的 `=`；Simpl 的 `#`、`{}`、`!`；
       Compressed_Oracles 的 `[n⇩m]` 里的 `0`、`1`、前缀的 `-`；左边写着这个记号的 `translations` 规则）认不出它。
-    - 打印：模式里写着这个常量的 `translations` 规则不再起作用；登记在这个常量自己身上的打印的翻译排在 D 区登记的那一条之后，也不再起作用（8.4）。
-    - 打印：这个常量在一处印成 trigger shape 时，外面认它的 stock 的打印的翻译在那里也不起作用，印出的文本读回去仍是同一个项。
-      印成 trigger shape 的有：第 3 步的 `k⇩∅`；第 4 步与带 placeholder 的报错里按名字印的（只属于一个符号、类型里没有 concept 的类型的）；
-      第 2 步选中不带下标的写法时，不止一个符号的 original constant 与类型里有 concept 的类型的出现处（8.4）。
-      例：HOL 的 `∀x≤n. P x` 印成 `∀x. x ≤⇩∅ n ⟶ P x` 或 `∀x. less_eq x n ⟶ P x`；
-      `≤` 被 displace、`'a grp` 是 class `ord` 的实例时，`∀H≤G. P H`（`G :: 'a grp`）印成 `∀H. H ≤ G ⟶ P H`。
+    - 打印：Isabelle 的 print rule 与别的打印的翻译照旧认得这个常量（8.4），只有下面几种除外，印出的文本读回去仍是同一个项：
+      - 这个常量在一处印成 trigger shape 或它的名字时：第 3 步的 `k⇩∅`；第 4 步与带 placeholder 的报错里按名字印的；没有类型的文本；类型里有 concept 的类型的出现处。
+        例：HOL 的 `∀x≤n. P x` 印成 `∀x. x ≤⇩∅ n ⟶ P x` 或 `∀x. less_eq x n ⟶ P x`；
+        `≤` 被 displace、`'a grp` 是 class `ord` 的实例时，`∀H≤G. P H`（`G :: 'a grp`）印成 `∀H. H ≤ G ⟶ P H`；
+        `#` 上另有一个与 `Cons` 同类型的常量时，`[a, b]` 印成 `Cons a (Cons b [])`。
+      - 符号 displace 之后才写、左右两边用这个符号写模式的 `translations` 规则（`"my x y" ⇌ "x ⊗ y"`）匹配不到 original constant；出路是在规则里写 `CONST f x y`。
+      - print rule 自己写出的常量（`¬ surj f` 一类）经它的符号印时，不验读不读得回来。
+      （2027-01-02 随 overloaded syntax 第一步改写，它的设计 2.8；先前 print rule 在符号写下之后才看，认不出。）
     只在这个符号真被 displace、且同一个 theory 用到那个工具时发生。
 45. 只有这个符号的产生式被 displace；别的输入写法不随之 displace（2.6）：`≥`、`>`（HOL 里是各自的 input abbreviation）、
     ASCII 的 `<=`、`>=`，以及 `∀x≤y. P`、`∃x<y. P` 一类（它们的翻译规则写着 Isabelle 的常量）。
@@ -3229,13 +3276,13 @@ projection 的插入（续）：
     - 交互模式下每条让上下文带上新 mark 的命令都算一次列表、印一次，长证明里每条带 mark 的 `fix`、`assume`、`have` 都是；时间见待定第 10 条。
     - `obtain` 的列表印在做完它的证明的命令处；存了 mark 之后才失败的命令（对不上目标的 `show`），列表留在它的输出里。
 77. 第 77、78 条随第 10 节的类型表撤销（2026-12-23）。
-79. 在已有这个 overloaded symbol 的 theory 里才声明的、或只加进局部上下文的同形状的 stock notation 不 displace（2.7）：
+79. （缩小，2027-01-02）不在这个符号上的常量只加进局部上下文的同形状的 notation，与目标是 syntax constant 或保留集合里的常量的同形状的产生式，不 displace、留在符号旁边（2.7）：
     - 用到这个符号的文本有两棵 parse tree。只有一棵类型对得上时读它，Isabelle 每次印歧义的 warning，一个项里 n 处有 2^n 棵；两棵都对得上时是 "Ambiguous input" 的报错。
     - Isabelle 逐棵检查时看不到语句头上的 mark（4.7）：只有它提供这个符号时 concept 的那棵落选，stock 的那棵类型对得上就读成 stock 的常量，信号只有那条歧义的 warning。
-    - 再声明一个已被 displace 的常量的 notation（concept 借用了 `lattice_syntax` 的 `⊓`，下游再写 `unbundle lattice_syntax`）把它的产生式带回文法：
-      这个符号在 stock 的类型上两棵树读成同一个项，Isabelle 仍报 "Ambiguous input"；去掉那条声明或写 `unbundle no` 之后恢复，这个符号照旧由类型自带的那一条读出。
-    - 到下一个 theory 开头，theory 层声明的这些产生式被 displace；只在局部上下文里的、目标是 syntax constant 的不变。
+    - 局部的 `no_notation`、`including no` 不改变已 displace 的符号的读法：那个常量仍是候选。常量已在这个符号上时，局部的声明不加产生式，优先级不同不出声。
+    - theory 层的声明不在此列：当场成为 original constant（2.7），再声明一个已被 displace 的常量的 notation（下游再写 `unbundle lattice_syntax`）也不再带来两棵树。
     - 退路：`no_notation`、`unbundle no`，或不写那条声明。
+    （作者 2027-01-02 04:16:42 UTC「三条都签，恢复原样不用做」。）
 80. 读了才看得出是整条 `C K` 的 header 假设（或读 header 时认成第 4 类、检查之后是第 2 类的）使 header 被拒绝（第 6 节、12.3），
     header 别处没有用到它带来的名字或符号时也是；要照报错写成 `C K`。
     这条报错在各子句都读得出之后才报：别的假设因少了它带来的符号而先报错时，先看到的是那一句。
@@ -3731,6 +3778,17 @@ projection 的插入（续）：
        `⊑` 先在 `nat ⇒ int ⇒ bool` 上定下，随后 `♯ y` 成为 `nat`、在所选的项里面被转换，最后的类型 `nat ⇒ nat ⇒ bool` 上没有候选对得上。把常量写出来时读得通。
      - 出路：写 `(y::real)`。手工推出来的，没有跑；库里没有见过。
     （Fable agent 2027-01-01 定 5.7 那几条时带出，第二次评审的评委给出例子，`concept_D_node_kind_2026-12-31/PLAN.md` 第 6 节；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
+132. overloaded syntax（2.6、2.7；它的设计第 8 节，那里有全部细节与量到的数）：
+     - 共用一个符号的几个常量给的优先级或结合方向不同时，先来的对全部生效：照别的那个写的文本可能解析失败，或不出声地读成另一个类型对得上的项。
+       例：`vec_nth` 的 `infixl "$" 90` 生效之后，`f $ n ^ 2`（`f :: 'a fps`）读成 `fps_nth f n ^ 2`，stock 读成 `fps_nth f (n ^ 2)`。信号只有声明处或 `theory` 行的 warning；出路是加括号，或写 `notation_precedence`。
+     - 一个符号 displace 之后只剩一个常量也不恢复原样：读法对，读入稍慢，第 44 条的例外照旧。
+     - 以保留集合里的常量或 syntax constant 为目标的产生式、命题上的产生式使符号不因共用而 displace；它们在 displace 之后才来时留在符号旁边，所以声明的先后有影响。
+     - 选项在 theory 层关掉之后，import 它的 theory 里也关着，直到再打开；几个 parent 的值不同时取第一个 import 的。
+     - 时间（cslh19，单线程，不含 GC 的 CPU 时间，8 轮取最小；机器不空）：读入不变（没有 displace 的 HOL 文本每条 675 µs 对 681 µs）；只有一个 parent 的 theory 开头不多花时间；
+       使符号 displace 的一条 `notation` 586 µs，随后第一次 parse 重建文法约 55 ms；成为已 displace 的符号的常量的一条 364 µs；
+       共用而 displace 的符号的文本打印约是 `Main` 的两倍（共用了 `#` 时列表每条 29.8 µs 对 15.7 µs）；concept 登记的符号的打印不变。
+     （作者 2027-01-02：优先级 03:34:11 UTC「可以，批准」，attribute 03:59:29「可以，批准」，其余三条 04:16:42「三条都签，恢复原样不用做」，位置、名字与分两步 04:18:49「可以，批准，开始第一步」。
+     第一步已实现：contrib/concept 3828d9d，concept 的树 7568207。第二步把它拆成单独的 feature，在 placeholder 作 node kind 之后，另写计划。）
 
 ## 待定
 
