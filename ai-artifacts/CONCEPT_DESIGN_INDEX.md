@@ -526,6 +526,16 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
   例外：用不带前提的 concept fact 填 concept 前提，若它的 concept 到不了所需的那个，包的钩子直接报错，`SPECIALIZE` 不再试证。
   取不到的 theory 里与 stock Isabelle 上，两处照旧。
 - 像 `OF` 一样按位置用给定的 fact 填规则的前提，`_` 跳过。另外：
+  - A fact that as a whole is the premise, its hypotheses included, closes it, and nothing is left: the premise `⋀x. P x ⟹ Q x`
+    and the fact `P ?x ⟹ Q ?x`, where `OF` leaves `⋀x. P x ⟹ P x`. The owner, 2027-01-02:
+    「xOF 的原则是每次消除确定数目的 premises，就是 arguments 有几个就消除几个」, 「赞同，xOF 加上这一步」.
+    - It is judged as the method `fact` closes a goal, but without guessing a function variable, when the conclusions of all facts
+      given at plain premises have instantiated the rule: `nat_induct[xOF base step]` is `P ?n`.
+    - A fact that is not the premise as a whole, or is it in several ways, fills it as `OF` does.
+    - Where a premise closed would leave a concept fact without a way to fill its own, none is closed.
+    - A theorem `condition ⟹ P` at the premise `P` is no such fact: its condition stays a premise of the result.
+      So `r[xOF th]` and `r[of_concept "P"]` are the same theorem only where `of_concept` leaves no condition.
+    - 【`contrib/concept` bfdb90d, concept A】
   - iff 规则 `A ⟷ B ∧ C ∧ D` 当作 `B ⟹ C ⟹ D ⟹ A` 用；`≡` 的定义式同样（所以 `C_def[xOF …]` 顶替不绑的 `C.intro`）。
     加载了 session `Concept` 时位置的个数由 concept 给：实例的 iff 照它的 premise list，`C_def` 照 concept 的声明的条数；把每个合取都拆开只是没有 concept 时的做法。
   - 拆出合取的各支之后，把里面的 `∀`、`⟶` 变成 `⋀`、`⟹`。
@@ -533,7 +543,7 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
     跨类型时沿 major view 的 projection 填（`monoid.assoc[xOF g]`，`g: group G`，填进 `?S := group.monoid G`）；
     前提的谓词是变量（`?C ?G`）时照 `OF` 合一。
   - 填上 concept fact 之后照 E 区做副本的函数改写一次（不做 case 分解）；几条 fact 一起给时，别的先照 `OF` 填，最左边一个 concept 的位置最后填。
-    所以只给一条 concept fact 时 `r[xOF th]` 与 `r[of_concept "P"]` 是同一条定理。
+    所以只给一条 concept fact 时 `r[xOF th]` 与 `r[of_concept "P"]` 是同一条定理（条件见上）。
 - 只想把条件留成子目标时，用 `unfolding`，不靠 xOF。
 - 与 concept 有关的几步都经 Pure 的三个钩子；没有登记时照 `OF` 原样做。
 
