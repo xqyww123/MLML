@@ -995,7 +995,8 @@
   - 这是 Isabelle 导出上下文假设的次序：实例处的副本与在它的 instance context 里写的 lemma、实例自己的 fact 同形（C 区文件 9.4、11.2、11.4），
     view 处的副本与所在 concept 的规则同形（3.4）。一条副本是它全部声明共用的一条定理，位置不能随声明变。认 concept 前提的工具不看位置（B 区文件 10）。
   - simp 按写出的次序解条件，所以先试 q；q 证不出时，每次先为它做一次失败的搜索。【未签】（文末"已知、暂未签收的代价"第 3 项）
-    At a copy of a rule with the tag `forward_format`, simp tries q after the major premises.【未签】（同一节第 5 项）
+    At a copy of a rule with the tag `forward_format`, q stands where the user's `[forward_format]` put the concept premise, and
+    simp tries it there, as with the rule itself.
 - 副本的前提是 `concept t` 时：`blast`、`fast` 关不掉它，`auto` 与 simp 可以。
 
 ### 6.5 用哪些 `rewrites` 等式
@@ -2316,6 +2317,14 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - `concept_import.ML` gains 141 lines and loses 71 (the prototype, with its timers).
     - The owner 2027-01-02: 「接受」 for the first, the second and the last; the third he left to the session
       (`concept_E_import/library_figures_20261231/scan/decision/decision_fable.md` §4).
+68. A theorem with the tag `forward_format` and one concept premise that a block stores as it is is recorded as a fact of the
+    block, as one without the tag is, and no longer as a rule written in a theory (3.3): the third clause of the shape and the
+    skipping of repeated additions (3.7) are not asked of it.
+    - So a rule given a second name in a block gets a second copy: `lemmas (in mon) lR [dest] = rA[of_concept _]` is a note of
+      its own, with a copy `ze.mon.lR` beside `ze.mon.rA`, where it was skipped as a repeat before.
+    - Time: about 0.35–0.5 ms a copy per site for each such note.
+    - The owner 2027-01-02: 「接受」
+      (`concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md` §5).
 
 ## 待定
 
@@ -2359,14 +2368,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    with the change of default; not signed.
    A copy whose left side (for `intro`, its conclusion) matches a premise of its own is no longer declared (the item on `simp`,
    `iff`, `intro` in section 5); the loops that remain are those through the right side and through several rules.
-5. The tag `forward_format`, copies and notes (6.4, 3.3):【未签】
-   - At a simp copy of a tagged rule, simp tries q after the rule's own conditions rather than first. This moves the cost of
-     item 3 for those copies [inferred, not run].
-   - A tagged theorem that a block stores as it is is read with its first concept premise in front. With two or more concept
-     premises it is a note where the same statement without the tag, written with a major premise in front, is none (`thyW`
-     against `thyV` in `concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md`).
-   - With one concept premise it is recorded as a fact of the block, not as a rule written in a theory: the third clause of the
-     shape and the skipping of repeated additions (3.7) are not asked of it. So a `lemmas (in mon) lR [dest] = rA[of_concept _]`
-     is a second note with a copy `ze.mon.lR`, where it was skipped as a repeat before.
-   - Its notes carry every declaration written (`[forward_format, dest]` where it was `[dest]`); about 0.35–0.5 ms a copy more
-     per site for each such note.
+5. The tag `forward_format` and notes (3.3):【未签】 a tagged theorem that a block stores as it is is read with its first concept
+   premise in front. With two or more concept premises it is a note where the same statement without the tag, written with a
+   major premise in front, is none (`thyW` against `thyV` in
+   `concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md`).
