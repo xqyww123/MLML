@@ -787,7 +787,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   项里的 schematic 类型变量每处换成新的推断参数，β 化简、不 η 收缩（同 `Variable.expand_binds`），报错里印的是绑定的项
   （Fable agent 2026-12-18 定，`concept_D_open_items_2026-12-15/fable/bound_structure.md`；代价见第 14 节第 86 至 93 条）；把头是写明的实例或 view 的 projection 的命题 `e` 换成 `C e`（5.10）；把 binder 上写的类型抄进 λ 的类型槽；
   D 区读 mark、下标与记号（先按书写的先后读 mark：每个 mark 的 structure term 用排在它前面的 implicit structure 读，再按读出的 structure term 定它的范围；
-  然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major view 的 projection（第 7 节）。
+  然后从里往外读每个 trigger shape）；在 D 区的输出上算各变量的 concept；插入 major view 的 projection（第 7 节）；最后把实例的 entry 要用的结构的部分照结构抄进 placeholder 的参数（5.7）。
 - 对自己的输出原样返回（不留 trigger shape，placeholder 不再处理）；参数可以多于 production 的槽位，照接。
 
 ### 5.2 查一个符号或名字 `k`
@@ -931,10 +931,16 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
 ### 5.7 placeholder 与 deferred node
 
 - placeholder 是一个专用名字的 schematic 变量作用到写下的参数上；它的类型是全部候选的类型的 anti-unifier。
-  - 参数的次序：写了结构时先是实例的 entry 要用的结构的部分（3.5），再是结构；然后是各操作数。每个候选都对这些部分与结构抽象，用不到的也抽象。
+  - 参数的次序：写了结构时先是结构，再是实例的 entry 要用的结构的部分（3.5），然后是各操作数。每个候选都对结构与这些部分抽象，用不到的也抽象。
+    结构在前，类型推断先读写出来的那一处，里面的类型错误报在那里。
+  - 结构的部分：结构里实例的常量的参数中，某个候选要用、其中又有 stage −200 不知道类型的一段的那几个；整个参数算一个部分（`hset⇘group.sub G K⇙` 里的 `K`）。
+    它是结构里那段文本在结构之后又写了一遍；这一遍在 stage −200 的末尾、插完 projection（第 7 节）之后才照结构抄过来，抄之前那个位置是 `_`。
+    所以插入 projection 的那一步只看到结构这一处，抄过来的与结构里的相同。
   - 这一串参数中间没有位置的约束：引擎认一个 node 时遇到约束就停，约束外面的参数就不算它的。这个出现处的位置的约束去掉，位置的类型由 D 区换进 Pure 附在一批末尾报类型用的 `TYPE` 项里，
     所以符号上显示的类型与今天相同（不含写出的结构那个参数）。
-  （Fable agent 2026-12-31、2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS.md`、`FABLE_DECISIONS_2.md`；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。）
+  （Fable agent 2026-12-31、2027-01-01 定，`concept_D_node_kind_2026-12-31/FABLE_DECISIONS.md`、`FABLE_DECISIONS_2.md`；作者 2027-01-02 07:50:27 UTC「接受，其余部分也一并准许」。
+  次序、部分是什么与何时抄：第一步的代码评审之后重定，Fable agent 2027-01-02，`FABLE_DECISIONS_3.md`，代价经另一个 Fable agent 看过，`FABLE_DECISIONS_3_COSTS.md`；
+  作者 2027-01-02 10:22:15 UTC「接受，准许写进设计 D」。代价见第 14 节第 135 条。）
 - placeholder table 按变量记：候选连同它的类型与先后、出自哪条 implicit structure、位置、用户写的形式（三种写法里哪一种，写了结构的连同 structure term）。
 - 每个 placeholder 是 feature coercion 加进 Pure 的 deferred node 接口的一个 node：不开 coercion 时由 stage 0 的类型推断定，开着时由 Isabelle 的 coercion（feature coercion 修好、带这个接口的那一个）在 −100 定；
   D 区为两种情形写同一个 node kind。有 placeholder 的一批只推断一次。经 node 接口读入的时间还没有量，等 node kind 做出来（指引见第 14 节"读入与打印的时间"）。
@@ -1211,12 +1217,13 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
        这些类型变量的名字是 Isabelle 在片段的检查结束时起的，可以与文本别处写的同名类型变量（如 `?'a6`）成为同一个；Isabelle 原来就这样，不是 D 区造的变量。
      - 工具改过检查过的片段的类型时（Simpl 把带 schematic 类型变量的类型都换成 dummy）：placeholder 的类型由对整棵树的那次检查从它的参数与它所在的位置重新推出，
        可以比片段自己那次检查推出的更一般；第 7 条照这个类型筛，候选各取合一后的类型。片段的检查插好的 coercion 与 projection 留在参数里。
-       写出的结构的部分就是 placeholder 排在结构之前的那几个参数（5.7）。
+       写出的结构的部分就是 placeholder 排在结构之后的那几个参数（5.7）。
      - 交回的项里仍有不在表里的 placeholder 时不是文本的错，是内部错误（`TERM`）：要工具给检查过的片段里的 schematic 变量改名、把检查过的片段留到下一次读入、
        或把结果要留下的检查并行着做才到得了，已知的工具都不这样。
 - 交回的候选是闭项，不含 placeholder，类型变量都是普通的 schematic 类型变量；这个出现处读成它，就是它作用到 placeholder 在项里的参数上再 β 化简。缩写不展开。
-  实例的 entry 要用写出的结构的部分时，这些部分在交回的项里排在结构之前、作 placeholder 的参数，候选对它们抽象。
-  部分是结构里的一段在前面又写了一遍，那一段里的 placeholder 因此在交回的项里站在两处，是同一个变量、同样的参数，表里只有一项；那一段里的 placeholder 自己带部分时两处一样带。
+  实例的 entry 要用写出的结构的部分时，这些部分在交回的项里排在结构之后、作 placeholder 的参数，候选对它们抽象。
+  部分是结构里的一段在后面又写了一遍，那一段里的 placeholder 因此在交回的项里站在两处，是同一个变量、同样的参数，表里只有一项；那一段里的 placeholder 自己带部分时两处一样带。
+  那一段里写的 `_` 在交回的项里是两个变量。只用结构、或只用那一部分的候选，读出来只留下其中一个；两样都用的候选（instance context 里 `notation` 绑的项可以既说到整个结构、又说到它的参数）读出来两个都在，这一处比写的多匹配。
   一个 placeholder 在交回的项里可以站在不止一处（上面的部分；stage 0 展开一个把参数用了两次的缩写），各处类型相同、参数可以不同，表里只有一项；
   读成某个候选，是每一处都读成它作用到那一处的参数上。
   一个 placeholder 可以只有一个候选（第 4 条的两种，或只剩一个对得上的）。
@@ -2833,7 +2840,7 @@ Cannot delete a concept_import_too_general pattern inside a proof context
 - 设计已定、还没有做的：
   - 生效的 production 改存产生式本身与标注的写法（2.1、2.7），随 coercion 并进 concept 的 Isabelle 树时一起做；
   - placeholder 作 deferred node 的那个 node kind（5.7、5.9、2.2 的位置、第 53、130、131 条）：方案 `concept_D_node_kind_2026-12-31/PLAN.md`，分三步，第一步只改 stage −200。
-    还等 coercion 一侧认位置参数的那一条（9.2），与 concept 的 Isabelle 树并入 65e5f86 及之后的 coercion；
+    coercion 一侧认位置参数的那一条（9.2）已做，连同 65e5f86 已并入 concept 的 Isabelle 树（d27d76f）；
     插入 projection 的那一步对 deferred node 的规则（SPEC_v4 3.3.6）等 Pure 的 deferred node 接口，到时经 context 问它；
   - 类型要推断才知道的结构上，按写出来的 structure term 的形状查实例的表（3.5），等 placeholder 作 deferred node 的那个 node kind；
   - markup 在整次检查成功之后才报的那条通道（2.2）。
@@ -3828,6 +3835,18 @@ projection 的插入（续）：
      - 下标里写出的结构含有这样的出现处、操作数有类型时，认得出它就是此处的 implicit structure，外面的符号于是按 mark 读、不按类型读（`fable/subscript_names.md` 第 4 节的例子；推出来的，没有跑）。
      - 每个有几个候选的出现处多一次判断，估计几 µs；定得下的处省去 placeholder，估计约 50 µs（第 C2 行）。没有量过。
      （作者 2027-01-02 09:13:54 UTC「全做，等 node kind 落地后再实现」。）
+135. 实例的 entry 要用的结构的部分在 placeholder 的参数里站两处：结构里一处，结构之后一处（5.7）。例：`hset⇘group.sub G K⇙`，`hset` 在 `context group.sub` 里定义：
+     - `K` 这段文本检查两遍。这样的下标写在另一个这样的下标的部分里时（`hset⇘group.sub G (hset⇘group.sub G H⇙)⇙`），每套一层，项的大小与检查的时间翻一倍；随 clause 的条数仍是线性的。
+       时间在 node kind 的第一步提交之前量。代数库（`tasks/FLT/Algebra`，87 个 theory）里没有 instance context，所以今天没有一处这样的下标。
+     - 管整条语句的 mark 写在这样一个部分里时（`hset⇘group.sub G {x. group M ⟦structure⟧}⇙`），它在 stage −200 之后站两处、定下之后剩一处，Pure 按个数对不上：
+       这条语句的 mark 照旧生效，它们的位置都不报，此后说到这些 mark 的报错不带位置。
+     （作者 2027-01-02 10:22:15 UTC「接受，准许写进设计 D」。）
+136. 不开 coercion 时，mark 的结构里类型还不知道的一段（λ、集合描述）之中，要靠单独推断才知道属于哪个 concept 的参数不插 projection，报 Isabelle 的类型错误：
+     `group (group.sub G {x. x ∈ monoid.carrier (id L)}) ⟦structure⟧`，`G L :: nat group`。同一段文本不在 mark 的结构里时读得出；开着 coercion 时也读得出（2027-01-02 量过）。
+     - 缘由：这一段在 mark 处与它管的每个读法里各站一处，各标识符的位置的推断参数相同，插入 projection 的那一步把它们当成外面也用到的类型。
+     - 出路：写出 projection（`group.monoid (id L)`）或类型，或打开 coercion。node kind 落地后 coercion 默认开着。
+     - 去掉它要改 SPEC_v4 3.3.6 的"Shared"那一条（位置的推断参数不算），定理 2 多一个前提、要单独评审；办法写在 `FABLE_DECISIONS_3_COSTS.md` 第 4 节。
+     （旧有的，2027-01-02 查出；作者同日 10:22:15 UTC「接受，准许写进设计 D」。）
 
 ## 待定
 
