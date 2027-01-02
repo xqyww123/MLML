@@ -225,7 +225,7 @@ concept 的登记在局部上下文里不生效时的 warning 与报错；用户
   对"某个 parent 的 overloaded symbol registry 里的那一项与合并后的不同"的 overloaded symbol，把被 displace 的与不生效的产生式再撤一遍，并在 `theory` 那一行印 12.5 的"theory 合并时的那一种" warning
   （没有 `⌂`；只在优先级或结合方向不同时印）。这个 theory 已经整理过时立刻返回。
 - 同一步里，文法里凡是 overloaded symbol 已登记、目标是保留集合之外的逻辑常量的产生式都被 displace，不论它从哪里来
-  （overloaded symbol registry 里没有这个符号的 import；某个 import 在登记之后才声明的 notation）：
+  （overloaded symbol registry 里没有这个符号的 import；某个 import 在 `overloaded_syntax` 关着时声明的 notation）：
   indexed 的记作被 displace 的 indexed 常量（2.11）；不带 index 的，它的常量进这个符号的 original constant 的集合，与登记时找到的一样。
   它成不了生效的 production；优先级或结合方向不同时印合并时的那一种 warning 的变体，库的标注照原样印（indexed 的带 `\<index>`）。
   （Fable agent 2026-12-16 受作者委托定未签代价第 5 条时定；那句 warning 用在不带 `\<index>` 的 stock notation 上，作者 2026-12-16 批。）
