@@ -16,6 +16,8 @@
 - 组：一个 concept 加一个 structure term。出自同一个 concept、落在同一个 structure term 上的 note 属于一组。
 - 一般形式：notes 里存的那条 note 本身，它第一条 concept 前提里的 structure term 是变量。concept 自己的规则的一般形式是它记成 note 时的样子：
   块里的就是它的 global form，theory 层写的是把 concept 前提挪到最前的那一条（3.7），块里照 theory 层办的 fact（3.3）也是；
+  of a theorem with the tag `forward_format` that a block stores, it is that form with a concept premise in front again, the tag
+  kept (3.3);
   theory 层给已经是 note 的规则再记的 note，就是那条规则本身（3.7）；view 或 nested concept instance 处做出的 note，一般形式是那条 note，不是最初的那条规则（那条叫原规则）。
   Which rule stands as the general form where the copy of such a note is judged: section 5, "Which rule stands as the general form".
 - 一次调用：导入的一次工作，即一次自动导入、一次处理块里存下的 fact（含 theory 层记 note 的一条命令）、合并 theory 开头的一次补齐、
@@ -32,6 +34,7 @@
 - 所在的 concept：view `q`（projection `C.q`）与 nested concept instance `C.x` 所在的 concept 都是 `C`。
   The English passages call it *the host* of the view or of the nested concept instance.
 - 副本带不带前提 q：一个 import site 的副本开头要么都没有加上的前提，要么都加上同一条前提 q（6.2）；规则自己的前提照留。
+  For a rule with the tag `forward_format`, q stands behind the major premises, where the filled concept premise stands (6.4).
 - view 是内部的词；用户可见的文字说 component。
 
 ## 1. 导入是什么
@@ -216,13 +219,33 @@
 - note 只有三条来路：
   - concept 自己的规则，有四种：
     - 经 concept 的 target 存下（块里、`context C`、`lemma (in C)`、那里的 `lemmas` 与 `declare`）、定理 global form 第一条前提是这个 concept 的谓词的 fact，
-      它带有 handler 的声明、标了 `[concept_export]` 或有名字；
+      它带有 handler 的声明、标了 `[concept_export]` 或有名字（a theorem with the tag `forward_format`: the item on the tag below）；
     - 带 attribute 或有名字的 header `assumes`；
     - header note（3.6）；
     - theory 层写的、形状合适或已经是 note 的规则（3.7）；块里照原样存下、第一条前提给不出 note 的 fact 照它办（见下）。
   - view 处做出的副本（3.4）。
   - 是 import site 的 nested concept instance 处做出的副本（3.5）。
 - note 按一般形式第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
+- A theorem with the tag `forward_format` (design B, section 10) has its concept premises behind its major premises, so its first
+  premise is no concept premise. Its note has a concept premise in front again, the tag kept, and the rest of this section and of
+  3.7 applies to that form.
+  - What leaves a block with the block's premise (a result, an assumption of the header, a fact whose hypothesis is the block's
+    assumption): the note has the block's premise `C ?S` in front, and is a note of C, as the lemma without the attribute is.
+    - Example, in the block of mon: `lemma fH2 [consumes 1, case_names sq, forward_format]: "hm T ⟹ x ∈ car ⟹ (op x x ∈
+      mon.car (hm.M T) ⟹ P) ⟹ P"` is stored as `⟦?x ∈ mon.car ?S; mon ?S; hm ?T; … ⟹ ?P⟧ ⟹ ?P`, and its note is
+      `⟦mon ?S; ?x ∈ mon.car ?S; hm ?T; … ⟹ ?P⟧ ⟹ ?P`. Without the attribute it is stored and noted as
+      `⟦mon ?S; hm ?T; ?x ∈ mon.car ?S; … ⟹ ?P⟧ ⟹ ?P`.
+  - A fact stored as it is: "第一条前提" reads "first concept premise", and the note has that premise in front.
+    - A theorem of the theory `⟦?x ∈ mon.car ?S; mon ?S; hm ?T; … ⟹ ?P⟧ ⟹ ?P` with the tag, declared in a block, is a note of
+      mon in the form above, whether it was written with `mon S` or with `x ∈ mon.car S` in front: the attribute makes one
+      theorem of the two. Without the tag the first writing is a note and the second is none.
+  - So the tag takes no note away: a theorem with it has the notes of the same theorem with its first concept premise written
+    in front.
+  - Decided by a Fable agent, 2027-01-02, at the owner's word that this is for an agent to decide
+    (`concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md`; its alternatives there).
+  - Today the block's premise is the first concept premise of what the package exports, so both items are one reading. Where
+    the owner's decision of 2027-01-02 leaves the block's axiom out of an exported lemma, the package has to hand the import the
+    block's premise; that is agreed with zone A (A2).
 - 块里照原样存下的 fact（`declare (in C) foo […]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact），第一条前提给不出 note 时（不是 concept 前提、是 `concept ?x`、或不在变量上），照 theory 层写的规则办（3.7）：
   添加、删除、`[concept_export]` 记的 note 都与同一条声明写在 theory 层时相同。
   - 例：theory 层的 `T: x ∈ g9.carrier G ⟹ g9 G ⟹ …`。`declare (in g9) T [simp]` 记成 g9 的一条 note，concept 前提挪到最前；`declare (in g9) T [simp del, simp]` 先记删除 note、再记一条 note，各处的副本最后仍是 simp 规则。
@@ -231,7 +254,8 @@
   - 与 theory 层只差一处：与 `[concept_export]` 一起写的、没有 handler 的声明也带到有名字的副本上，与块里别的 note 一样（3.2）；块这次存下的 fact 带的 attribute 已经求过值。
 - base concept `concept` 没有 note：global form 第一条前提是 `concept ?x` 的 fact 不记成 note，后面有没有别的 concept 前提都一样（理由在 3.7 的"不记成 note 的"）。
   - 这只出现在块里照原样存下的 fact 上：`declare (in C) foo [simp]`、`lemmas (in C)`、块里的 `unbundle` 交来的不带假设的 fact 照原样存，`foo` 是 theory 层的 `concept ?M ⟹ P ?M` 时，第一条前提就是 `concept ?M`。
-    块里证出的 lemma 的 global form 以 `C ?S` 开头，仍是 C 的 note。
+    块里证出的 lemma 的 global form 以 `C ?S` 开头，仍是 C 的 note（with the tag `forward_format`, `C ?S` stands behind the
+    major premises and the lemma is a note of C all the same: the item on the tag above）。
   - 声明照旧在 theory 里生效，只是各 import site 没有它的副本，与这条规则写在 theory 层时一样。
   - 后面跟着别的 concept 前提的（`concept ?x ⟹ group ?y ⟹ …`）不改记到后面那个 concept 名下：它有两条 concept 前提，照 theory 层写的规则办也不是 note（3.7）。要它在 group 的实例上有副本，把它写在 group 的块里。
 - 每条 note 的第一条 concept 前提都是它所属的 concept 的谓词。
@@ -337,6 +361,7 @@
     `trans` 是它自己的头两条前提，`sym` 是它自己的第一条前提。
 - 已经是 note 的规则不问形状的前两条：规则的第一条前提是 `C ?x`（`C` 不是 base concept）、命题与 C 自己的一条 note 相同时，theory 层给它的添加与 `[concept_export]` 照原样记成 C 的一条 note，前提不挪。
   第三条与"重复"照常。
+  A rule with the tag `forward_format` is compared, and recorded, as its note has it: its first concept premise in front (3.3).
   - 这种规则是块里带声明或标了 `[concept_export]` 存下的、多带一条 concept 前提的 lemma，与块里照原样存下、记成 note 的 fact（3.3）；恰有一条 concept 前提的本来就合形状。
   - 例：g 的块里 `two [simp]`，global form 是 `g ?S ⟹ d ?D ⟹ …`。theory 层 `declare g.two [simp del]` 记删除 note，各处的副本删掉；之后 `declare g.two [simp]` 记成 g 的一条 note，副本回来。
   - 理由：删除找 note 不问形状；添加问的话，theory 层删了再加，theory 里规则回来了，副本一直删着，也不出声（与 3.3 同一个理由）。
@@ -362,6 +387,7 @@
   - 被删的 fact 不是块这次记下的 note 时（块里照原样存下、第一条前提给不出 note 的，3.3），整条照 theory 层办：删除照上面找 note，同一条命令里写在它后面的添加照形状与"重复"另记一条 note，排在删除 note 之后。
   - 比法照工具自己的：simp 比 simplifier 由它做出的 rewrite rule，`rule del`、`trans del`、`sym del` 比规则本身，`iff del` 两样都比；变量名不同就是另一条规则。
     被删的规则按它记成 note 时的样子比：concept 前提挪到最前（形状的第二条）；下面的"重复"也这样比。
+    A rule with the tag `forward_format`: its first concept premise in front (3.3).
     所以 theory 层删 `A ⟹ C ?x ⟹ B` 时，变量名相同的 note `C ?x ⟹ A ⟹ B` 也被取回，stock 的工具不会删它（第 15 节第 19 项）；
     两条规则在各 import site 上的副本相同，theory 层对前一条写 `[simp]` 也已被当成后一条的重复。
   - 例：header 假设 `a` 标了 `[simp]` 时，`declare C.a [simp del]` 找到两条 note：`a` 自己的与它的 header note（两者做出的 rewrite rule 相同），各记一次删除。
@@ -542,7 +568,9 @@
     之后单独改写一遍：以填好的规则的前提为前提、以这些项为结论的定理，经做副本的同一个 `rewrite`；所以参数在规则的前提下改写，与副本的结论一样。
     副本自己那一遍看不到它们。它们与副本一起改名（一次 `Drule.zero_var_indexes_list`），没有要带的项时每一步与以前相同。
   - 定理参数换成它在这一处的副本：由做副本的那一个函数（6.1）现做，用这条 note 那一组的 fact 填它的第一条 concept 前提，不去取存着的；
-    取与规则相同的形式（这一处声明的取副本本身，给所在 concept 的 note 取进 notes 的形式，3.5；view 处与全局实例处两者相同）。
+    取与规则相同的形式（这一处声明的取副本本身，给所在 concept 的 note 取进 notes 的形式，3.5；view 处与全局实例处两者相同，
+    except for a theorem with the tag `forward_format`, whose copy has q behind its major premises and whose host's note has it in
+    front, 6.4）。
     那个 fact 填不上它的 concept 前提、或它没有 concept 前提时，照原样。填法就是 xOF 的（10.1）。
   - 块里的 note 与 header 假设的值与规则分开 export，编号不同；concept 的包在存下之前把它们的值统一成 index 0 的变量（照 `Expression.prep_goal`，A 区文件），这里才带得上。
   - 带不上的：没读过就交到钩子的 source（theory 层的陈述、`definition`、包的 notes；它们每次挂时重读参数，与以前一样；the list inside `concept_export` excepted, 3.7）；ML 做的 attribute 自己造的项；
@@ -877,7 +905,7 @@
   - 它可以带 hyps，hyps 留在副本上。
   - "import site 的参数"对它只指它自己的 schematic 变量；调用处已经固定的变量与类型变量照原样声明进函数的上下文，最后也不放回 schematic。
   - 它可以带几条前提（`of_concept` 证出的 `条件 ⟹ P`，或用户交给 xOF 的带前提的 fact）：都被假设，其中是 concept fact 的也交给 6.3 第 4 步的拆，
-    其余作为改写时的前提；最后依次成为副本开头的前提，与 q 一样。
+    其余作为改写时的前提；最后依次成为副本的前提，与 q 一样、站在 q 的位置（6.4）。
   - 它正是上表某一行第三列的那条定理时（`r[xOF ring.add]`），structure term 与那一处的相同。
 - 交来的规则可以带调用处的自由变量：函数把整条规则连 hyps 声明进它的上下文，规则与那条 concept fact 的 schematic 变量才不会被固定成同一个名字。
 
@@ -937,20 +965,30 @@
      如 `⋀x. True ⟹ P x` 成 `⋀x. P x`；它只作用在每条前提里面，不碰顶层的前提链。然后按位置删掉成了 `True` 的前提。
      这几条 meta 层的规则不放进 selector Simpset：simplifier 改写完 `A ⟹ B` 的两边之后还在 `⟹` 这一层试规则，会删掉顶层的前提、打乱位置。
 4. 把规则的变量放回 schematic（import site 的参数仍固定）。
-5. 导出：q 成为副本的第一条前提，import site 的参数放回 schematic；变量编号归零；规则标签照抄；
+5. 导出：q 成为副本的前提，站在"副本的样子"说的位置；import site 的参数放回 schematic；变量编号归零；规则标签照抄；
    where a parameter of the site and a variable of the rule have one name, the rule's variable keeps it and the parameter gets the new one,
    as at a stock interpretation: `monoid.submonoid_mem` with its own `?H` has `?H` also in its copy at `group.subgroup`, whose parameter `H` is `?Ha` there.
    So the rule's variables have the author's names in the copy at every site and in every instance, and `where` addresses them alike
    (the owner, 2026-12-30, 「可以，改吧」; `contrib/concept` c70cf20);
    `consumes` follows the positions: the concept premise that the copy fills always counts as consumed, so a stored `consumes` that
    does not reach it first gains one (from 0 too, as in 3.7); then the premise removed and each premise deleted in step 3 within those
-   counted takes one away, and each premise put in front adds one;
+   counted takes one away, and each premise the place brings adds one;
    case 名对着的前提在第 3 步被删掉时删掉那个名字，其余不动；挂上原规则的 name hint。
 - 副本的样子：原规则的 concept 前提换成 q，其余改写成 import site 的写法。
   - q 在规则自己的前提之前（`of_concept`、xOF 处是交来的那条 fact 的各条前提，照原次序），每种声明、每种 import site 都一样。
+  - For a rule with the tag `forward_format` (design B, section 10), q stands where the filled concept premise stands in the rule,
+    behind its major premises, as OF puts a fact's premises. This includes the premises of a fact handed to xOF or `of_concept`.
+    `consumes` counts q as consumed and the case names stay; the concept premises among the premises the place brings go behind
+    the others (`in_forward_format`). The note a host gets at a view keeps them in front (3.4).
+    - Example: `mon.fC[xOF _ hG]`, with `hG: 0 < n ⟹ mon (G n)` and `fC` tagged with major premise `x ∈ car`, is
+      `⟦?x ∈ car (G ?n); 0 < ?n; …⟧`, as `mon.fC[OF _ hG]` is; `cases`, `erule` and `drule` with the major fact alone apply.
+    - Stated for every rule: the premises the place brings stand where the filled concept premise stands (in forward format,
+      for a tagged rule); for an untagged rule that is the front. The owner 2027-01-02 「可以，普通前提也用 B 的摆法」
+      (`concept_E_import/forward_format_copies_20261231/report_revised_opus.md` §5 Q1, option B).
   - 这是 Isabelle 导出上下文假设的次序：实例处的副本与在它的 instance context 里写的 lemma、实例自己的 fact 同形（C 区文件 9.4、11.2、11.4），
     view 处的副本与所在 concept 的规则同形（3.4）。一条副本是它全部声明共用的一条定理，位置不能随声明变。认 concept 前提的工具不看位置（B 区文件 10）。
   - simp 按写出的次序解条件，所以先试 q；q 证不出时，每次先为它做一次失败的搜索。【未签】（文末"已知、暂未签收的代价"第 3 项）
+    At a copy of a rule with the tag `forward_format`, simp tries q after the major premises.【未签】（同一节第 5 项）
 - 副本的前提是 `concept t` 时：`blast`、`fast` 关不掉它，`auto` 与 simp 可以。
 
 ### 6.5 用哪些 `rewrites` 等式
@@ -1131,7 +1169,8 @@
   - import site；
   - 用来填规则第一条 concept 前提的那条 fact 的 structure term。祖先的 note 与 view 处做出的 note 是 `V t`；
     nested concept instance 处做出的 note 是这条 note 落在的那个项代入这一处之后的样子，如 `group.sub int.group ?H`；
-  - 原规则的命题, as its note has it (a rule written in a theory with its concept premise moved to the front, 3.7).
+  - 原规则的命题, as its note has it (a rule written in a theory with its concept premise moved to the front, 3.7; a rule with
+    the tag `forward_format` with its first concept premise in front, 3.3).
   - The structure term stands in the key with its variables by the order in which they occur, not by their names: two notes of one rule
     can name a parameter of the site differently (section 15 item 53), and a deletion has to reach the copy of either.
 - What a site holds, and why:
@@ -1388,7 +1427,7 @@
   结果是 `r` 在 `P` 说的那个 structure term 上的副本，由做副本的函数做出。
 - 它是一个 rule attribute：一条定理进、一条定理出，不改任何上下文。
 - 证到只剩条件时不报错，交回 `条件 ⟹ P`：条件的解唯一时一条条件一条前提，几个方案时各方案共有的各作一条前提，其余用 `∧`、`∨` 连；
-  这些前提照 xOF 的做法成为副本开头的前提。证 `P` 的报错与 warning 由 `concept_fact` 的证明入口出（与 `[[concept_fact "P"]]` 相同）。
+  这些前提照 xOF 的做法成为副本的前提（开头；规则带 `forward_format` 标签时在主前提之后，6.4）。证 `P` 的报错与 warning 由 `concept_fact` 的证明入口出（与 `[[concept_fact "P"]]` 相同）。
 - `P` 可以带自己的 schematic 变量；搜索不实例化它们，只用对任意值都成立的规则证，关不掉的条件留作前提。
 - xOF 与 `of_concept` 给出同一条定理：`r[of_concept "P"]` 就是 `r[xOF th]`，`th` 是一条证出 `P` 的 fact。
   填完之后的改写两者相同，用同一个函数。
@@ -1545,8 +1584,11 @@
     `(⋀x. good x ⟹ good x) ⟹ good 0`; composition gives `good 0`.
   - The owner 2027-01-02 「可以，按这个修法改」; check `concept_E_import/of_concept_bare_20261231/rsn/report_opus.md`.
   - xOF takes the same step first (zone A, the owner 2027-01-02 「赞同，xOF 加上这一步」, as zone A reports), so 10.1's
-    "`r[of_concept "P"]` is `r[xOF th]`" holds for such premises too; until zone A's commit it holds only for a premise that is
-    a concept fact.
+    "`r[of_concept "P"]` is `r[xOF th]`" holds for such premises too, where the search leaves no conditions; until zone A's
+    commit it holds only for a premise that is a concept fact.
+    - Where the search leaves conditions, `th` is `cond ⟹ P`, more than the premise itself, and xOF fills it as OF does (zone A
+      2027-01-02: nothing in a fact says which of its premises are conditions); for a premise under `⋀` or with premises the two
+      then differ (E1r, E2r, X5 of `Of_Concept_Test`).
 
 ## 11. 同一个 family 里两个成员的副本
 - family 里成为 import site 的成员，不论是否定义自己的常量，都导入它的整条 lookup chain。哪些成员是 import site，见 2.2、2.4。
@@ -2224,6 +2266,12 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
     - On the library as it was (2026-12-30) nothing changes: the same 5206 simp rules. Cost of the test: about 45 µs a copy.
     - Implemented in `contrib/concept` 4874779.
     - The owner 2026-12-31: 「准许按 Fable 的改法实施，代价签收」 (`concept_E_import/units_copy_loop_20261230/decision_fable.md`, 4.2).
+66. The copy of a rule with the tag `forward_format` has the premises the place brings behind its major premises (6.4). Proofs
+    written against the earlier order, with them in front, break: `[OF _ x]` and `[OF q x]`; `rule` with `[q, x]` or `[_, x]`;
+    `cases` with `[q, x]`, and with `[0<n, x]` on a copy by xOF at a fact with a premise; `cases` with `[_, x]` leaves schematic
+    subgoals instead of failing. The tag exists since 2026-12-31.
+    - The owner 2027-01-02 「可以，普通前提也用 B 的摆法」, with this cost in the question
+      (`concept_E_import/forward_format_copies_20261231/report_revised_opus.md` §4, §5 Q3 a).
 
 ## 待定
 
@@ -2265,3 +2313,14 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    with the change of default; not signed.
    A copy whose left side (for `intro`, its conclusion) matches a premise of its own is no longer declared (the item on `simp`,
    `iff`, `intro` in section 5); the loops that remain are those through the right side and through several rules.
+5. The tag `forward_format`, copies and notes (6.4, 3.3):【未签】
+   - At a simp copy of a tagged rule, simp tries q after the rule's own conditions rather than first. This moves the cost of
+     item 3 for those copies [inferred, not run].
+   - A tagged theorem that a block stores as it is is read with its first concept premise in front. With two or more concept
+     premises it is a note where the same statement without the tag, written with a major premise in front, is none (`thyW`
+     against `thyV` in `concept_E_import/forward_format_copies_20261231/decision_note/decision_fable.md`).
+   - With one concept premise it is recorded as a fact of the block, not as a rule written in a theory: the third clause of the
+     shape and the skipping of repeated additions (3.7) are not asked of it. So a `lemmas (in mon) lR [dest] = rA[of_concept _]`
+     is a second note with a copy `ze.mon.lR`, where it was skipped as a repeat before.
+   - Its notes carry every declaration written (`[forward_format, dest]` where it was `[dest]`); about 0.35–0.5 ms a copy more
+     per site for each such note.
