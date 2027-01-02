@@ -229,7 +229,9 @@
 - A lemma that carries zone A's attribute `no_concept_axiom` (the owner 2027-01-02, relayed by A2; not built) is stored without the block's
   premise, proved from its own premises. For the import it is a fact without `C ?S` in front, read by the rest of this section
   and 3.7 as it stands: with an instance fact (`concept (…)`) or no concept premise first it is no note, and no site gets a copy
-  of it. Example, measured on a theory-level twin stored in the block (`concept_E_import/export_premise_20270102/out/e1.res`, S4):
+  of it, nor the concept's own structure variable (3.9), nor `use_concept`; a `[concept_export]` beside the attribute then does
+  nothing. With `D ?x` first (`D` not the base concept) it is a note of D, as 3.3 files any fact (`comm_group 𝒮 ⟹ …` stored
+  from the block of group; zone A's review, `concept_A2_export_premise_2027-01-02/plan_review_2/REVIEW_2.md`, R5). Example, measured on a theory-level twin stored in the block (`concept_E_import/export_premise_20270102/out/e1.res`, S4):
   `lemmas (in mon7) sm1 [simp] = sm0` with `sm0: ⟦concept (mon7.sub ?S ?H); ?x ∈ ?H⟧ ⟹ …` adds no note of mon7.
   【待定：told to the owner with the library's figures; he accepts it or asks for a remedy】
 - A theorem with the tag `forward_format` (design B, section 10) has its concept premises behind its major premises, so its first
