@@ -1920,7 +1920,14 @@ _ ∈ ?var_X
 18. No name hint on what `of_concept` and xOF give (10.3): approved 2027-01-03, not built. With it, both approved by the owner that day:
     - auto_sledgehammer: where a fact has no name hint and its bracket holds only attributes that instantiate (`of`, `where`,
       `xwhere`, `of_concept`), its kind is read off the name before the `[` (「赞同」). With another attribute (`OF`, `THEN`,
-      `symmetric`) it is read as today, since such an attribute can change the kind. On which side xOF falls: a Fable agent.
+      `symmetric`) it is read as today, since such an attribute can change the kind.
+      - How: in `entry_facts` a theorem of `r[atts]` takes the name hint of the matching theorem of `r`; no text is parsed.
+      - The name's kind holds only where the instance is still a rule (it has a premise, unless the rule has none but concept
+        premises) and the clause of that kind accepts it; else it is read as today. So no fact is dropped:
+        `monoid.memD[of_concept "monoid zf"]`, whose carrier premise is deleted at `zf`, stays a simp rule.
+      - Fable, `concept_E_import/rule_name_kind_20270103/` (`decision_fable.md`, `decision_followup_fable.md`).
+      - xOF is read as today, as `OF`. 【待定, the owner: read the name's kind after xOF too, or after every attribute, under the
+        same two tests. AoA writes every discharge as `Minilang.xOF`.】
     - Minilang's messages: where a rule or fact has no name hint, they print the reference that the user wrote (「可以，你启动一个
       Opus agent 去修复，之后走代码评审」; `concept_E_import/minilang_rule_names_20270103/`).
 
