@@ -789,7 +789,7 @@
   选项关着时，没有交给包的 fact 关不掉条件；用户写 `using` 或那个 attribute。
   块的假设与 instance context 的 `_axiom` 总要拆（不随这个选项），它们里面不是 concept fact 的部分因此到得了表。
 - 不经钩子、不在表里的：simplifier 假设下来的前提、目标的前提与实例条件（它们都是子目标的前提）、theory 的定理、普通 locale 的假设与 lemma。不为 locale 改 Pure。
-- 一个带前提的规则的结论化成 selector-normalized form 时，它的前提放不放进这次化简：
+- 一个带前提的规则的结论化成 selector-normalized form 时，它的前提放不放进这次化简（每条前提化的时候，它前面的前提同样对待；`contrib/concept` fd5d00c）：
   - 放的时候：前提是 simplifier 的前提，并临时进那次运行的查找表；其中的 concept fact 只告诉搜索，什么都不拆，运行完全都没了。次序：告诉搜索，设前提，进表。
   - 这几种情形一律放：外面开着步数或目标数的计数；导入在数它起的搜索；
     selector Simpset 里有 selector simproc 之外的 procedure（congproc 也算），或有 extended rule（extended cong 的规则、关系的 simp 规则、solver slot 里的项都算）。
@@ -2039,7 +2039,7 @@ simp 里至少有一个变量不出现在被改写的项里的规则条件不照
   - 规则自己的那一条不再导出，所以用户的 `[concept_intro]` 规则永远不被抬成系统给的安全。
 - 实例上从 parent 推出的结论由实例自己的 activation（带标记的条）存，不另写代码。
 - 两条规则只在整个命题相同时算一样：`P ⟹ C t`、`Q ⟹ C t`、`C t` 是三条。
-- 进 intro table 前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提单独化、不靠别的前提（公共文件 3.6.1 第 1 条）；
+- 进 intro table 前，规则的结论在自己的前提成立的假设下化成 selector-normalized form（6.4），每条前提在它前面的前提成立的假设下化（公共文件 3.6.1 第 1 条；`contrib/concept` fd5d00c）；
   前提里的 concept fact 只告诉搜索，不拆。
 - 安全标记：不带前提的是系统给的安全；带前提的在证明里不安全；theory 里存下的取声明时的判断；带前提的不加 `[intro!]`。
   - 遍历自己给第一阶段不带前提的 concept fact 加 `[intro!]`（`Classical.addSIs`）时，在不可见的上下文里加、加完恢复，照 Isabelle 内部声明的做法，

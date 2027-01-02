@@ -245,8 +245,9 @@ concept fact engine（搜索与关条件）与 `concept_instance` 假设下面�
    - 判法（作者 2026-12-27 新定）：一条规则只在这种时候算没有写在 selector-normalized form 上：登记它时，变量任意，
      selector Simpset 改写了它的一个项。也就是有一条不带前提的等式（`wr G = tp G`，规则写在 `wr G` 上），
      或一条 `concept _` 前提对每个对象都成立的等式。
-     登记时结论在规则自己的前提之下化，每条前提单独化、不靠别的前提，所以判的时候也这样（concept B1 2026-12-27 跑过）：
-     等式 `concept (rp x) ⟹ rw x = rv x` 旁边的规则 `concept (rp x) ⟹ concept (rw x) ⟹ concept (ra x)` 照写出来的样子存下，是合乎条件的。
+     登记时结论在规则自己的前提之下化，每条前提在它前面的前提之下化（`contrib/concept` fd5d00c），所以判的时候也这样：
+     等式 `concept (rp x) ⟹ rw x = rv x` 旁边的规则 `concept (rp x) ⟹ concept (rw x) ⟹ concept (ra x)` 登记时第二条前提被改写成 `concept (rv x)`，
+     按这个判法不算写在 selector-normalized form 上；两条前提倒过来写（`concept (rw x) ⟹ concept (rp x) ⟹ concept (ra x)`）照写出来的样子存下，是合乎条件的。
    - 规则的项只在某个具体的对象上才变得可以改写（靠关于那个对象的一条 fact，或靠代入）时，规则是合乎条件的，引擎在那里要管用。
      合乎条件的例：等式 `concept (comm_group G) ⟹ center G = G` 旁边的规则 `concept (group G) ⟹ concept (subgroup (center G) G)`；
      只有 `sel (mk S)` 上的等式时写在 `sel X` 上的规则。
