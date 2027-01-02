@@ -1,7 +1,8 @@
 # The simplifier proves a condition once in a call: plan
 
 Feature: generic_mksimps (`contrib/generic_mksimps`, branch `Isabelle2026/generic_mksimps`). State: committed
-on 2027-01-01 on the feature's branch, with the tests and the README section; not merged upwards, not in daily (6.3 first).
+on 2027-01-01 on the feature's branch (5616736), with the tests and the README section; merged into extended_cong
+(1647e11), search_visibility (b123bb9) and concept (09cefac); not yet in dev_patches and daily.
 Probes, the prototype and the review are in `ai-artifacts/simp_repeated_conditions_2026-12-30/` (not committed):
 `proto.ML` and the tests `t_*.ML`; the review of 2026-12-30 in `review/` (`verdict.md`, `debate.md`), its probes `rv_*`;
 two reports of Fable agents (`fable_assumptions_report.md`, `review/fable_C8_report.md`) with probes `fa_*`, `fb_*`.
@@ -382,9 +383,10 @@ Agreed with the session "extended cong":
 
 Assumption 1 fails for the once-firing simprocs of auto_sledgehammer (`add_once_simprocs`, `library/looping_simp.ML`)
 and Isa-Mini (`thms_to_once_simprocs`; `SIMPLIFY_GOAL_AND_PREMISES'` with extra simprocs), and for the budget of
-phi-system (`enhance_with_lemmas`, `guard_cache.ML`). These turn the option off where they add their simprocs:
-in Isa-Mini the session "AoA Simplify", in auto_sledgehammer and phi-system this session (the owner, 2027-01-01). The
-changes are in before the option reaches daily.
+phi-system (`enhance_with_lemmas`, `guard_cache.ML`). These turn the option off where they add their simprocs,
+with `Looping_Simp.without_conditions_once`: auto_sledgehammer af18eba and phi-system d372c445 (this session; the owner,
+2027-01-01); Isa-Mini 7484204, also for its targeted simprocs (the session "AoA Simplify"; the owner, 2027-01-02:
+「让 AoA Simplify 改在 proof.ML 那一行」).
 
 The interactive mode of `simp_trace_new` is code of this kind too: the user's replies need not be the same the second
 time, and "redo" asks for the condition again. `Simplifier_Trace.recurse` puts the option off in that mode, and only in
@@ -496,7 +498,12 @@ the same process, one thread, CPU time with garbage collection, medians of 15 pa
 
 ## 8. Known costs, and not in this change
 
-- Conditions with schematic variables, and provers other than `solve_all_tac`, are as today.
+- Conditions with schematic variables, and provers other than `solve_all_tac`, are as today. Keeping the failures of
+  such conditions up to the names of the variables was measured on 2027-01-02 (`schematic/table.txt`): over HOL and
+  five libraries of it, and the concept library with its goals, 2.7 million are asked and 67,397 times one fails that
+  has failed before under the same or more hypotheses. That is 54.8 s of 2,524 s in the simplifier (2.2 %), at most
+  1.2 s in one call. To fail at once where such a condition is being proved would lose proofs: 14,637 of 113,101 are
+  proved there.
 - Assumption 2: a proof that exists only because `simp_depth_limit` refused a rule can be lost, also at the default
   limit, or can take much longer, up to not ending. In return a costly failing condition beside a recurrence is
   paid once, where today it is paid at every level if the recurring condition is not proved (131 conditions
