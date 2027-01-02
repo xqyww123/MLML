@@ -1147,6 +1147,8 @@
   【设计：B3 的 Fable（`concept_B3_activation_2026-12-24/forward_format_fable.md` §1）；作者 2026-12-31 准提交（B3 转述）】
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内，在用 attribute 时化成绝对的；块里的 attribute 在导出之后才用；
   只有重新登记一条已带 `consumes` 标记、导出时多了一条前提的定理，才加 1；case 名不变。
+  The assumptions of unnamed contexts nested in a block are counted too, for the attributes written at the fact; the tag `Rule_Cases.context_prems` carries their number until those attributes have run
+  (A 区文件 7.5, 11.1; `contrib/concept` a63ce53).
   - 块存下的规则有 case 名而没有 `consumes` 标记时，也存上条数，就是 `Rule_Cases.concept_get` 对它读出的那个数
     （没写的条数当作 0，再算上排在最前的 concept 前提）；读出 0 的不加标记。
     实现在 `contrib/concept` 5cb9cb2（concept A）：`Global_Facts.store` 里排在一条 fact 自己的 attributes 之后的一步 `concept_consumes`；
