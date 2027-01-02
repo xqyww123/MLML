@@ -226,7 +226,7 @@
   - view 处做出的副本（3.4）。
   - 是 import site 的 nested concept instance 处做出的副本（3.5）。
 - note 按一般形式第一条前提的 concept 归档。例：group 的块里写 `declare monoid.r_one [simp del]`，记在 monoid 名下。
-- A lemma that carries zone A's attribute for it (the owner 2027-01-02, relayed by A2; not built) is stored without the block's
+- A lemma that carries zone A's attribute `no_concept_axiom` (the owner 2027-01-02, relayed by A2; not built) is stored without the block's
   premise, proved from its own premises. For the import it is a fact without `C ?S` in front, read by the rest of this section
   and 3.7 as it stands: with an instance fact (`concept (…)`) or no concept premise first it is no note, and no site gets a copy
   of it. Example, measured on a theory-level twin stored in the block (`concept_E_import/export_premise_20270102/out/e1.res`, S4):
@@ -1431,7 +1431,7 @@
   （那里的假设用得上，证出的定理可以带 hyps），再照 xOF 的做法用这条 fact 去填 `r` 的第一条 concept 前提。
   结果是 `r` 在 `P` 说的那个 structure term 上的副本，由做副本的函数做出。
 - 它是一个 rule attribute：一条定理进、一条定理出，不改任何上下文。
-- A lemma stored without the block's premise by zone A's attribute (3.3) is taken as it is stored, as by xOF: with another
+- A lemma stored without the block's premise by `no_concept_axiom` (3.3) is taken as it is stored, as by xOF: with another
   concept premise first, that one is filled; `r[of_concept "C t"]` does not give its copy at `t`. The owner 2027-01-02 (relayed by
   A2): 「建议做法2，当我们决定在导出时自动消前提时就已经接受了"写证明的人得先知道一条引理有没有被去掉前提"」,
   「这也就包括了甚至是否应该写 of_concept 这个 attribute」.
@@ -2296,7 +2296,7 @@ The first bullet of item 44 was turned round by a later Fable decision on the ow
    (plan `CONCEPT_E_DIRECTION_PLAN.md` section 9, item 11). It gives the withheld rules (7.5) in the instance context without anything written by the user:
    the axiom handed over at the opening of a block or an instance context is applied to the templates.
 8. Once the two tests of section 5 are implemented, "已知、暂未签收的代价" item 3 is measured again, with zone B's changes to the search.
-9. A lemma stored without the block's premise by zone A's attribute is no note and has no copies at sites (3.3); it has none by
+9. A lemma stored without the block's premise by `no_concept_axiom` is no note and has no copies at sites (3.3); it has none by
    `r[of_concept "C t"]`, and the dynamic import offers none of it on a structure in another writing (10.1): to be told to the
    owner with the library's figures; he accepts it or asks for a remedy.
 
