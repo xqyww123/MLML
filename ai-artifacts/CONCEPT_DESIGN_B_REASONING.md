@@ -4330,13 +4330,13 @@ What the owner's decision of 2027-01-01 costs (no two rules joined in advance):
     【审计的 R11，一个 Fable agent 替作者接受（AR11，`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/AR11/REPORT_fable_2026-12-26.md`）；
     作者先被告知一个方向，2026-12-28 告知两个方向后下令提交（`contrib/concept` 6ac795c）。】
 45. activation 存下的条被补强顶替、顶替它的那一条在一个 view 下面且带前提时，表里少一条（13.3、3.6）。
-    例（上限 100）：`comm_monoid zmk2` 给出 `kt2 zmk2 ⟹ group gi` 与 `group gi ⟹ csg (wg gi)`，不再另有 `kt2 zmk2 ⟹ csg (wg gi)`；
-    把同一条陈述直接交来，改前也只给前两条。测试 `Own_Steps_Companion` 两条路都钉住。
+    The goal is proved all the same, by two entries. On `contrib/concept` e46af76 it arises by other ways than the old example (`gi` an instance of `group`, `tw2 zmk2 = group.monoid gi` in the selector Simpset,
+    `fg: monoid (group.monoid G) ⟹ rg G`, `rg_c: rg G ⟹ csg (wg G)`):
+    - a fact with a premise: handing over `H0 ⟹ kt2 zmk2` stores `kt2 zmk2 ⟹ group gi` and `group gi ⟹ csg (wg gi)`, not `H0 ⟹ csg (wg gi)`;
+    - an item with a further premise of its own: `kt3 zmk2`, whose item is `kt3 S ⟹ H1 ⟹ monoid (tw2 S)`, stores `H1 ⟹ group gi` and `group gi ⟹ csg (wg gi)`.
     【OS12 的 Fable agent 替作者接受（`concept_simplicity_audit_2026-12-22/owner_items_2026-12-26/OS12/REPORT_fable_2026-12-27.md` 第 3 节第 3 点），已告诉作者；
-    作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。】
-46. 表里已有顶替它的那一条时，向前用的规则不再作用在被补强顶替的、activation 存下的条上（第 28 节的跳过问的是表里代它的那一条）。
-    例：`ki` 是 `kb` 的实例，`fk: ka X ⟹ rk X` 声明在 `rk_c: rk X ⟹ csg (wk X)` 之前，证明里交 `kt zmk`：没有 `csg (wk ki)`；
-    交 `ka ki` 就有；`rk_c` 先声明时没有差别。测试 `Own_Steps_Companion` 钉住。
-    【同上，第 3 节第 4 点；已告诉作者；作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。】
-    【Items 45 and 46: the test `Own_Steps_Companion` went with `contrib/concept` e46af76, and its examples used an item that the forward half of `Lk` stored;
-    whether they still hold on e46af76 is not checked (asked of concept B1)】
+    作者 2026-12-29 下令提交（`contrib/concept` 11c2f25）。
+    Run by concept B1 2027-01-03 on f4cd257, e46af76 and e46af76 with commit 2 (`concept_B1_mepo_2026-12-20/no_join/companion_prices_2027-01-03/REPORT.md`):
+    gone with concept B1's commit 2 (the forward-use rule is then applied at the item to a theorem with the premises of the fact), and to be taken out when that commit lands】
+46. 【Gone with `contrib/concept` e46af76: what the theory has no longer keeps a proof from taking a fact apart, so `kt zmk` gives `csg (wk ki)`
+    (the owner, 2027-01-01; run by concept B1 2027-01-03, same report)】
