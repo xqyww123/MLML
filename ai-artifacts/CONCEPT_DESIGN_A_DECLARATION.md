@@ -603,6 +603,23 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 对开头那条 concept 前提，它等于 `foo[xOF C_axiom]`。
   - 在块与 instance context 之外写 `_` 或不写参数报错。
   - `of_concept` 本身在 E 区文件。
+- The rules above are about the block's own level. An unnamed context nested in the block or in an instance context, `context fixes … assumes … begin … end`,
+  with any elements of Isabelle's (`fixes`, `assumes`, `defines`, `notes`, `includes`), has levels of its own (`contrib/concept` a63ce53):
+  - A level that assumes or defines something, itself or a level around it: every fact noted there is in force as in an unnamed context of a locale.
+    - Its short name and the attributes written there have the local form, with the assumptions as hyps and the variables fixed;
+      so do `lemmas`, `declare`, bundles and what the packages note.
+    - The long name `C.foo` and a fact of the block give the global form there too.
+    - A level further out that assumes or defines something gets the form that Isabelle's export to it gives: what the inner level assumes is a premise,
+      what it defines is expanded. A fact that has the assumption of the block alone gets no premise there.
+  - A level that assumes and defines nothing, nor does a level around it: as the block, global forms only.
+  - After the `end`, in the block, in the theory and in a block opened again: the global form. Its premises are the concept premise,
+    then the assumptions of all nested levels, the outer ones first, whether the proof used them or not.
+  - Example: in the block of `mon`, `context fixes H assumes sub: "H ⊆ carrier" begin lemma m: "H ∩ carrier = H" … end`.
+    Inside, `m` is `H ∩ carrier = H`. After the `end`, `m` is `mon ?\<S> ⟹ ?H ⊆ mon.carrier ?\<S> ⟹ ?H ∩ mon.carrier ?\<S> = ?H`, and so is `mon.m` everywhere.
+  - There is no header form `context C + fixes … assumes … begin` (the owner 2027-01-01 「别了吧」).
+  - Decided by the owner, 2027-01-01 (「好」, 「按你建议来」). It lifts the deferral of 2026-11-22.
+    Design and reviews: `ai-artifacts/concept_A_nested_context_2027-01-01/` (`fable_decision_report.md`, `review_judge.md`, `rereview/judge.md`, `final/review/code_review_report.md`).
+  - Tests: `tests/Declaration/Nested_Context_Test.thy`.
 
 ### 7.4 名字与 lookup chain
 
@@ -668,6 +685,9 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     参数的值只是按名字取到的那条 fact；它后面方括号里的改写定理的 attribute 存作源文本，在每一处重新执行、重读自己的参数（stock 的 `Attrib.gen_thm`）。
   - theory 登记一次，块的每一层各登记一次，各处登记的是同一份：同一条 global form、同一组导出之后的参数。
     所以这条声明在本块剩下的部分生效，定义的块里有的与重开的块里有的相同。
+  - A nested level that assumes or defines something (7.3) gets its own form instead: the theorem and the arguments of its attributes as they are exported to that level.
+    - So `declare m [simp del]` there deletes the rule at every level, in the block and in the theory.
+      `declare mon.m [simp del]` leaves the local rule of the level, with Isabelle's warning `Rewrite rule not in simpset:`.
   - 声明性的 attribute 在第一次执行时也要接受交来的那条定理，那时它的参数是块里读出的样子；与 header 假设相同（4.5）。
     `lemmas`、`declare`、`bundle` 交来的是按名字取到的 fact，也就是 global form（7.3）；参数说到 `\<S>`、而 attribute 又要拿它与定理对上的（`cong "rx"`），因此在第一次执行被拒绝，证明里的 `note` 相同。
     先取 local form：`declare foo [of_concept _, cong "rx"]`。【未签】
@@ -683,15 +703,26 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
     - at the header: `C \<S>`; at `concept_instance`'s `if` clauses and `rewrites`: what zone C sets (`put_coming_premises`);
     - where Pure evaluates the attributes of `lemmas`, `declare` or `bundle` on a level of a block: those that leaving puts in front of that theorem
       (none for a fact by its name, `C \<S>` for the block's assumption alone as hyp, otherwise as a result);
+    - at a local form of a nested level (7.3), also where a bundle that holds it is applied: its hyps say them, in the same way;
     - of a theorem with the tag of `forward_format`, the concept premises among them go behind its major premises; none elsewhere.
     - So `lemmas v [template [simp]] = foo[of_concept _]` in a block reads its list at the trigger premise `C ?\<S>` (`contrib/concept` 14eadbe; template rules 51e21e9).
 - 块的各层不用本地的名字再记一次；短名由 lookup chain 解析到 `C.foo`。
+  - A nested level that assumes or defines something does bind the short name, to its local form (7.3).
+  - A `private` fact is bound at every nested level in its scope, since its name cannot be read from the theory: to the local form or to the global form, as the level has.
 - 存定理的函数交回给调用方的是 local form，与 stock 相同：`lemma` 拿它再记总名，`fun`、`inductive` 等包拿它接着算。
 - 规则上存的 `consumes` 是规则开头被消耗的前提的条数（Isabelle 的 major premises），开头的 concept 前提算在内；用户写的 `consumes n` 数的是不是 concept 前提的前提，
   存的是第 n+1 条这样的前提之前的前提条数（B 区文件第 10 节）。
   所以块里与 header 假设上 `[OF th, consumes 1]` 的 `OF` 与 `consumes` 数的是同一些前提：存 2，即 `C ?\<S>` 与 `OF` 之后剩下的第一条前提。
+- The assumptions of nested contexts are counted too, for the attributes written at the fact itself:
+  in `context fixes H assumes sub: "H ⊆ carrier"`, `lemma cased [consumes 1, case_names one]: "x ∈ H ⟹ …"` has `consumes 1` inside and is stored with `consumes 3`.
+  - A list that a package keeps and runs later on another theorem, `template [...]` or `concept_export [...]`, finds them there as ordinary premises:
+    write the tags beside the list, or in it `consumes -n`, n the number of the cases.
+  - Only the number and the case names are corrected. The rest is as after the `end` of Isabelle's unnamed contexts: chained facts fill the premises by position,
+    and `[cases pred]`, `[induct pred]` register the rule under its first premise that is no concept premise, which is the assumption of the nested context
+    (the owner 2027-01-02 「这个问题本质跟我们的 concept/template 机制无关，那为何不就按标准 Isabelle 的行为来？」, 「可以」).
+  - How: the premises that the export puts in front and that are no concept premises are marked on the theorem (`Rule_Cases.context_prems`, 11.1) until its attributes have run.
 - 块存下的规则有 case 名而没有 `consumes` 时，在它自己的 attribute 都作用完之后补上 `consumes`：
-  数是它第一条自己的前提之前的 concept 前提的条数，是 0 就不补；两种标记都没有的规则不补（B 区文件第 10 节，连同已接受的限制）。
+  数是它第一条自己的前提之前的 concept 前提的条数（嵌套的 context 的假设同样算在内），是 0 就不补；两种标记都没有的规则不补（B 区文件第 10 节，连同已接受的限制）。
   这一步在 `Global_Facts` 把 global form 存进 theory 的那一处，所以 `lemma`、`lemmas`、`fun` 与 `inductive` 的 fact、`(in C)`、header 假设都经过它。
 - 那个标记是 ML 调用方守的约定，不加运行时的检查。
 - 块里的 `declare [[…]]` 对整个 theory 生效，块关了还在。
@@ -710,14 +741,17 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 带着 7.5 的标记来的 declaration（定义 bundle）整个经块往 theory 的那一个导出，不论目标是 theory 还是块的哪一层：
   定理照 7.5 的"已有的 fact"的规则，项与类型里固定的变量成 schematic 变量。
   所以一个 bundle 里的定理与它们的 attribute 的参数，在 theory、块的各层、重开的块里是同一份。
+  Exception: to a nested level that assumes or defines something it goes by the export to that level, as the facts do (7.3, 7.5).
 - 别的 declaration 照 stock：到每个目标用通往那个目标的 morphism。
 - 带 `(in …)` 的命令会让块从 theory 重建；从那以后它与一个重开的块没有区别。
 - 后果：
   - 块里 `datatype`、`primrec` 的 code 设置进 theory，块关了之后 `value`、`export_code` 可用。
   - 块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在：新 lemma 与重新登记的定理上的 attribute、`[simp del]`、对无关的定理的声明、
     `declare [[…]]`、`unbundle` 与 `unbundle no`、各个包的数据。这与 stock 的 theory target 相同，与 locale 不同。
-  - 要限制作用的范围，有两种写法：`context C opening C.b begin … end`
-    （这样的块里写带 `(in …)` 的命令报 stock 的 `Non-reinitializable local theory context`）；证明里的 `include`、`including`。
+  - 要限制作用的范围，有三种写法：`context C opening C.b begin … end`
+    （这样的块里写带 `(in …)` 的命令报 stock 的 `Non-reinitializable local theory context`）；证明里的 `include`、`including`；
+    a nested `context notes foo [simp] begin … end` or `context includes C.b begin … end`, whose attributes end with it.
+  - This holds for an attribute written in a nested context as well: after its `end` it is in force in the block and in the theory, on the global form.
   - bundle、`named_theorems`、`attribute_setup`、`method_setup` 起的短名照 7.4 的次序，在 lookup chain 上有这个 concept 的各个块与 instance context 里都读得到。
 
 ### 7.7 块里的定义
@@ -751,6 +785,13 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - 块里的 `define` 与 `abbrev` 复用 stock 的做法，只换掉"在 theory 里落地"那一步；不给块的各层加短名的 abbreviation，不给 theory 声明 mixfix。
   新名字作为本地的变量只活到这条命令结束。
 - `abbreviation` 成为一个全局的 abbreviation 常量 `C.sq`，参数照 stock 的规则，用用户写的 print mode；块里不留本地的 abbreviation。
+- A constant or abbreviation that uses a variable of a nested context takes it as an argument after those of the block: `definition dH where "dH = H ∩ carrier"`, in a context that fixes `H`, gives `mon.dH ?\<S> ?H`.
+  - Inside one writes `dH`, after the `end` `dH H`, as with a locale. On each level that fixes one of these variables the package gives the constant Isabelle's abbreviation
+    (`Generic_Target.standard_const`, as a locale's nested context has it), with the mixfix written at the definition; the mixfix has no other place, so it is gone after the `end`.
+  - The levels further out get no abbreviation: there the name comes from the concept's table, and an abbreviation would be read before it, past a structure marked at that level.
+  - `Defined` (below) gets the constant on the parameters of the block alone, without the mixfix. How the bare name is read is in design D 2.4.
+  - A constant that uses none of these variables is one of the block, with its mixfix in the block.
+  - The owner 2027-01-01: 「层里应该写 dH，层外才写 `dH H` 这样才自然吧？」, 「可以」, and on the mixfix 「好」.
 - 钩子 `Concept_Package.Defined`：块里每定义或缩写一个没有 concealed 的常量，调一次，给出是谁的块（concept 的块或 instance context）、
   用户写的 binding 与 mixfix、"常量作用在它的参数上"这个项。
   - 经块的定义入口定义的都算：`definition`、`abbreviation`，与 datatype 包经 target 定义的构造子、`case_`、`rec_`、`size_` 常量；record 只有字段，经钩子 A（见上）。
@@ -799,10 +840,12 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   - 用户文档的文字见 12.27。
 - 块与 instance context 里的 `typedef`（用户文档的文字见 12.27）。写了之后 `typedef` 本身成功，定理带 `C ?\<S>`；
   之后同一个块里对它的 `copy_bnf`、`setup_lifting` 会失败。
-- 块里嵌套的无名的 context：`context … begin`，含 `context fixes … assumes … begin`、`context notes … begin`、`context includes … begin`。
-  连带失去 `context notes`、`context includes` 这两种限制作用范围的写法。
+- Unnamed contexts nested in a block or in an instance context are supported (7.3). The first item of this list holds there too:
+  an interpretation whose proof does not use the assumptions of the block and of the nested contexts is not supported.
 - 块里的 `simproc_setup`。
 - 交给在 `global_form` 之下运行的命令一条依赖块的假设的 fact（7.7）。
+  - The same with an assumption of a nested context: `definition d where d_eq [unfolded HC]: …`, where the fact `HC` has that assumption, fails with Isabelle's internal THM error.
+    Write `lemmas d' = d_def[unfolded HC]` after the definition.
 - 在定义函数的块之外、或隔了带 `(in …)` 的命令之后写 `termination`。
 - 块里登记的 `[transfer_rule]`：存下的 global form 带前提 `C ?\<S>`，`transfer` 不用这样的规则，也不报错，目标里的那个常量原样留着；块里与实例上都如此。
   - 导入不为 `transfer_rule` 做副本。实例上要用，自己登记消掉前提的那一份：`lemmas [transfer_rule] = C.r[OF 实例的 concept fact]`。
@@ -1092,6 +1135,10 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
   要自己管这里的常量的短名的包，交回登记一个常量的函数（照写的 binding 与 mixfix、常量），否则交回 `NONE`。
   在 background theory 里建常量的包（`localized_record` 的 `record`）问它（7.7）。读名字的钩子 B 是 `Proof_Context.Short_Name_Consts`，归 D 区（D 区文件）。
   两个钩子在 concept 的 Isabelle 树 0d4a2b7。
+- For nested contexts (7.3, 7.5), in the concept tree 74b7b4b:
+  - `Rule_Cases.context_prems` and `put_context_prems`: a tag on a theorem, how many of its premises stand in front because an unnamed context was left.
+    `Rule_Cases` adds it to the number that an attribute writes, where that number is not negative; nothing else reads it.
+  - `Assumption.resume_all`: a context with everything back in force that `global_form` has put aside, to ask whether a level assumes something.
 
 ### 11.2 `Concept_Package` 给别的区的接口
 
@@ -1131,6 +1178,7 @@ concept [(no_type_reuse)] ('a, 'b) C = "'a P"
 - `Global_Facts`：global form 的 fact（定理与它留下的 attribute，参数已随定理导出）。
   只有 `transform`（定理与参数经同一个 morphism）与 `export`（块的导出）做得出；`morphism` 是块往 theory 的导出，定义 bundle 用它；
   `leaving` 是离开一个假设着 `A` 的上下文的 morphism，fact 照"已有的 fact"的规则（header 用它）；`dest` 只读；只有 `store`、`declare` 作用它（7.5、7.6）。
+  `to_level` is the morphism from the working context to a nested level that assumes or defines something (7.3). `A` is a term in all of them.
 
 ## 12. 用户可见的文案（逐字）
 
@@ -1446,7 +1494,7 @@ sublocale cannot be used in concept "monoid": a concept is not a locale
 Please use interpretation instead, whose facts last until the end of this context
 ```
 
-### 12.27 用户文档里的四段（讲块的那一节）
+### 12.27 用户文档里的五段（讲块的那一节）
 
 > Inside a concept block or an instance context, `typedef` is not supported. A type cannot depend on the structure of the block, so nothing is lost by writing the `typedef` before the block.
 
@@ -1463,6 +1511,12 @@ Please use interpretation instead, whose facts last until the end of this contex
 > A mixfix annotation on a field is a notation of the concept, like that of a definition in the block.
 > The other constants of the record have no bare names. Write their long names, also inside the block: `C.px_update`, `C.p.more`, `C.p.make`, `C.p.fields`, `C.p.extend`, `C.p.truncate`.
 > Where the structure of the concept is not available, write the long name of a field: `C.px r`, `⦇C.px = 1, py = 2⦈`, `r⦇C.px := 1⦈`. In the record syntax, a structure marked inside the same term does not provide the field names.
+
+> Inside a concept block or an instance context, an unnamed context (`context fixes H assumes sub: "H ⊆ carrier" begin … end`) works as it does inside a locale.
+> A fact proved there is used under its short name without handing over the assumption, and a constant defined there that depends on `H` is written without `H`.
+> After the `end`, the fact has the assumptions of the context as premises, used or not, and the constant takes `H` as an argument; a mixfix given at its definition is gone.
+> An attribute written on a fact in such a context stays in force after the `end`, on the fact with these premises. For a rule that is meant for the context alone,
+> leave the attribute out and name the rule where you use it (`blast intro: foo`), or open a further context `context notes foo [intro] begin … end`.
 
 （`C` 换成文档里例子的 concept 名，`p` 换成 record 名。第四段由 Fable agent 起草（7.7），等 record 在块里做好再放进用户文档。）
 
@@ -1508,7 +1562,14 @@ Locales are disabled and replaced by the concept command
 10. 祖先的 fact、parent 边的 fact、view 的 fact 不挂 `[intro!]`，`blast`、`fast`、`safe` 关不掉它们（7.2）。
 11. 块里只用 global form：`by (rule assoc)` 留下 `group \<S>`，要再写 `rule group_axiom`，或由 `concept_fact`、`simp`、`auto` 关掉（7.3）。
 12. 块里的每条声明都对整个 theory 以及 import 它的 theory 生效，块关了还在（7.6）。
-13. 块里嵌套的无名的 context 不支持，连带失去 `context notes`、`context includes` 这两种限制作用范围的写法（7.10）。
+13. Unnamed contexts nested in a block are supported since `contrib/concept` a63ce53 (7.3). What they cost after their `end`:
+    - A fact is stored with all assumptions of the nested contexts, used or not. `fpow.simps` of a function defined there cannot be used by plain `simp` outside where `?H` occurs in the premise alone.
+    - `lemmas z = mon.m[OF _ sub]`, written inside with the long name, is stored with the concept premise twice (7.5).
+    - Whether a fact of an `interpretation` there, declared again, gets the premises depends on how the proof was run, where the proof uses no assumption (7.10).
+    - Declarations stay in force: `declare [[…]]`, `[simp]`, `[simp del]` (7.6).
+    - A rule with `[intro]` stays in the claset of the theory with the assumption as a premise (`⟦mon ?\<S>; ?H ⊆ mon.carrier ?\<S>; ?x ∈ ?H⟧ ⟹ …`), and `blast` may not end with it.
+      The way out is in 12.27.
+    - Signed by the owner 2027-01-01 15:54 UTC (「这些代价我都签收」).
 14. 用户自己把 `C \<S>` 写进陈述时，存下两个 concept 前提（7.5）。
 15. 块里 `lemma foo` 证完印本地的陈述，`thm foo` 给 global form（7.5）。
 16. 块在自己的结构变量上做的副本没有名字，证明里的 `auto del:` 删不到（7.5，E 区文件）。
@@ -1614,4 +1675,8 @@ header 假设的 attribute（4.1、4.5）：
      同一个 `'b` 写在命题里的 binder 上（`"∀x :: 'b. 0 ≤ norm y"`）报 `Extra type variable`（12.21）。
 10. The conversion rule of a set defined in a block is not in `inductive_set`'s data after the defining command (7.9):
     a later `[to_set]`, `[to_pred]`, `mono_set`, or an `inductive_set` around it does not convert the set; supporting it needs `inductive_set` to accept conditional conversion rules.
+11. Nested unnamed contexts (7.3), three limits told to the owner 2027-01-02:
+    - An attribute of a `definition` that is given a fact with an assumption of the nested context fails with an internal error (7.10).
+    - Numbers inside `template [...]` and `concept_export [...]` count such an assumption as an ordinary premise (7.5).
+    - `[consumes n]` written after the `end` on the copy that a `named_theorems` attribute took inside counts one more for each such assumption.
 
